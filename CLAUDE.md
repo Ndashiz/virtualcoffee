@@ -332,8 +332,8 @@ mechanics that bite:
 - **The post chain renders at a scale of the canvas** (THE RESOLUTION
   GOVERNOR, `RES`, `resTick`): the frame is fill-bound (~8 ms a megapixel
   on an M4 — a full-screen Retina window ran 24 fps), so `allocTargets()`
-  sizes every target at `RES.s` × the drawing buffer and FXAA upscales into
-  the canvas. The scale follows the mean frame interval (capped at 100 ms a
+  sizes every target at `RES.s` × the drawing buffer and the present pass
+  upscales into the canvas. The scale follows the mean frame interval (capped at 100 ms a
   sample) over 48-frame windows: under 45 fps it drops, holding the
   display's rate it climbs one step on trial, a failed step is never
   retried. Three traps: **never resize the canvas to save pixels**
@@ -360,6 +360,32 @@ mechanics that bite:
   stops, and the sheet stands square to the shift lens's vertical image
   plane (`paperRead.yaw`/`rot` — it used to be 12.4° off on desktop). Any
   new softener in the post chain must stand down on `readK` too.
+- **The end of the chain is composite → FXAA → present** (sharpness pass,
+  2026-12-18). FXAA runs at the governor's resolution and is the
+  edge-walking kind: the short "console" one it replaced notched the menu
+  board's type, and only the composite's grain was hiding it — **do not
+  swap it back, and do not judge an AA pass with the grain on**.
+  `presentMat` is the one pass at the canvas's size: Catmull-Rom upscale
+  (skipped at scale 1), FSR's RCAS limiter for the sharpening (`uSharp` =
+  the grade's `sharp`, raised as the scale drops — `SHARP_UP`), then the
+  grain and the last dither. **Grain and sharpening live there, not in
+  the composite**: both belong at the screen's pitch. The grain is added
+  in linear light (square, add, root) because the grades were authored
+  that way — the night grade's blacks are lifted by it; move it after the
+  curve and the closed room goes black. `NOISE_TEX` is a real blue-noise
+  tile built offline; read it at texel centres when it is a dither.
+  **`QUALITY` no longer looks at the window's size**: "low" is touch or no
+  depth texture, nothing else (a 1280×680 laptop window used to lose AO
+  and DOF for the whole visit, on a frame that is cheap precisely because
+  it is small). What a desktop cannot afford is found by the governor:
+  its ladder `RES.L` is nine resolution steps then the effect steps of
+  `fxApply()` (AO off, then bokeh off and a two-mip bloom) — resolution
+  FIRST, measured: the lit room is 2 ms a megapixel, the whole post chain
+  a quarter of that. `RES.L[i]` is `{s,fx}` now, not a number; change the
+  level with `resSet()`, never by writing `RES.s`. The bloom is six mips
+  weighted to sum to 4 (`BLOOM_GAIN`), so a grade's `bloom` means what it
+  did with four; `hal` is the halation, the wide mips read once more and
+  tinted warm.
 - **A light that gives a pixel nothing is skipped in the shader** (the
   `lights_fragment_begin` patch at the very top of the main script,
   2026-12-18): `RE_Direct` runs only when `directLight.visible`, which

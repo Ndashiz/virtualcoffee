@@ -1946,24 +1946,36 @@ const HDR_TYPE=CAN_HALF?THREE.HalfFloatType:THREE.UnsignedByteType;
                   nobody can resolve. The floor and the window bar are the
                   surfaces grazing enough to care, and 2x carries them. */
 const QUALITY=(function(){
-  const small=Math.min(innerWidth,innerHeight)<700;
-  /* TWO AXES, deliberately. The frame-cost knobs (bloom, DOF) keep the
-     original condition: a small viewport really does want a cheaper
-     frame, and that has been the behaviour since the post chain landed.
-     The HARDWARE knobs key off TOUCH alone. A windowed desktop browser
-     trips `small` constantly — a 1280x800 laptop with a bookmarks bar is
-     already under 700 — and QUALITY is computed once at boot, so keying
-     the pixel ratio to it would pin such a session to DPR 1.5 and 1024
-     shadow maps for its whole life on a machine that never needed it. */
-  const lite=TOUCH||small||!CAN_DEPTH_TEX;
+  /* THE WINDOW'S SIZE NO LONGER DECIDES ANYTHING (sharpness pass,
+     2026-12-18). "low" used to be handed to any viewport under 700 px on
+     its short side, once, at boot: a 13-inch laptop with a bookmarks bar
+     (1280x680) spent its whole visit with no contact shadows and no depth
+     of field, and so did a window that started small and was then
+     maximised. It was also backwards. Measured on an M4, seated shot,
+     frames run back to back: the whole post chain is 4.9 ms at 5.2 Mpx,
+     1.9 at 2.7, 0.5 at 1.4 — it goes with the pixel count, so a small
+     window is the CHEAP case, and the resolution governor already owns
+     the expensive one. What a machine cannot afford is now found out by
+     measuring it (the governor's effect steps, below), not guessed from
+     the window. Touch and a missing depth texture still start on "low":
+     the first is a handset, the second cannot run AO or DOF at all. */
+  const lite=TOUCH||!CAN_DEPTH_TEX;
   const hw=TOUCH
     ?{pixelRatio:1.5,shadowSize:1024,shadowType:THREE.PCFShadowMap,
       shadowRadius:2,aniso:2}
     :{pixelRatio:2,shadowSize:2048,shadowType:THREE.PCFSoftShadowMap,
       shadowRadius:3,aniso:maxAniso};
-  return Object.assign({name:lite?"low":"high",bloom:lite?2:4,dof:!lite,ao:!lite,
-                        fxaa:true,mobile:TOUCH},hw);
+  return Object.assign({name:lite?"low":"high",fxMax:lite?0:2,
+                        bloom:2,dof:false,ao:false,fxaa:true,mobile:TOUCH},hw);
 })();
+/* The frame-cost knobs, as steps the governor can walk: 2 is everything,
+   1 drops the ambient occlusion (the one post pass that weighs: 2.3 of
+   those 4.9 ms), 0 is the old "low" — no AO, no bokeh, a two-mip bloom.
+   "low" profiles never leave 0. */
+function fxApply(fx){
+  fx=Math.min(fx,QUALITY.fxMax);
+  QUALITY.fx=fx;QUALITY.ao=fx>1;QUALITY.dof=fx>0;QUALITY.bloom=fx>0?BLOOM_MIPS:2;
+}
 /* Applied here and not at construction because the profile needs the
    context probes above to have run. setPixelRatio re-runs setSize()
    internally, so the cost of the detour is one redundant resize at boot;
@@ -2029,10 +2041,10 @@ const downMat=new THREE.ShaderMaterial({
     }`,
   depthTest:false,depthWrite:false});
 const upMat=new THREE.ShaderMaterial({
-  uniforms:{tSrc:{value:null},uTexel:{value:new THREE.Vector2()},uRadius:{value:1}},
+  uniforms:{tSrc:{value:null},uTexel:{value:new THREE.Vector2()},uRadius:{value:1},uGain:{value:1}},
   vertexShader:QUAD_VS,
   fragmentShader:`
-    uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uRadius; varying vec2 vUv;
+    uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uRadius,uGain; varying vec2 vUv;
     void main(){
       vec2 o=uTexel*uRadius;
       vec3 s=texture2D(tSrc,vUv+vec2(-o.x,-o.y)).rgb
@@ -2044,7 +2056,7 @@ const upMat=new THREE.ShaderMaterial({
             +texture2D(tSrc,vUv+vec2(-o.x, o.y)).rgb
             +texture2D(tSrc,vUv+vec2( 0., o.y)).rgb*2.
             +texture2D(tSrc,vUv+vec2( o.x, o.y)).rgb;
-      gl_FragColor=vec4(s/16.,1.0);
+      gl_FragColor=vec4(s*(uGain/16.),1.0);
     }`,
   blending:THREE.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false});
 const dofMat=new THREE.ShaderMaterial({
@@ -2176,64 +2188,243 @@ const aoBlurMat=new THREE.ShaderMaterial({
       gl_FragColor=vec4(vec3(sum/w),1.);
     }`,
   depthTest:false,depthWrite:false});
+/* FXAA, the edge-walking kind (3.11's method), since 2026-12-18. The one
+   it replaces was the short "console" FXAA: it blends along the local
+   gradient over a span of up to eight pixels, with nothing to stop it. On
+   the menu board's type that span runs off the end of a stroke into the
+   next letter, and the glyphs came out notched — which nobody saw only
+   because the composite's grain fed it noise, and noise shortened the
+   span (grain off, the old chain shows the same notches; measured on the
+   board at scale 1). This one decides first whether there is an edge at
+   all (most of the frame leaves on five reads), finds which way it runs,
+   walks along it to both ends, and moves the pixel across it by at most
+   half a pixel, by how far along the stair-step it sits. Nothing is ever
+   blended ALONG an edge, so type keeps its shape. SUBPIX is the blur it
+   may add on a detail smaller than a pixel: .5, under the reference .75 —
+   the sheet and the board are small type, and the present pass sharpens
+   what this softens. The edge test is the reference's "default" pair
+   (.166 of the local maximum, .0625 at least), not its "high" one: the
+   oak's grain, the parquet and the reeds are contrast too, and at the
+   lower thresholds half the frame walked an edge it did not have —
+   softer wood for a third more time in the pass (0.25 ms a megapixel on
+   an M4 before, see the commit). Luma is read from display-encoded
+   colour, as the algorithm expects. */
 const fxaaMat=new THREE.ShaderMaterial({
   uniforms:{tSrc:{value:null},uRes:{value:new THREE.Vector2()}},
   vertexShader:QUAD_VS,
   fragmentShader:`
     uniform sampler2D tSrc; uniform vec2 uRes; varying vec2 vUv;
-    float luma(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+    float L(vec2 uv){ return dot(texture2D(tSrc,uv).rgb,vec3(.299,.587,.114)); }
     void main(){
       vec2 t=1.0/uRes;
-      vec3 rgbNW=texture2D(tSrc,vUv+vec2(-t.x,-t.y)).rgb;
-      vec3 rgbNE=texture2D(tSrc,vUv+vec2( t.x,-t.y)).rgb;
-      vec3 rgbSW=texture2D(tSrc,vUv+vec2(-t.x, t.y)).rgb;
-      vec3 rgbSE=texture2D(tSrc,vUv+vec2( t.x, t.y)).rgb;
-      vec3 rgbM =texture2D(tSrc,vUv).rgb;
-      float lNW=luma(rgbNW),lNE=luma(rgbNE),lSW=luma(rgbSW),lSE=luma(rgbSE),lM=luma(rgbM);
-      float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE)));
-      float lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
-      vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),((lNW+lSW)-(lNE+lSE)));
-      float reduce=max((lNW+lNE+lSW+lSE)*.03125,.0078125);
-      float rcp=1.0/(min(abs(dir.x),abs(dir.y))+reduce);
-      dir=clamp(dir*rcp,vec2(-8.),vec2(8.))*t;
-      vec3 rgbA=.5*(texture2D(tSrc,vUv+dir*(1./3.-.5)).rgb+
-                    texture2D(tSrc,vUv+dir*(2./3.-.5)).rgb);
-      vec3 rgbB=rgbA*.5+.25*(texture2D(tSrc,vUv-dir*.5).rgb+
-                             texture2D(tSrc,vUv+dir*.5).rgb);
-      float lB=luma(rgbB);
-      gl_FragColor=vec4((lB<lMin||lB>lMax)?rgbA:rgbB,1.0);
+      vec3 cM=texture2D(tSrc,vUv).rgb;
+      float lM=dot(cM,vec3(.299,.587,.114));
+      float lD=L(vUv-vec2(0.,t.y)),lU=L(vUv+vec2(0.,t.y));
+      float lL=L(vUv-vec2(t.x,0.)),lR=L(vUv+vec2(t.x,0.));
+      float lMin=min(lM,min(min(lD,lU),min(lL,lR)));
+      float lMax=max(lM,max(max(lD,lU),max(lL,lR)));
+      float range=lMax-lMin;
+      if(range<max(.0625,lMax*.166)){gl_FragColor=vec4(cM,1.0);return;}
+      float lDL=L(vUv-t),lUR=L(vUv+t);
+      float lUL=L(vUv+vec2(-t.x,t.y)),lDR=L(vUv+vec2(t.x,-t.y));
+      float lDU=lD+lU,lLR=lL+lR;
+      float lLC=lDL+lUL,lDC=lDL+lDR,lRC=lDR+lUR,lUC=lUR+lUL;
+      float eH=abs(lLC-2.*lL)+abs(lDU-2.*lM)*2.+abs(lRC-2.*lR);
+      float eV=abs(lUC-2.*lU)+abs(lLR-2.*lM)*2.+abs(lDC-2.*lD);
+      bool horz=eH>=eV;
+      float l1=horz?lD:lL,l2=horz?lU:lR;
+      float g1=l1-lM,g2=l2-lM;
+      float gS=.25*max(abs(g1),abs(g2));
+      float stp=horz?t.y:t.x,lAvg;
+      if(abs(g1)>=abs(g2)){stp=-stp;lAvg=.5*(l1+lM);}else lAvg=.5*(l2+lM);
+      vec2 uv=vUv;
+      if(horz)uv.y+=stp*.5;else uv.x+=stp*.5;
+      vec2 off=horz?vec2(t.x,0.):vec2(0.,t.y);
+      vec2 uv1=uv-off,uv2=uv+off;
+      float e1=L(uv1)-lAvg,e2=L(uv2)-lAvg;
+      bool r1=abs(e1)>=gS,r2=abs(e2)>=gS;
+      /* strides 1.5 2 2 4 8: an edge up to eighteen pixels long finds both
+         its ends, a longer one is treated as that long */
+      for(int i=0;i<5;i++){
+        if(r1&&r2)break;
+        float q=i<1?1.5:(i<3?2.:(i<4?4.:8.));
+        if(!r1){uv1-=off*q;e1=L(uv1)-lAvg;r1=abs(e1)>=gS;}
+        if(!r2){uv2+=off*q;e2=L(uv2)-lAvg;r2=abs(e2)>=gS;}
+      }
+      float d1=horz?vUv.x-uv1.x:vUv.y-uv1.y;
+      float d2=horz?uv2.x-vUv.x:uv2.y-vUv.y;
+      float po=.5-min(d1,d2)/(d1+d2);
+      /* only when the near end of the edge goes the other way from this
+         pixel: otherwise it is the far side of the step and stays put */
+      if(((d1<d2?e1:e2)<0.)==(lM<lAvg))po=0.;
+      float sp=clamp(abs((2.*(lDU+lLR)+lLC+lRC)/12.-lM)/range,0.,1.);
+      sp=(3.-2.*sp)*sp*sp;
+      po=max(po,sp*sp*.5);
+      vec2 fuv=vUv;
+      if(horz)fuv.y+=po*stp;else fuv.x+=po*stp;
+      gl_FragColor=vec4(texture2D(tSrc,fuv).rgb,1.0);
+    }`,
+  depthTest:false,depthWrite:false});
+/* BLUE NOISE, one 64x64 tile (void-and-cluster, sigma 1.9, built offline:
+   every value 0..255 exactly sixteen times, 0.01% of its energy in the low
+   third of the spectrum where white noise has 8%). Two jobs. As DITHER it
+   breaks the 8-bit steps on the olive wall and the ceiling without the
+   clumps white noise leaves; as GRAIN it is the texture of the picture.
+   Read at texel centres it returns its exact values even though the
+   sampler is linear (the grain wants the linear read, see presentMat). */
+const NOISE_TEX=(function(){
+  const s=atob(
+    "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"+
+    "dMPSE2w3zg==");
+  const d=new Uint8Array(4096);for(let i=0;i<4096;i++)d[i]=s.charCodeAt(i);
+  const t=new THREE.DataTexture(d,64,64,THREE.LuminanceFormat);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;
+  t.needsUpdate=true;return t;
+})();
+/* THE PRESENT PASS — the only one drawn at the canvas's own size.
+   Until 2026-12-18 that was FXAA, and FXAA was therefore the upscaler: it
+   read the governor's image through nine bilinear taps and stretched it,
+   so a Retina frame held at .61 came out as a smear with its edges blended
+   twice. Now FXAA runs BEFORE, at the governor's resolution, where an edge
+   is still one pixel wide, and this pass does three things FXAA never did:
+     UPSCALE   Catmull-Rom in five bilinear reads (the four corner lobes
+               dropped and the rest renormalised): the negative lobes keep
+               the contrast of a one-pixel line that bilinear halves. At
+               scale 1 it is skipped for a plain read — texel for texel.
+     SHARPEN   the limiter of FSR's RCAS: a four-neighbour negative lobe,
+               clamped per pixel so the result can never leave the range its
+               own neighbourhood spans — no halo round the menu's white type,
+               no ringing on the window bars. The neighbours are one SOURCE
+               texel away, so on an enlarged frame the sharpening works at
+               the size of the detail that is actually there. uSharp is the
+               grade's `sharp`, raised as the scale drops (presentSync): at
+               scale 1 it is the same unsharp the composite used to do.
+     GRAIN     blue noise at the screen's pitch, about three quarters of a
+               CSS pixel a cell, with the weighting the composite gave it
+               (heaviest in the shadows, gone by .65 linear); and a last
+               +-half-step of dither for the canvas.
+   It samples in vUv like every pass here: the source is the governor's
+   size, the target is not. */
+const presentMat=new THREE.ShaderMaterial({
+  uniforms:{tSrc:{value:null},tNoise:{value:NOISE_TEX},uSrc:{value:new THREE.Vector2(1,1)},
+    uUp:{value:0},uSharp:{value:.25},uGrain:{value:.016},uGrainPx:{value:1},
+    uJit:{value:new THREE.Vector4()}},
+  vertexShader:QUAD_VS,
+  fragmentShader:`
+    uniform sampler2D tSrc,tNoise; uniform vec2 uSrc; uniform vec4 uJit;
+    uniform float uUp,uSharp,uGrain,uGrainPx;
+    varying vec2 vUv;
+    vec3 catmull(vec2 uv){
+      vec2 p=uv*uSrc,c=floor(p-.5)+.5,f=p-c;
+      vec2 w0=f*(-.5+f*(1.-.5*f));
+      vec2 w1=1.+f*f*(-2.5+1.5*f);
+      vec2 w2=f*(.5+f*(2.-1.5*f));
+      vec2 w3=f*f*(-.5+.5*f);
+      vec2 w12=w1+w2;
+      vec2 t0=(c-1.)/uSrc,t3=(c+2.)/uSrc,t12=(c+w2/w12)/uSrc;
+      vec4 s=vec4(texture2D(tSrc,vec2(t12.x,t0.y)).rgb,1.)*(w12.x*w0.y)
+            +vec4(texture2D(tSrc,vec2(t0.x,t12.y)).rgb,1.)*(w0.x*w12.y)
+            +vec4(texture2D(tSrc,t12).rgb,1.)*(w12.x*w12.y)
+            +vec4(texture2D(tSrc,vec2(t3.x,t12.y)).rgb,1.)*(w3.x*w12.y)
+            +vec4(texture2D(tSrc,vec2(t12.x,t3.y)).rgb,1.)*(w12.x*w3.y);
+      return s.rgb/s.a;
+    }
+    void main(){
+      vec2 tx=1./uSrc;
+      vec3 e;
+      if(uUp>.5)e=clamp(catmull(vUv),0.,1.);else e=texture2D(tSrc,vUv).rgb;
+      vec3 b=texture2D(tSrc,vUv-vec2(0.,tx.y)).rgb,d=texture2D(tSrc,vUv-vec2(tx.x,0.)).rgb;
+      vec3 f=texture2D(tSrc,vUv+vec2(tx.x,0.)).rgb,h=texture2D(tSrc,vUv+vec2(0.,tx.y)).rgb;
+      vec3 mn=min(min(b,d),min(f,h)),mx=max(max(b,d),max(f,h));
+      /* the two guards are for flat white and flat black (the resume's
+         paper, a night window): 0/0 there, and a NaN is a black pixel */
+      vec3 hitMin=min(mn,e)/max(4.*mx,.004);
+      vec3 hitMax=(1.-max(mx,e))/min(4.*mn-4.,-.004);
+      vec3 lr=max(-hitMin,hitMax);
+      float lobe=max(-.1875,min(max(lr.r,max(lr.g,lr.b)),0.))*uSharp;
+      vec3 col=(lobe*(b+d+f+h)+e)/(4.*lobe+1.);
+      /* two octaves of the one tile: blue noise alone, at a grain's
+         amplitude, is a stipple — a halftone screen, not an emulsion. The
+         second read, 2.7 times coarser and filtered, is the clumping a
+         real grain has. */
+      vec2 gp=gl_FragCoord.xy*uGrainPx;
+      float n=texture2D(tNoise,(gp+uJit.xy)/64.).r*2.-1.;
+      n=sign(n)*(1.-sqrt(1.-abs(n)));                   /* uniform -> triangular */
+      n=n*.75+(texture2D(tNoise,(gp*.37+uJit.yx)/64.).r*2.-1.)*.5;
+      /* added in LINEAR light, as the composite did (a square and a root
+         stand in for the sRGB curve): the grades were authored that way,
+         and the night one leans on it — its grain is what lifts the
+         furniture's silhouettes off a black floor */
+      vec3 lin=col*col;
+      lin+=n*uGrain*(1.-smoothstep(0.,.65,dot(lin,vec3(.2126,.7152,.0722))));
+      col=sqrt(max(lin,0.));
+      col+=(texture2D(tNoise,(floor(gl_FragCoord.xy)+.5+uJit.zw)/64.).r-.5)/255.;
+      gl_FragColor=vec4(col,1.);
     }`,
   depthTest:false,depthWrite:false});
 const compMat=new THREE.ShaderMaterial({
-  uniforms:{tSrc:{value:null},tBloom:{value:null},tAO:{value:null},
-    uRes:{value:new THREE.Vector2()},uTime:{value:0},
-    uExposure:{value:1.15},uBloom:{value:.32},uCA:{value:.85},uGrain:{value:.055},
-    uVig:{value:.55},uSharp:{value:.45},uBarrel:{value:.02},uLens:{value:1},
+  uniforms:{tSrc:{value:null},tBloom:{value:null},tHal:{value:null},tAO:{value:null},tNoise:{value:NOISE_TEX},
+    uRes:{value:new THREE.Vector2()},
+    uExposure:{value:1.15},uBloom:{value:.32},uHal:{value:new THREE.Vector3()},uCA:{value:.85},
+    uVig:{value:.55},uBarrel:{value:.02},uLens:{value:1},
     uSlope:{value:new THREE.Vector3(1.06,1.015,.935)},
     uOffset:{value:new THREE.Vector3(-.01,.002,.022)},
     uPower:{value:new THREE.Vector3(1,.975,1.03)},
     uSat:{value:.86},uContrast:{value:1.14},uPivot:{value:.42},uDebug:{value:0}},
   vertexShader:QUAD_VS,
   fragmentShader:`
-    uniform sampler2D tSrc,tBloom,tAO;
-    uniform vec2 uRes; uniform float uTime,uExposure,uBloom,uCA,uGrain,uVig,uSharp,uBarrel,uLens;
-    uniform vec3 uSlope,uOffset,uPower; uniform float uSat,uContrast,uPivot;
+    uniform sampler2D tSrc,tBloom,tHal,tAO,tNoise;
+    uniform vec2 uRes; uniform float uExposure,uBloom,uCA,uVig,uBarrel,uLens;
+    uniform vec3 uSlope,uOffset,uPower,uHal; uniform float uSat,uContrast,uPivot;
     uniform int uDebug;
     varying vec2 vUv;
     float luma(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
-    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
-    float bayer4(vec2 p){
-      vec2 f=floor(mod(p,4.0));
-      float i=f.y*4.0+f.x;
-      if(i< 1.) return  0./16.; if(i< 2.) return  8./16.;
-      if(i< 3.) return  2./16.; if(i< 4.) return 10./16.;
-      if(i< 5.) return 12./16.; if(i< 6.) return  4./16.;
-      if(i< 7.) return 14./16.; if(i< 8.) return  6./16.;
-      if(i< 9.) return  3./16.; if(i<10.) return 11./16.;
-      if(i<11.) return  1./16.; if(i<12.) return  9./16.;
-      if(i<13.) return 15./16.; if(i<14.) return  7./16.;
-      if(i<15.) return 13./16.; return  5./16.;
-    }
     /* ACES, Stephen Hill's fit of the RRT+ODT with its input and output
        matrices — the same curve three.js ships — rather than Narkowicz's
        one-line approximation. The one-liner applies the curve per channel
@@ -2272,23 +2463,25 @@ const compMat=new THREE.ShaderMaterial({
         texture2D(tSrc,uv-ca).b);
       vec3 base=col;
       col*=texture2D(tAO,uv).r;
-      col+=texture2D(tBloom,uv).rgb*uBloom;
+      /* HALATION: the red-orange ring film puts round a lamp, light that
+         crossed the emulsion and came back off the base. It is the WIDE end
+         of the bloom pyramid, already rendered, read once more and tinted —
+         so the opal globes and the window bars get a warm breath where the
+         white bloom alone read as a clean digital glow. */
+      col+=texture2D(tBloom,uv).rgb*uBloom+texture2D(tHal,uv).rgb*uHal;
       col=aces(col*uExposure);
       col=cdl(col);
       col=mix(vec3(luma(col)),col,uSat);
       col=clamp((col-uPivot)*uContrast+uPivot,0.0,1.0);
       float v=smoothstep(.98,.28,length(d*vec2(uRes.x/uRes.y,1.0)));
       col*=mix(1.0,v,uVig);
-      float g=hash(vUv*uRes+fract(uTime*.717)*419.7)-.5;
-      col+=g*uGrain*(1.0-smoothstep(0.0,.65,luma(col)));
-      vec3 blur=(
-        texture2D(tSrc,uv+vec2( texel.x,0.)).rgb+
-        texture2D(tSrc,uv+vec2(-texel.x,0.)).rgb+
-        texture2D(tSrc,uv+vec2(0., texel.y)).rgb+
-        texture2D(tSrc,uv+vec2(0.,-texel.y)).rgb)*.25;
-      col+=(aces(base*uExposure)-aces(blur*uExposure))*uSharp;
-      col+=(bayer4(gl_FragCoord.xy)-.5)/255.0;
-      vec3 outc=toSRGB(clamp(col,0.0,1.0));
+      /* The grain and the sharpening left for the present pass: both belong
+         at the SCREEN's resolution, and here they were drawn at the
+         governor's, then enlarged with everything else. What stays is the
+         dither this 8-bit target needs before two filters read it — blue
+         noise, one read at a texel centre, where the 4x4 Bayer was a
+         sixteen-way branch. */
+      vec3 outc=toSRGB(clamp(col,0.0,1.0))+(texture2D(tNoise,gl_FragCoord.xy/64.).r-.5)/255.0;
       if(uDebug==1)outc=toSRGB(clamp(base,0.0,1.0));
       if(uDebug==2)outc=toSRGB(clamp(texture2D(tBloom,uv).rgb,0.0,1.0));
       if(uDebug==3)outc=vec3(texture2D(tAO,uv).r);
@@ -2314,7 +2507,7 @@ const GRADES={
      ones), saturation a hair under 1 because the palette is earthy by
      design, and the effects down to what a good lens does on its own. */
   atelier:{slope:[1.005,1,.985],offset:[-.002,0,.004],power:[1,1,1],
-           sat:.97,contrast:1.07,pivot:.42,exposure:.95,bloom:.14,vig:.3,grain:.016,ca:.14,barrel:.01,sharp:.25},
+           sat:.97,contrast:1.07,pivot:.42,exposure:.95,bloom:.14,hal:.05,vig:.3,grain:.016,ca:.14,barrel:.01,sharp:.25},
   losSantosDay:{slope:[1.06,1.015,.935],offset:[-.01,.002,.022],power:[1,.975,1.03],
            sat:.86,contrast:1.2,pivot:.38,exposure:.98,bloom:.32,vig:.55,grain:.055,ca:.85,barrel:.02,sharp:.35},
   /* the night keeps the .35 it was authored against: the day grade's
@@ -2335,14 +2528,24 @@ function applyGrade(name){
   u.uPower.value.fromArray(g.power);
   u.uSat.value=g.sat;u.uContrast.value=g.contrast;u.uPivot.value=g.pivot;
   u.uExposure.value=g.exposure;u.uBloom.value=g.bloom;
-  u.uVig.value=g.vig;u.uGrain.value=g.grain;
+  u.uHal.value.set(1,.4,.16).multiplyScalar(g.hal||0);
+  u.uVig.value=g.vig;
   u.uCA.value=g.ca;u.uBarrel.value=g.barrel;
-  u.uSharp.value=g.sharp==null?.35:g.sharp;
+  GRADE.grain=g.grain;GRADE.sharp=g.sharp==null?.35:g.sharp;
+  if(GRADE.live)presentSync();
 }
+const GRADE={grain:0,sharp:0,live:false};   /* what the present pass reads; live once the targets exist */
 applyGrade("atelier");
 
-let RT_HDR=null,RT_BRIGHT=null,RT_DOF=null,RT_LDR=null,RT_AO=null,RT_AO2=null,MIPS=[];
-const BLOOM_MIPS=4;
+let RT_HDR=null,RT_BRIGHT=null,RT_DOF=null,RT_LDR=null,RT_LDR2=null,RT_AO=null,RT_AO2=null,MIPS=[];
+/* Six mips, not four: 1/4 down to 1/128 of the frame. The two new ones are
+   a few hundred pixels each — nothing to fill — and they are the wide skirt
+   a lamp's glow has in a photograph; with four, an opal globe had a tight
+   collar of light and then nothing. BLOOM_GAIN[i] is what mip i+1 adds into
+   mip i on the way back up, so the six arrive in the composite weighted
+   1, 1, .8, .6, .4, .2: they sum to 4, exactly what the four unweighted
+   mips summed to, so `bloom` in a grade means what it meant. */
+const BLOOM_MIPS=6,BLOOM_GAIN=[1,.8,.75,.667,.5];
 /* ---------------- THE RESOLUTION GOVERNOR ----------------
    Simon, 2026-09-30: "on a un souci de latence". The frame is fill-bound.
    Measured on an M4 (Chrome, Metal) in a 1024x768 window: pixelRatio 2
@@ -2363,10 +2566,10 @@ const BLOOM_MIPS=4;
    sharpening and softening. It never goes under one pixel per CSS pixel.
    The canvas itself never changes size: resizing its drawing buffer froze
    the page 0.6 to 1.1 s each time (measured), where reallocating the
-   targets is free. The last pass, FXAA, reads the scaled image and writes
-   the full canvas — it is the upscaler. Nothing is decided until the room
-   has loaded (the first seconds are the parser and the idle queue, not
-   the GPU).
+   targets is free. The last pass (presentMat) reads the scaled image and
+   writes the full canvas — it is the upscaler. Nothing is decided until
+   the room has loaded (the first seconds are the parser and the idle
+   queue, not the GPU).
    A BIG CANVAS DOES NOT START AT FULL SCALE (2026-12-18, "hyper lent").
    Those first seconds were the whole first impression: on a 3420x2214
    canvas an M4 ran 25-31 fps from the welcome card until the first
@@ -2380,28 +2583,51 @@ const BLOOM_MIPS=4;
    canvas under the budget starts at 1, as it always did.
    ?fullres turns it off, and so does automation: the harnesses render in
    software at a few frames a second, and a film or an og.jpg must not come
-   out at half resolution. */
-const RES_K=[1,.85,.72,.61,.52];
+   out at half resolution.
+   NINE STEPS, AND THEN THE EFFECTS (sharpness pass, 2026-12-18). The five
+   steps were 28% of the pixels apart: one down was a visible softening,
+   and a machine that could hold .78 sat at .72. They are 15% apart now,
+   and since each is half the risk the climb waits half as long (one good
+   window seeded, three otherwise) — the same speed in scale per second.
+   Under the last resolution step the ladder goes on with the effect steps
+   of fxApply(): AO off, then bokeh off. RESOLUTION FIRST, on a
+   measurement: on the seated shot the lit room costs 2 ms a megapixel and
+   the whole post chain a quarter of that, so shedding the AO buys 12% at
+   full scale and 6% at the floor — less than one resolution step, for a
+   room that loses its contact shadows. It is the last resort it reads as,
+   and it gives a DPR-1 desktop, which has no resolution to give up and
+   had no governor at all, two steps to fall back on. */
+const RES_K=[1,.92,.85,.78,.72,.66,.61,.56,.52];
 const RES_SEED_PX=2.3e6;
 const RES={on:!/[?&]fullres\b/.test(location.search)&&!navigator.webdriver,
-  s:1,L:null,lv:0,floor:0,win:[],hold:4000,up:0,trial:0,fast:false};
+  s:1,L:null,nRes:1,lv:0,floor:0,win:[],hold:4000,up:0,trial:0,fast:false,pin:false};
 /* the steps this screen has, and the one it starts on — before the first
    allocTargets(), so the seed costs no reallocation */
 (function(){
+  fxApply(QUALITY.fxMax);
   if(!RES.on)return;
   const lo=Math.min(1,1/renderer.getPixelRatio());
-  const L=RES_K.filter(k=>k>=lo-1e-6);
+  const L=RES_K.filter(k=>k>=lo-1e-6).map(k=>({s:k,fx:QUALITY.fxMax}));
+  RES.nRes=L.length;
+  for(let fx=QUALITY.fxMax-1;fx>=0;fx--)L.push({s:L[RES.nRes-1].s,fx:fx});
   if(L.length<2){RES.on=false;return;}
   RES.L=L;
   const size=renderer.getDrawingBufferSize(new THREE.Vector2()),px=size.x*size.y;
   let lv=0;
-  while(lv<L.length-1&&px*L[lv]*L[lv]>RES_SEED_PX)lv++;
-  if(lv){RES.lv=lv;RES.s=L[lv];RES.fast=true;}
+  while(lv<RES.nRes-1&&px*L[lv].s*L[lv].s>RES_SEED_PX)lv++;
+  if(lv){RES.lv=lv;RES.s=L[lv].s;RES.fast=true;}
 })();
-function resSet(lv){
-  RES.lv=lv;RES.s=RES.L[lv];RES.win.length=0;RES.up=0;RES.hold=400;
+/* The level is the governor's; what is on screen is the level seen through
+   the pin (see resPin): full scale, and the bokeh back if it had been shed
+   — the reading pose is the one shot built on it. */
+function resApply(){
+  const e=RES.L[RES.lv];
+  RES.s=RES.pin?1:e.s;
+  fxApply(RES.pin?Math.max(e.fx,1):e.fx);
+  RES.win.length=0;RES.up=0;RES.hold=400;
   allocTargets();
 }
+function resSet(lv){RES.lv=lv;resApply();}
 /* Simon, 2026-10-05: "le CV est trop flou". The one frame the governor must
    not touch is the resume held up to read: at the bottom step a Retina
    frame renders at .52 — one pixel per CSS pixel — and the 7-px body copy
@@ -2412,11 +2638,12 @@ function resSet(lv){
    it returns to the level it held and resumes its watch, held off again
    for 400 ms so the reallocation is not read as a slow frame. */
 function resPin(on){
-  if(on===!!RES.pin)return;
+  if(on===RES.pin)return;
   RES.pin=on;
   if(!RES.L)return;   /* the governor is off: already at 1 */
-  if(on){RES.saved=RES.lv;RES.trial=0;if(RES.lv)resSet(0);}
-  else if(RES.saved!==RES.lv)resSet(RES.saved);
+  if(on)RES.trial=0;
+  const e=RES.L[RES.lv];
+  if(e.s!==1||e.fx<Math.min(1,QUALITY.fxMax))resApply();
 }
 function resTick(ms){
   if(!RES.on||!CAFE.ready||ms>1000||RES.pin)return;  /* a hidden tab says nothing about fill */
@@ -2438,14 +2665,16 @@ function resTick(ms){
     RES.up=0;
     const want=RES.s*Math.sqrt(17/avg);
     let lv=RES.lv+1;
-    while(lv<RES.L.length-1&&RES.L[lv]>want)lv++;
+    /* resolution as far as the fill cost says; the effect steps under it
+       one at a time — each is a few percent, not a square law */
+    while(lv<RES.nRes-1&&RES.L[lv].s>want)lv++;
     if(lv<RES.L.length)resSet(lv);
   }else if(avg<1000/57&&RES.lv>RES.floor){
-    if(++RES.up>=(RES.fast?2:6)){resSet(RES.lv-1);RES.trial=10;}
+    if(++RES.up>=(RES.fast?1:3)){resSet(RES.lv-1);RES.trial=10;}
   }else RES.up=0;
 }
 function disposeTargets(){
-  [RT_HDR,RT_BRIGHT,RT_DOF,RT_LDR,RT_AO,RT_AO2].forEach(rt=>{
+  [RT_HDR,RT_BRIGHT,RT_DOF,RT_LDR,RT_LDR2,RT_AO,RT_AO2].forEach(rt=>{
     if(!rt)return;
     if(rt.depthTexture)rt.depthTexture.dispose();
     rt.dispose();
@@ -2470,16 +2699,38 @@ function allocTargets(){
      disposeTargets() already skips nulls. */
   RT_DOF=QUALITY.dof?makeRT(w,h):null;
   RT_LDR=makeRT(w,h,{type:THREE.UnsignedByteType});
+  RT_LDR2=makeRT(w,h,{type:THREE.UnsignedByteType});   /* FXAA's output, the present pass's input */
   if(QUALITY.ao&&CAN_DEPTH_TEX){
     RT_AO=makeRT(w/2,h/2,{type:THREE.UnsignedByteType});
     RT_AO2=makeRT(w/2,h/2,{type:THREE.UnsignedByteType});
     aoMat.uniforms.uRes.value.set(Math.max(1,w/2|0),Math.max(1,h/2|0));
     aoBlurMat.uniforms.uTexel.value.set(2/w,2/h);
   }else{RT_AO=RT_AO2=null;}
-  for(let i=0;i<BLOOM_MIPS;i++)MIPS.push(makeRT(w/(4<<i),h/(4<<i)));
+  for(let i=0;i<QUALITY.bloom;i++)MIPS.push(makeRT(w/(4<<i),h/(4<<i)));   /* only the mips this step draws */
   compMat.uniforms.uRes.value.set(w,h);
   fxaaMat.uniforms.uRes.value.set(w,h);
   dofMat.uniforms.uTexel.value.set(1/w,1/h);
+  GRADE.live=true;presentSync();
+}
+/* What the present pass needs to know about the frame it enlarges.
+   SHARP_UP: how much harder the limiter is driven as the scale drops —
+   x1 at full scale, x2 at .52. Tuned by eye on the menu board and the
+   window bar's stools at .52, .72 and 1: more and the board's type grows a
+   dark rim, less and .52 still reads as out of focus.
+   GRAIN_K: a grade's `grain` was authored against uniform noise in
+   +-.5; the present pass draws two octaves that reach about +-1, at the
+   screen's pitch instead of the governor's. .7 gives the night frame the
+   mean it had (the grain is what lifts its blacks: 19/21/64 against
+   20/22/62 on the counter at .72) without the harder speckle a
+   screen-pitch grain has at the same amplitude. */
+const SHARP_UP=2.1,GRAIN_K=.7;
+function presentSync(){
+  const u=presentMat.uniforms;
+  u.uSrc.value.set(RT_HDR.width,RT_HDR.height);
+  u.uUp.value=RES.s<1?1:0;
+  u.uSharp.value=Math.min(1,GRADE.sharp*(1+SHARP_UP*(1-RES.s)));
+  u.uGrain.value=GRADE.grain*GRAIN_K;
+  u.uGrainPx.value=Math.min(1,1/(.75*renderer.getPixelRatio()));
 }
 allocTargets();
 let postReady=true;
@@ -2496,6 +2747,7 @@ function renderBloom(mips){
     upMat.uniforms.tSrc.value=MIPS[i].texture;
     upMat.uniforms.uTexel.value.set(1/MIPS[i].width,1/MIPS[i].height);
     upMat.uniforms.uRadius.value=1+i*.6;
+    upMat.uniforms.uGain.value=BLOOM_GAIN[i-1];
     blit(upMat,MIPS[i-1],true);
   }
 }
@@ -19325,8 +19577,14 @@ function animate(){
 
   updateCamera(dt,t);
 
-  /* ---- post pipeline: scene -> HDR -> bloom -> DOF -> composite -> FXAA ---- */
-  if(!RM){compMat.uniforms.uTime.value=t;STREET.time.value=t;skyMat.uniforms.uTime.value=t;}
+  /* ---- post pipeline: scene -> HDR -> bloom -> DOF -> composite -> FXAA -> present ---- */
+  if(!RM){
+    STREET.time.value=t;skyMat.uniforms.uTime.value=t;
+    /* the grain moves every frame, the dither by whole texels (it must
+       stay on texel centres); still under reduced motion, as it was */
+    presentMat.uniforms.uJit.value.set(Math.random()*64,Math.random()*64,
+      Math.random()*64|0,Math.random()*64|0);
+  }
   /* The two shadow maps are re-rendered one frame in SHADOW_EVERY, not
      every frame (DA audit phase 4, the mobile budget): the room is still,
      only people move, and a walker's shadow at 20-30 Hz is not a thing an
@@ -19357,6 +19615,9 @@ function animate(){
   }
   compMat.uniforms.tSrc.value=srcTex;
   compMat.uniforms.tBloom.value=QUALITY.bloom>0?MIPS[0].texture:whiteTex;
+  /* the wide end of the pyramid: mip 2 once the up pass has folded 3, 4
+     and 5 into it (mip 1 on the two-mip bloom) */
+  compMat.uniforms.tHal.value=QUALITY.bloom>0?MIPS[Math.min(2,QUALITY.bloom-1)].texture:whiteTex;
   if(RT_AO&&RT_HDR.depthTexture){
     const th=Math.tan(camera.fov*Math.PI/360);
     aoMat.uniforms.uTanFov.value.set(th*camera.aspect,th);
@@ -19374,13 +19635,18 @@ function animate(){
      at 2880x1800, mean gradient over a block of body copy 21.8 with it,
      29.7 without. The frame has nothing left to antialias anyway — the
      page's own edges stand square to the lens and the room behind it is
-     out of focus. Only at full scale (resPin): FXAA is also the upscaler. */
+     out of focus. Only at full scale, which is where resPin holds that
+     pose: below it the frame is enlarged, and an enlarged stair-step is
+     worse than a blended one. FXAA runs at the governor's resolution and
+     hands over to the present pass (see presentMat). */
   const fxaa=QUALITY.fxaa&&!(readK>.5&&RES.s===1);
-  blit(compMat,fxaa?RT_LDR:null);
+  blit(compMat,RT_LDR);
   if(fxaa){
     fxaaMat.uniforms.tSrc.value=RT_LDR.texture;
-    blit(fxaaMat,null);
+    blit(fxaaMat,RT_LDR2);
   }
+  presentMat.uniforms.tSrc.value=(fxaa?RT_LDR2:RT_LDR).texture;
+  blit(presentMat,null);
   renderer.setRenderTarget(null);
 }
 animate();

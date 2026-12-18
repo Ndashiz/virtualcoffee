@@ -323,8 +323,10 @@ l'étrange sur une page de recrutement).
 
 - **Pipeline de post-traitement** écrit à la main, inline, zéro dépendance :
   rendu HDR → bloom soft-knee → profondeur de champ (bokeh hexagonal) →
-  composite fusionné (aberration chromatique, étalonnage, vignette, grain
-  animé, dithering) → FXAA. L'étalonnage de jour est passé du lavis « Los
+  composite fusionné (aberration chromatique, halation, étalonnage,
+  vignette) → FXAA → passe finale à la taille de l'écran (agrandissement,
+  netteté, grain, dithering — voir « Passe netteté », 2026-12-18).
+  L'étalonnage de jour est passé du lavis « Los
   Santos » (désaturé, noirs bleutés levés) au grade **cleanDay** — « des
   couleurs nettes » : pente quasi neutre, noirs posés, saturation > 1,
   brouillard réduit de moitié, aberration/grain/bloom fortement baissés,
@@ -766,9 +768,10 @@ Quatre retours de Simon sur la prod :
   images en file : les gestes s'affichaient en retard. La chaîne de rendu
   tourne maintenant à une échelle du canevas choisie par un **régulateur de
   résolution** d'après le débit mesuré (plancher 45 i/s, paliers
-  .85/.72/.61/.52, jamais sous un pixel par pixel CSS, un palier raté à la
-  montée n'est jamais retenté) ; le FXAA agrandit dans le canevas, qui ne
-  change jamais de taille (le redimensionner gelait la page 0,6 à 1,1 s).
+  .85/.72/.61/.52 — neuf paliers depuis le 2026-12-18 —, jamais sous un
+  pixel par pixel CSS, un palier raté à la montée n'est jamais retenté) ;
+  la dernière passe agrandit dans le canevas, qui ne change jamais de
+  taille (le redimensionner gelait la page 0,6 à 1,1 s).
   Même fenêtre : 24 → 48 i/s, images au-delà de 100 ms 24 → 2 en 20 s.
   `?fullres` le coupe, l'automatisation aussi (`navigator.webdriver`), et
   `film.js` / `cdp.js` le passent. L'habillage de la TV ne reconstruit plus
@@ -777,6 +780,42 @@ Quatre retours de Simon sur la prod :
   pleine échelle, pas de FXAA, ni barillet ni aberration chromatique, biais
   de mipmap −0,5 sur la feuille, feuille d'équerre avec l'objectif — gradient
   moyen du corps de texte 8,7 au palier le plus bas, 34,8 maintenant.
+
+### Passe netteté (2026-12-18)
+
+Premier lot de l'audit graphique de décembre (les 100 pistes). Constat :
+sur un écran Retina le régulateur tient l'image entre .52 et .72, et à ces
+échelles elle sortait molle, parce que c'était le FXAA qui l'agrandissait.
+
+- **La fin de chaîne est refaite** : composite → FXAA à la résolution du
+  régulateur → une passe finale, la seule à la taille de l'écran, qui
+  agrandit (Catmull-Rom, cinq lectures), renforce la netteté (le limiteur
+  RCAS de FSR : jamais de halo, la valeur ne sort pas de son voisinage) et
+  pose le grain. La netteté monte quand l'échelle baisse.
+- **Le FXAA est remplacé** par la variante qui suit les arêtes. L'ancien
+  hachait les lettres du menu, et c'est le grain qui le cachait : grain
+  coupé, l'ancienne chaîne montre les mêmes encoches.
+- **Grain en bruit bleu**, à la trame de l'écran et non plus à celle du
+  régulateur, deux octaves, ajouté en lumière linéaire comme avant (la nuit
+  en dépend : c'est lui qui décolle les meubles du sol noir). Le même bruit
+  sert de tramage.
+- **Bloom sur six niveaux** au lieu de quatre, pondérés pour garder la même
+  énergie, et une **halation** chaude tirée des niveaux larges.
+- **Le régulateur a neuf paliers** (15 % de pixels d'écart au lieu de 28 %)
+  puis deux paliers d'effets en dernier recours : occlusion coupée, puis
+  bokeh coupé. Résolution d'abord, sur mesure : la salle éclairée coûte
+  2 ms par mégapixel, toute la chaîne de post un quart de cela.
+- **La taille de la fenêtre ne choisit plus le profil.** « low » était
+  donné à toute fenêtre de moins de 700 px de haut, une fois, au
+  chargement : un portable 13 pouces passait sa visite sans occlusion ni
+  profondeur de champ. « low » = tactile ou pas de texture de profondeur.
+- Coût, M4, plan assis, images enchaînées, canevas 2880×1800 : environ
+  +0,3 ms par image aux échelles .52 à .72, +1,2 ms à pleine échelle.
+- Écartés après vérification : l'anticrénelage spéculaire (three r134 le
+  fait déjà sur les normales géométriques), le niveau de détail des lattes
+  et l'épaisseur minimale des pieds (plus de défaut visible à .52 une fois
+  la chaîne refaite), la table d'étalonnage 3D (le CDL de l'Atelier porte
+  déjà ombres froides et hautes lumières chaudes).
 
 ### Le visage suit la parole (2026-10-01)
 

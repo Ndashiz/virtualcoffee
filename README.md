@@ -759,6 +759,25 @@ Four reports from Simon, on the live café:
   while the page was frozen, and the screen left right after): they now
   turn one at a time, and the screen waits half a second on the full
   board before it goes.
+- **Sharpness.** (2026-12-18, first batch of the December graphic audit.)
+  On a Retina screen the governor holds the frame between .52 and .72,
+  and at those scales it came out soft: FXAA was the upscaler. The end of
+  the chain is now composite → FXAA at the governor's resolution → one
+  present pass at the screen's size: Catmull-Rom upscale, FSR's RCAS
+  limiter for sharpening (stronger as the scale drops, never a halo),
+  then the grain. FXAA itself is replaced by the edge-walking kind — the
+  old one notched the menu board's type and the grain was hiding it.
+  Grain is blue noise at the screen's pitch, still added in linear light
+  (the night grade leans on it); the bloom has six mips for the weight of
+  four, and a warm halation read from the wide ones. The governor has
+  nine steps instead of five, then two effect steps as a last resort (AO
+  off, then bokeh off) — resolution first, on a measurement: the lit room
+  is 2 ms a megapixel, the whole post chain a quarter of that. And the
+  window's size no longer picks the profile: any viewport under 700 px
+  tall used to get "low" at boot, so a 13-inch laptop spent its visit
+  without AO or depth of field. Cost on an M4, seated shot, 2880×1800
+  canvas, frames back to back: about +0.3 ms a frame at .52–.72, +1.2 at
+  full scale.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
