@@ -344,6 +344,13 @@ mechanics that bite:
   (`navigator.webdriver`) — at 5 fps in SwiftShader the governor would
   shrink the film. The rAF shim harnesses, which run frames back to back,
   read nothing like a vsync'd browser: never tune the thresholds on them.
+  **A big canvas does not start at 1** (2026-12-18): the starting step is
+  seeded at boot from the pixel count (`RES_SEED_PX`, 2.3 Mpx through the
+  chain — what an M4 holds at 60 fps), before the first `allocTargets()`,
+  so `RES.L` exists from boot whenever the governor is on. A seeded start
+  climbs on two good windows instead of six (`RES.fast`) until its first
+  step down. And **a step on trial is judged at 52 fps, not 45**: at 45 a
+  climb that cost the display's rate (60 → 49 fps) passed and stayed.
   **The resume held up to read is exempt** (`resPin`, driven by `readK`):
   at the .52 step its 7-px body copy was a smear (Simon, 2026-10-05, "le CV
   est trop flou" — mean gradient 8.7 against 34.8 now). While it is up the
@@ -369,6 +376,25 @@ mechanics that bite:
   To time a pass, run frames back to back and close with a `readPixels`
   (rAF is vsync-quantised and the fanless Air throttles within a minute:
   only interleaved A/B in one page load compares).
+- **The wake-up screen** (`#boot`, `VCBoot`, 2026-12-18 — Simon's line and
+  his request→Raspberry Pi diagram): it covers the ~2 s the parser and the
+  first shader compiles block the main thread. Everything that moves in it
+  is `transform`/`opacity` on its own element, so the compositor keeps it
+  alive while the page is frozen — do not animate SVG children, `left` or
+  `width` there. `animate()` calls `VCBoot.done()` four frames after
+  `CAFE.ready`; it stays at least `MIN` (3.2 s, two turns of the diagram),
+  leaves at `MAX` (12 s) whatever happens, and `VC.textOnly()` kills it.
+  Hidden in the markup and shown by its own script (crawlers, no-JS), off
+  under `navigator.webdriver` and `?fullres` (film, og.jpg). `?boothold`
+  keeps it up until a click. The backend it names is, as of this writing,
+  the VPS of the README — the Pi is Simon's wording.
+  Its **status board** is real: five rows (`gl`, `fonts`, `backend`,
+  `room`, `people`), each set by the code that waits for that thing
+  through `VCBoot.set(key,"ok"|"warn"|"err",text)` (`bootSet` in the scene,
+  `bootRow` in the ping script, told after the switch is honoured). A new
+  row needs its `data-k` line in the markup AND a reporter, or it holds
+  the screen for `GRACE` (1.2 s) on every load. On localhost the backend
+  row reads "no answer" — the CORS refusal, as expected.
 - **Scanned materials** (`applyScans`, `tex/scan/`, 1.3 MB): oak, walnut,
   travertine, limewash/tadelakt and leather take a CC0 scan's normal and
   roughness, and its detail OVERLAID on the painted colour (luminance

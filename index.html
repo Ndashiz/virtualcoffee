@@ -515,6 +515,84 @@
      phone card by 26 px, since .hcard{width:92%} measures against this
      box. The breathing room belongs in the short-window block, which is
      the only place it is needed. */
+  /* THE WAKE-UP SCREEN (Simon, 2026-12-18: "un écran pour faire patienter",
+     his line, and "un petit schéma requête - serveur Raspberry Pi animé").
+     It covers the two seconds the parser and the first shader compiles
+     hold the main thread — a frozen room until now. So everything that
+     moves here is transform or opacity on its own element: those run on
+     the compositor and keep moving while the main thread is blocked,
+     where an SVG or a left/width animation would freeze with the page.
+     Hidden in the markup and shown by its own script, so a crawler, a
+     reader without JS and the film harness never meet it. Above the
+     pills (75) — nothing to mute or explain yet — and under the skip
+     link (80), which must stay the first thing a keyboard reaches. */
+  .boot{position:fixed;inset:0;z-index:78;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:30px;padding:24px;
+    background:#120e0c radial-gradient(ellipse at 50% 42%,#1f2a35 0%,#120e0c 68%);
+    color:#dfe8f2;text-align:center;transition:opacity .45s ease;}
+  .boot[hidden]{display:none;}
+  .boot.out{opacity:0;pointer-events:none;}
+  .boot p{margin:0;max-width:470px;font-family:"Caveat",cursive;font-weight:700;
+    font-size:31px;line-height:1.15;color:var(--gold);}
+  .bdiag{display:flex;align-items:flex-start;width:min(440px,88vw);}
+  .bnode{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:9px;
+    font-family:"Space Grotesk",sans-serif;font-size:10.5px;font-weight:700;
+    letter-spacing:.13em;text-transform:uppercase;color:#9fb4bc;}
+  .bbox{position:relative;width:68px;height:68px;border-radius:16px;background:#1b2530;
+    border:1px solid #3a4d56;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);}
+  .bbox svg{display:block;}
+  /* the board wakes: a ring and its LED, both plain opacity */
+  .bwake{position:absolute;inset:-1px;border-radius:16px;border:1px solid #6fdc8c;
+    box-shadow:0 0 22px rgba(111,220,140,.45);opacity:0;animation:bootWake 1.8s linear infinite;}
+  .bled{position:absolute;left:18px;top:39px;width:6px;height:6px;border-radius:50%;
+    background:#6fdc8c;box-shadow:0 0 8px #6fdc8c;opacity:.25;animation:bootLed 1.8s linear infinite;}
+  .bwire{position:relative;flex:1;height:68px;min-width:90px;}
+  .bwire::before{content:"";position:absolute;left:6px;right:6px;top:50%;
+    border-top:1.5px dashed rgba(159,180,188,.32);}
+  .blane{position:absolute;left:8px;will-change:transform,opacity;opacity:0;}
+  .blane.req{top:9px;width:calc(100% - 16px - 84px);animation:bootReq 1.8s linear infinite;}
+  .blane.res{bottom:7px;width:calc(100% - 16px - 26px);animation:bootRes 1.8s linear infinite;}
+  .bpk{display:block;width:84px;padding:3px 0;border-radius:999px;border:1px solid var(--gold);
+    background:#20303a;color:var(--gold);font:600 10px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .bcup{display:block;width:26px;font-size:19px;line-height:1;}
+  @keyframes bootReq{0%{transform:translateX(0);opacity:0}7%{opacity:1}
+    40%{transform:translateX(100%);opacity:1}46%,100%{transform:translateX(100%);opacity:0}}
+  @keyframes bootRes{0%,54%{transform:translateX(100%);opacity:0}61%{opacity:1}
+    93%{transform:translateX(0);opacity:1}100%{transform:translateX(0);opacity:0}}
+  @keyframes bootWake{0%,38%{opacity:0}46%{opacity:1}62%,100%{opacity:0}}
+  @keyframes bootLed{0%,38%{opacity:.25}44%,58%{opacity:1}66%,100%{opacity:.25}}
+  /* THE STATUS BOARD (Simon, same day: "un écran de monitoring avec des
+     statuts des intégrations"). Five rows, and every one of them is a real
+     thing the page is waiting for, set by the code that waits for it
+     (VCBoot.set): none of it is theatre, so a row that turns amber is a
+     real answer — the backend not replying, the regulars falling back to
+     capsules. The waiting dot is opacity only, like everything else here. */
+  .bstat{list-style:none;margin:0;padding:6px 16px 8px;width:min(350px,88vw);text-align:left;
+    border:1px solid #3a4d56;border-radius:14px;background:rgba(27,37,48,.7);
+    font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dfe8f2;}
+  .bhead{padding:9px 0 8px;font-family:"Space Grotesk",sans-serif;font-size:10.5px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:#9fb4bc;}
+  .brow{display:flex;align-items:center;gap:10px;padding:8px 0;
+    border-top:1px dashed rgba(159,180,188,.2);}
+  .brow i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);
+    animation:bootDot .8s ease-in-out infinite alternate;}
+  .brow span{flex:1;}
+  .brow b{font-weight:600;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#9fb4bc;}
+  .brow.ok i{background:#6fdc8c;box-shadow:0 0 8px rgba(111,220,140,.7);animation:none;}
+  .brow.ok b{color:#6fdc8c;}
+  .brow.warn i{animation:none;}
+  .brow.warn b{color:var(--gold);}
+  .brow.err i{background:#e2452c;animation:none;}
+  .brow.err b{color:#e2452c;}
+  @keyframes bootDot{from{opacity:.2}to{opacity:1}}
+  @media(max-width:480px){.boot p{font-size:25px;}.boot{gap:24px;}}
+  @media(max-height:560px){.bstat{display:none;}}
+  @media(prefers-reduced-motion:reduce){
+    .bwake,.bled,.blane,.brow i{animation:none;}
+    .bled{opacity:1;}.blane{opacity:1;}
+    .blane.req{transform:translateX(38%);}.blane.res{transform:translateX(52%);}
+  }
   .howto{position:fixed;inset:0;z-index:50;display:flex;
     overflow-y:auto;overscroll-behavior:contain;
     padding:env(safe-area-inset-top) env(safe-area-inset-right)
@@ -697,6 +775,95 @@
      or a screen reader still opens the flat version: first in the tab
      order, off-screen until it takes focus. -->
 <a class="skiplink" id="cvSkip" href="#cv-text">Read the text version of this resume</a>
+
+<!-- The wake-up screen (see .boot in the stylesheet). `hidden` here, shown
+     by the script right under it; the diagram is decoration, the sentence
+     is the status. -->
+<div class="boot" id="boot" hidden role="status">
+  <div class="bdiag" aria-hidden="true">
+    <div class="bnode">
+      <div class="bbox">
+        <svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="#dfe8f2"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="8" width="31" height="24" rx="4"/><path d="M4.5 14.5h31"/>
+          <circle cx="9" cy="11.3" r=".6" fill="#dfe8f2"/><circle cx="12.4" cy="11.3" r=".6" fill="#dfe8f2"/>
+          <path d="M11 21h12M11 25.5h8" stroke="#f4b740"/>
+        </svg>
+      </div>
+      <span>You</span>
+    </div>
+    <div class="bwire">
+      <div class="blane req"><span class="bpk">GET /coffee</span></div>
+      <div class="blane res"><span class="bcup">☕</span></div>
+    </div>
+    <div class="bnode">
+      <div class="bbox">
+        <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#dfe8f2"
+             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="9" width="32" height="22" rx="3"/>
+          <path d="M8 12.4h15" stroke-dasharray=".1 2.4" stroke-width="2"/>
+          <rect x="11" y="17" width="9" height="9" rx="1.2" stroke="#f4b740"/>
+          <rect x="29" y="13.5" width="7" height="5.5" rx=".8"/><rect x="29" y="22" width="7" height="5.5" rx=".8"/>
+        </svg>
+        <i class="bled"></i><i class="bwake"></i>
+      </div>
+      <span>Raspberry&nbsp;Pi</span>
+    </div>
+  </div>
+  <p>One moment — we're waking up the café's backend to serve you an experience.</p>
+  <ul class="bstat" aria-hidden="true">
+    <li class="bhead">System status</li>
+    <li class="brow" data-k="gl"><i></i><span>3D renderer</span><b>waking</b></li>
+    <li class="brow" data-k="fonts"><i></i><span>Typefaces</span><b>waking</b></li>
+    <li class="brow" data-k="backend"><i></i><span>Backend</span><b>waking</b></li>
+    <li class="brow" data-k="room"><i></i><span>Café model</span><b>waking</b></li>
+    <li class="brow" data-k="people"><i></i><span>The regulars</span><b>waking</b></li>
+  </ul>
+</div>
+<script>
+/* Shows the wake-up screen and decides when it leaves. The scene calls
+   VCBoot.done() a few frames after the room is up; the screen then stays
+   until MIN (two turns of the diagram — shorter and it reads as a flash)
+   and fades. MAX is the way out if the room never arrives, VC.textOnly()
+   kills it outright. Off under automation and ?fullres, like the
+   resolution governor: a film frame or an og.jpg must not be a loader.
+   ?boothold keeps it up until a click, to look at it.
+   VCBoot.set(key,state,text) is the status board: whoever waits for a
+   thing reports it — "ok", "warn" or "err", and the word to show. Once
+   the room is up the screen gives the rows still waiting GRACE to answer,
+   then leaves anyway: a slow row must not hold the door. */
+window.VCBoot=(function(){
+  var el=document.getElementById('boot'),MIN=3200,GRACE=1200,MAX=12000;
+  var gone=false,asked=false,ready=false,rows={},state={};
+  var nop={done:function(){},kill:function(){},set:function(){}};
+  if(!el)return nop;
+  function kill(){if(gone)return;gone=true;if(el.parentNode)el.parentNode.removeChild(el);}
+  if(navigator.webdriver||/[?&]fullres\b/.test(location.search)){kill();return nop;}
+  el.hidden=false;
+  [].forEach.call(el.querySelectorAll('[data-k]'),function(r){rows[r.getAttribute('data-k')]=r;});
+  function waiting(){for(var k in rows)if(!state[k])return true;return false;}
+  function out(){if(gone||el.className.indexOf('out')>=0)return;el.className+=' out';setTimeout(kill,500);}
+  function set(k,st,txt){
+    var r=rows[k];if(!r||gone)return;
+    state[k]=st;r.className='brow '+st;
+    var b=r.querySelector('b');
+    if(b)b.textContent=txt||(st==='ok'?'OK':st==='err'?'down':'degraded');
+    if(ready&&!waiting())setTimeout(out,400);      /* a beat to see the last one land */
+  }
+  if(/[?&]boothold\b/.test(location.search)){
+    el.addEventListener('click',out);return {done:function(){},kill:kill,set:set};
+  }
+  function done(){
+    if(asked)return;asked=true;
+    setTimeout(function(){
+      ready=true;
+      if(waiting())setTimeout(out,GRACE);else out();
+    },Math.max(0,MIN-performance.now()));
+  }
+  setTimeout(out,MAX);
+  return {done:done,kill:kill,set:set};
+})();
+</script>
 
 <div id="app"></div>
 <div class="bars t"></div><div class="bars b"></div>
@@ -1081,6 +1248,7 @@ window.VC = (function(){
      and with it every way of closing the panel (see panelOnly). */
   function textOnly(reason){
     console.warn('[virtual-coffee] 3D unavailable —', reason);
+    if (window.VCBoot) window.VCBoot.kill();   /* nothing is waking up: no wake-up screen */
     ['howto', 'sign', 'prompt', 'app', 'cvSkip'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
@@ -1315,6 +1483,11 @@ window.VCPing = (function(){
     }
   })();
 
+  /* The wake-up screen's "Backend" row: what the load ping came back with.
+     Told AFTER the switch is honoured, and it cannot throw into the chain. */
+  function bootRow(state, text){
+    try { if (window.VCBoot && window.VCBoot.set) window.VCBoot.set('backend', state, text); } catch (_) {}
+  }
   var closed = false, closedFns = [];
   function markClosed(){
     if (closed) return;
@@ -1362,8 +1535,9 @@ window.VCPing = (function(){
       .then(function(d){
         if (!isLoad) return;                       /* interaction pings never honour the answer */
         if (d && d.open === false) markClosed();   /* STRICTLY false. Everything else is open. */
+        bootRow(d ? 'ok' : 'warn', d ? (d.open === false ? 'closed today' : 'OK') : 'no answer');
       })
-      .catch(function(){})                         /* offline, aborted, 502, bad JSON → open */
+      .catch(function(){ if (isLoad) bootRow('warn', 'no answer'); })   /* offline, aborted, 502, bad JSON → open */
       .then(function(){ if (timer) clearTimeout(timer); });
     } catch (_) { /* fetch threw synchronously, blocked by an extension, … → open */ }
   }
@@ -1501,6 +1675,10 @@ window.VCPing = (function(){
 (function(){
 if(!VC.hasWebGL) return;                  /* VC already swapped in the text resume */
 if(typeof THREE==="undefined"){ VC.textOnly("three.js failed to load"); return; }
+
+/* the wake-up screen's status board (see VCBoot): one call per thing awaited */
+function bootSet(k,st,txt){ if(window.VCBoot&&window.VCBoot.set)window.VCBoot.set(k,st,txt); }
+VC.fontsReady.then(function(){ bootSet("fonts","ok"); });
 
 /* ---------------- A LIGHT THAT REACHES NOTHING COSTS NOTHING ----------------
    Simon, 2026-12-18: "virtualcoffee est hyper lent". The room holds twelve
@@ -1702,6 +1880,7 @@ let renderer;
    site further down — that is what reads the drawing buffer size. */
 try{ renderer=new THREE.WebGLRenderer({antialias:false,stencil:false}); }
 catch(err){ VC.textOnly((err&&err.message)||"WebGL context refused"); return; }
+bootSet("gl","ok");
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.autoUpdate=false;       /* see SHADOW_EVERY */
@@ -2167,12 +2346,37 @@ const BLOOM_MIPS=4;
    the full canvas — it is the upscaler. Nothing is decided until the room
    has loaded (the first seconds are the parser and the idle queue, not
    the GPU).
+   A BIG CANVAS DOES NOT START AT FULL SCALE (2026-12-18, "hyper lent").
+   Those first seconds were the whole first impression: on a 3420x2214
+   canvas an M4 ran 25-31 fps from the welcome card until the first
+   reading landed, five seconds in. So the starting scale is seeded from
+   the pixel count alone — the sharpest step that keeps the chain at or
+   under RES_SEED_PX, about what that M4 holds at its display's rate (2.05
+   Mpx held 60 fps, 2.83 did not) — and a seeded start climbs on two good
+   windows instead of six until the first time it has to step down: a
+   faster machine is at full scale some ten seconds in, most of them spent
+   behind the welcome card's blur, and a slower one drops as before. A
+   canvas under the budget starts at 1, as it always did.
    ?fullres turns it off, and so does automation: the harnesses render in
    software at a few frames a second, and a film or an og.jpg must not come
    out at half resolution. */
 const RES_K=[1,.85,.72,.61,.52];
+const RES_SEED_PX=2.3e6;
 const RES={on:!/[?&]fullres\b/.test(location.search)&&!navigator.webdriver,
-  s:1,L:null,lv:0,floor:0,win:[],hold:4000,up:0,trial:0};
+  s:1,L:null,lv:0,floor:0,win:[],hold:4000,up:0,trial:0,fast:false};
+/* the steps this screen has, and the one it starts on — before the first
+   allocTargets(), so the seed costs no reallocation */
+(function(){
+  if(!RES.on)return;
+  const lo=Math.min(1,1/renderer.getPixelRatio());
+  const L=RES_K.filter(k=>k>=lo-1e-6);
+  if(L.length<2){RES.on=false;return;}
+  RES.L=L;
+  const size=renderer.getDrawingBufferSize(new THREE.Vector2()),px=size.x*size.y;
+  let lv=0;
+  while(lv<L.length-1&&px*L[lv]*L[lv]>RES_SEED_PX)lv++;
+  if(lv){RES.lv=lv;RES.s=L[lv];RES.fast=true;}
+})();
 function resSet(lv){
   RES.lv=lv;RES.s=RES.L[lv];RES.win.length=0;RES.up=0;RES.hold=400;
   allocTargets();
@@ -2189,31 +2393,34 @@ function resSet(lv){
 function resPin(on){
   if(on===!!RES.pin)return;
   RES.pin=on;
-  if(!RES.L)return;   /* never stepped down: already at 1 */
+  if(!RES.L)return;   /* the governor is off: already at 1 */
   if(on){RES.saved=RES.lv;RES.trial=0;if(RES.lv)resSet(0);}
   else if(RES.saved!==RES.lv)resSet(RES.saved);
 }
 function resTick(ms){
   if(!RES.on||!CAFE.ready||ms>1000||RES.pin)return;  /* a hidden tab says nothing about fill */
   if(RES.hold>0){RES.hold-=ms;return;}
-  if(!RES.L){
-    const lo=Math.min(1,1/renderer.getPixelRatio());
-    RES.L=RES_K.filter(k=>k>=lo-1e-6);
-    if(RES.L.length<2){RES.on=false;return;}
-  }
   const w=RES.win;w.push(Math.min(ms,100));if(w.length<48)return;
   let avg=0;for(let i=0;i<48;i++)avg+=w[i];avg/=48;w.length=0;
   const onTrial=RES.trial>0;if(onTrial)RES.trial--;
+  /* the step on trial: back to where it held, and never again. A trial is
+     judged on the display's rate, not on the 45 fps floor: the step up from
+     .61 to .72 on a 3420x2214 canvas took an M4 from 60 fps to 49 and, at
+     45, passed — the governor had traded a smooth room for a sharper one
+     and stayed there. 52 leaves room for one capped hitch in the window
+     (16.7 + 100/48 = 18.4 ms against 19.2), not for two. */
+  if(onTrial&&avg>1000/52){
+    RES.fast=false;RES.trial=0;RES.floor=RES.lv+1;resSet(RES.lv+1);return;
+  }
   if(avg>1000/45){
-    /* the step on trial: back to where it held, and never again */
-    if(onTrial){RES.trial=0;RES.floor=RES.lv+1;resSet(RES.lv+1);return;}
+    RES.fast=false;       /* the seed was not too low: back to the patient climb */
     RES.up=0;
     const want=RES.s*Math.sqrt(17/avg);
     let lv=RES.lv+1;
     while(lv<RES.L.length-1&&RES.L[lv]>want)lv++;
     if(lv<RES.L.length)resSet(lv);
   }else if(avg<1000/57&&RES.lv>RES.floor){
-    if(++RES.up>=6){resSet(RES.lv-1);RES.trial=10;}
+    if(++RES.up>=(RES.fast?2:6)){resSet(RES.lv-1);RES.trial=10;}
   }else RES.up=0;
 }
 function disposeTargets(){
@@ -4151,6 +4358,7 @@ function boxUV(geo,tile){
     CAFE.bulbs.length=BAR_GLOBES.length;
     CAFE.boxes=REB;
     CAFE.ready=true;
+    bootSet("room","ok");
     buildDoorPivot();
     buildIceVan();
     /* the furniture, the lamps and the bar front — see THE ATELIER */
@@ -4215,6 +4423,8 @@ function boxUV(geo,tile){
        procedural, so the CV conversation itself still works. Give it a
        bare floor rather than a void and say so. */
     console.warn("[vc] cafe.obj.txt failed to load —",err);
+    bootSet("room","err","bare floor");
+    if(window.VCBoot)window.VCBoot.done();   /* CAFE.ready will never come */
     const ft=floorTex.clone();ft.repeat.set(10,10);ft.needsUpdate=true;
     const em=new THREE.Mesh(new THREE.PlaneGeometry(24,24),
       new THREE.MeshStandardMaterial({map:ft,roughness:.6}));
@@ -6773,8 +6983,10 @@ if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
     if(a.rootY<-.2)a.rootY+=seatPelvisY(a.rig)-.56;   /* on a chair (stools ride at -.01) */
   }
   realizeSimon();
+  bootSet("people","ok");
 }).catch(function(err){
   console.warn("[vc] people.bin failed — capsule people it is:",err);
+  bootSet("people","warn","capsules");
 });
 
 /* ---------------- LIGHTS ----------------
@@ -18846,10 +19058,14 @@ function applyStaging(){
   }
 }
 stagingReady=true;applyStaging();
+/* the wake-up screen leaves a few frames after the room is up — the first
+   of them carries the room's shader compiles, and is the freeze it hides */
+let bootWait=1;
 function animate(){
   requestAnimationFrame(animate);
   const raw=clock.getDelta(),dt=Math.min(raw,.05),t=clock.elapsedTime;
   resTick(raw*1000);
+  if(bootWait&&CAFE.ready&&++bootWait>4){bootWait=0;if(window.VCBoot)window.VCBoot.done();}
 
   if(!cafeClosed){
     guest.ctl=guestCtl();      /* read the arrows at frame rate, not tick rate */

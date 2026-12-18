@@ -738,8 +738,23 @@ Four reports from Simon, on the live café:
   so the picture is unchanged. M4, Chrome, a 3420×2214 canvas: frames back
   to back at full resolution 38 → 27 ms; in a real window, 17–22 fps for
   the governor's first five seconds then 45–52 at scale .52, against 25–31
-  then 60. What is left is those first seconds at full resolution before
-  the governor has read anything.
+  then 60. Those first seconds at full resolution are gone too: on a big
+  canvas the governor now starts at the step that keeps the chain under
+  2.3 Mpx and climbs from there (two good windows a step until its first
+  step down), and a step on trial has to hold 52 fps, not 45 — a climb
+  from 60 fps to 49 used to pass and stay. Same canvas: 57–60 fps from the
+  first second the room is up; a 2940×1912 one starts at .61 and settles
+  there at 60 after trying .72 and .85.
+  And the two seconds of load that were a frozen frame now have a
+  **wake-up screen**: "One moment — we're waking up the café's backend to
+  serve you an experience", over a small request → Raspberry Pi diagram
+  that keeps moving while the main thread is blocked (compositor-only
+  animation). Up from first paint (0.7 s) to 3.2 s, then it fades onto the
+  welcome card; `?boothold` holds it for a look.
+  Under the sentence, a **status board** of what the page is really
+  waiting for — 3D renderer, typefaces, backend (the load ping's answer),
+  café model, the regulars — each row turning green, amber or red from
+  the code that waits for it.
 
 Cost, scene pass from the interview shot: 323 draw calls against 300,
 849k triangles against 829k on desktop; 292 / 646k against 263 / 625k on a
