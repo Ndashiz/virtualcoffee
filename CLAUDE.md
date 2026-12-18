@@ -353,6 +353,22 @@ mechanics that bite:
   stops, and the sheet stands square to the shift lens's vertical image
   plane (`paperRead.yaw`/`rot` — it used to be 12.4° off on desktop). Any
   new softener in the post chain must stand down on `readK` too.
+- **A light that gives a pixel nothing is skipped in the shader** (the
+  `lights_fragment_begin` patch at the very top of the main script,
+  2026-12-18): `RE_Direct` runs only when `directLight.visible`, which
+  three.js already sets false when colour × attenuation is exactly zero —
+  intensity 0, out of `distance`, outside a spot's cone. Same picture (a
+  skipped light was adding 0 × BRDF); a third off the frame, because the room has twelve unshadowed
+  point/spot lights and five of them (the jukebox gels) sit at 0 until the
+  disco plays. Three things follow: **give every local light a `distance`**
+  (an infinite one is paid on every pixel of the frame); **park a light at
+  intensity 0 rather than toggling `visible`** (a change in the number of
+  lights recompiles every lit program, a 0 costs nothing now); and **the
+  patch must run before the first material compiles** — programs are cached
+  by their parameters, not by chunk text, so a later patch does nothing.
+  To time a pass, run frames back to back and close with a `readPixels`
+  (rAF is vsync-quantised and the fanless Air throttles within a minute:
+  only interleaved A/B in one page load compares).
 - **Scanned materials** (`applyScans`, `tex/scan/`, 1.3 MB): oak, walnut,
   travertine, limewash/tadelakt and leather take a CC0 scan's normal and
   roughness, and its detail OVERLAID on the painted colour (luminance

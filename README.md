@@ -729,6 +729,17 @@ Four reports from Simon, on the live café:
   2026-10-05): full scale, no FXAA, no barrel/CA, a −.5 mip bias on the
   page and the sheet square to the lens — measured on its body copy, a
   mean gradient of 8.7 at the bottom step became 34.8.
+- **"Hyper lent."** (2026-12-18.) Still fill-bound, and more than half of
+  the scene pass was lights that lit nothing: r134 runs the full BRDF for
+  each of the room's twelve unshadowed point and spot lights on every
+  pixel, the jukebox's five nightclub gels at intensity 0 included. The
+  light loop now skips a light whose contribution to the pixel is exactly
+  zero (three.js already computes that flag and only used it for shadows),
+  so the picture is unchanged. M4, Chrome, a 3420×2214 canvas: frames back
+  to back at full resolution 38 → 27 ms; in a real window, 17–22 fps for
+  the governor's first five seconds then 45–52 at scale .52, against 25–31
+  then 60. What is left is those first seconds at full resolution before
+  the governor has read anything.
 
 Cost, scene pass from the interview shot: 323 draw calls against 300,
 849k triangles against 829k on desktop; 292 / 646k against 263 / 625k on a

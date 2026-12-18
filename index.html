@@ -1502,6 +1502,31 @@ window.VCPing = (function(){
 if(!VC.hasWebGL) return;                  /* VC already swapped in the text resume */
 if(typeof THREE==="undefined"){ VC.textOnly("three.js failed to load"); return; }
 
+/* ---------------- A LIGHT THAT REACHES NOTHING COSTS NOTHING ----------------
+   Simon, 2026-12-18: "virtualcoffee est hyper lent". The room holds twelve
+   unshadowed point and spot lights, and r134 runs the full BRDF for every
+   one of them on every lit pixel — the jukebox's five nightclub gels at
+   intensity 0 included, and a 90 cm glow on a wall five metres away.
+   three.js already knows when a light gives a pixel nothing: the
+   get*LightInfo() calls set `directLight.visible` false once colour x
+   attenuation is exactly zero (out of range, outside the cone, switched
+   off), but only the shadow lookup reads it. RE_Direct reads it now.
+   The picture does not change — a light skipped here was adding
+   0 x BRDF. Measured on an M4 (Chrome, Metal), 3420x2214, ?fullres, frames
+   back to back: the scene pass 29.5 ms -> 17.8 ms, the whole frame
+   37.6 ms -> 25.5 ms. Hiding the five gels by hand bought the same, which
+   is the proof of where it went — and this way starting the disco does
+   not recompile a hundred programs.
+   It has to run before the first material compiles (programs are cached
+   by their parameters, not by chunk text): keep it up here. */
+(function(){
+  const call="RE_Direct( directLight, geometry, material, reflectedLight );";
+  const chunk=THREE.ShaderChunk.lights_fragment_begin;
+  if(chunk&&chunk.indexOf(call)>=0)
+    THREE.ShaderChunk.lights_fragment_begin=
+      chunk.split(call).join("if ( directLight.visible ) { "+call+" }");
+})();
+
 /* ---------------- CONTENT ---------------- */
 const DATA={
  en:{
