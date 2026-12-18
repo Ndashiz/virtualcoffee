@@ -395,6 +395,14 @@ mechanics that bite:
   row needs its `data-k` line in the markup AND a reporter, or it holds
   the screen for `GRACE` (1.2 s) on every load. On localhost the backend
   row reads "no answer" — the CORS refusal, as expected.
+  The rows are SHOWN through a queue, `STEP` (170 ms) apart, and the
+  screen holds `HOLD` (550 ms) on the settled board before it leaves
+  (Simon on his phone, same day: "l'animation reste en mode waking" — on
+  a phone every answer lands inside the long tasks and the screen used to
+  leave the frame after). `state` is the truth, the queue only the moment
+  it appears; do not make `set()` paint directly again. The `room` row
+  also arms `done()` 1.5 s later: the frame loop is not the only way out
+  (a throttled tab renders no frame and sat there until `MAX`).
 - **Scanned materials** (`applyScans`, `tex/scan/`, 1.3 MB): oak, walnut,
   travertine, limewash/tadelakt and leather take a CC0 scan's normal and
   roughness, and its detail OVERLAID on the painted colour (luminance
@@ -537,6 +545,12 @@ mesh not in the repo — see `people/README.md`).
   she reads `tvLine(st)` on the segment's clock (`src.at`), he says
   `TV_CEO_LINE`. Both renders force ACES tone mapping and restore it: the
   café's own renderer runs NoToneMapping into the HDR target.
+  The LAST entry of `TV_STORIES` is the commercial break (`art:"ad"`,
+  `tvAd()`: La Goffinerie's mark, name and `lagoffinerie.be`, 2026-12-18):
+  one 2D canvas owning the whole frame, painted by the same function in
+  the studio path (`tvRender` returns early — no studio pass, nobody reads
+  it) and in the painted fallback (`drawTV`). Keep it last: the zoom
+  player counts the stories before it and titles it "Commercial break".
 - **THE CHASE** (bike + police car, `CHASE` / `updateChase`): each vehicle is
   ONE mesh in one material (`chaseMat`: metal / rough / glow / coat per
   vertex in `aF`, hub + kind in `aG`, wheels turned in the vertex shader,

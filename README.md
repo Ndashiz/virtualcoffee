@@ -755,6 +755,14 @@ Four reports from Simon, on the live café:
   waiting for — 3D renderer, typefaces, backend (the load ping's answer),
   café model, the regulars — each row turning green, amber or red from
   the code that waits for it.
+  On a phone the rows read "waking" to the end (the answers all landed
+  while the page was frozen, and the screen left right after): they now
+  turn one at a time, and the screen waits half a second on the full
+  board before it goes.
+- **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
+  eight seconds of La Goffinerie — the three-shape mark, the name, what
+  the studio does and `lagoffinerie.be` — full frame, no presenter, no
+  ticker. The zoom player calls it what it is.
 
 Cost, scene pass from the interview shot: 323 draw calls against 300,
 849k triangles against 829k on desktop; 292 / 646k against 263 / 625k on a
