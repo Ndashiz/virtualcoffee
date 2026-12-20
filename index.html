@@ -1906,6 +1906,18 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.autoUpdate=false;       /* see SHADOW_EVERY */
 let shadowTick=0;
+/* FRONT TO BACK (budget pass, 2026-12-18). three sorts opaque draws by
+   program first and depth last, and with ~190 programs that is the order
+   the materials were made in: the room, then whoever stands in front of
+   it. Nearest first lets the depth test drop a hidden pixel before its
+   lights are summed: 0.7 ms of a 10.3 ms frame at the .61 step (M4, seated
+   shot, same page with the sort on and off), and the picture is the same
+   to the pixel. renderOrder still comes first (the sky). */
+renderer.setOpaqueSort(function(a,b){
+  return a.groupOrder!==b.groupOrder?a.groupOrder-b.groupOrder:
+    a.renderOrder!==b.renderOrder?a.renderOrder-b.renderOrder:
+    a.z!==b.z?a.z-b.z:a.id-b.id;
+});
 renderer.outputEncoding=THREE.sRGBEncoding;
 /* ACES moved into the composite shader: the renderer must output raw HDR,
    or the bloom bright-pass has no >1 values left to catch. */
@@ -6904,15 +6916,22 @@ function realShader(shader){
     "return mix(mix(mix(vhash(i),vhash(i+vec3(1,0,0)),f.x),mix(vhash(i+vec3(0,1,0)),vhash(i+vec3(1,1,0)),f.x),f.y),"+
     "mix(mix(vhash(i+vec3(0,0,1)),vhash(i+vec3(1,0,1)),f.x),mix(vhash(i+vec3(0,1,1)),vhash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n"+
     shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+  float vcPx=0.;
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+  vcPx=length(fwidth(vRest));
+#endif
   if(vKind<.5&&vRest.y>1.52){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
     diffuseColor.rgb=mix(diffuseColor.rgb,fp.rgb,fp.a*clamp(1.35-abs(vRestN.y)*1.35,0.,1.));
     diffuseColor.rgb*=vec3(1.,.97,.95);
     /* no face is one flat colour: broad warm blotches, finer unevenness */
-    float cv=vnoise(vRest*28.),cr=vnoise(vRest*64.+7.);
-    diffuseColor.rgb*=1.+(cv-.5)*.08;
-    diffuseColor.rgb*=vec3(1.+(cr-.5)*.05,1.,1.-(cr-.5)*.03);
+    float cf=1.-smoothstep(.006,.012,vcPx);
+    if(cf>0.){
+      float cv=vnoise(vRest*28.),cr=vnoise(vRest*64.+7.);
+      diffuseColor.rgb*=1.+(cv-.5)*.08*cf;
+      diffuseColor.rgb*=vec3(1.+(cr-.5)*.05*cf,1.,1.-(cr-.5)*.03*cf);
+    }
   }else if(K(2)){
     /* knit: vertical ribs, 6 mm apart — what says "jumper" and not "skin"
        when the wool is camel. Faded out by their own screen frequency: past
@@ -6961,38 +6980,64 @@ function realShader(shader){
   /* micro relief as a bump: height from 3D noise on the REST position (so it
      rides the skin as it moves), slopes from screen derivatives — the
      derivatives extension is already on for every material lit by the
-     room's PMREM environment, and on WebGL2 it is core */
+     room's PMREM environment, and on WebGL2 it is core.
+     THE DETAIL FOLLOWS THE PIXEL (budget pass, 2026-12-18). vcPx is how
+     much of the body one pixel covers, in metres. The pores and the weave
+     are 0.6 to 1.6 mm apart: past 3 mm a pixel they are noise nobody can
+     resolve — worse, noise that aliases: the knit's ribs drew moiré rings
+     on a shoulder three metres away, a tee across the room crawled. So
+     the micro relief fades out between 1.2 and 3 mm a pixel, the folds
+     (24 mm and up) and the face's blotches between 6 and 12, and what has
+     faded is not evaluated. Worth 0.25 ms a frame on an M4, no more: of
+     the 2.3 ms the sixteen regulars cost (of 10.4, at the .61 step), most
+     is their triangles — 13 to 20 thousand each, a pixel or two apiece
+     from the chair — and only a lighter far body would take that back
+     (people/pp_lod.py; not done here). The height is
+     chosen by if/else, not by a chain of ?: — a compiler is free to
+     evaluate every arm of those, and each arm is one or two noises. The
+     slopes are taken OUTSIDE the branches: a derivative inside a branch
+     the neighbouring pixel did not take is undefined. */
   shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",
     "#include <normal_fragment_maps>\n"+
     "#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300\n"+
-    "  if(vKind<3.5||K(7)||K(8)){\n"+
-    "    float bs=K(0)?.00011:K(2)?.00016:K(7)?.00009:.00005;\n"+
+    "  {\n"+
+    "    float hh=0.,bs=0.;\n"+
+    "    if(vKind<3.5||K(7)||K(8)){\n"+
+    "      float mk=1.-smoothstep(.0012,.003,vcPx),fo=1.-smoothstep(.006,.012,vcPx);\n"+
+    "      bs=K(0)?.00011:K(2)?.00016:K(7)?.00009:.00005;\n"+
+    "      if(mk>0.){\n"+
+    "        if(K(0))hh=vnoise(vRest*620.)*.7+vnoise(vRest*1500.)*.3;\n"+
+    "        else if(K(2))hh=(.5+.5*sin(ribPh(vRest)))*.6+vnoise(vRest*vec3(700.,1800.,700.))*.4;\n"+
     /* the blazer: a woven wool — a fine irregular tooth, no cords (a
        sine through space cut the chest in rings, like the knit did) */
-    "    float hh=K(0)?vnoise(vRest*620.)*.7+vnoise(vRest*1500.)*.3:K(2)?"+
-    "(.5+.5*sin(ribPh(vRest)))*.6+vnoise(vRest*vec3(700.,1800.,700.))*.4:"+
-    "K(7)?vnoise(vRest*vec3(1400.,2200.,1400.))*.55+vnoise(vRest*520.)*.45:vnoise(vRest*vec3(900.,1400.,900.));\n"+
+    "        else if(K(7))hh=vnoise(vRest*vec3(1400.,2200.,1400.))*.55+vnoise(vRest*520.)*.45;\n"+
+    "        else hh=vnoise(vRest*vec3(900.,1400.,900.));\n"+
+    "        hh*=mk;\n"+
+    "      }\n"+
     /* cloth hangs in folds: the crook of the elbow, the waist where a shirt
        bunches over a belt, the lap, the back of the knee — laid on the rest
        pose, so they ride the body like a baked fold map would (DA audit
        phase 3: without a pleat, a garment reads as paint on a body) */
-    "    if(K(1)||K(2)||K(3)||K(7)||K(8)){\n"+
-    "      float ax=abs(vRest.x);\n"+
-    "      float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*step(-.06,vRest.z);\n"+
-    "      float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*step(0.,vRest.z)*(1.-step(.17,ax));\n"+
-    "      float fk=smoothstep(.06,.0,abs(vRest.y-.52))*step(vRest.z,0.);\n"+
-    "      float fl=smoothstep(.12,.0,abs(vRest.y-.8))*step(.0,vRest.z)*(1.-step(.16,ax));\n"+
-    "      float fold=sin(vRest.y*260.+vnoise(vRest*40.)*6.)*fe+sin(vRest.y*190.+ax*40.)*fw*.8"+
+    "      if(fo>0.&&(K(1)||K(2)||K(3)||K(7)||K(8))){\n"+
+    "        float ax=abs(vRest.x);\n"+
+    "        float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*step(-.06,vRest.z);\n"+
+    "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*step(0.,vRest.z)*(1.-step(.17,ax));\n"+
+    "        float fk=smoothstep(.06,.0,abs(vRest.y-.52))*step(vRest.z,0.);\n"+
+    "        float fl=smoothstep(.12,.0,abs(vRest.y-.8))*step(.0,vRest.z)*(1.-step(.16,ax));\n"+
+    "        float fold=sin(vRest.y*260.+vnoise(vRest*40.)*6.)*fe+sin(vRest.y*190.+ax*40.)*fw*.8"+
     "+sin(vRest.y*230.+ax*25.)*fk+sin(ax*120.+vRest.y*60.)*fl*.6;\n"+
-    "      hh+=fold*9.;bs=max(bs,.00012);\n"+
+    "        hh+=fold*9.*fo;bs=max(bs,.00012);\n"+
+    "      }\n"+
     "    }\n"+
     "    vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);\n"+
     "    vec2 dh=vec2(dFdx(hh),dFdy(hh))*bs;\n"+
+    "    if(dh.x!=0.||dh.y!=0.){\n"+
     /* bR1/bR2, never r1/r2: three's cube-UV chunk #defines r1 as 0.8 */
-    "    vec3 bR1=cross(dpy,normal),bR2=cross(normal,dpx);\n"+
-    "    float bDet=dot(dpx,bR1);\n"+
-    "    vec3 bGr=sign(bDet)*(dh.x*bR1+dh.y*bR2);\n"+
-    "    normal=normalize(abs(bDet)*normal-bGr);\n"+
+    "      vec3 bR1=cross(dpy,normal),bR2=cross(normal,dpx);\n"+
+    "      float bDet=dot(dpx,bR1);\n"+
+    "      vec3 bGr=sign(bDet)*(dh.x*bR1+dh.y*bR2);\n"+
+    "      normal=normalize(abs(bDet)*normal-bGr);\n"+
+    "    }\n"+
     "  }\n"+
     "#endif");
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_pars_fragment>",SKIN_WRAP);
@@ -9357,6 +9402,7 @@ function buildHero(){
   sh.rotation.x=-Math.PI/2;sh.renderOrder=1;scene.add(sh);sh.visible=false;
   HERO.rig=rig;HERO.pivot=pivot;HERO.cape=cape;HERO.shadow=sh;HERO.head=rig.J.head;
   rig.root.traverse(function(o){o.userData.outside=true;});
+  warmPrograms();   /* his body and his cape link now, not as he flies in */
 }
 /* the two poses, and the blend between them (0 = flying, 1 = hovering) */
 function heroPose(k,t){
@@ -9871,10 +9917,9 @@ function chaseRider(){
   CHASE.rider=rig;CHASE.helmet=helm;
   CHASE.headX=J.head.rotation.x;CHASE.neckX=J.neck.rotation.x;
   /* compile now, not on the first pass: a 100-300 ms link in the middle of
-     the conversation is worse than one more at load */
-  bike.visible=CHASE.car.visible=true;
-  try{renderer.compile(scene,camera);}catch(e){}
-  bike.visible=CHASE.car.visible=false;
+     the conversation is worse than one more at load (against the scene
+     pass's own target — see warmPrograms) */
+  warmPrograms();
 }
 /* the wheelie: 30° give or take five, the front coming down once to kiss
    the road and going back up — never on the stretch the chair sees. Slow,
@@ -10993,6 +11038,18 @@ function tvBuild(){
   /* both sets switch to the studio feed */
   TV.screenMats.forEach(function(m){m.map=TVS.rt.texture;m.needsUpdate=true;});
   tvRender(clock.elapsedTime,0);
+  /* every story's set is drawn once now: each used to link its programs
+     the first time the bulletin reached it — the EU's flags, the trading
+     floor, then the chief executive (seven programs at once: a frame of
+     70 ms on an M4, 220 with the machine busy, some thirty seconds into
+     the visit) */
+  const tm0=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.setRenderTarget(TVS.illRT);
+  for(const k in TVS.sets){
+    for(const j in TVS.sets)TVS.sets[j].visible=j===k;
+    renderer.render(TVS.ill,TVS.illCams[k]);
+  }
+  renderer.setRenderTarget(null);renderer.toneMapping=tm0;
 }
 function tvRender(t,dt){
   const st=TV_STORIES[((t/TV_SEG)|0)%TV_STORIES.length];
@@ -19441,11 +19498,46 @@ stagingReady=true;applyStaging();
 /* the wake-up screen leaves a few frames after the room is up — the first
    of them carries the room's shader compiles, and is the freeze it hides */
 let bootWait=1;
+/* WARM-UP (budget pass, 2026-12-18). three keys a program on the render
+   target bound when it is asked for (its output encoding), and
+   renderer.compile() asks with whatever is bound at the call: called bare,
+   it built the canvas's sRGB variant of every material not yet on screen —
+   25 programs nothing ever used, 300-600 ms of an M4 — and the real ones
+   (the chase, the hero and his cape, the road signs, the planes) still
+   linked on the frame they first showed: 40-70 ms in the middle of the
+   conversation, measured, and more on a busy machine. So the room's programs are compiled against
+   RT_HDR, the target the scene pass draws into: behind the wake-up screen
+   once the room is up, and again by whoever builds something late. With
+   nothing new to link it is a walk of the scene.
+   Second trap: r134 draws a transparent double-sided material as two
+   draws, back faces then front, and each is its own program — compile()
+   builds a third, the double-sided one, which nothing draws. So those
+   materials are compiled as the two sides they are drawn as (the police
+   car's beacon beams linked on the frame the chase began: 98 ms). */
+function warmPrograms(){
+  if(!RT_HDR)return;
+  const rt=renderer.getRenderTarget(),two=[];
+  scene.traverse(function(o){
+    const m=o.material;
+    if(m&&!Array.isArray(m)&&m.transparent&&m.side===THREE.DoubleSide&&two.indexOf(m)<0)two.push(m);
+  });
+  renderer.setRenderTarget(RT_HDR);
+  try{
+    for(const m of two)m.side=THREE.BackSide;
+    renderer.compile(scene,camera);
+    if(two.length){
+      for(const m of two)m.side=THREE.FrontSide;
+      renderer.compile(scene,camera);
+    }
+  }catch(e){}
+  for(const m of two)m.side=THREE.DoubleSide;
+  renderer.setRenderTarget(rt);
+}
 function animate(){
   requestAnimationFrame(animate);
   const raw=clock.getDelta(),dt=Math.min(raw,.05),t=clock.elapsedTime;
   resTick(raw*1000);
-  if(bootWait&&CAFE.ready&&++bootWait>4){bootWait=0;if(window.VCBoot)window.VCBoot.done();}
+  if(bootWait&&CAFE.ready&&++bootWait>4){bootWait=0;warmPrograms();if(window.VCBoot)window.VCBoot.done();}
 
   if(!cafeClosed){
     guest.ctl=guestCtl();      /* read the arrows at frame rate, not tick rate */

@@ -817,6 +817,42 @@ sur un écran Retina le régulateur tient l'image entre .52 et .72, et à ces
   la chaîne refaite), la table d'étalonnage 3D (le CDL de l'Atelier porte
   déjà ombres froides et hautes lumières chaudes).
 
+### Passe budget (2026-12-18)
+
+Deuxième lot de l'audit graphique : retrouver du temps d'image pour payer
+la suite. Mesuré d'abord, sur M4, plan assis, canevas 2880×1800 ; trois des
+six pistes de l'audit ne valaient rien et ne sont pas faites.
+
+- **Plus d'à-coups de compilation.** La précompilation existante compilait
+  les mauvaises variantes (three indexe un programme sur la cible de rendu
+  liée au moment où on le demande) : 25 programmes morts au chargement, et
+  les vrais compilés à la première apparition — 40 à 70 ms d'image figée
+  quand passaient la moto, le héros ou un panneau, et à chaque nouveau
+  sujet du journal télévisé (le PDG : sept programmes d'un coup). Tout est
+  maintenant compilé derrière l'écran de réveil, contre la bonne cible ;
+  le nombre de programmes passe d'environ 200 à 120 et ne bouge plus de la
+  visite (accueil, assise, conversation, poursuite, jukebox, CV).
+- **Tri d'avant en arrière** des objets opaques : image identique au pixel
+  près, 0,7 ms de moins.
+- **Le détail des vêtements suit la taille du pixel** : pores, mailles et
+  trame ne sont plus calculés quand un pixel couvre plus de 3 mm de tissu.
+  C'était du bruit (moiré sur un pull à trois mètres, fourmillement sur un
+  tee-shirt au fond) ; 0,25 ms de moins.
+- Ensemble : 7,9 → 7,2 ms par image à l'échelle .52, 12,4 → 11,3 à .72 —
+  la passe netteté (+0,3 ms) est remboursée deux à trois fois.
+- **Mesuré et écarté** : le studio télé (0,07 ms par image, et un écran est
+  dans le plan assis de toute façon), les ombres en deux couches (les deux
+  cartes coûtent 0,35 ms en tout), l'animation des figurants à 30 Hz
+  (0,07 ms pour toute la salle), les appels de rendu (240 à 280, déjà sous
+  la cible de 350).
+- **Les deux vrais postes restants, non traités** (travail sur les
+  modèles) : les seize figurants coûtent 2,3 ms sur 10,4 — leurs triangles,
+  13 à 20 000 chacun pour quelques dizaines de pixels de haut — et la rue,
+  270 000 triangles vus par la baie contre 74 000 pour la salle (0,5 à
+  0,9 ms).
+- Reste connu : de nuit, la fermeture recompile une cinquantaine de
+  programmes (au chargement) et la première poursuite en compile cinq.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

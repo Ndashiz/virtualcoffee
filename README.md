@@ -778,6 +778,24 @@ Four reports from Simon, on the live café:
   without AO or depth of field. Cost on an M4, seated shot, 2880×1800
   canvas, frames back to back: about +0.3 ms a frame at .52–.72, +1.2 at
   full scale.
+- **Budget.** (2026-12-18, second batch of the audit — measured first,
+  and half of what the audit proposed turned out to be worth nothing.)
+  The stutters were shader links: the existing warm-up compiled the wrong
+  variants (three keys a program on the render target bound when it is
+  asked for), so 25 dead programs were built at load and the real ones
+  linked on first sight — a 40–70 ms frame when the bike, the hero or a
+  road sign showed up, and at each new story of the bulletin. Everything
+  now compiles behind the wake-up screen against the right target:
+  about 120 programs instead of 200, and the count no longer moves during
+  a visit. Opaque objects draw front to back (same picture to the pixel,
+  0.7 ms less), and the people's cloth and skin detail is no longer
+  computed where a pixel covers more than 3 mm of it (it was aliasing
+  there; 0.25 ms). M4, seated shot, 2880×1800 canvas: 7.9 → 7.2 ms a
+  frame at the .52 step, 12.4 → 11.3 at .72. Measured and left alone: the
+  TV studio (0.07 ms a frame), the shadow maps (0.35), the regulars'
+  animation (0.07), the draw calls (240–280). The two costs that remain
+  are assets: the sixteen regulars (2.3 ms of 10.4, their triangles) and
+  the street (270 k triangles through the bay, 74 k for the room).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

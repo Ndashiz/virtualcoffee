@@ -386,6 +386,45 @@ mechanics that bite:
   weighted to sum to 4 (`BLOOM_GAIN`), so a grade's `bloom` means what it
   did with four; `hal` is the halation, the wide mips read once more and
   tinted warm.
+- **Never call `renderer.compile()` bare — call `warmPrograms()`** (budget
+  pass, 2026-12-18). r134 keys a program on the output encoding of the
+  render target bound *when it is asked for*: compiled with nothing bound,
+  a material gets the canvas's sRGB variant, which nothing draws (the
+  scene pass draws into `RT_HDR`), and the real one still links on the
+  frame the object first shows. That is what the chase's own "compile
+  now" was doing: 25 dead programs at load, and a 40–70 ms frame when the
+  bike, the hero or a road sign appeared. `warmPrograms()` binds `RT_HDR`
+  and compiles transparent double-sided materials as the two sides r134
+  draws them as (back, then front — two programs, neither of them the
+  double-sided one). It runs once behind the wake-up screen; **whoever
+  builds something late that starts hidden calls it at the end of the
+  build** (`chaseRider`, `buildHero`). A scene of its own warms itself by
+  drawing: `tvBuild()` renders every story's set once, with the tone
+  mapping and target `tvRender()` uses. Check with
+  `renderer.info.programs.length` over a visit: it must not grow (≈120
+  by day; it was ≈200). Known remainder: `closeCafe()` turns the two
+  shadows off, which re-links every lit material (≈55 programs, at load,
+  behind the wake-up screen) and leaves the chase to link 5 on its first
+  night pass.
+- **Opaque draws go front to back** (`renderer.setOpaqueSort`, same pass):
+  three's default order is by program, i.e. by the order materials were
+  made. Same picture to the pixel in the seated shot, 0.7 ms less. If two
+  opaque surfaces are ever exactly coplanar, the winner is no longer the
+  one created last — offset one of them, as the room already does.
+- **The people's shader spends by the pixel** (`realShader`, `vcPx` =
+  metres of body under one pixel): pores and weave fade out between 1.2
+  and 3 mm a pixel, folds and the face's blotches between 6 and 12, and a
+  faded term is not computed. A new procedural detail on the people gets
+  a fade of its own, sized on its wavelength, and its height goes in the
+  `if/else` — slopes are taken outside the branches. **Where the people's
+  cost really is** (M4, seated shot, 16 regulars = 2.3 ms of 10.4): their
+  triangles, 13–20 k each and about a pixel apiece across the room; LOD1
+  keeps the head whole (5 k) for the reasons in `people/README.md`. The
+  street is the other one: 270 k triangles drawn through the bay, against
+  74 k for the room. Both are asset work, measured and not started.
+  What measuring ruled OUT, so nobody tries again: the TV studio (0.07 ms
+  a frame, and a screen is in the seated shot anyway), the shadow maps
+  (0.35 ms a frame for both), `animateAgents` + `updateLife` (0.07 ms).
 - **A light that gives a pixel nothing is skipped in the shader** (the
   `lights_fragment_begin` patch at the very top of the main script,
   2026-12-18): `RE_Direct` runs only when `directLight.visible`, which
