@@ -429,7 +429,11 @@ mechanics that bite:
   (`winDir`, light batch 2026-12-20): a second patch on
   `lights_fragment_begin` multiplies the directional light by a foliage
   pattern drawn in the light's own space (`vDirectionalShadowCoord`, 7 m by
-  3.5 m; `LEAF_Y0/Y1/K`). No texture, no uniform. **The flag is the sign
+  3.5 m; `LEAF_Y0/Y1/K`). No texture, no uniform. **It stops at the
+  bay's lintel (`LEAF_Y2/Y3`)**: the plaster is `NO_CAST`, so the sun
+  also lands, plain, on everything past the wall above the bay — with
+  foliage in it the shopfront wall was spotted (live for an hour). After
+  touching the pattern, look at all four walls, not only the floor. **The flag is the sign
   of `winDir.shadow.radius` (-1)**: PCF is symmetric and PCFSoft ignores
   the radius, so it filters like 1 — do not "fix" it to a positive value,
   and do not give another shadow-casting directional light a negative
