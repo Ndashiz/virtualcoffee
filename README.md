@@ -796,6 +796,20 @@ Four reports from Simon, on the live café:
   animation (0.07), the draw calls (240–280). The two costs that remain
   are assets: the sixteen regulars (2.3 ms of 10.4, their triangles) and
   the street (270 k triangles through the bay, 74 k for the room).
+- **A third level of detail, tried and dropped.** (2026-12-20.) Past
+  6 m the regulars were given a LOD2: LOD1's clothes and hair on a second,
+  lighter body (5.2 k triangles for 11.5 k, the head decimated this time,
+  mirrored) — 7.5 k triangles a person where LOD1 has 13 k. Pixel-exact
+  before/after crops of the seated shot differed by a few pixels at a
+  hairline, at scale 1 as at .61. It took 45 k triangles off the average
+  frame (538 k → 506 k, and 1 018 k → 959 k on a shadow frame) and gave
+  back **less than 0.1 ms** at either scale — nothing a paired measurement
+  can tell from zero — for 92 KB more in `people.bin`. It is not in the
+  site. What it leaves is a correction to the line above: hiding every
+  regular's body returns 1.5 ms at .61 and 2.9 ms at scale 1, so their
+  cost follows the pixels. It is their shader, not their triangles. Also
+  fixed on the way: `people/build_all.sh` stopped silently before the
+  export, and ran on after a stage had failed.
 - **Light.** (2026-12-20, third batch of the audit.) The darkest skins of
   the cast no longer turn into a black cut-out against the light (a
   grazing sheen and a floor under their bounce light); whoever stands

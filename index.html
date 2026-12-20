@@ -7304,7 +7304,11 @@ function realizeRig(rig){
   /* two levels of detail sharing the skeleton and the material: the full
      person within REAL_LOD_FAR of the camera, a third of the triangles
      beyond it — and on a phone only that lighter one (Simon excepted:
-     he is the one seen at arm's length on every device) */
+     he is the one seen at arm's length on every device).
+     A third, lighter level was built and measured (2026-12-20) and is
+     not here: 45 k triangles fewer a frame bought under 0.1 ms. The
+     people cost by the pixel — CLAUDE.md, "Where the people's cost
+     really is" — so a LOD3 would buy nothing either. */
   const hasLo=!!REAL.meshes["body@1"],onlyLo=hasLo&&TOUCH&&rig.id!=="simon";
   const mat=realMaterial(rig),I4=new THREE.Matrix4();
   rig.bodyLod=onlyLo?1:0;

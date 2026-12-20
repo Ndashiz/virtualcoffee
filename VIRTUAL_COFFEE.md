@@ -853,6 +853,33 @@ six pistes de l'audit ne valaient rien et ne sont pas faites.
 - Reste connu : de nuit, la fermeture recompile une cinquantaine de
   programmes (au chargement) et la première poursuite en compile cinq.
 
+### Troisième niveau de détail : essayé, mesuré, retiré (2026-12-20)
+
+Suite de la passe budget, sur le premier des deux postes restants. Le
+LOD2 n'est pas dans le site ; ce qui reste, c'est ce qu'il a appris.
+
+- **Ce qui a été construit.** Au-delà de 6 m, les figurants portaient les
+  vêtements et les cheveux du LOD1 sur un second corps allégé (5 200
+  triangles contre 11 500 ; tête décimée cette fois, en symétrie,
+  garde-fou des os respecté). Une personne : 20 000 / 13 000 / 7 500
+  triangles aux LOD0 / 1 / 2.
+- **Invisible à 6 m**, vérifié sur des recadrages au pixel près du plan
+  assis, aux échelles 1 et .61 : quelques pixels à la lisière des cheveux.
+  À 5 m et 4,5 m le changement se voyait.
+- **Gain nul.** 45 000 triangles de moins par image en moyenne
+  (538 000 → 506 000 ; 1 018 000 → 959 000 quand une carte d'ombre est
+  redessinée) pour **moins de 0,1 ms** à l'échelle .61 comme à l'échelle 1
+  — indiscernable de zéro en mesure appariée (l'ancien contre lui-même
+  donne le même écart) — contre 92 Ko de plus à télécharger. Retiré.
+- **Ce que ça corrige ci-dessus** : cacher tous les corps des figurants
+  rend 1,5 ms à .61 et 2,9 ms à l'échelle 1. Leur coût suit les pixels :
+  c'est leur shader, pas leurs triangles (environ 0,35 ms pour 100 000
+  triangles de personnages). La prochaine milliseconde est par pixel.
+- Au passage : `people/build_all.sh` s'arrêtait en silence avant l'export
+  et continuait après une étape en échec (corrigé), et l'archive du
+  maillage source n'est plus dans Téléchargements (voir
+  `people/README.md`).
+
 ### Passe lumière (2026-12-20)
 
 Troisième lot de l'audit graphique (points 14 à 30). Chaque point a d'abord

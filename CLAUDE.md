@@ -417,11 +417,19 @@ mechanics that bite:
   faded term is not computed. A new procedural detail on the people gets
   a fade of its own, sized on its wavelength, and its height goes in the
   `if/else` — slopes are taken outside the branches. **Where the people's
-  cost really is** (M4, seated shot, 16 regulars = 2.3 ms of 10.4): their
-  triangles, 13–20 k each and about a pixel apiece across the room; LOD1
-  keeps the head whole (5 k) for the reasons in `people/README.md`. The
-  street is the other one: 270 k triangles drawn through the bay, against
-  74 k for the room. Both are asset work, measured and not started.
+  cost really is** (M4, seated shot, 2880×1800 canvas, frames back to
+  back, 2026-12-20): hiding every regular's body gives back 1.5 ms at the
+  .61 step and 2.9 ms at scale 1 — it grows with the pixels, so most of it
+  is this shader, not their triangles. The triangles were tried: a LOD2
+  past 6 m (below) took 45 k of them off the average frame and returned
+  under 0.1 ms at either scale, inside the noise of a paired, interleaved
+  measurement (old against old read the same size); worn at EVERY
+  distance, which shows, it took 105 k off and returned 0.4 ms. So count
+  about 0.35 ms per 100 k triangles of people, and do not ask for a
+  lighter level: the next millisecond on the people is per pixel. The
+  street is the other cost: 270 k triangles drawn through the bay, against
+  74 k for the room — asset work, measured and not started. And one frame
+  in two redraws a shadow map: 480 k triangles more on that frame.
   What measuring ruled OUT, so nobody tries again: the TV studio (0.07 ms
   a frame, and a screen is in the seated shot anyway), the shadow maps
   (0.35 ms a frame for both), `animateAgents` + `updateLife` (0.07 ms).
@@ -563,6 +571,21 @@ mesh not in the repo — see `people/README.md`).
   symmetry comes out lopsided, and a lopsided head reads as a face that is
   off-centre. Do not mirror the collapse either — against the protected head
   it threw a shard of skin from the chin across the chest.
+- **A LOD2 was built, measured and NOT kept** (2026-12-20; the numbers
+  are under "Where the people's cost really is"). It was a second body
+  (`body@2`, 5.2 k triangles against LOD1's 11.5 k, head and hands
+  collapsed too, mirrored) under LOD1's clothes and hair: 7.5 k triangles
+  a person, invisible past 6 m on pixel-exact crops at scale 1 and .61,
+  and worth no time a timer could see for 92 KB more to download. What it
+  took to make it invisible, should a lighter body ever be wanted for
+  another reason: **(1)** `dressGeometry` colours the scalp per vertex
+  inside fixed bounds, and on 3 cm triangles that colour bleeds and shows
+  as pale streaks through the hair's fray — cut edge loops along the
+  bounds; **(2)** a coarse skin crosses the cloth over it and the AND-mask
+  cannot hide a face half out of a sleeve — sink the covered vertices
+  along their normals; **(3)** probe the scalp against the LOD0 hair
+  shell. Lighter CLOTHES show at 5.4 m, on the folds of a shirt back. A
+  head collapsed below .24 of itself fails the bone guard.
 - **Garment kinds** (DA audit phase 3): the file says blazer = sweater (2)
   and shirt = tee (1); `dressGeometry` gives the blazer **7** and the shirt
   **8** so they shade as woven wool (lapels, button) and as a shirt (placket,
