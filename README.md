@@ -820,6 +820,14 @@ Four reports from Simon, on the live café:
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).
+- **Materials.** (2026-12-20, fourth batch of the audit.) The carafe and
+  the tumblers were milk bottles in the sun: a white body at 22 %. Glass
+  now has no body, an edge that thickens toward the silhouette, a dark
+  outline and highlights at full strength (`glassLook()`); the panes lost
+  their pale veil the same way. The walnut's striping is halved (it is the
+  colour that was striped, the relief keeps the scan's grain). Simon's
+  coffee has a crema and his cup a glaze. Cloth has a nap: a paler edge
+  on a sleeve seen side-on, twice as much on wool. Cost: inside the noise.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

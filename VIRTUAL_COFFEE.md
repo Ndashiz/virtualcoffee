@@ -922,6 +922,48 @@ l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
 teintées, la corniche, l'occlusion des reflets et sa teinte. Les
 poussières en suspension restent retirées (décision de Simon).
 
+### Passe matières (2026-12-20)
+
+Quatrième lot de l'audit graphique (points 31 à 48). Même méthode : chaque
+matière regardée sur l'image d'aujourd'hui, et seulement ce qui se voit.
+
+- **Le verre est du verre.** La carafe et les verres étaient un corps blanc
+  à 22 % d'opacité, éclairé comme du plâtre : au soleil, des bouteilles de
+  lait. Le verre n'a plus de couleur propre ; il s'épaissit vers la
+  silhouette, son bord est cerné de sombre, et ses éclats gardent toute
+  leur force. L'eau se lit dedans. Même chose au comptoir.
+- **Les vitres n'ont plus de voile.** Les carreaux (baies, porte, vitrine
+  des viennoiseries) portaient 6 % d'un blanc que le soleil éclairait comme
+  une surface. Leur reflet est une couche à part, qui existait déjà ; il ne
+  reste que le gris du verre.
+- **Le noyer est calme.** Le veinage zébré du plateau venait de la couleur
+  du scan, superposée trop fort ; elle est presque divisée par deux. Le
+  relief et le satiné gardent tout le grain.
+- **Le café de Simon a une crema** : noir au centre, un anneau clair au
+  bord, et la tasse un émail qui prend le globe en reflet.
+- **Les tissus ont un duvet.** Un tricot ou une toile vus de profil
+  accrochent la lumière de la salle : le bord d'une manche est un peu plus
+  clair, deux fois plus sur la laine. C'est ce qui manquait pour que les
+  vêtements cessent de paraître moulés.
+
+Coût : sous le bruit de mesure (comparaison dans la même page, avec et
+sans le verre, avec et sans le duvet : 17,1 / 17,3 / 17,2 ms, et 1,9 ms
+d'écart entre deux passes identiques — la machine était chargée, le
+chiffre absolu ne vaut rien). Vérifié dans l'aperçu : bureau, nuit,
+téléphone émulé, aucune erreur console, compte de programmes stable (119).
+Pas vérifié : un vrai téléphone.
+
+Regardé et laissé : le travertin (déjà veiné), l'inox de la machine,
+l'assise cannée des chaises, la vapeur (le ruban tient). Pas faits : les
+reflets rasants du parquet, le strelitzia, la chaux, le lettrage des
+camionnettes, la vitrophanie de la porte (un voile blanc à hauteur d'yeux
+quand on la regarde de près — à reprendre), la feuille de CV, et les
+textures compressées (KTX2 demande une dépendance).
+
+Au passage, un défaut de la passe lumière corrigé et mis en ligne le même
+jour (c3ebf4d) : le feuillage tachait le mur de la devanture ; il s'arrête
+au linteau de la baie.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

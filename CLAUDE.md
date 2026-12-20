@@ -469,6 +469,24 @@ mechanics that bite:
   jukebox bulbs (limb darkening, hot centre and chaser were already in),
   the key's shadow map (1.6 mm a texel on Simon's table). Floating dust
   stays out: Simon removed it.
+- **Glass has no body** (materials batch, 2026-12-20). `glassLook(mat,
+  base,edge,rim)` (above `dressLife`) replaces `output_fragment` on the
+  glassware: alpha = `base` + Fresnel·`edge` + the luminance of the
+  specular (a highlight is never dimmed by the opacity), and the last
+  degrees of the silhouette are drawn dark. The material's `color` is near
+  black and its `opacity` no longer reaches the screen — **keep it under
+  .5**: that is how `captureProbe()` leaves sheer things out of the room's
+  photograph. The panes (`MATS.verre`) are near black too: their reflection
+  is the additive `PROBE.sheen` layer, and a pale body there is a veil the
+  sun lights (it carried the foliage shadow across the display case). Never
+  give a glass a light `color` again.
+- **Cloth has a nap** (same batch, in `realShader`'s closing block, kinds
+  1 2 3 7 8): a grazing term taken from the cloth's own colour and the
+  room's irradiance, added to `indirectSpecular` — .7 on wool, .45 on kind
+  7, .32 elsewhere. No uniform, no texture; it is the skin block's sibling
+  and shares its `vcG`.
+- **The walnut's scan is overlaid at .26**, not .42 (`applyScans`): the
+  zebra was in the colour, never in the relief — leave `scanMaps` alone.
 - **A light that gives a pixel nothing is skipped in the shader** (the
   `lights_fragment_begin` patch at the very top of the main script,
   2026-12-18): `RE_Direct` runs only when `directLight.visible`, which

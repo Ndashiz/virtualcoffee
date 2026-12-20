@@ -4424,7 +4424,12 @@ function boxUV(geo,tile){
        is dark steel inside, lit by LED strips in the frame (dressBar), so
        the light has a source and a falloff and the products read. */
     frigo_int:  std({color:0x1c1f22,metalness:.3,roughness:.45,envMapIntensity:.5}),
-    verre:      phys({color:0xe4ecee,transparent:true,opacity:.06,roughness:.03,envMapIntensity:.35,depthWrite:false}),
+    /* the panes had a pale body (0xe4ecee): 6 % of a white surface, lit by
+       the sun like any other — a veil over the street from inside, and over
+       the pastries in the display case. A pane has no body: its reflection
+       is the additive layer setupReflections() lays over it. What is left
+       here is the faint grey of the glass itself. */
+    verre:      phys({color:0x161c1d,transparent:true,opacity:.06,roughness:.03,envMapIntensity:.35,depthWrite:false}),
     ampoule:    std({color:0x1a1208,emissive:0xffd6a0,emissiveIntensity:1.5,roughness:1}),
     enseigne_porte:new THREE.MeshBasicMaterial({map:signTex}),
     vitrophanie:new THREE.MeshBasicMaterial({color:0xe9eef2,transparent:true,opacity:.35,depthWrite:false}),
@@ -5099,13 +5104,41 @@ function batchMerge(b,list,shared){
    seats the sitters take (SIT_SEATS put their own cups at 62%) and of the
    CV. Batched by material: the whole pass is a dozen draw calls. */
 const LIFE={};
+/* base: opacity seen head-on · edge: what the silhouette adds · rim: how
+   dark the last few degrees are drawn */
+function glassLook(mat,base,edge,rim){
+  mat.onBeforeCompile=function(sh){
+    sh.fragmentShader=sh.fragmentShader.replace("#include <output_fragment>",
+      "float glG=1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.);\n"+
+      "vec3 glS=reflectedLight.directSpecular+reflectedLight.indirectSpecular;\n"+
+      "float glA=clamp("+base.toFixed(3)+"+glG*glG*"+edge.toFixed(3)+"+dot(glS,vec3(.3,.5,.2))*1.3,0.,1.);\n"+
+      "outgoingLight*=1.-"+rim.toFixed(3)+"*smoothstep(.6,.95,glG);\n"+
+      "gl_FragColor=vec4(outgoingLight,glA);");
+  };
+  mat.customProgramCacheKey=function(){return "glassLook|"+base+"|"+edge+"|"+rim;};
+  return mat;
+}
 function dressLife(mats){
   const b=new Batch();
   const TOP=.8025,BAR=1.12,CTR=1.22;
-  const glassM=new THREE.MeshPhysicalMaterial({color:0xeef3f4,roughness:.04,metalness:0,
-    transparent:true,opacity:.22,envMapIntensity:1.4,depthWrite:false});
-  const waterM=new THREE.MeshStandardMaterial({color:0xd6e6ea,roughness:.05,transparent:true,opacity:.28,
-    envMapIntensity:1.1,depthWrite:false});
+  /* GLASS IS WHAT IT REFLECTS (materials batch, 2026-12-20). The carafe and
+     the tumblers were a white body at 22 % — lit like plaster, so in the sun
+     they read as milk bottles, and their highlights were multiplied down by
+     the same 22 %. glassLook() gives a material the three things that say
+     glass: no body colour to speak of (the material is near black), an
+     opacity that climbs toward the silhouette, where the eye looks through
+     more glass and the Fresnel reflection takes over, and highlights that
+     keep their strength whatever the opacity (alpha is never under the
+     luminance of the specular). The very edge is drawn dark: thick glass
+     seen edge-on shows the room's shadows, and that line is what separates
+     a clear object from the table behind it.
+     `opacity` no longer reaches the screen (glassLook writes the alpha); it
+     stays under .5 because that is how captureProbe() knows a sheer thing
+     it must leave out of the room's photograph. */
+  const glassM=glassLook(new THREE.MeshPhysicalMaterial({color:0x1b2223,roughness:.04,metalness:0,
+    transparent:true,opacity:.2,envMapIntensity:1.5,depthWrite:false}),.035,.5,.55);
+  const waterM=glassLook(new THREE.MeshStandardMaterial({color:0x2a3a3d,roughness:.05,transparent:true,opacity:.2,
+    envMapIntensity:1.1,depthWrite:false}),.07,.3,.2);
   const paperM=stdMat(0xe9e4da,.9,0,.3),kraftM=stdMat(0x8a6a48,.85,0,.3),blackM=stdMat(0x141517,.25,.2,1),
         steelM=mats.inox||stdMat(0xc4c7c9,.3,1,1),greenM=stdMat(0x3d5a36,.6,0,.4),terraM=stdMat(0x9a5a3c,.8,0,.3),
         fabricM=stdMat(0x2b3140,.85,0,.3),radM=stdMat(0x6b6a66,.55,.35,.6),redM=stdMat(0x9e2420,.45,.1,.6),
@@ -5859,9 +5892,12 @@ function applyScans(){
     function(){
       const c=walnutTex.userData.canvas;
       paintWood(c.getContext("2d"),c.width,c.height,3402,Object.assign({},WALNUT_PAINT,{lines:0,figure:0}));
-      /* two tiles, half strength: at one tile and .85 a table top read as
-         zebrawood — walnut's figure is quiet */
-      scanOverlay(walnutTex,I.walnut_detail,2,.42,true);
+      /* two tiles, a quarter strength: at one tile and .85 a table top read
+         as zebrawood, and at .42 it still did from the guest's chair, where
+         the top fills a third of the frame (materials batch, 2026-12-20) —
+         walnut's figure is quiet. The relief and the sheen below keep the
+         scan's full grain: it is the COLOUR that was striped. */
+      scanOverlay(walnutTex,I.walnut_detail,2,.26,true);
       scanMaps([M.noyer_fonce],"walnut",HI,2,.35);
     },
     function(){   /* travertine: the scan's veins over the stone's own tone */
@@ -7092,6 +7128,14 @@ const BAY_EDGE=`
       vec3 sIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.012));
       reflectedLight.indirectDiffuse+=sIrr*max(.085-sl,0.)*vec3(1.5,.86,.6);
       reflectedLight.indirectSpecular+=sIrr*vcG*vcG*.34;
+    }else if(K(1)||K(2)||K(3)||K(7)||K(8)){
+      /* CLOTH HAS A NAP (materials batch, same day). A woven or knitted
+         surface is fibres standing off it: seen edge-on they catch the
+         room's light, which is why a sleeve has a paler outline and a
+         moulded one does not — the clothes read as plastic. The fuzz takes
+         the cloth's own colour, lifted; wool carries twice a shirt's. */
+      vec3 cIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.02));
+      reflectedLight.indirectSpecular+=cIrr*(diffuseColor.rgb*.75+.06)*(vcG*vcG*vcG*(K(2)?.7:K(7)?.45:.32));
     }
     float bayK=uBay*smoothstep(-3.7,-3.3,vWx)*(1.-smoothstep(6.9,7.3,vWx));
     if(bayK>0.){
@@ -16564,11 +16608,20 @@ const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.085,.07,.014,20),
   new THREE.MeshStandardMaterial({color:0xe6ddcf,roughness:.5}));
 saucer.position.set(.44,.81,-.62);saucer.castShadow=true;scene.add(saucer);
 const cup=new THREE.Group();
-const cupBody=new THREE.Mesh(new THREE.CylinderGeometry(.05,.042,.095,18),
-  new THREE.MeshStandardMaterial({color:0xebe4d8,roughness:.48}));
+const cupBody=new THREE.Mesh(new THREE.CylinderGeometry(.05,.042,.095,24),
+  new THREE.MeshStandardMaterial({color:0xebe4d8,roughness:.3}));
 cupBody.castShadow=true;cup.add(cupBody);
-const coffee=new THREE.Mesh(new THREE.CircleGeometry(.045,16),
-  new THREE.MeshStandardMaterial({color:0x2e1a0f,roughness:.3}));
+/* a coffee is not a brown disc: black in the middle, a paler ring of crema
+   where it meets the china (materials batch, 2026-12-20). Glazed stoneware
+   is also shinier than .48 — at .3 the cup takes the globe as a highlight. */
+const coffeeTex=ctex(64,64,function(x){
+  const g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,"#2b170c");g.addColorStop(.62,"#3a2011");g.addColorStop(.86,"#7a4d2b");
+  g.addColorStop(.95,"#a8744a");g.addColorStop(1,"#6b4226");
+  x.fillStyle=g;x.fillRect(0,0,64,64);
+});
+const coffee=new THREE.Mesh(new THREE.CircleGeometry(.045,24),
+  new THREE.MeshStandardMaterial({map:coffeeTex,roughness:.22,envMapIntensity:.8}));
 coffee.rotation.x=-Math.PI/2;coffee.position.y=.049;cup.add(coffee);
 const handle=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,8,18),
   new THREE.MeshStandardMaterial({color:0xebe4d8,roughness:.48}));
