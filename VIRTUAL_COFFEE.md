@@ -853,6 +853,48 @@ six pistes de l'audit ne valaient rien et ne sont pas faites.
 - Reste connu : de nuit, la fermeture recompile une cinquantaine de
   programmes (au chargement) et la première poursuite en compile cinq.
 
+### Passe lumière (2026-12-20)
+
+Troisième lot de l'audit graphique (points 14 à 30). Chaque point a d'abord
+été regardé sur l'image d'aujourd'hui : la moitié était déjà faite ou ne
+se voyait pas, et n'a pas été touchée.
+
+- **Les peaux sombres gardent leur forme.** Les teints les plus foncés de
+  la distribution sortaient en silhouette noire partout où le soleil
+  n'arrivait pas : nuque, avant-bras, un visage entier à contre-jour. La
+  peau reçoit maintenant un reflet rasant (celui qui modèle un bras, quelle
+  que soit sa couleur) et sa lumière de rebond ne descend plus sous un
+  plancher. En plein soleil rien ne change.
+- **Un liseré côté baie.** Qui se trouve entre la caméra et la vitre a un
+  fil de lumière sur le bord tourné vers elle : cheveux, épaule, manche.
+  Aucune lumière ajoutée ; éteint à la fermeture.
+- **Le soleil passe par un arbre.** La nappe de soleil au fond de la salle
+  porte l'ombre douce d'un feuillage, qui se balance lentement. Dessinée
+  dans l'espace de la lumière, sans texture ; immobile sous
+  `prefers-reduced-motion`. Peu visible depuis la chaise, davantage quand
+  on tourne dans la salle.
+- **Les habitués ont retrouvé leur ombre au sol.** Les ombres de contact
+  des personnages étaient masquées avec celles du mobilier dès que la
+  lumière cuite du sol se chargeait ; elles restent, plus légères que
+  celles des tables.
+- **La lueur des télés suit l'image** : teinte et intensité par type de
+  sujet (plateau, PDG, Europe, programme du soir, publicité blanche),
+  mesurées une fois sur le rendu du journal, avec un fondu aux changements.
+
+Coût : sous le bruit de mesure (8,98 ms avec, 8,89 sans, échelle .61, M4,
+plan assis, machine chargée). Vérifié dans l'aperçu : bureau, nuit,
+téléphone émulé, aucune erreur console, compte de programmes stable.
+Pas vérifié : un vrai téléphone, le balancement vu en mouvement sur un
+écran visible.
+
+Regardé et laissé : les cartes de lumière en double résolution (elles sont
+déjà lisses, il n'y a pas de bord dur à gagner), les globes et les ampoules
+du jukebox (dégradé, centre chaud et chenillard existaient), la carte
+d'ombre de la clé (déjà 1,6 mm par texel sur la table). Pas faits :
+l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
+teintées, la corniche, l'occlusion des reflets et sa teinte. Les
+poussières en suspension restent retirées (décision de Simon).
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

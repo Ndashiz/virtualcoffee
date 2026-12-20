@@ -425,6 +425,38 @@ mechanics that bite:
   What measuring ruled OUT, so nobody tries again: the TV studio (0.07 ms
   a frame, and a screen is in the seated shot anyway), the shadow maps
   (0.35 ms a frame for both), `animateAgents` + `updateLife` (0.07 ms).
+- **The sun comes through a tree, and the tree is in the shader**
+  (`winDir`, light batch 2026-12-20): a second patch on
+  `lights_fragment_begin` multiplies the directional light by a foliage
+  pattern drawn in the light's own space (`vDirectionalShadowCoord`, 7 m by
+  3.5 m; `LEAF_Y0/Y1/K`). No texture, no uniform. **The flag is the sign
+  of `winDir.shadow.radius` (-1)**: PCF is symmetric and PCFSoft ignores
+  the radius, so it filters like 1 — do not "fix" it to a positive value,
+  and do not give another shadow-casting directional light a negative
+  radius unless it should have leaves. `sunSway()` slides the light and
+  its target together, by whole shadow texels (a fractional slide makes
+  every shadow edge crawl); it stops under `RM` and at night. Anything
+  that moves `winDir` must go through `SUN0`/`SUNT0`, or the sway
+  overwrites it on the next frame.
+- **People and the window** (`BAY_EDGE`, appended to `realShader`): an
+  edge of light toward the bay (`uBay` = the shared `BAY`, 0 at closing
+  time and for the television's people; `vWx` gates it to the room) and,
+  on skin, a grazing sheen plus a bounce-light floor at albedo .085, added
+  in brown. Without the floor the darkest skins of the cast are a black
+  cut-out wherever the sun does not reach. A new set of people in another
+  scene gives its material its own `userData.uBay={value:0}`.
+- **A person's contact blob is not furniture**: `contactShadow(…,true)`
+  keeps it out of `FURN_BLOBS`, which the floor's bake hides. (Until
+  2026-12-20 every blob was in it, and the regulars stood on nothing.)
+- **The sets' glow follows the feed** (`TV_GLOW`, `tvGlow()`): colour and
+  gain per kind of story, measured once from `TVS.rt` on the bench. A new
+  `art` in `TV_STORIES` needs its line there (it falls back to the studio's)
+  — measure it, never `readPixels` in the page.
+  What the light batch looked at and left alone: the light maps (smooth
+  already — doubling them would sharpen nothing), the opal globes and the
+  jukebox bulbs (limb darkening, hot centre and chaser were already in),
+  the key's shadow map (1.6 mm a texel on Simon's table). Floating dust
+  stays out: Simon removed it.
 - **A light that gives a pixel nothing is skipped in the shader** (the
   `lights_fragment_begin` patch at the very top of the main script,
   2026-12-18): `RE_Direct` runs only when `directLight.visible`, which

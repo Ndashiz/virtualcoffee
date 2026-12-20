@@ -6898,10 +6898,13 @@ const FACE_VERT=`
 function realShader(shader){
   shader.uniforms.faceMap={value:this.userData.faceTex};
   shader.uniforms.uFaceA=this.userData.uFaceA;shader.uniforms.uFaceB=this.userData.uFaceB;shader.uniforms.uFaceC=this.userData.uFaceC;
-  shader.vertexShader="attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\n"+
+  shader.uniforms.uBay=this.userData.uBay;
+  shader.vertexShader="attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\n"+
     shader.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;\n"+FACE_VERT);
-  shader.fragmentShader="uniform sampler2D faceMap;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\n"+
+      "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;\n"+FACE_VERT)
+    /* where in the room this vertex stands, once the skeleton has moved it */
+    .replace("#include <project_vertex>","#include <project_vertex>\n  vWx=(modelMatrix*vec4(transformed,1.)).x;");
+  shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\n"+
     /* kinds: 0 skin, 1 tee/apron, 2 sweater, 3 trousers, 4 shoes, 5 soles,
        6 hair, 7 blazer, 8 shirt */
     "#define K(n) (abs(vKind-float(n))<.5)\n"+
@@ -7058,8 +7061,46 @@ function realShader(shader){
     "    float tv=dot(Th,normalize(vViewPosition)),sh=sqrt(max(0.,1.-tv*tv));\n"+
     "    float irr=dot(reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.03);\n"+
     "    reflectedLight.indirectSpecular+=(pow(sh,70.)*.24+pow(sh,10.)*.04)*min(diffuseColor.rgb*2.2+.04,vec3(1.))*irr;\n"+
-    "  }");
+    "  }\n"+BAY_EDGE);
 }
+/* THE BAY DRAWS AN EDGE, AND DARK SKIN KEEPS ITS SHAPE (the light batch of
+   the graphics audit, 2026-12-20). Two things the room's light did not do
+   to a person:
+     · anyone between the camera and the bay was a cut-out: black hair, a
+       dark sleeve, flat against the bright street. A window that size puts
+       a line of light on whatever turns away from the eye and toward it.
+       No light is added: one term at grazing angles, facing the bay,
+       fading with the distance from the glass (uBay: 1 by day, 0 when the
+       café is closed and for the television's people, who stand in a
+       studio; vWx gates it to the room's width, the pavement on either
+       side has sky all round);
+     · the darkest skins of the cast (0x4f3121 is 0.04 of albedo) came out
+       as a black shape wherever the sun did not reach: nape, forearm, a
+       whole face against the light. Skin is never that matt — it has a
+       sheen at grazing angles whatever its colour, and that sheen is what
+       models a dark arm. So skin gets it, scaled by the light that reaches
+       it, and its bounce light is topped up to what an albedo of .085
+       would return — in brown, not by scaling the skin's own colour, which
+       is so red in linear that the lift came out maroon (the direct light
+       keeps the true colour: in the sun a dark skin is still dark). */
+const BAY={value:1};
+const BAY_EDGE=`
+  {
+    float vcG=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    if(K(0)){
+      float sl=dot(diffuseColor.rgb,vec3(.3,.5,.2));
+      vec3 sIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.012));
+      reflectedLight.indirectDiffuse+=sIrr*max(.085-sl,0.)*vec3(1.5,.86,.6);
+      reflectedLight.indirectSpecular+=sIrr*vcG*vcG*.34;
+    }
+    float bayK=uBay*smoothstep(-3.7,-3.3,vWx)*(1.-smoothstep(6.9,7.3,vWx));
+    if(bayK>0.){
+      vec3 bayL=normalize((viewMatrix*vec4(-1.,.3,0.,0.)).xyz);
+      float bayS=clamp(dot(normal,bayL)+.7,0.,1.);
+      vcG*=vcG;
+      reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWx+3.4)*.16)*1.3);
+    }
+  }`;
 /* Skin lets light through: the terminator on a face is soft and warm, not
    the hard grey line of a painted surface (DA audit phase 3 — "peau en
    cire"). Wrapped diffuse per channel, red wrapping furthest, on the direct
@@ -7083,6 +7124,7 @@ function realMaterial(rig){
   m.userData.uFaceA={value:new THREE.Vector4(0,0,0,0)};
   m.userData.uFaceB={value:new THREE.Vector4(0,0,0,0)};
   m.userData.uFaceC={value:new THREE.Vector4(0,0,0,0)};
+  m.userData.uBay=BAY;
   m.onBeforeCompile=realShader;
   return m;
 }
@@ -7352,6 +7394,51 @@ winDir.shadow.camera.far=14;
 winDir.shadow.normalBias=.02;
 winDir.shadow.bias=-.0002;
 scene.add(winDir,winDir.target);
+/* ---- THE SUN COMES THROUGH A TREE (light batch, 2026-12-20) ----
+   The pool of sun on the floor and on Simon's table was a clean geometric
+   patch, as if the street had no plane trees. The sun now carries the soft
+   shadow of a crown — and it sways, which is the one thing in a room that
+   says there is weather outside.
+     · It is drawn in the light's own space: three already hands every lit
+       fragment its position seen from the sun (vDirectionalShadowCoord, 7 m
+       by 3.5 m), so the foliage is a few sines of that — no texture, no
+       uniform, no new varying, and it lands on people, tables and floor
+       alike. The crown hides the upper rays only (LEAF_Y0..Y1, metres up
+       the light's frame: the floor's pool runs from -.5 at the bay to 1.0
+       four metres in, Simon's table top is at .63), so the light that lands
+       deep in the room is dappled and the foot of the bay keeps a clear sun.
+     · The flag is the SIGN of shadow.radius. r134's PCF kernel is
+       symmetric and PCFSoft never reads the radius, so -1 filters exactly
+       like 1; no other directional light in the page casts a shadow, but
+       one that did would not get leaves by accident.
+     · The sway costs nothing either: sunSway() slides the light AND its
+       target sideways together, so the sun's direction — and every real
+       shadow — stays where it is, while the shadow coordinates, and the
+       foliage with them, slide. It moves by WHOLE shadow texels: half a
+       texel of drift made every hard shadow edge in the room crawl.
+       Nothing moves under prefers-reduced-motion, or once the café is
+       closed (no sun, no shadow map). */
+winDir.shadow.radius=-1;
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(
+  "vDirectionalShadowCoord[ i ] ) : 1.0;",
+  "vDirectionalShadowCoord[ i ] ) : 1.0;\n"+
+  "\t\tif(directionalLightShadow.shadowRadius<0.){\n"+
+  "\t\t\tvec2 lf=vec2(vDirectionalShadowCoord[ i ].x*7.,vDirectionalShadowCoord[ i ].y*3.5);\n"+
+  "\t\t\tfloat lc=smoothstep(LEAF_Y0,LEAF_Y1,lf.y+.25*sin(lf.x*1.4+.6));\n"+
+  "\t\t\tfloat ln=sin(lf.x*12.1+sin(lf.y*7.3)*1.9)*sin(lf.y*14.3+sin(lf.x*6.1)*2.1)+.6*sin(lf.x*29.+lf.y*7.)*sin(lf.y*25.-lf.x*6.);\n"+
+  "\t\t\tdirectLight.color*=1.-lc*LEAF_K*(1.-smoothstep(-.75,-.05,ln));\n"+
+  "\t\t}");
+THREE.ShaderChunk.lights_pars_begin="#define LEAF_Y0 .2\n#define LEAF_Y1 .6\n#define LEAF_K .6\n"+THREE.ShaderChunk.lights_pars_begin;
+const SUN0=winDir.position.clone(),SUNT0=winDir.target.position.clone();
+/* the shadow camera's own right-hand axis: across the light, level */
+const SUN_RIGHT=new THREE.Vector3().subVectors(SUNT0,SUN0).cross(new THREE.Vector3(0,1,0)).normalize();
+function sunSway(t){
+  if(RM||cafeClosed)return;
+  const texel=7/QUALITY.shadowSize;
+  const d=Math.round((Math.sin(t*.47)*.05+Math.sin(t*1.13+1.3)*.018)/texel)*texel;
+  winDir.position.copy(SUN0).addScaledVector(SUN_RIGHT,d);
+  winDir.target.position.copy(SUNT0).addScaledVector(SUN_RIGHT,d);
+}
 const lampPts=[];
 /* Where the bar's globes hang is measured, not inherited. The model hung
    three, at x -.90 / .371 / 1.642, and from the chair every one of them
@@ -10125,7 +10212,25 @@ const TV_CEO_LINE="We will reinforce the internal compliance department. We take
 /* what she reads for a story: the headline, then the deck, quotes unquoted */
 function tvLine(st){return st.head.replace(/\.?$/,".")+" "+st.sub.replace(/\s*—.*$/,"").replace(/[“”"]/g,"").replace(/\.?$/,".");}
 const TV_LOOP=TV_STORIES.length*TV_SEG;
-const TV={tex:null,ctx:null,acc:0};
+const TV={tex:null,ctx:null,acc:0,glows:[],glowC:null,glowK:1};
+/* THE WASH FOLLOWS THE PICTURE (light batch, 2026-12-20). The light a set
+   throws on the wall was one fixed blue, whatever was on. These are the
+   feed's own colours: the mean of the rendered frame for each kind of
+   story, read back once from TVS.rt on the bench (never in the page — a
+   readPixels stalls the frame), as linear chroma and as a gain against the
+   studio shot. The gain is the mean luminance to the power .3: the white
+   advert is twenty times the studio's light, and a wall that jumped by
+   that much every minute would be a strobe. tvGlow() eases toward the
+   story on air, so a cut is a quick swell, not a step. */
+const TV_GLOW={studio:[.67,.58,1,1],eu:[.58,.61,1,1.4],topic:[.76,.69,1,1.15],ceo:[.54,.54,1,1.2],ad:[1,.89,.88,2.5]};
+function tvGlow(dt,t){
+  if(!TV.glows.length)return;
+  const st=TV_STORIES[((t/TV_SEG)|0)%TV_STORIES.length];
+  const g=TVS.ready&&!RM?(TV_GLOW[st.art]||TV_GLOW.studio):TV_GLOW.studio;
+  const c=TV.glowC||(TV.glowC=new THREE.Color(g[0],g[1],g[2])),k=1-Math.exp(-dt/.35);
+  c.r+=(g[0]-c.r)*k;c.g+=(g[1]-c.g)*k;c.b+=(g[2]-c.b)*k;TV.glowK+=(g[3]-TV.glowK)*k;
+  for(let i=0;i<TV.glows.length;i++){const l=TV.glows[i];l.color.copy(c);l.intensity=l.userData.base*TV.glowK;}
+}
 /* ---- the illustrations. A channel does not put a graph on everything:
    two of the six stories carry a picture instead, and one carries a
    keyword card. All painted in the same 236x138 panel the graph uses. ---- */
@@ -10548,6 +10653,7 @@ function drawTV(t){
     /* the wash a screen throws on the wall either side of it */
     const glow=new THREE.PointLight(0x8fb6ff,d.glow,2.4+d.w,2);
     glow.position.set(0,0,.42);g.add(glow);
+    glow.userData.base=d.glow;TV.glows.push(glow);
     /* back wall, face z=-4.75 — turned into the room, and the small one
        tipped down at the tables the way every one of these is hung */
     g.position.set(d.pos[0],d.pos[1],d.pos[2]);
@@ -10558,6 +10664,7 @@ function drawTV(t){
 
 function updateTV(dt){
   if(!TVS.ready&&REAL.ready)tvBuild();   /* the studio, once people.bin is in */
+  tvGlow(dt,clock.elapsedTime);
   if(RM)return;                     /* reduced motion: a still frame */
   TV.acc+=dt;
   if(TV.acc<(QUALITY.mobile?1/8:1/15))return;   /* 15 Hz is plenty for a 1 m screen */
@@ -10756,6 +10863,7 @@ function tvPerson(id,o,out,tr){
   if(!rig.real)return null;
   const m=rig.body.material;
   m.envMapIntensity=.32;
+  m.userData.uBay={value:0};   /* a studio has no bay window */
   return rig;
 }
 /* Simon's mouth, moved to where THIS face's lips are: simonMouthMesh()
@@ -11186,23 +11294,35 @@ function tvReadInto(g){
 /* MultiplyBlending multiplies by the fragment COLOUR and ignores alpha:
    the no-shadow area must be WHITE (neutral), never transparent black,
    or the whole quad darkens as a visible rectangle. */
-const blobTex=ctex(128,128,x=>{
-  x.fillStyle="#ffffff";x.fillRect(0,0,128,128);
-  const g=x.createRadialGradient(64,64,4,64,64,60);
-  g.addColorStop(0,"rgb(138,130,122)");
-  g.addColorStop(.55,"rgb(206,201,196)");
-  g.addColorStop(1,"rgb(255,255,255)");
-  x.fillStyle=g;x.fillRect(0,0,128,128);
-});
+function blobPaint(c0,c1){
+  return ctex(128,128,x=>{
+    x.fillStyle="#ffffff";x.fillRect(0,0,128,128);
+    const g=x.createRadialGradient(64,64,4,64,64,60);
+    g.addColorStop(0,c0);
+    g.addColorStop(.55,c1);
+    g.addColorStop(1,"rgb(255,255,255)");
+    x.fillStyle=g;x.fillRect(0,0,128,128);
+  });
+}
+const blobTex=blobPaint("rgb(138,130,122)","rgb(206,201,196)");
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,
   depthWrite:false,blending:THREE.MultiplyBlending});
+/* a person's is lighter than a table's: the sun and the key already draw
+   their real shadow, this is only the dark where the shoes meet the floor */
+const blobMatP=new THREE.MeshBasicMaterial({map:blobPaint("rgb(172,165,158)","rgb(222,218,214)"),
+  depthWrite:false,blending:THREE.MultiplyBlending});
 const FURN_BLOBS=[];   /* the furniture's, not the people's: the baked GI replaces them */
-function contactShadow(x,z,radius,y){
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(radius*2,radius*2),blobMat);
+/* `person`: this blob follows somebody. The bake knows the chairs and has
+   never heard of the people, so theirs must stay — and until the light
+   batch (2026-12-20) they did not: every blob went into FURN_BLOBS, and the
+   nine regulars stood on a floor that showed nothing under their feet from
+   the moment gi/floor.jpg loaded. */
+function contactShadow(x,z,radius,y,person){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(radius*2,radius*2),person?blobMatP:blobMat);
   m.rotation.x=-Math.PI/2;
   m.position.set(x,(y||0)+.006,z);
   m.renderOrder=1;
-  scene.add(m);FURN_BLOBS.push(m);
+  scene.add(m);if(!person)FURN_BLOBS.push(m);
   return m;
 }
 /* Simon's table, his chair and the spare chair */
@@ -11710,7 +11830,7 @@ function makeAgent(id,kind,opts){
     group:null,speed:.90+Math.random()*.20,   /* see the note on walkLayer's stride */
     walkPhase:0,walkK:0,
     mode:0,modeT:0,modeDur:0,onModeEnter:true,
-    blob:contactShadow(0,0,.32)
+    blob:contactShadow(0,0,.32,0,true)
   };
   agents.push(a);
   return a;
@@ -18643,6 +18763,7 @@ function closeCafe(){
   {const hb=document.getElementById("helpBtn");if(hb)hb.hidden=true;}   /* nor to explain */
   keySpot.intensity=0;
   winDir.intensity=.04;
+  BAY.value=0;   /* no daylight left to draw an edge on anyone */
   /* the design pass darkened everything you can move (walnut, bronze,
      smoked oak): at the old .07 the tables and chairs vanished into the
      floor. A blue-night hemisphere keeps their silhouettes. */
@@ -19662,6 +19783,7 @@ function animate(){
   }else{
     /* incommensurable frequencies: a pure sine reads as a mechanical pulse */
     keySpot.intensity=KEY_I+(RM?0:fbm1(t,8.7,0)*.035);
+    sunSway(t);
     /* the warm counter points duck while the disco gels own the room —
        two-thirds down, not off: a nightclub still has a bar you can see */
     lampPts.forEach((p,i)=>p.intensity=(.7+(RM?0:fbm1(t,7.3,i*2.3+1.1)*.045))*(1-.65*(JB.gelW||0)));

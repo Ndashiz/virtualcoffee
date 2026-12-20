@@ -796,6 +796,16 @@ Four reports from Simon, on the live café:
   animation (0.07), the draw calls (240–280). The two costs that remain
   are assets: the sixteen regulars (2.3 ms of 10.4, their triangles) and
   the street (270 k triangles through the bay, 74 k for the room).
+- **Light.** (2026-12-20, third batch of the audit.) The darkest skins of
+  the cast no longer turn into a black cut-out against the light (a
+  grazing sheen and a floor under their bounce light); whoever stands
+  between the camera and the bay gets an edge of light on the side turned
+  to it; the sun at the back of the room comes through a tree, a soft
+  foliage shadow that sways (drawn in the light's own space, still under
+  reduced motion); the regulars have their contact shadow back (it was
+  hidden with the furniture's as soon as the floor's bake loaded); and the
+  wash each television throws on the wall takes the colour and strength of
+  what is on. Cost: inside the noise (under 0.1 ms a frame).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
