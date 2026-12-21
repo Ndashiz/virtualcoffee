@@ -305,6 +305,14 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **A neck that turns on the spine** (faces audit, lot 4, 2026-12-21). The
+  file's `neck` joint sits 3.5 cm in front of the neck it moves, so a head
+  that turned 45° slid 14 mm sideways off its shoulders and a head that
+  bowed rose. The neck now turns about `NECK_PIVOT`, on the head's own
+  vertical axis at the base of the neck: a glance spins the head in place,
+  a bow carries it forward. Simon and the television give the neck the
+  same .45 of a turn as the room. `node test/visage.test.js` checks both,
+  with the file's joint as the control.
 - **Eyes in a closed socket** (faces audit, lot 3, 2026-12-21). The opening
   cut for each eye is wider than the ball behind it, so the inner corner
   showed the room through the head — a white spark beside the iris. A fan

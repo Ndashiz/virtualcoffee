@@ -666,6 +666,26 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **The neck turns about `NECK_PIVOT`, not about the file's joint** (faces
+  audit, lot 4, 2026-12-21). `people.bin` puts `neck` at 1.55 m and 3.5 cm
+  in FRONT of the midline (the middle of a bone that leans forward). About
+  that point a 45° glance carried the top of the neck 14 mm sideways, away
+  from the look, and a bow LIFTED the head 5 mm. `NECK_PIVOT`
+  ([0, 1.50, -.005]: the head's own vertical axis, at the height where the
+  weights pass from chest to neck) is installed in `applyRest` exactly like
+  `HEAD_PIVOT` — the joint keeps its position, its matrix turns about
+  another point — so `J.neck.position` still reads as before but is NOT
+  where the neck turns. Keep the two pivots on one z: that is what makes a
+  glance spin the head in place (the test checks it). What it cost: a bow
+  now carries the head 19 mm forward, so the chin sits about 2 mm nearer
+  the collar at `FLEX_MAX` (17 mm at the tightest instead of 19). Looked
+  at and left: the neck loses 2.3 % of its radius in the blend band at 45°
+  (1.3 mm; 4 % at 60° — computed from the angle between neck and head, it
+  is what linear skinning does), not worth a shader; measured: the
+  drinker's scarf comes within 3 mm of her jaw at a full turn to one side
+  (4.4 before this lot, 13 at rest).
+- **One split of a turn for everybody**: neck .45, head .55 — `gazeLayer`'s
+  `nk`, `mapSimon`, the presenter and her guest. Pitch stays .35 / .65.
 - **The eye opening is wider than the eye** (faces audit, lot 3,
   2026-12-21). The head is cut with a 25 mm almond per eye, the ball is
   24 mm, the skin is single-sided: at the inner corner the rim stands 5 to

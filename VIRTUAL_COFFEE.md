@@ -433,6 +433,15 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Un cou qui tourne sur la colonne** (audit des visages, lot 4,
+  2026-12-21). L'articulation `neck` du fichier est 3,5 cm en avant du cou
+  qu'elle fait bouger : une tête tournée de 45° glissait de 14 mm sur le
+  côté, hors de l'axe des épaules, et une tête qui se baissait montait. Le
+  cou tourne maintenant autour de `NECK_PIVOT`, sur l'axe vertical de la
+  tête, à la base du cou : un regard fait tourner la tête sur place, une
+  tête baissée avance. Simon et la télévision donnent au cou la même part
+  d'une rotation que la salle (0,45). `node test/visage.test.js` contrôle
+  les deux, avec l'articulation du fichier comme témoin.
 - **Des yeux dans une orbite fermée** (audit des visages, lot 3,
   2026-12-21). L'ouverture découpée pour chaque œil est plus large que le
   globe qui est derrière : par le coin interne on voyait la pièce à travers

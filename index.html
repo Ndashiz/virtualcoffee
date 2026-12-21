@@ -7898,6 +7898,24 @@ function realEyes(rig){
    the joint's own origin (T·R becomes T·Td·R·Td⁻¹). At rest that is the
    same matrix as before, so the bind is untouched. */
 const HEAD_PIVOT=[0,1.625,-.005];
+/* AND THE NECK TURNS ON THE SPINE, NOT ON THE THROAT (faces audit, lot 4,
+   2026-12-21). The file's `neck` joint is at 1.55 m, 3.5 cm IN FRONT of
+   the mesh's midline — the middle of the Blender bone, which leans forward
+   — while the neck it moves is a column centred on z = -.006 whose weights
+   pass from the chest to it around 1.50. Turning about that point swung
+   the whole skull round the Adam's apple: at an ordinary 45° glance the
+   top of the neck went 14 mm sideways, AWAY from where the person looked
+   (18 mm at 60°), the nape 31 mm, and a bowed head ROSE 5 mm as it went
+   forward. None of it showed while the face was soft enough to hide where
+   the head was; with a rigid skull it is a head set crooked on its
+   shoulders.
+   NECK_PIVOT is where a neck does turn: on the head's own vertical axis
+   (same z as HEAD_PIVOT, so a glance spins the head in place) and at the
+   height the weights hand over. Sideways travel of the top of the neck is
+   now 0, and a bow carries the head 19 mm forward and 1 mm down, as seven
+   vertebrae do. Installed like HEAD_PIVOT: the joint stays where the file
+   put it, only its matrix turns about another point. */
+const NECK_PIVOT=[0,1.50,-.005];
 const _pvA=new THREE.Vector3(),_pvB=new THREE.Vector3();
 function pivotedMatrix(){
   const d=this.userData.pivot;
@@ -7926,6 +7944,8 @@ function applyRest(rig){
   }
   const hp=morphPoint(HEAD_PIVOT,{arm:0,hand:0,leg:0,foot:0,head:1},false,traitsFor(rig),REAL.hdr.joints,true);
   pivotJoint(J.head,hp[0]-P.head[0],hp[1]-P.head[1],hp[2]-P.head[2]);
+  const np=morphPoint(NECK_PIVOT,{arm:0,hand:0,leg:0,foot:0,head:1},false,traitsFor(rig),REAL.hdr.joints,true);
+  pivotJoint(J.neck,np[0]-P.neck[0],np[1]-P.neck[1],np[2]-P.neck[2]);
   rig.restJ=P;
   rig.legLen=P.hipR[1]-P.ankleR[1];
 }
@@ -11936,8 +11956,8 @@ function tvRender(t,dt){
   const talk=FACE.anchor.active;
   FACE.applyRig(a,fo);FACE.applyMouth(TVS.aMouth,fo);
   const notes=ph0>TV_SEG-.8;
-  J.neck.rotation.set(-.02+(notes?.1:0)+fo.headX*.35,fo.headY*.35,fo.headZ*.4);
-  J.head.rotation.set(-.04+(notes?.18:0)+fo.headX*.65,fo.headY*.65,fo.headZ*.6);
+  J.neck.rotation.set(-.02+(notes?.1:0)+fo.headX*.35,fo.headY*.45,fo.headZ*.4);
+  J.head.rotation.set(-.04+(notes?.18:0)+fo.headX*.65,fo.headY*.55,fo.headZ*.6);
   J.spine.rotation.set(.04,0,0);J.chest.rotation.set(.06+Math.sin(t*1.5)*.006,0,0);
   for(const s of["L","R"]){
     const sg=s==="L"?-1:1;
@@ -11955,8 +11975,8 @@ function tvRender(t,dt){
     FACE.ceo.src.at=ph0;
     const co=FACE.ceo.tick(dt||0,t,null);
     FACE.applyRig(c,co);FACE.applyMouth(TVS.cMouth,co);
-    CJ.head.rotation.set(-.02+co.headX*.65,co.headY*.65,co.headZ*.6);
-    CJ.neck.rotation.set(co.headX*.35,co.headY*.35,co.headZ*.4);
+    CJ.head.rotation.set(-.02+co.headX*.65,co.headY*.55,co.headZ*.6);
+    CJ.neck.rotation.set(co.headX*.35,co.headY*.45,co.headZ*.4);
     /* hands on the lectern's edge; every few seconds the right one comes
        up, palm in, for the line he is saying */
     for(const s of["L","R"]){const sg=s==="L"?-1:1;
@@ -17314,8 +17334,10 @@ function simonMouthMesh(J,H){
 const _simV=new THREE.Vector3();
 function mapSimon(fo){
   const J=simonRig.J;
-  J.neck.rotation.set(SIMON_POSE.neck.x+simonHead.rotation.x*.35,simonHead.rotation.y*.35,simonHead.rotation.z*.4);
-  J.head.rotation.set(SIMON_POSE.head.x+simonHead.rotation.x*.65,simonHead.rotation.y*.65,simonHead.rotation.z*.6);
+  /* the neck takes .45 of a turn, as it does for the room (gazeLayer's nk):
+     Simon and the television had kept the capsules' .35 (faces audit, lot 4) */
+  J.neck.rotation.set(SIMON_POSE.neck.x+simonHead.rotation.x*.35,simonHead.rotation.y*.45,simonHead.rotation.z*.4);
+  J.head.rotation.set(SIMON_POSE.head.x+simonHead.rotation.x*.65,simonHead.rotation.y*.55,simonHead.rotation.z*.6);
   /* the pose of the frame (FACE DIRECTION): eyes and lids, the skin's
      dials, the cavity between the lips */
   const eY=clampN(simonEyeY+fo.gazeX,.30),eP=clampN(simonEyeP+fo.gazeY,.16);

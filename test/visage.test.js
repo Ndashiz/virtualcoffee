@@ -22,6 +22,9 @@
  *      wider than the ball (the control: without that the floor guards nothing); the lid takes
  *      the eye's yaw back out; two eyes meet on a point a metre away; a blink closes faster than
  *      it opens; the iris is not drawn with Math.random().
+ *   7. the neck (lot 4): a head that turns stays over its shoulders — the top of the neck does
+ *      not travel sideways — and a head that bows goes forward, not up. Both fail with the
+ *      file's own neck joint, which is the control.
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -81,7 +84,9 @@ const skullT = sandbox.skullT;
 // ---- CPU skinning: chest still, neck about its joint, head about HEAD_PIVOT, both YXZ ---------
 const HB = hdr.bones.indexOf('head');
 const NB = hdr.bones.indexOf('neck');
-const JN = hdr.joints.neck;
+const npv = /const NECK_PIVOT=\[([^\]]+)\]/.exec(html);
+assert(npv, 'NECK_PIVOT not found');
+const JN = npv[1].split(',').map(Number); // where the neck turns (lot 4) — not the file's joint
 const DEG = Math.PI / 180;
 function rotYXZ(x, y, z) {
   const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
@@ -416,6 +421,41 @@ check('a blink closes in 80 ms and opens in 150; the iris is drawn from its colo
   const i0 = html.indexOf('function irisMaterial('), i1 = html.indexOf('let GEO_EYEBALL');
   assert(i0 > 0 && i1 > i0, 'irisMaterial not found');
   assert(!/Math\.random\(/.test(html.slice(i0, i1).replace(/\/\*[\s\S]*?\*\//g, '')), 'irisMaterial calls Math.random(): a different eye at every load');
+});
+
+// ---- 7. the neck turns on the spine (lot 4) --------------------------------------------------
+// people.bin puts the `neck` joint 3.5 cm in front of the midline, at 1.55 m: the middle of a bone
+// that leans forward. Turned about that point the skull swings round the throat. The page turns
+// the neck about NECK_PIVOT instead (JN, above); these measure what that buys, and what the
+// file's joint costs.
+const FILE_NECK = hdr.joints.neck;
+const topOfNeck = (c, yaw, bow) => about(rotYXZ(bow, yaw * NECK_YAW, 0), c, HEAD_PIVOT);
+check('a head that turns 60° stays over its shoulders: the top of the neck moves less than 1 mm sideways', () => {
+  for (const yaw of [30, 45, 60, -60]) {
+    const x = topOfNeck(JN, yaw * DEG, 0)[0] * 1000;
+    assert(Math.abs(x) < 1, 'at ' + yaw + '° the top of the neck is ' + x.toFixed(1) + ' mm off the midline');
+  }
+});
+check('control — about the file\'s own joint it travels more than 10 mm, away from the look', () => {
+  const x = topOfNeck(FILE_NECK, 45 * DEG, 0)[0] * 1000;
+  assert(x < -10, 'the file\'s neck joint moves the top of the neck ' + x.toFixed(1) + ' mm at 45°: the pivot is no longer needed, or the measure is blind');
+});
+check('a head that bows goes forward and does not rise', () => {
+  const p = topOfNeck(JN, 0, 0.154), dz = (p[2] - HEAD_PIVOT[2]) * 1000, dy = (p[1] - HEAD_PIVOT[1]) * 1000;
+  assert(dz > 15 && dz < 25, 'a neck bowed .154 rad carries the head ' + dz.toFixed(1) + ' mm forward (a neck does 15 to 25)');
+  assert(dy <= 0, 'and lifts it ' + dy.toFixed(1) + ' mm');
+  const q = topOfNeck(FILE_NECK, 0, 0.154);
+  assert((q[1] - HEAD_PIVOT[1]) * 1000 > 3, 'control: about the file\'s joint the head no longer rises — the measure is blind');
+});
+check('the page turns every real neck about NECK_PIVOT, and gives it the same share of a turn everywhere', () => {
+  assert(/pivotJoint\(J\.neck,np\[0\]-P\.neck\[0\],np\[1\]-P\.neck\[1\],np\[2\]-P\.neck\[2\]\);/.test(html), 'applyRest no longer installs the neck pivot');
+  assert.strictEqual(JN[2], HEAD_PIVOT[2], 'neck and head no longer share a vertical axis: a glance moves the skull sideways');
+  const others = html.match(/(?:simonHead\.rotation\.y|fo\.headY|co\.headY)\*(\.\d+)/g) || [];
+  assert.strictEqual(others.length, 6, 'expected Simon, the presenter and her guest to split a turn in six places, found ' + others.length);
+  for (const o of others) {
+    const v = Number(o.split('*')[1]);
+    assert(Math.abs(v - NECK_YAW) < 1e-9 || Math.abs(v - (1 - NECK_YAW)) < 1e-9, o + ' is not the room\'s split (' + NECK_YAW + ' / ' + (1 - NECK_YAW) + ')');
+  }
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');
