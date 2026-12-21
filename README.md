@@ -847,6 +847,12 @@ Four reports from Simon, on the live café:
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).
+- **The interface.** (2026-12-21, eighth and last batch of the audit.) No
+  CSS blur is left over the 3D picture: plates are tinted instead. The
+  subtitles sit on a dark plate, so they read across the raised CV; so do
+  the two handwritten hints. The title sign steps out once you are seated
+  and comes back when you stand up. Buttons give under the finger, and the
+  welcome card comes up part by part.
 - **The street.** (2026-12-21, seventh batch of the audit.) The white ball
   of light that hung over the street in broad daylight was not a street
   lamp: it was a fill light's mirror highlight on the bay's own glass. It

@@ -859,6 +859,23 @@ mesh not in the repo — see `people/README.md`).
   swings with it. Mirror heads end at z 0.80 and the step bumper at x 11.30:
   both are courier-lane clearances.
 
+## The interface over the canvas — what bites
+
+- **No `backdrop-filter`, anywhere** (interface batch, 2026-12-21). The
+  canvas repaints every frame, so a blurred plate makes the browser blur
+  what is behind it every frame. Nine were removed; plates are tinted
+  (alpha ~.92) instead. Do not add one back for a look.
+- **Text straight on the picture gets a plate**: the subtitle track
+  (`.subs`, which crosses the raised CV — white paper), `.prompt`, `.tlead`.
+  On a phone `.subs` is `width:fit-content` between two edges; keep it so
+  or the plate spans the screen.
+- **`body.seated`** is toggled every frame beside `cine` and `talking`
+  (`guest.state==="seated"`). The title sign fades on it — it sat on the
+  pendant globe in the seated shot.
+- **The welcome card staggers in on `.howto:not(.hide)`**, not on load, so
+  it plays when the card opens and not under the wake-up screen. No
+  movement of this kind outside `prefers-reduced-motion:no-preference`.
+
 ## Conventions
 
 - **Commits** — conventional style with a scope, then an em-dash clause, in

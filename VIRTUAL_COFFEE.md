@@ -962,6 +962,40 @@ l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
 teintées, la corniche, l'occlusion des reflets et sa teinte. Les
 poussières en suspension restent retirées (décision de Simon).
 
+### Passe interface (2026-12-21)
+
+Huitième et dernier lot de l'audit graphique (points 85 à 94).
+
+- **Plus aucun flou CSS au-dessus de la 3D (89).** Il y en avait neuf
+  (plaque, pastilles, boutons de section, passer, jukebox, carte
+  d'accueil…). Chacun fait re-flouter au navigateur ce qui est derrière à
+  chaque image, puisque le canvas est redessiné à chaque image. Les fonds
+  sont teintés un peu plus sombre à la place. Seule différence visible :
+  derrière la carte d'accueil, la salle est assombrie mais nette, là où
+  elle était floue.
+- **Sous-titres sur une plaque (88).** Blanc sur le papier blanc du CV
+  levé, la piste était illisible ; elle a un fond sombre arrondi.
+- **Les deux consignes manuscrites sur une plaque (86).** La consigne du
+  bas et « Pick a section… » étaient posées à nu sur l'image.
+- **La plaque de titre s'efface une fois assis (90).** Elle tombait sur le
+  globe et son câble dans le plan assis. Elle revient dès qu'on se lève.
+- **Micro-interactions (94).** Les boutons répondent à la pression, la
+  carte d'accueil apparaît élément par élément (rien sous
+  `prefers-reduced-motion`).
+
+Laissés : la palette marine et or (85) et les emojis (87, une trentaine
+dans les textes de trois langues) sont des choix d'identité, à décider avec
+Simon ; l'écran de réveil (93) vient d'être refait dans un autre lot ;
+l'état « déjà vu » des sections (92) existait, et le menu s'efface quand
+Simon parle, donc un indicateur de voix n'y serait pas vu ; la pastille en
+bas à gauche (91) est le badge d'équipage, qu'aucun visiteur ne voit. Pas
+fait : le mot en cours surligné dans les sous-titres (88), faute de minutage
+par mot.
+
+Vérifié dans l'aperçu : bureau, fenêtre étroite, téléphone émulé, aucune
+erreur console. Pas vérifié : un vrai téléphone, le français et le
+néerlandais (plaques plus longues), le gain de fluidité, non mesuré.
+
 ### Passe extérieur (2026-12-21)
 
 Septième lot de l'audit graphique (points 79 à 84). Le lot est petit : la
