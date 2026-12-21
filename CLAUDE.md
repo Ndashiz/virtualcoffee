@@ -620,10 +620,40 @@ mesh not in the repo — see `people/README.md`).
 - **Never name a shader variable `r1`, `r2`, `m0`, `v0`…** three's cube-UV
   chunk `#define`s them (`r1` is `0.8`), and every material lit by the room's
   PMREM environment includes it. The syntax error names the number, not you.
-- **Real eyes turn less** (gaze yaw .30 / pitch .16, the head takes the rest)
-  and the upper lid is written EVERY frame in `blinkLayer`: it rests on the
-  iris and follows a downward look. An eye looking down under a lid that stays
-  up is all white above the iris — the "blind" stare.
+- **The skull is rigid, and it is made rigid at parse time** (faces audit,
+  2026-12-21). The file's heat weights share the face between `neck` and
+  `head` — chin 11 % head, mouth corner 24 %, nostril 41 %, brow 86 % —
+  while the eyeballs and the hair ride `head` alone. At a 45° glance the
+  brows turned 41°, the mouth 22°, the chin 19°: a face wrung like a cloth,
+  eyeballs 11 mm out of their sockets, hair 10 mm off the scalp. "The faces
+  are not straight" was this, not the mesh (symmetric to 0.5 mm) and not the
+  paint. `rigidSkull()` (end of `parsePeople`) rewrites the weights once:
+  everything above the jaw-to-nape plane `y = SKULL_Y − SKULL_K·z` is 100 %
+  `head`, the blend to the neck happens in the `SKULL_BLEND` (6.5 cm) under
+  it, and each hair vertex takes the share of the skin it lies on (a
+  ponytail away from the skin keeps the file's). Four things go together —
+  change one and re-run `node test/visage.test.js`, which CPU-skins seven
+  poses on the real file: **(1)** the plane and the blend; **(2)**
+  `HEAD_PIVOT` — the exported `head` joint is at 1.685 m, the middle of the
+  forehead, and a rigid skull nodding about that swings the chin 4 cm into
+  the throat. The joint stays where the file put it (eyes, props and
+  `simonHead` are placed against it); `pivotJoint()` replaces its
+  `updateMatrix` so it ROTATES about the top of the neck. Anything that
+  writes `J.head.matrix` by hand, or copies the joint, loses that. **(3)**
+  `neck` and `head` are Euler `YXZ` (set in `joint()`): with the default
+  XYZ a 45° turn plus a 15° nod rolled the head 7°. A pose that wrote
+  `head:{z}` to cancel that roll now adds one. **(4)** the neck takes .45 of
+  a real rig's gaze yaw (`nk` in `gazeLayer`), .35 on capsules. The proper
+  fix is in Blender (bones and weights, `people/pp_rig.py`) and needs the
+  source mesh; until then do not "simplify" this by deleting the rewrite.
+- **Real eyes finish the look, they do not lead it** (same audit). The head
+  takes `GAZE_HEAD` (.85) of whatever exceeds `GAZE_DEAD` (.09 rad), and the
+  eyes are aimed from where the DAMPED head is now — so they dart first and
+  come back to centre as the head arrives, instead of sitting pinned on
+  their .30 rad stop with the white showing (limits unchanged: yaw .30,
+  pitch .16). The upper lid is written EVERY frame in `blinkLayer`: it rests
+  on the iris and follows a downward look. An eye looking down under a lid
+  that stays up is all white above the iris — the "blind" stare.
 - **Props on joints were cut for capsules.** `realProps()` refits them (the
   scarf, the ice bags); aprons are cloth now (`apronC` in the outfit) and the
   old boxes are hidden. Hand-held things use `gripPoint()`, not the wrist:

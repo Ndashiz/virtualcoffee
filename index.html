@@ -6532,7 +6532,95 @@ function parsePeople(buf){
   }
   REAL.bodyMask=chunk("body.mask").a;
   REAL.bodyMask1=hdr.chunks["body@1.mask"]?chunk("body@1.mask").a:null;
-
+  rigidSkull();
+}
+/* THE SKULL IS RIGID (faces audit, 2026-12-21 — "les visages ne sont pas
+   droits"). The rest mesh is symmetric to half a millimetre; the faces came
+   out crooked the moment a head turned, because Blender's heat weights
+   spread the head over TWO bones along the neck bone's length: the chin was
+   11 % `head`, the corners of the mouth 24 %, the nose 41 %, the eyes 78 %,
+   the brows 86 %. On a 45° glance the brows turned 41°, the mouth 22°, the
+   chin 19° — a face wrung like a cloth — while the eyeballs (children of
+   the head joint) and the hair (100 % head from 1.62 m up) turned the full
+   45: the eyes slid 11 mm out of their sockets, showing the dark top of the
+   ball as a black ring, and the hair rode up to 13 mm over the scalp.
+   A skull does not bend. So, once, when the file is parsed:
+     · every body vertex above a plane from under the chin to the base of
+       the occiput (SKULL_Y - SKULL_K·z, measured on the mesh's own profile:
+       chin underside 1.526 at z .10, occiput 1.59 at z -.06) is 100 % head
+       — mandible included: the jaw's only motion is FACE_VERT's hinge;
+     · below it the head's share falls to zero over SKULL_BLEND, so the
+       twist happens in the neck, where it does on a person; what the head
+       gives up goes to the vertex's other bones in their own proportions;
+     · the hair takes the head share of the SKIN UNDER IT (nearest body
+       vertex within 2 cm, fading out by 3.5): a cap follows its scalp to
+       the nape, long hair lying on a neck follows the neck, and a ponytail
+       or a bun, which hangs clear of the skin, keeps the file's weights.
+   Both levels of detail (LOD1's head is LOD0's). The clothes are not
+   touched: the highest collar ends under the blend.
+   `test/visage.test.js` runs this very block on people.bin and fails if
+   two features of the face turn by different angles again. */
+const SKULL_Y=1.5645,SKULL_K=.425,SKULL_BLEND=.065;
+function skullT(y,z){
+  const y1=SKULL_Y-SKULL_K*z,t=Math.min(1,Math.max(0,(y-(y1-SKULL_BLEND))/SKULL_BLEND));
+  return t*t*(3-2*t);
+}
+/* one vertex's four influences rewritten so that `head` weighs exactly t */
+function setHeadShare(si,sw,i,t,HB,NB){
+  const o=i*4,b=[],w=[];
+  let rest=0,had=false;
+  for(let k=0;k<4;k++){
+    const wk=sw[o+k];if(!wk)continue;
+    if(si[o+k]===HB){had=true;continue;}
+    b.push(si[o+k]);w.push(wk);rest+=wk;
+  }
+  if(!had&&t<=0)return;
+  if(!rest){b.push(NB);w.push(1);rest=1;}
+  /* the head plus the three heaviest of the others */
+  const ord=b.map((_,k)=>k).sort((p,q)=>w[q]-w[p]).slice(0,t>0?3:4);
+  let kept=0;for(const k of ord)kept+=w[k];
+  const nb=[],nw=[];
+  if(t>0){nb.push(HB);nw.push(Math.round(t*255));}
+  for(const k of ord){nb.push(b[k]);nw.push(Math.round((1-t)*255*w[k]/kept));}
+  /* the bytes must still add up to 255: the heaviest takes the rounding */
+  let sum=0,big=0;for(let k=0;k<nw.length;k++){sum+=nw[k];if(nw[k]>nw[big])big=k;}
+  nw[big]+=255-sum;
+  for(let k=0;k<4;k++){si[o+k]=k<nb.length?nb[k]:0;sw[o+k]=k<nw.length?nw[k]:0;}
+}
+function rigidSkull(){
+  const HB=REAL.hdr.bones.indexOf("head"),NB=REAL.hdr.bones.indexOf("neck");
+  for(const sfx of["","@1"]){
+    const body=REAL.meshes["body"+sfx];if(!body)continue;
+    const P=body.pos,n=P.length/3,C=.03,G=new Map();
+    const key=(x,y,z)=>(x+512)+(y+512)*1024+(z+512)*1048576;
+    for(let i=0;i<n;i++){
+      const y=P[i*3+1];if(y<1.42)continue;
+      setHeadShare(body.si,body.sw,i,skullT(y,P[i*3+2]),HB,NB);
+      const k=key(Math.floor(P[i*3]/C),Math.floor(y/C),Math.floor(P[i*3+2]/C));
+      let L=G.get(k);if(!L){L=[];G.set(k,L);}L.push(i);
+    }
+    for(const name in REAL.meshes){
+      if(name.indexOf("hair_")!==0||name.endsWith("@1")!==(sfx==="@1"))continue;
+      const m=REAL.meshes[name],H=m.pos,hn=H.length/3;
+      for(let i=0;i<hn;i++){
+        const x=H[i*3],y=H[i*3+1],z=H[i*3+2];
+        const cx=Math.floor(x/C),cy=Math.floor(y/C),cz=Math.floor(z/C);
+        let d2=1,near=-1;
+        for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)for(let e=-1;e<=1;e++){
+          const L=G.get(key(cx+a,cy+c,cz+e));if(!L)continue;
+          for(const j of L){
+            const dx=P[j*3]-x,dy=P[j*3+1]-y,dz=P[j*3+2]-z,q=dx*dx+dy*dy+dz*dz;
+            if(q<d2){d2=q;near=j;}
+          }
+        }
+        let own=0;for(let k=0;k<4;k++)if(m.si[i*4+k]===HB)own+=m.sw[i*4+k]/255;
+        /* on the scalp: the skin's share; clear of it: the file's own */
+        const d=Math.sqrt(d2),f=near<0?0:1-Math.min(1,Math.max(0,(d-.02)/.015));
+        const skin=near<0?own:skullT(P[near*3+1],P[near*3+2]);
+        setHeadShare(m.si,m.sw,i,skin*f+own*(1-f),HB,NB);
+      }
+    }
+  }
 }
 /* CLOTH DOES NOT SHOW THE MUSCLE UNDER IT (people batch, 2026-12-20). The
    tops in people.bin are the nude body pushed outward: every deltoid,
@@ -7662,6 +7750,32 @@ function realEyes(rig){
     e.eg.visible=true;
   });
 }
+/* THE HEAD TURNS ON THE TOP OF THE NECK, NOT ON THE FOREHEAD (faces audit,
+   2026-12-21). people.bin exports the `head` joint at 1.685 m — brow height
+   — while the Blender bone the weights were solved on starts at 1.61. It
+   went unseen as long as the lower face did not follow the head bone; with
+   a rigid skull a nod about the forehead swings the chin 4 cm back into
+   the throat. The head sits on the occipital condyles: a centimetre and a
+   half behind and two centimetres under the ear canal (the ear runs 1.595
+   to 1.702 on this mesh), which is HEAD_PIVOT.
+   The JOINT stays where the file put it — the eyes, the mouth, Simon's
+   glasses, every headset and every glance in the room are placed from
+   J.head, and its position is still read as "where the head is". Only its
+   matrix changes: the rotation is taken about the pivot instead of about
+   the joint's own origin (T·R becomes T·Td·R·Td⁻¹). At rest that is the
+   same matrix as before, so the bind is untouched. */
+const HEAD_PIVOT=[0,1.625,-.005];
+const _pvA=new THREE.Vector3(),_pvB=new THREE.Vector3();
+function pivotedMatrix(){
+  const d=this.userData.pivot;
+  _pvA.copy(d).multiply(this.scale).applyQuaternion(this.quaternion);
+  this.matrix.compose(_pvB.copy(this.position).add(d).sub(_pvA),this.quaternion,this.scale);
+  this.matrixWorldNeedsUpdate=true;
+}
+function pivotJoint(g,x,y,z){
+  if(!g.userData.pivot){g.userData.pivot=new THREE.Vector3();g.updateMatrix=pivotedMatrix;}
+  g.userData.pivot.set(x,y,z);
+}
 /* rest offsets and inverse bind matrices from this person's own joints */
 function applyRest(rig){
   const P=morphJoints(traitsFor(rig)),J=rig.J;
@@ -7677,6 +7791,8 @@ function applyRest(rig){
     const inv=rig.body.skeleton.boneInverses;
     REAL.hdr.bones.forEach((n,i)=>{const p=P[n];inv[i].makeTranslation(-p[0],-p[1],-p[2]);});
   }
+  const hp=morphPoint(HEAD_PIVOT,{arm:0,hand:0,leg:0,foot:0,head:1},false,traitsFor(rig),REAL.hdr.joints,true);
+  pivotJoint(J.head,hp[0]-P.head[0],hp[1]-P.head[1],hp[2]-P.head[2]);
   rig.restJ=P;
   rig.legLen=P.hipR[1]-P.ankleR[1];
 }
@@ -12059,6 +12175,15 @@ function buildPerson(opts){
   const J={};
   function joint(parent,name,x,y,z){
     const g=new THREE.Group();g.name=name;g.position.set(x,y,z);
+    /* A HEAD NODS ABOUT ITS OWN EARS (faces audit, 2026-12-21). Under
+       three's default XYZ the pitch is taken about the PARENT's side-to-side
+       axis, after the yaw: someone looking 45° to the left and 15° down
+       tipped toward the body's front, not toward where the face pointed,
+       and the line of the eyes came out 7° off level — a head tilt nobody
+       wrote. YXZ turns first, then nods about the turned head's own axis,
+       then rolls. Every pose writes the three angles by name, so nothing
+       else changes; with one angle at a time the two orders are the same. */
+    if(name==="neck"||name==="head")g.rotation.order="YXZ";
     parent.add(g);J[name]=g;return g;
   }
   const mS=stdMat(o.shirt,.9,0,.25),mP=stdMat(o.pants,.92,0,.22);
@@ -12334,6 +12459,8 @@ function setMode(a,m,dur){a.mode=m;a.modeT=0;a.modeDur=dur;a.onModeEnter=true;}
 /* --- gaze: eyes lead, head follows, torso beyond 60 deg --- */
 const _gv=new THREE.Vector3(),_gp=new THREE.Vector3(),_gh=new THREE.Vector3();
 const LIM={eyeYaw:.44,eyePitch:.3,headYaw:1.05,headPitch:.44,chestYaw:.7};
+/* real faces: nothing under 5° moves a head, beyond it the head takes 85 % */
+const GAZE_DEAD=.09,GAZE_HEAD=.85;
 function pickGazeTarget(a){
   const c=[];
   /* a walker looks WHERE HE IS GOING first — the ahead candidate
@@ -12410,18 +12537,43 @@ function gazeLayer(a,buf,dt,ac){
   /* a real eyeball sits deep in its socket: past ~17 degrees the iris goes
      under a lid, so on the new faces the head takes more of every glance */
   const RE=a.rig.real;
-  const eyeY=clampN(_ga.yaw,RE?.30:LIM.eyeYaw),eyeP=clampN(_ga.pitch,RE?.16:LIM.eyePitch);
-  const restY=_ga.yaw-eyeY,restP=_ga.pitch-eyeP;
-  const headY=clampN(restY,LIM.headYaw),headP=clampN(restP,LIM.headPitch);
-  const chestY=clampN(restY-headY,LIM.chestYaw);
-  a.eyeY=damp(a.eyeY,eyeY,.55,dt);       /* saccade: near instant */
-  a.eyeP=damp(a.eyeP,eyeP,.55,dt);
+  let eyeY,eyeP,headY,headP,chestY;
+  if(RE){
+    /* THE HEAD TURNS TO WHAT IT LOOKS AT (faces audit, 2026-12-21). The
+       eyes used to take all they could (.30 rad) and the head only what
+       was left — so for anything more than 17° off, the eyes stayed pinned
+       at their limit for as long as the glance lasted: a whole room looking
+       out of the corner of its eyes, irises against the lid. People do the
+       opposite: past a few degrees the head goes most of the way (GAZE_HEAD
+       of what exceeds GAZE_DEAD) and the eyes only bridge the rest.
+       The eyes are then aimed from where the head IS, not from where it
+       will be: they jump to the target first, at their limit, and come
+       back to the middle of the socket as the head arrives. */
+    const ay=Math.abs(_ga.yaw),sy=_ga.yaw<0?-1:1,ap=Math.abs(_ga.pitch),sp=_ga.pitch<0?-1:1;
+    headY=sy*Math.min(LIM.headYaw,Math.max(0,ay-GAZE_DEAD)*GAZE_HEAD);
+    headP=sp*Math.min(LIM.headPitch,Math.max(0,ap-GAZE_DEAD*.6)*GAZE_HEAD);
+    chestY=clampN(sy*Math.max(0,ay-Math.abs(headY)-.30),LIM.chestYaw);
+  }else{
+    eyeY=clampN(_ga.yaw,LIM.eyeYaw);eyeP=clampN(_ga.pitch,LIM.eyePitch);
+    const restY=_ga.yaw-eyeY,restP=_ga.pitch-eyeP;
+    headY=clampN(restY,LIM.headYaw);headP=clampN(restP,LIM.headPitch);
+    chestY=clampN(restY-headY,LIM.chestYaw);
+  }
   a.headY=damp(a.headY,headY,.085,dt);   /* the head lags behind */
   a.headP=damp(a.headP,headP,.085,dt);
   a.chestY=damp(a.chestY,chestY,.03,dt); /* the torso lags further */
+  if(RE){
+    eyeY=clampN(_ga.yaw-a.headY-a.chestY,.30);
+    eyeP=clampN(_ga.pitch-a.headP,.16);
+  }
+  a.eyeY=damp(a.eyeY,eyeY,.55,dt);       /* saccade: near instant */
+  a.eyeP=damp(a.eyeP,eyeP,.55,dt);
+  /* a real neck turns a little more of the way than a capsule's did: with
+     a rigid skull the whole twist sits in the 6.5 cm under it */
+  const nk=RE?.45:.35;
   addPose(buf,{
-    neck:{y:a.headY*.35,x:-a.headP*.35},
-    head:{y:a.headY*.65+fbm1(ac,1.7,a.seed)*.004,x:-a.headP*.65},
+    neck:{y:a.headY*nk,x:-a.headP*.35},
+    head:{y:a.headY*(1-nk)+fbm1(ac,1.7,a.seed)*.004,x:-a.headP*.65},
     chest:{y:a.chestY}
   },1);
   for(let i=0;i<a.rig.eyes.length;i++){

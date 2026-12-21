@@ -415,6 +415,19 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   par personne, sur un canevas projeté autour de la tête. Huit coupes de
   cheveux, chacune une coque qui s'amincit jusqu'à rien à la ligne
   d'implantation.
+- **Une tête qui tourne d'un bloc** (audit des visages, 2026-12-21). Les
+  poids du fichier partageaient le visage entre le cou et la tête : un coup
+  d'œil le tordait. À 45°, les sourcils avaient tourné de 41° et le menton
+  de 19°, les globes sortaient de 11 mm de leurs orbites et les cheveux
+  décollaient de 10 mm du crâne. Les poids sont réécrits à la lecture du
+  fichier (`rigidSkull()`) : tout ce qui est au-dessus d'un plan allant du
+  dessous de la mâchoire à la nuque appartient à la tête, et c'est le cou qui
+  plie en dessous. La tête tourne désormais autour du haut du cou et non du
+  milieu du front, le lacet avant le tangage, et prend l'essentiel d'un
+  regard : les yeux ne restent plus bloqués dans leurs coins.
+  `node test/visage.test.js` skinne sept poses sur le vrai `people.bin` et
+  échoue si sourcils, yeux, nez, bouche et menton cessent de tourner
+  ensemble.
 - **Qui ils sont.** `fem` et `heavy` sont des champs de déplacement appliqués
   au corps, aux vêtements, aux cheveux et aux articulations à la fois (épaules,
   taille, hanches, poitrine, mâchoire, arcade, nez, lèvres ; ventre et

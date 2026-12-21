@@ -289,6 +289,17 @@ fetch leaves the old cast in place.
   glance; brows, lashes, lips, stubble and beards, the fuzz of a hairline and
   the lines of age are painted per person onto a canvas projected round the
   head. Eight haircuts, each a shell that thins to nothing at the hairline.
+- **A head that turns in one piece** (faces audit, 2026-12-21). The file's
+  weights shared the face between the neck and the head, so a glance wrung
+  it: at 45° the brows had turned 41° and the chin 19°, the eyeballs sat
+  11 mm out of their sockets and the hair 10 mm off the scalp. The weights
+  are rewritten when the file is parsed (`rigidSkull()`): everything above a
+  plane from under the jaw to the nape belongs to the head, and the neck
+  does the bending below it. The head now turns about the top of the neck
+  rather than the middle of the forehead, yaw before pitch, and takes most
+  of a look so the eyes are no longer pinned in their corners.
+  `node test/visage.test.js` skins seven poses on the real `people.bin` and
+  fails if brows, eyes, nose, mouth and chin stop turning together.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never
