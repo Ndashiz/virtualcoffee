@@ -428,6 +428,11 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   `node test/visage.test.js` skinne sept poses sur le vrai `people.bin` et
   échoue si sourcils, yeux, nez, bouche et menton cessent de tourner
   ensemble.
+  Une tête rigide montre aussi trois fois plus de chaque pose écrite pour
+  l'ancienne : les têtes baissées ont été reprises. Un regard vers le bas
+  donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
+  et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
+  limite aucune partie du menton n'est derrière la peau ou le tissu.
 - **Qui ils sont.** `fem` et `heavy` sont des champs de déplacement appliqués
   au corps, aux vêtements, aux cheveux et aux articulations à la fois (épaules,
   taille, hanches, poitrine, mâchoire, arcade, nez, lèvres ; ventre et

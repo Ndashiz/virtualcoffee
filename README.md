@@ -300,6 +300,11 @@ fetch leaves the old cast in place.
   of a look so the eyes are no longer pinned in their corners.
   `node test/visage.test.js` skins seven poses on the real `people.bin` and
   fails if brows, eyes, nose, mouth and chin stop turning together.
+  A rigid head also shows three times as much of every pose written for the
+  old one, so the bows were retuned: a look down gives the head 18° at most,
+  the man at his laptop sits at 21° instead of 33°, and neck plus head never
+  pitch past 29° — the same test checks that no part of the chin is behind
+  skin or cloth at that limit.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never

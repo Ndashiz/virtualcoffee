@@ -646,6 +646,26 @@ mesh not in the repo — see `people/README.md`).
   a real rig's gaze yaw (`nk` in `gazeLayer`), .35 on capsules. The proper
   fix is in Blender (bones and weights, `people/pp_rig.py`) and needs the
   source mesh; until then do not "simplify" this by deleting the rewrite.
+- **A head pose shows three times what it used to** (faces audit, lot 2,
+  2026-12-21). Measured on the same joint angles before and after the rigid
+  skull: `head:{x:.10}` turned the chin-to-crown axis 1.9°, now 5.7°; the
+  chin moved 1.5 mm, now 15; `head:{z:.10}` rolled the eye line 4.7°, now
+  5.7°, and the whole head 2.1°, now 5.7°. `neck` poses are unchanged.
+  Gestures were left as written — a 6° tilt, a 9° nod, an 8° laugh are what
+  people do, and they read as that now (checked on portraits). What had to
+  change is every pose that BOWS the head on top of a gaze that already
+  looks down: the man at his laptop was at 33°, face under his hair, chin
+  12 mm from his collar. Three numbers hold it: **`GAZE_DOWN`** (.32 — the
+  head's share of a look down; a look up keeps `LIM.headPitch`), the typing
+  layer's own `head:{x}` (.08, was .14), and **`FLEX_MAX`** (.50, in
+  `applyPose`: neck + head pitch on a real body, the excess comes off the
+  head). The chin starts sinking into its own throat at about .65; the test
+  casts a ray forward from every chin vertex at `FLEX_MAX` and fails if
+  skin or cloth is in front of one. A new pose that looks down should write
+  the NECK or the chest, and trust the gaze for the head. Also measured,
+  and nothing to do with the head: **no hand reaches a face** — "hand to
+  chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
+  after. The arm poses date from the capsules.
 - **Real eyes finish the look, they do not lead it** (same audit). The head
   takes `GAZE_HEAD` (.85) of whatever exceeds `GAZE_DEAD` (.09 rad), and the
   eyes are aimed from where the DAMPED head is now — so they dart first and

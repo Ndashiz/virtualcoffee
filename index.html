@@ -12123,10 +12123,21 @@ const LIMITS={
    damped rather than snapped. Also the cheapest insurance there is
    against a pose popping when a layer hands over to another. */
 const MAX_RATE=300*DEG;
+/* A real chin stops short of the chest: neck + head pitch never exceed
+   FLEX_MAX on a skinned body, whoever asked for it — the gaze, a nod on top
+   of it, a pose written tomorrow. Measured on all seventeen people with a
+   34° turn thrown in: at .50 the nearest chin vertex is 16 mm from the
+   nearest collar, at .60 it is 10 mm. (GAZE_DOWN, with the gaze, says why
+   this only became a question on 2026-12-21.) */
+const FLEX_MAX=.50;
 function clamp2(lo,hi,v){return v<lo?lo:v>hi?hi:v;}
 function applyPose(rig,buf,dt){
   if(!rig.prev)rig.prev=makePoseBuffer();
   const step=MAX_RATE*(dt||1/60);
+  if(rig.real){                 /* the excess comes off the head, not the neck */
+    const fx=buf.neck.x+buf.head.x;
+    if(fx>FLEX_MAX)buf.head.x-=fx-FLEX_MAX;
+  }
   for(let i=0;i<JOINT_NAMES.length;i++){
     const n=JOINT_NAMES[i],j=rig.J[n],v=buf[n];
     if(!j)continue;
@@ -12498,6 +12509,17 @@ const _gv=new THREE.Vector3(),_gp=new THREE.Vector3(),_gh=new THREE.Vector3();
 const LIM={eyeYaw:.44,eyePitch:.3,headYaw:1.05,headPitch:.44,chestYaw:.7};
 /* real faces: nothing under 5° moves a head, beyond it the head takes 85 % */
 const GAZE_DEAD=.09,GAZE_HEAD=.85;
+/* HOW FAR A REAL HEAD BOWS (faces audit, lot 2, 2026-12-21). Every head-down
+   pose was tuned on a face that barely followed the joint: the file's weights
+   showed about a third of a `head` pitch on the chin-to-crown axis (1.9° for
+   .10 rad, measured) and four fifths on the brows. With the skull rigid the
+   whole angle shows, and what was a man glancing down at his laptop became a
+   man asleep on his chest: 33° of bow, the face gone under the hair, the
+   chin 12 mm from the collar.
+   GAZE_DOWN: the head gives at most this much to a look DOWN (the eyes and
+   their lids do the rest); a look up keeps LIM.headPitch, a raised chin
+   hides nothing. FLEX_MAX, beside applyPose, is the other half. */
+const GAZE_DOWN=.32;
 function pickGazeTarget(a){
   const c=[];
   /* a walker looks WHERE HE IS GOING first — the ahead candidate
@@ -12588,7 +12610,7 @@ function gazeLayer(a,buf,dt,ac){
        back to the middle of the socket as the head arrives. */
     const ay=Math.abs(_ga.yaw),sy=_ga.yaw<0?-1:1,ap=Math.abs(_ga.pitch),sp=_ga.pitch<0?-1:1;
     headY=sy*Math.min(LIM.headYaw,Math.max(0,ay-GAZE_DEAD)*GAZE_HEAD);
-    headP=sp*Math.min(LIM.headPitch,Math.max(0,ap-GAZE_DEAD*.6)*GAZE_HEAD);
+    headP=sp*Math.min(sp<0?GAZE_DOWN:LIM.headPitch,Math.max(0,ap-GAZE_DEAD*.6)*GAZE_HEAD);
     chestY=clampN(sy*Math.max(0,ay-Math.abs(headY)-.30),LIM.chestYaw);
   }else{
     eyeY=clampN(_ga.yaw,LIM.eyeYaw);eyeP=clampN(_ga.pitch,LIM.eyePitch);
@@ -15479,14 +15501,17 @@ function trayLayer(a,buf){
 function typingLayer(a,buf,ac){
   if(!a.typing)return;
   /* typing pause ~1 s in 6: hands still, head lifts a touch —
-     "thinking about the sentence" */
+     "thinking about the sentence". The head's share is small on purpose:
+     the gaze is locked on the laptop and already bows it (GAZE_DOWN); this
+     only adds the look of someone following his own hands. It was .14 and
+     .06 when the face showed a third of it. */
   const amp=Math.sin(ac*.9)>.86?0:1;
   addPose(buf,{
     shoulderL:{x:-1.16,z:.2},shoulderR:{x:-1.16,z:-.2},
     elbowL:{x:-.794},elbowR:{x:-.794},
     wristL:{x:1.20+Math.sin(ac*21.7)*.05*amp,y:-1.5},
     wristR:{x:1.20+Math.sin(ac*24.3+1.3)*.05*amp,y:1.5},
-    chest:{x:.09},head:{x:.14-(1-amp)*.06}
+    chest:{x:.09},head:{x:.08-(1-amp)*.035}
   },1);
 }
 /* past EYE_FAR the lids go (a blink two pixels tall is not seen; the

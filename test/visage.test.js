@@ -14,6 +14,9 @@
  *   3. every haircut stays on its scalp;
  *   4. the rewritten weights are still weights: four bytes adding up to 255, the same left and
  *      right.
+ *   5. a bowed head stops short of the chest: at FLEX_MAX, the most neck + head pitch the page
+ *      lets a real body take, the chin keeps its distance from the chest and from every top
+ *      (lot 2 — a rigid skull brings the chin down fifteen times further than the old weights).
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -250,6 +253,81 @@ for (const lod of ['body', 'body@1']) {
     assert(asym <= 1, 'a head share is ' + asym + '/255 off its own formula');
   });
 }
+
+// ---- 5. a bowed head stops short of the chest (lot 2) -----------------------------------------
+// With a rigid skull the chin really comes down: the same angles that used to move it 1 mm now
+// move it 15. The page answers with two numbers, FLEX_MAX (applyPose) and GAZE_DOWN (gazeLayer);
+// this measures the first on the mesh and checks the second leaves room under it.
+const num = (re, what) => { const m = re.exec(html); assert(m, what + ' not found in index.html'); return Number(m[1]); };
+const FLEX_MAX = num(/const FLEX_MAX=(\.\d+);/, 'FLEX_MAX');
+const GAZE_DOWN = num(/const GAZE_DOWN=(\.\d+);/, 'GAZE_DOWN');
+const TYPING = num(/chest:\{x:\.09\},head:\{x:(\.\d+)-\(1-amp\)/, "the typing layer's head pitch");
+function bow(neckX, headX, yaw) {
+  const RN = rotYXZ(neckX, yaw * NECK_YAW, 0), RH = rotYXZ(headX, yaw * (1 - NECK_YAW), 0);
+  const neck = (v) => about(RN, JN, v);
+  return { neck, head: (v) => neck(about(RH, HEAD_PIVOT, v)) };
+}
+const TOPS = ['tee', 'shirt', 'sweater', 'blazer', 'apron'];
+// How many chin vertices have chest skin or cloth IN FRONT of them. A nearest-vertex distance
+// cannot answer this: it shrinks as the chin arrives, then grows again once the chin is inside.
+// A ray forward can: in front of a chin there is nothing; in front of a chin sunk into the
+// throat or the chest, or slipped under a collar, there is the surface it went through.
+function chinBuried(sfx, P) {
+  const body = REAL.meshes['body' + sfx];
+  const jaw = [];
+  for (let i = 0; i < body.pos.length / 3; i++) {
+    const x = body.pos[i * 3], y = body.pos[i * 3 + 1], z = body.pos[i * 3 + 2];
+    if (y > 1.512 && y < 1.566 && z > 0.085 && Math.abs(x) < 0.04) jaw.push(skin(body, body, i, P));
+  }
+  assert(jaw.length > 20, 'the chin was not found on body' + sfx);
+  const hit = new Uint8Array(jaw.length);
+  for (const name of ['body'].concat(TOPS)) {
+    const m = REAL.meshes[name + sfx], idx = chunk(name + sfx + '.index').a, n = m.pos.length / 3;
+    // what a chin can sink into: the throat, the chest and the cloth on them — everything
+    // below it that the head does not lead — skinned once
+    const q = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const y = m.pos[i * 3 + 1];
+      if (y < 1.25 || y > 1.53) continue;
+      let wh = 0;
+      for (let k = 0; k < 4; k++) if (m.si[i * 4 + k] === HB) wh += m.sw[i * 4 + k];
+      if (wh <= 64) q[i] = skin(m, m, i, P);
+    }
+    for (let t = 0; t < idx.length; t += 3) {
+      const A = q[idx[t]], B = q[idx[t + 1]], C = q[idx[t + 2]];
+      if (!A || !B || !C) continue;
+      const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+      if (Math.abs(d) < 1e-12) continue;
+      for (let j = 0; j < jaw.length; j++) {
+        if (hit[j]) continue;
+        const p = jaw[j];
+        const u = ((B[1] - C[1]) * (p[0] - C[0]) + (C[0] - B[0]) * (p[1] - C[1])) / d;
+        const v = ((C[1] - A[1]) * (p[0] - C[0]) + (A[0] - C[0]) * (p[1] - C[1])) / d;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        if (u * A[2] + v * B[2] + (1 - u - v) * C[2] > p[2] + 0.002) hit[j] = 1;
+      }
+    }
+  }
+  return hit.reduce((s2, x) => s2 + x, 0);
+}
+for (const sfx of ['', '@1']) {
+  check('body' + sfx + ': at FLEX_MAX no part of the chin is in the throat, the chest or a collar', () => {
+    for (const neckX of [0.11, 0.154, 0.21]) for (const yaw of [0, 0.5, -0.5]) {
+      const nb = chinBuried(sfx, bow(neckX, FLEX_MAX - neckX, yaw));
+      assert.strictEqual(nb, 0, nb + ' chin vertices buried at neck ' + neckX + ', head ' + (FLEX_MAX - neckX).toFixed(2) + ', yaw ' + yaw);
+    }
+  });
+  check('body' + sfx + ': control, the joints\' own limits do bury the chin', () => {
+    const nb = chinBuried(sfx, bow(35 * DEG, 45 * DEG, 0));
+    assert(nb > 10, 'only ' + nb + ' chin vertices buried at 80° of flexion: the measure guards nothing');
+  });
+}
+check('the page caps neck + head pitch on real bodies, and the gaze bows less than the cap', () => {
+  assert(/if\(fx>FLEX_MAX\)buf\.head\.x-=fx-FLEX_MAX;/.test(html), 'applyPose no longer takes the excess off the head');
+  assert(/headP=sp\*Math\.min\(sp<0\?GAZE_DOWN:LIM\.headPitch,/.test(html), 'gazeLayer no longer limits a look down to GAZE_DOWN');
+  assert(GAZE_DOWN + TYPING < FLEX_MAX - 0.05,
+    'a man typing (' + (GAZE_DOWN + TYPING).toFixed(2) + ' rad) lives at the cap (' + FLEX_MAX + '): the cap is a guard, not a pose');
+});
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');
 process.exit(failed ? 1 : 0);
