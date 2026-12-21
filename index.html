@@ -7181,15 +7181,18 @@ function realShader(shader){
      on a shoulder three metres away, a tee across the room crawled. So
      the micro relief fades out between 1.2 and 3 mm a pixel, the folds
      (24 mm and up) and the face's blotches between 6 and 12, and what has
-     faded is not evaluated. Worth 0.25 ms a frame on an M4, no more: of
-     the 2.3 ms the sixteen regulars cost (of 10.4, at the .61 step), most
-     is their triangles — 13 to 20 thousand each, a pixel or two apiece
-     from the chair — and only a lighter far body would take that back
-     (people/pp_lod.py; not done here). The height is
+     faded is not evaluated. Worth 0.25 ms a frame on an M4. The height is
      chosen by if/else, not by a chain of ?: — a compiler is free to
      evaluate every arm of those, and each arm is one or two noises. The
      slopes are taken OUTSIDE the branches: a derivative inside a branch
-     the neighbouring pixel did not take is undefined. */
+     the neighbouring pixel did not take is undefined.
+     WHAT A PERSON'S PIXEL COSTS (2026-12-20, M4, seated shot, 2880x1800,
+     the .61 step; everybody with this material is 15 % of the picture and
+     1.65 ms of 9.6 — 3.6 ms of 21 at scale 1): the direct lights 0.7,
+     the room's reflection 0.55, this relief 0.33, the bay's edge and the
+     nap 0.2. The first two are three.js's own physical lighting, the same
+     every lit pixel of the room pays; what was ours to take back is in
+     PEOPLE TAKE NO SHADOW below and in the elbow's fold. */
   shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",
     "#include <normal_fragment_maps>\n"+
     "#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300\n"+
@@ -7217,7 +7220,12 @@ function realShader(shader){
     "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*step(0.,vRest.z)*(1.-step(.17,ax));\n"+
     "        float fk=smoothstep(.06,.0,abs(vRest.y-.52))*step(vRest.z,0.);\n"+
     "        float fl=smoothstep(.12,.0,abs(vRest.y-.8))*step(.0,vRest.z)*(1.-step(.16,ax));\n"+
-    "        float fold=sin(vRest.y*260.+vnoise(vRest*40.)*6.)*fe+sin(vRest.y*190.+ax*40.)*fw*.8"+
+    /* the elbow's crease is the one fold that wanders, on a noise — eight
+       hashes that every pixel of cloth paid and multiplied by fe = 0
+       everywhere but in the crook of an arm. Same picture to the bit. */
+    "        float fold=0.;\n"+
+    "        if(fe>0.)fold=sin(vRest.y*260.+vnoise(vRest*40.)*6.)*fe;\n"+
+    "        fold+=sin(vRest.y*190.+ax*40.)*fw*.8"+
     "+sin(vRest.y*230.+ax*25.)*fk+sin(ax*120.+vRest.y*60.)*fl*.6;\n"+
     "        hh+=fold*9.*fo;bs=max(bs,.00012);\n"+
     "      }\n"+
@@ -7234,6 +7242,31 @@ function realShader(shader){
     "  }\n"+
     "#endif");
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_pars_fragment>",SKIN_WRAP);
+  /* PEOPLE TAKE NO SHADOW, AND NOW DO NOT PAY FOR ONE (2026-12-20). No
+     body has receiveShadow — but three.js decides that with a uniform, in
+     `receiveShadow ? getShadow(...) : 1.0`, and a compiler evaluates both
+     arms of a ?: — so every pixel of every person filtered the key's
+     shadow map and the sun's (PCFSoft, twice) and threw the answer away.
+     In this program the lookup is a macro for 1: same picture to the bit,
+     with the fold above 0.23 ± 0.06 ms a frame at the .61 step and
+     0.28 ± 0.07 at scale 1, old against old reading 0 (M4, seated shot,
+     2880x1800, paired interleaved series). The foliage on the sun is not a
+     shadow lookup and stays. The #include itself stays too: streetInject
+     hangs the street's sun on it for the flying man and the rider.
+     A person who must RECEIVE a shadow one day needs these two lines gone,
+     not just receiveShadow=true.
+     Measured and left: the hair in a program of its own, so that the
+     `discard` of its fray stops costing everybody else the GPU's hidden
+     surface removal (about 0.1 ms more at .61 and 0.5 at scale 1, same
+     picture — but it takes a second mesh or a material array, and the
+     flying man, the rider and the television's people all rework
+     rig.body.material).
+     Worth nothing: skipping the specular of a light behind the surface
+     (0.00), the irradiance without its mip arithmetic (0.03), lights of
+     colour zero skipped before their falloff (0.05), the reflection read
+     from one mip instead of two (0.05, and not the same picture). */
+  shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_begin>",
+    "#define getShadow(a,b,c,d,e) 1.\n#define getPointShadow(a,b,c,d,e,f,g) 1.\n#include <lights_fragment_begin>");
   shader.fragmentShader=shader.fragmentShader.replace("#include <aomap_fragment>",
     "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=.45;\n"+
     /* hair: the ring of sheen where the strands run across the view (a
@@ -7528,9 +7561,9 @@ function realizeRig(rig){
      beyond it — and on a phone only that lighter one (Simon excepted:
      he is the one seen at arm's length on every device).
      A third, lighter level was built and measured (2026-12-20) and is
-     not here: 45 k triangles fewer a frame bought under 0.1 ms. The
-     people cost by the pixel — CLAUDE.md, "Where the people's cost
-     really is" — so a LOD3 would buy nothing either. */
+     not here: 45 k triangles fewer a frame bought under 0.1 ms (count
+     0.19 ms per 100 k). CLAUDE.md, "Where the people's cost really is",
+     has the rest before anyone asks for a LOD3. */
   const hasLo=!!REAL.meshes["body@1"],onlyLo=hasLo&&TOUCH&&rig.id!=="simon";
   const mat=realMaterial(rig),I4=new THREE.Matrix4();
   rig.bodyLod=onlyLo?1:0;

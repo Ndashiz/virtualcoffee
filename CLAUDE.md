@@ -419,14 +419,25 @@ mechanics that bite:
   `if/else` — slopes are taken outside the branches. **Where the people's
   cost really is** (M4, seated shot, 2880×1800 canvas, frames back to
   back, 2026-12-20): hiding every regular's body gives back 1.5 ms at the
-  .61 step and 2.9 ms at scale 1 — it grows with the pixels, so most of it
-  is this shader, not their triangles. The triangles were tried: a LOD2
-  past 6 m (below) took 45 k of them off the average frame and returned
-  under 0.1 ms at either scale, inside the noise of a paired, interleaved
-  measurement (old against old read the same size); worn at EVERY
-  distance, which shows, it took 105 k off and returned 0.4 ms. So count
-  about 0.35 ms per 100 k triangles of people, and do not ask for a
-  lighter level: the next millisecond on the people is per pixel. The
+  .61 step and 2.9 ms at scale 1. About 0.7 ms of that is their triangles
+  at either scale — 360 k a frame on average, the shadow maps' share
+  included, at 0.19 ms per 100 k — and the rest is their pixels: 0.8 ms
+  at .61, 2.2 at scale 1. The triangles were tried: a LOD2 past 6 m
+  (below) took 45 k of them off the average frame and returned under
+  0.1 ms, inside the noise of a paired, interleaved measurement; worn at
+  EVERY distance, which shows, it took 198 k off and returned 0.4 ms. Do
+  not ask for a lighter level. The pixels were tried next (same day,
+  the comments in `realShader` have the detail): everybody who wears the
+  people's material — Simon included — is 15 % of the seated picture and
+  1.65 ms of 9.6 at .61 (3.6 of 21 at scale 1), of which the direct
+  lights are 0.7, the room's reflection 0.55, the micro relief and the
+  folds 0.33, the bay's edge and the nap 0.2. The first two are three.js's
+  physical lighting, the same code every lit pixel of the room runs: a
+  person's pixel costs about what a table's does. Two things were ours to
+  take back, both without moving a pixel: the shadow lookups a person
+  paid and threw away (below), and a noise evaluated for an elbow's fold
+  on every pixel of cloth — 0.23 ± 0.06 ms a frame at .61, 0.28 ± 0.07 at
+  scale 1. What is left on the people is three.js's, or is the look. The
   street is the other cost: 270 k triangles drawn through the bay, against
   74 k for the room — asset work, measured and not started. And one frame
   in two redraws a shadow map: 480 k triangles more on that frame.
@@ -589,6 +600,21 @@ mesh not in the repo — see `people/README.md`).
   symmetry comes out lopsided, and a lopsided head reads as a face that is
   off-centre. Do not mirror the collapse either — against the protected head
   it threw a shard of skin from the chin across the chest.
+- **People take no shadow, and their program has no shadow lookup**
+  (2026-12-20). No body has `receiveShadow`, but r134 decides that with a
+  uniform inside `receiveShadow ? getShadow(…) : 1.0`, and the compiler
+  evaluates both arms: every pixel of every person filtered two PCFSoft
+  shadow maps for nothing. `realShader` defines `getShadow` as a macro
+  for 1 just before `#include <lights_fragment_begin>` — the include
+  stays, `streetInject` hangs the street's sun on it for the flying man
+  and the rider. A person who must receive a shadow one day needs that
+  macro gone, not just `receiveShadow=true`. The same waste is in every
+  other material of the room that does not receive (`NO_RECEIVE`): not
+  measured, not touched. Measured on the people and left: the hair in a
+  program of its own, so its `discard` stops costing the others the GPU's
+  hidden-surface removal (about 0.1 ms at .61, 0.5 at scale 1, same
+  picture, but `rig.body.material` becomes two things for the flying man,
+  the rider and the television's people).
 - **A LOD2 was built, measured and NOT kept** (2026-12-20; the numbers
   are under "Where the people's cost really is"). It was a second body
   (`body@2`, 5.2 k triangles against LOD1's 11.5 k, head and hands

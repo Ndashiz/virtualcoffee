@@ -806,10 +806,26 @@ Four reports from Simon, on the live café:
   back **less than 0.1 ms** at either scale — nothing a paired measurement
   can tell from zero — for 92 KB more in `people.bin`. It is not in the
   site. What it leaves is a correction to the line above: hiding every
-  regular's body returns 1.5 ms at .61 and 2.9 ms at scale 1, so their
-  cost follows the pixels. It is their shader, not their triangles. Also
+  regular's body returns 1.5 ms at .61 and 2.9 ms at scale 1: about
+  0.7 ms of it is their triangles whatever the scale (0.19 ms per 100 k,
+  shadow maps included), the rest is their pixels and grows with it. Also
   fixed on the way: `people/build_all.sh` stopped silently before the
   export, and ran on after a stage had failed.
+- **The people's shader, measured to the bone.** (2026-12-20.) Everybody
+  drawn with the people's material — Simon included — is 15 % of the
+  seated picture and 1.65 ms of a 9.6 ms frame at the .61 step: direct
+  lights 0.7, the room's reflection 0.55, the micro relief and the folds
+  0.33, the bay's edge and the nap 0.2. Most of it is three.js's own
+  physical lighting, which every lit pixel of the room pays alike. Two
+  things were waste and are gone, with the picture identical to the pixel
+  at .61 and at scale 1: a person never receives a shadow, yet every one
+  of their pixels filtered both shadow maps and threw the answer away;
+  and the noise behind the elbow's fold was computed on every pixel of
+  cloth. 0.23 ± 0.06 ms a frame at .61, 0.28 ± 0.07 at scale 1 (M4,
+  seated shot, 2880×1800, paired series, old against old reading zero).
+  Measured and left: the hair in a program of its own (0.1 to 0.5 ms
+  more, same picture, more plumbing than it is worth today), and four
+  ideas worth nothing.
 - **Light.** (2026-12-20, third batch of the audit.) The darkest skins of
   the cast no longer turn into a black cut-out against the light (a
   grazing sheen and a floor under their bounce light); whoever stands

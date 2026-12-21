@@ -872,13 +872,40 @@ LOD2 n'est pas dans le site ; ce qui reste, c'est ce qu'il a appris.
   — indiscernable de zéro en mesure appariée (l'ancien contre lui-même
   donne le même écart) — contre 92 Ko de plus à télécharger. Retiré.
 - **Ce que ça corrige ci-dessus** : cacher tous les corps des figurants
-  rend 1,5 ms à .61 et 2,9 ms à l'échelle 1. Leur coût suit les pixels :
-  c'est leur shader, pas leurs triangles (environ 0,35 ms pour 100 000
-  triangles de personnages). La prochaine milliseconde est par pixel.
+  rend 1,5 ms à .61 et 2,9 ms à l'échelle 1. Environ 0,7 ms vient de
+  leurs triangles, quelle que soit l'échelle (0,19 ms pour 100 000,
+  cartes d'ombre comprises) ; le reste vient de leurs pixels et grandit
+  avec elle (0,8 ms à .61, 2,2 à l'échelle 1).
 - Au passage : `people/build_all.sh` s'arrêtait en silence avant l'export
   et continuait après une étape en échec (corrigé), et l'archive du
   maillage source n'est plus dans Téléchargements (voir
   `people/README.md`).
+
+### Le shader des personnages, mesuré jusqu'à l'os (2026-12-20)
+
+Suite directe de l'essai LOD2 : après les triangles, les pixels.
+
+- **Ce que coûte un pixel de personnage.** Tout ce qui porte le matériau
+  des personnages (Simon compris) couvre 15 % du plan assis et coûte
+  1,65 ms sur 9,6 à l'échelle .61 (3,6 sur 21 à l'échelle 1) : lumières
+  directes 0,7, reflet de la salle 0,55, micro-relief et plis 0,33,
+  liseré de la baie et duvet 0,2. Les deux premiers postes sont
+  l'éclairage physique de three.js, le même que paie chaque pixel
+  éclairé de la salle : un pixel de personnage coûte à peu près ce que
+  coûte un pixel de table.
+- **Deux gaspillages retirés, image identique au pixel près** aux
+  échelles .61 et 1. Un personnage ne reçoit jamais d'ombre, mais chacun
+  de ses pixels filtrait quand même les deux cartes d'ombre pour jeter le
+  résultat ; et le bruit du pli du coude était calculé sur tout le tissu.
+  Gain : 0,23 ± 0,06 ms par image à .61, 0,28 ± 0,07 à l'échelle 1 (M4,
+  plan assis, 2880×1800, séries appariées, l'ancien contre lui-même à
+  zéro).
+- **Mesuré et laissé** : les cheveux dans leur propre programme (0,1 à
+  0,5 ms de plus, même image, mais il faut dédoubler le matériau pour
+  l'homme volant, le motard et les gens de la télé) ; et quatre idées qui
+  ne valent rien (0,00 à 0,05 ms).
+- **Pas mesuré** : le même gaspillage d'ombre existe sur les autres
+  matériaux de la salle qui ne reçoivent pas d'ombre.
 
 ### Passe lumière (2026-12-20)
 
