@@ -305,6 +305,14 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **A beard that is a beard** (faces audit, lot 5, 2026-12-21). The face
+  is painted on a canvas wrapped round the head. The beard was soft dots
+  and sub-texel hairs inside a hard outline — blotches with a mask's edge.
+  It is now a density that fades over 8 mm, an even ground under fewer,
+  longer hairs laid on the head's real radius, with a mouth-shaped opening
+  and a moustache the width of the lip. The canvas is twice as fine on a
+  desktop, the shader paints nothing beyond its edge, and no longer wipes
+  the paint off every surface that faces up or down.
 - **A neck that turns on the spine** (faces audit, lot 4, 2026-12-21). The
   file's `neck` joint sits 3.5 cm in front of the neck it moves, so a head
   that turned 45° slid 14 mm sideways off its shoulders and a head that

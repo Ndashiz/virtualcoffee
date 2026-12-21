@@ -7199,12 +7199,46 @@ function hexA(h,a,mul){
   return "rgba("+Math.min(255,((h>>16)&255)*m|0)+","+Math.min(255,((h>>8)&255)*m|0)+","+
     Math.min(255,(h&255)*m|0)+","+a+")";
 }
+/* THE HEAD IS NOT A CYLINDER (faces audit, lot 5, 2026-12-21). The paint is
+   laid out by angle and height, and whatever has a LENGTH — a hair of the
+   beard, the width of its soft edge — needs the radius to turn metres into
+   angle. It was .1 m everywhere; the mesh runs from 7 cm at the angle of
+   the jaw to 13 at the chin, so a hair was a third too long here and a
+   third too short there. headRadius() reads it off the rest mesh: the
+   outermost skin in each cell of a 48 x 18 grid, holes filled from their
+   neighbours. Built once, on the first beard. */
+let HEAD_R=null;
+const HR_TH=1.75,HR_Y0=1.50,HR_YH=.18,HR_NT=48,HR_NY=18;
+function headRadius(th,y){
+  if(!HEAD_R){
+    const P=REAL.meshes.body.pos,g=new Float32Array(HR_NT*HR_NY);
+    for(let i=0;i<P.length;i+=3){
+      const yy=P[i+1];if(yy<HR_Y0||yy>=HR_Y0+HR_YH)continue;
+      const t=Math.atan2(P[i],P[i+2]);if(Math.abs(t)>=HR_TH)continue;
+      const k=Math.floor((t+HR_TH)/(2*HR_TH)*HR_NT)+Math.floor((yy-HR_Y0)/HR_YH*HR_NY)*HR_NT;
+      g[k]=Math.max(g[k],Math.hypot(P[i],P[i+2]));
+    }
+    for(let pass=0;pass<4;pass++)for(let k=0;k<g.length;k++){
+      if(g[k])continue;
+      let n=0,sum=0;
+      for(const o of[-1,1,-HR_NT,HR_NT]){const q=k+o;if(q>=0&&q<g.length&&g[q]){n++;sum+=g[q];}}
+      if(n)g[k]=sum/n;
+    }
+    HEAD_R=g;
+  }
+  const i=Math.min(HR_NT-1,Math.max(0,Math.floor((th+HR_TH)/(2*HR_TH)*HR_NT))),
+    j=Math.min(HR_NY-1,Math.max(0,Math.floor((y-HR_Y0)/HR_YH*HR_NY)));
+  return HEAD_R[i+j*HR_NT]||.1;
+}
 function paintFace(rig){
   const out=outfitFor(rig),o=Object.assign({},rig.opts,{hair:out.hairC}),
     fem=!!o.fem,F=REAL.hdr.face.eye;
   if(!rig.faceCv){
-    /* Simon is the one face seen at arm's length: three times the texels */
-    const k=rig.id==="simon"?3:1;
+    /* Simon is the one face seen at arm's length: three times the texels.
+       Everybody else gets two (faces audit, lot 5): at 384 x 288 a texel is
+       0.9 mm of cheek, and a 0.35 mm hair or a lash line is noise at that
+       size. A phone keeps one — its faces are smaller than its texels. */
+    const k=rig.id==="simon"?3:TOUCH?1:2;
     rig.faceCv=document.createElement("canvas");
     rig.faceCv.width=FACE_W*k;rig.faceCv.height=FACE_H*k;
     rig.faceTex=new THREE.CanvasTexture(rig.faceCv);
@@ -7293,30 +7327,62 @@ function paintFace(rig){
     c.strokeStyle=col.replace(/,1\)$/,","+a+")");c.lineWidth=Math.max(.6,w/FACE_YH*FACE_CH);
     c.lineCap="round";c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();
   };
-  /* stubble / beard: jaw, chin and upper lip, in the cylinder's own terms */
+  /* stubble / beard: jaw, chin and upper lip, in the cylinder's own terms.
+     Rewritten for lot 5 of the faces audit. It was 1800 soft dots and 4200
+     hairs a third of a millimetre wide inside a hard-edged outline: on a
+     0.9 mm texel the hairs were noise, the dots piled up into blotches — a
+     leopard's cheek — and the outline cut the beard off like a mask.
+     Now, in this order: how much beard there is at each point (1 inside
+     the old outline's heart, fading to nothing over BEARD_FADE across its
+     edge, cheek, neck and lips alike); an even ground of that density, the
+     shadow a beard is from three metres; then fewer hairs, twice as long
+     and wide enough to be one texel, thinning with the same density. */
   if(out.beard>0){
-    const d=out.beard,bh=hexA(o.hair,1,.55);
-    const inBeard=(th,y)=>{
+    const d=out.beard,bh=hexA(o.hair,1,.55),BEARD_FADE=.008;
+    const beardAt=(th,y)=>{
       const a=Math.abs(th);
-      if(a>1.45)return false;
-      const top=a<.12?1.599:a<.42?1.586+(a-.12)*.02:a<1.1?1.600+(a-.42)*.05:1.634;
+      if(a>1.5)return 0;
+      const R=headRadius(th,y);
+      /* up to the base of the nose across the front, then climbing the
+         cheek to the sideburn */
+      const top=a<.42?1.600:a<1.1?1.600+(a-.42)*.05:1.634;
       const bot=1.532+a*.035;
-      if(y>top||y<bot)return false;
-      return !(a<.46&&y>1.558&&y<1.592);          /* not on the lips */
+      /* half on the outline, whole 4 mm inside it, none 4 mm outside */
+      let k=Math.min(top-y,y-bot,(1.45-a)*R)/BEARD_FADE+.5;
+      if(k<=0)return 0;
+      /* The mouth is a hole in it, and a mouth is a LENS, not the box it
+         was (114 mm wide, twice a mouth, with the moustache a 24 mm strip
+         under the nose): 17 mm tall in the middle, closing at the corners
+         a quarter of a radian out. So the moustache runs the whole lip and
+         joins the beard round the corners. A sharper edge than the cheek's:
+         a lip is where a beard stops dead. */
+      const lens=.0175*Math.pow(Math.max(0,1-(a/.25)*(a/.25)),.6);
+      if(lens>.002)k=Math.min(k,Math.max(0,(Math.abs(y-1.5745)-lens)/.004+.5));
+      k=Math.min(1,k);
+      return k*k*(3-2*k);
     };
-    /* the shadow of the hair first, then the hairs themselves */
-    for(let i=0;i<1800*d;i++){
-      const th=(rnd()-.5)*2.9,y=1.53+rnd()*.11;
-      if(!inBeard(th,y))continue;
-      const u=(th/FACE_TH+.5)*FACE_CW,v=(1-(y-FACE_Y0)/FACE_YH)*FACE_CH;
-      c.fillStyle=bh.replace(/,1\)$/,","+(.05+.07*d)+")");
-      c.beginPath();c.arc(u,v,.006/FACE_YH*FACE_CH,0,7);c.fill();
+    const U=th=>(th/FACE_TH+.5)*FACE_CW,Vy=y=>(1-(y-FACE_Y0)/FACE_YH)*FACE_CH;
+    /* the ground: painted small and drawn up smooth, so it has no grain */
+    const gw=124,gh=52,gt=1.55,gy0=1.52,gyh=.13,gc=document.createElement("canvas");
+    gc.width=gw;gc.height=gh;
+    const gx=gc.getContext("2d"),im=gx.createImageData(gw,gh),
+      hr=Math.min(255,((o.hair>>16)&255)*.55|0),hg=Math.min(255,((o.hair>>8)&255)*.55|0),hb=Math.min(255,(o.hair&255)*.55|0);
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){
+      const k=beardAt(((i+.5)/gw*2-1)*gt,gy0+gyh*(1-(j+.5)/gh)),q=(i+j*gw)*4;
+      im.data[q]=hr;im.data[q+1]=hg;im.data[q+2]=hb;im.data[q+3]=255*k*(.06+.46*d);
     }
-    for(let i=0;i<4200*d;i++){
-      const th=(rnd()-.5)*2.9,y=1.53+rnd()*.11;
-      if(!inBeard(th,y))continue;
-      const R=.1,x=R*Math.sin(th),z=R*Math.cos(th);
-      hairAt(x,y,z,(.0012+rnd()*.0018)*(.4+d*.6),-1.2-rnd()*.5,.00035,.25+.45*d*rnd(),bh);
+    gx.putImageData(im,0,0);
+    c.imageSmoothingEnabled=true;
+    c.drawImage(gc,U(-gt),Vy(gy0+gyh),U(gt)-U(-gt),Vy(gy0)-Vy(gy0+gyh));
+    /* the hairs: growing down and away from the middle, on the real surface */
+    c.lineCap="round";c.lineWidth=Math.max(.75,.00045/FACE_YH*FACE_CH);
+    for(let i=0;i<3200*d;i++){
+      const th=(rnd()-.5)*3,y=1.53+rnd()*.115,k=beardAt(th,y);
+      if(rnd()>k)continue;
+      const R=headRadius(th,y),len=(.0024+rnd()*.0032)*(.45+.55*d),ang=-1.2-rnd()*.5;
+      c.strokeStyle=bh.replace(/,1\)$/,","+(.22+.45*d*rnd())+")");
+      c.beginPath();c.moveTo(U(th),Vy(y));
+      c.lineTo(U(th+Math.cos(ang)*len/R*(th<0?-1:1)),Vy(y+Math.sin(ang)*len));c.stroke();
     }
   }
   if(out.goatee){
@@ -7453,7 +7519,18 @@ function realShader(shader){
   if(vKind<.5&&vRest.y>1.52){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
-    diffuseColor.rgb=mix(diffuseColor.rgb,fp.rgb,fp.a*clamp(1.35-abs(vRestN.y)*1.35,0.,1.));
+    /* (lot 5) Off the canvas there is no paint: the canvas covers 200° and
+       24 cm, and past its edge the sampler repeated the last column all
+       the way round the skull — and behind the head, where atan() jumps
+       from -pi to +pi, read the smallest mip, a grey line down the nape.
+       fe is 0 out there. And paint used to fade on EVERY surface that
+       faces up or down, which is right on the crown and under the jaw
+       (one texel of height smears across centimetres) but also took the
+       lash line off the lid, the brow off the underside of its ridge and
+       the colour off the lower lip: fz keeps the fade to those two. */
+    float fe=smoothstep(0.,.02,fu.x)*(1.-smoothstep(.98,1.,fu.x))*smoothstep(0.,.02,fu.y)*(1.-smoothstep(.98,1.,fu.y));
+    float fz=max(smoothstep(1.69,1.73,vRest.y),(1.-smoothstep(1.545,1.56,vRest.y))*step(vRestN.y,0.));
+    diffuseColor.rgb=mix(diffuseColor.rgb,fp.rgb,fp.a*fe*mix(1.,clamp(1.35-abs(vRestN.y)*1.35,0.,1.),fz));
     diffuseColor.rgb*=vec3(1.,.97,.95);
     /* no face is one flat colour: broad warm blotches, finer unevenness */
     float cf=1.-smoothstep(.006,.012,vcPx);

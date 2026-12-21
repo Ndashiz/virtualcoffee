@@ -666,6 +666,24 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **The face's paint: three things that are easy to undo** (faces audit,
+  lot 5, 2026-12-21). (1) A beard is a DENSITY, not an outline: `beardAt`
+  (in `paintFace`) is 1 inside, fades over `BEARD_FADE` (8 mm) across the
+  edge, and is laid down as an even ground first, hairs second. Dots piled
+  on dots inside a hard polygon gave a leopard's cheek. The mouth's hole is
+  a lens a quarter of a radian wide — the old box was 114 mm, and left the
+  moustache a 24 mm strip. (2) Anything in the paint that has a LENGTH goes
+  through `headRadius(th,y)`: the head runs from 7 cm (angle of the jaw) to
+  13 (chin), it is not the .1 m cylinder the hairs were laid on. (3) In
+  the shader, `fe` is 0 off the canvas (200° x 24 cm) — without it the last
+  column wraps the skull and the atan seam draws a line down the nape —
+  and `fz` keeps the "fade on surfaces facing up or down" to the crown and
+  the underside of the jaw; applied everywhere it took the lash line off
+  the lid. The canvas is 3x for Simon, 2x on a desktop, 1x on a phone
+  (1.8 MB a face at 2x; painting one takes 3 ms). Not done: the projection
+  still turns about z = 0 while the skull is centred on .012 (item 98 —
+  every painted feature's angles would move), and stroke edges still
+  filter toward black (item 102).
 - **The neck turns about `NECK_PIVOT`, not about the file's joint** (faces
   audit, lot 4, 2026-12-21). `people.bin` puts `neck` at 1.55 m and 3.5 cm
   in FRONT of the midline (the middle of a bone that leans forward). About

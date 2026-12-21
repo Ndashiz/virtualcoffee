@@ -433,6 +433,16 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Une barbe qui est une barbe** (audit des visages, lot 5, 2026-12-21).
+  Le visage est peint sur une toile enroulée autour de la tête. La barbe
+  était faite de points flous et de poils plus fins qu'un texel dans un
+  contour net : des taches, avec un bord de masque. C'est maintenant une
+  densité qui s'estompe sur 8 mm, un fond uni sous des poils moins
+  nombreux et plus longs posés sur le vrai rayon de la tête, avec une
+  ouverture en forme de bouche et une moustache de la largeur de la lèvre.
+  La toile est deux fois plus fine sur ordinateur, le shader ne peint plus
+  rien au-delà de son bord et n'efface plus la peinture sur toutes les
+  surfaces tournées vers le haut ou le bas.
 - **Un cou qui tourne sur la colonne** (audit des visages, lot 4,
   2026-12-21). L'articulation `neck` du fichier est 3,5 cm en avant du cou
   qu'elle fait bouger : une tête tournée de 45° glissait de 14 mm sur le

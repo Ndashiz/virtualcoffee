@@ -25,6 +25,9 @@
  *   7. the neck (lot 4): a head that turns stays over its shoulders — the top of the neck does
  *      not travel sideways — and a head that bows goes forward, not up. Both fail with the
  *      file's own neck joint, which is the control.
+ *   8. the paint (lot 5): the head is not the 10 cm cylinder the beard was laid out on; the
+ *      beard has a soft edge, a mouth-shaped hole and a moustache the width of the lip; the
+ *      shader paints nothing off the canvas.
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -456,6 +459,52 @@ check('the page turns every real neck about NECK_PIVOT, and gives it the same sh
     const v = Number(o.split('*')[1]);
     assert(Math.abs(v - NECK_YAW) < 1e-9 || Math.abs(v - (1 - NECK_YAW)) < 1e-9, o + ' is not the room\'s split (' + NECK_YAW + ' / ' + (1 - NECK_YAW) + ')');
   }
+});
+
+// ---- 8. the paint on the face (lot 5) --------------------------------------------------------
+// The face is painted on a canvas wrapped round the head by angle and height. headRadius() and the
+// beard's density are run here straight out of the page, on the real mesh.
+const h0 = html.indexOf('let HEAD_R=null;'), h1 = html.indexOf('function paintFace(rig){');
+assert(h0 > 0 && h1 > h0, 'headRadius block not found in index.html');
+const bm = /const beardAt=(\(th,y\)=>\{[\s\S]*?\n    \});\n    const U=/.exec(html);
+assert(bm, 'beardAt not found in paintFace');
+const fade = num(/BEARD_FADE=(\.\d+);/, 'BEARD_FADE');
+const paintBox = { REAL: { meshes: { body: { pos: FILE_POS() } } }, Math, Float32Array };
+function FILE_POS() { return mesh('body').pos; }
+vm.createContext(paintBox);
+vm.runInContext(html.slice(h0, h1) + '\nconst BEARD_FADE=' + fade + ';\nthis.headRadius=headRadius;this.beardAt=' + bm[1] + ';', paintBox);
+const { headRadius, beardAt } = paintBox;
+check('control — the head is not a 10 cm cylinder: the jaw\'s angle and the chin differ by more than 3 cm', () => {
+  const chin = headRadius(0, 1.55), jaw = headRadius(1.25, 1.585);
+  assert(chin > 0.11 && jaw < 0.09, 'chin ' + (chin * 1000).toFixed(0) + ' mm, jaw angle ' + (jaw * 1000).toFixed(0) + ' mm: a fixed radius would do, or the grid is wrong');
+  for (let th = -1.45; th <= 1.45; th += 0.05) for (let y = 1.535; y <= 1.64; y += 0.01) {
+    const r = headRadius(th, y);
+    assert(r > 0.05 && r < 0.16, 'no skin found at angle ' + th.toFixed(2) + ', height ' + y.toFixed(3) + ' (' + r + ')');
+  }
+});
+check('the beard is whole on the cheek, gone above it, and its edge is soft', () => {
+  assert(beardAt(0.8, 1.57) > 0.99 && beardAt(-0.8, 1.57) > 0.99, 'no beard in the middle of the cheek');
+  assert.strictEqual(beardAt(0.8, 1.66), 0, 'beard on the cheekbone');
+  assert.strictEqual(beardAt(1.6, 1.58), 0, 'beard behind the ear');
+  // walk up the cheek across the outline: from more than .9 to less than .1 must take 4 mm or more
+  // (the page's 8 mm smoothstep gives 5; a hard outline gives none)
+  let hi = null, lo = null;
+  for (let y = 1.58; y < 1.66; y += 0.0005) { const k = beardAt(0.8, y); if (k > 0.9) hi = y; if (lo === null && k < 0.1) lo = y; }
+  assert(lo - hi >= 0.004, 'the beard\'s edge is ' + ((lo - hi) * 1000).toFixed(1) + ' mm wide: a mask, not a beard');
+});
+check('the mouth is a hole the shape of a mouth, and the moustache runs the whole lip', () => {
+  assert.strictEqual(beardAt(0, 1.5745), 0, 'beard between the lips');
+  assert.strictEqual(beardAt(0.12, 1.5745), 0, 'beard on the lips');
+  assert(beardAt(0, 1.596) > 0.8, 'no moustache under the nose');
+  assert(beardAt(0.18, 1.596) > 0.8 && beardAt(-0.18, 1.596) > 0.8, 'the moustache stops short of the lip\'s corners: a toothbrush');
+  assert(beardAt(0.33, 1.5745) > 0.8, 'the beard does not come round the corner of the mouth');
+  assert(beardAt(0, 1.545) > 0.8, 'no beard on the chin');
+});
+check('the page paints nothing off the canvas, keeps the fade to the crown and the jaw, and doubles the canvas off a phone', () => {
+  assert(/float fe=smoothstep\(0\.,\.02,fu\.x\)\*\(1\.-smoothstep\(\.98,1\.,fu\.x\)\)\*smoothstep\(0\.,\.02,fu\.y\)\*\(1\.-smoothstep\(\.98,1\.,fu\.y\)\);/.test(html), 'the shader no longer masks the paint off the canvas');
+  assert(/float fz=max\(smoothstep\(1\.69,1\.73,vRest\.y\),\(1\.-smoothstep\(1\.545,1\.56,vRest\.y\)\)\*step\(vRestN\.y,0\.\)\);/.test(html), 'the up/down fade is no longer limited to the crown and the underside of the jaw');
+  assert(/fp\.a\*fe\*mix\(1\.,clamp\(1\.35-abs\(vRestN\.y\)\*1\.35,0\.,1\.\),fz\)/.test(html), 'the paint is no longer mixed through fe and fz');
+  assert(/const k=rig\.id==="simon"\?3:TOUCH\?1:2;/.test(html), 'the face canvas is no longer 3x for Simon, 2x on a desktop, 1x on a phone');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');
