@@ -604,6 +604,25 @@ mesh not in the repo — see `people/README.md`).
   along their normals; **(3)** probe the scalp against the LOD0 hair
   shell. Lighter CLOTHES show at 5.4 m, on the folds of a shirt back. A
   head collapsed below .24 of itself fails the bone guard.
+- **The tops are lit with a relaxed copy of themselves** (people batch,
+  2026-12-20): `relaxCloth()` at parse time gives `tee/shirt/sweater/
+  blazer` (and `@1`) an `m.soft`, a Laplacian-smoothed copy in rest space
+  with the open edges pinned; `dressGeometry` carries it through the same
+  traits and overwrites the tops' NORMALS with it after
+  `computeVertexNormals()`. Positions are the file's. **Do not move the
+  vertices instead**: the body is masked only where the file says a garment
+  covers it, and a hem that sinks 5 mm shows the trousers through (tried).
+  `SOFT_PASSES=[24,8]` (LOD0, LOD1). A new top needs its name in the regex.
+- **Contact shade is baked in the vertex colour** (same batch, the block
+  before `new THREE.BufferGeometry()` in `dressGeometry`): open edges of a
+  layer worn over another (`m.open`, `openEdges()`; body < shoes <
+  trousers < top < outer < apron) darken what is within 3 cm under them;
+  the flank darkens near the arm's axis, the arm on its inner side, the
+  throat under the jawline. Rest space, BEFORE the traits — it reads
+  `REAL.hdr.joints` unmorphed. A new garment needs its rank in `RANK`.
+- **Eyes**: the ball's white is #c3b8ab shaded from above, below and both
+  corners, and the lid's vertex colour is .84 — at the bare skin tone a
+  lowered lid read as a blank white eye from across the room.
 - **Garment kinds** (DA audit phase 3): the file says blazer = sweater (2)
   and shirt = tee (1); `dressGeometry` gives the blazer **7** and the shirt
   **8** so they shade as woven wool (lapels, button) and as a shirt (placket,

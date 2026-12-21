@@ -820,6 +820,14 @@ Four reports from Simon, on the live café:
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).
+- **People.** (2026-12-20, fifth batch of the audit.) Nothing here costs a
+  frame: it is all done once, when a person is dressed. The tops no longer
+  show the muscle under them (they are lit with the normals of a relaxed
+  copy of themselves); a collar, a cuff, a lapel and a hem shade what is
+  under them, the arm shades the flank and the jaw the throat (baked in
+  the vertex colour); a lowered eyelid and the white of an eye sit in the
+  socket's shade instead of reading as a blank eye; and the scarf is a
+  band wound twice, not a tube. About 3 ms more per person at load.
 - **Materials.** (2026-12-20, fourth batch of the audit.) The carafe and
   the tumblers were milk bottles in the sun: a white body at 22 %. Glass
   now has no body, an edge that thickens toward the silhouette, a dark

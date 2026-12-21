@@ -922,6 +922,40 @@ l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
 teintées, la corniche, l'occlusion des reflets et sa teinte. Les
 poussières en suspension restent retirées (décision de Simon).
 
+### Passe personnages (2026-12-20)
+
+Cinquième lot de l'audit graphique (points 49 à 70). Contrainte tenue :
+rien de ce lot ne coûte une image, tout est calculé une fois, à l'habillage.
+
+- **Les hauts ne montrent plus les muscles.** Les vêtements du fichier sont
+  le corps nu repoussé vers l'extérieur : deltoïdes et omoplates se lisaient
+  sous une chemise, en plein milieu du plan assis. Chaque haut est éclairé
+  avec les normales d'une copie détendue de lui-même ; sa forme ne bouge
+  pas. (Déplacer les sommets a été essayé d'abord : les ourlets rentraient
+  sous le pantalon et faisaient des trous.)
+- **Ombres de contact cuites dans la couleur** : le cou dans son col, le
+  poignet dans sa manche, la chemise sous le revers de Simon, le pantalon
+  sous l'ourlet, le flanc contre le bras, la gorge sous la mâchoire.
+- **Fin de l'œil blanc.** Une paupière baissée (la cliente qui regarde dans
+  sa tasse) était plus claire que l'orbite peinte autour et se lisait comme
+  un œil sans iris. La paupière et le blanc de l'œil sont ombrés.
+- **L'écharpe** est une bande d'étoffe enroulée deux fois, plus un boudin.
+
+Coût : zéro par image (mêmes matériaux, mêmes programmes). Au chargement,
+habiller six personnes aux deux niveaux de détail passe de 26,8 à 44,3 ms
+sur M4, soit environ 3 ms par personne, plus 3 ms une fois à la lecture du
+fichier. Vérifié dans l'aperçu : bureau, nuit, téléphone émulé, aucune
+erreur console. Pas vérifié : un vrai téléphone, et le passage d'un niveau
+de détail à l'autre à 6 m, image contre image.
+
+Déjà en place, donc laissés : respiration, saccades des yeux, dents, cils,
+rougeur des joues, du nez et des oreilles, trame des tissus. Pas faits :
+l'épaisseur réelle des manches et des épaules (il faut reconstruire
+people.bin), les cheveux (nattes et queues de cheval en argile), les
+lunettes de Simon, les poses de doigts, la pose assise de Simon, les pieds
+qui patinent (changement de déplacement, donc audit des trajets), le fondu
+entre niveaux de détail.
+
 ### Passe matières (2026-12-20)
 
 Quatrième lot de l'audit graphique (points 31 à 48). Même méthode : chaque
