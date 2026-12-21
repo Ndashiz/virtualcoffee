@@ -836,6 +836,13 @@ Four reports from Simon, on the live café:
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).
+- **Framing.** (2026-12-21, sixth batch of the audit.) On a phone the
+  seated shot is reframed: less ceiling, Simon higher, the table and the
+  resume clear of the section buttons — a shift and a crop, the camera does
+  not move. The chair's marker is the gold of its sign (it was a pale
+  cream), its column has a core, the cushion glows and the sign stops
+  growing as you walk up to it. A wall document lights its edge under the
+  mouse. The letterbox is thinner on a 16:10 or 4:3 window.
 - **People.** (2026-12-20, fifth batch of the audit.) Nothing here costs a
   frame: it is all done once, when a person is dressed. The tops no longer
   show the muscle under them (they are lit with the normals of a relaxed

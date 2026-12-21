@@ -273,6 +273,22 @@ mechanics that bite:
   fullWidth/fullHeight (pass the aspect, or the picture is squeezed square),
   and anything rebuilding view positions from depth must add the
   off-centre term — SSAO's `uOff` is projection `[8]`, `[9]`.
+- **On that shot the aim is a crop, not a move** (framing batch,
+  2026-12-21): because the lens stays level, changing `camTarget.y` or the
+  fov slides or tightens the frame and changes nothing about what hides
+  what. That is how portrait was reframed (aim 1.06 → .74, fov 66 → 62)
+  without re-projecting the globes. Moving `camBase` is the other kind of
+  change. The lifted sheet (`paperUp`) is hand-placed per fov: change
+  portrait's lens, move it so it keeps its size.
+- **The letterbox height is `--bar`**, not `9vh`: 9vh in portrait,
+  `min(9vh,4.9vw)` in landscape. The captions' `bottom` reads the same
+  variable — a literal 9vh there leaves them floating over a thinner band.
+- **UI drawn in the scene is unlit gold, converted** (seat marker,
+  `readGlow`): `new THREE.Color("#f0b64a").convertSRGBToLinear()`. The bare
+  hex is read as linear and comes out cream. `readGlow` is ONE mesh for
+  every wall document, `depthTest:false` (a depth-tested edge lights up
+  inside the moulding) and a `MeshBasicMaterial` with the marker's defines,
+  so the first hover compiles nothing. It skips the jukebox.
 - **Where the bar's globes hang is measured** (`BAR_GLOBES`): from every
   gameplay camera (desktop, ±.10 parallax, portrait) only x −.22..0 and
   x 2.77..3.19 clear both the left TV and the menu. Move the shot or either

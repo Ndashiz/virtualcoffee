@@ -43,14 +43,21 @@
 <link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="fonts.css"/>
 <style>
-  :root{--gold:#f4b740;--navy:#14263d;}
+  :root{--gold:#f4b740;--navy:#14263d;--bar:9vh;}
+  /* The letterbox is measured on the WIDTH once the window is landscape
+     (framing batch, 2026-12-21): 9vh top and bottom leaves a 16:9 screen a
+     2.17:1 picture and takes the same 18% off a 16:10 laptop or a 4:3
+     window, which have less width to make a wide picture from and end up
+     with a slot. 4.9vw is 8.7vh at 16:9, 7.8 at 16:10, 6.5 at 4:3.
+     Portrait keeps 9vh: the phone's caption sits on that band. */
+  @media(min-aspect-ratio:1/1){ :root{--bar:min(9vh,4.9vw);} }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#120e0c;font-family:"Inter",sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
   #app{position:fixed;inset:0;}
   canvas{display:block;touch-action:none;}
 
   /* cinematic letterbox — driven by body.cine while Simon speaks */
-  .bars{position:fixed;left:0;right:0;height:9vh;background:#000;z-index:22;
+  .bars{position:fixed;left:0;right:0;height:var(--bar);background:#000;z-index:22;
     pointer-events:none;transition:transform .5s cubic-bezier(.16,1,.3,1);}
   .bars.t{top:0;transform:translateY(-101%);}
   .bars.b{bottom:0;transform:translateY(101%);}
@@ -59,7 +66,7 @@
   @media(prefers-reduced-motion:reduce){ .bars{transition:none;} }
 
   /* GTA-style subtitles: white, no box, hard shadow */
-  .subs{position:fixed;left:50%;bottom:calc(9vh + 22px);transform:translateX(-50%);
+  .subs{position:fixed;left:50%;bottom:calc(var(--bar) + 22px);transform:translateX(-50%);
     z-index:24;max-width:min(70ch,86vw);text-align:center;
     font:500 20px/1.35 "Space Grotesk",sans-serif;
     color:#fff;text-shadow:1px 1px 0 #000,2px 2px 0 rgba(0,0,0,.6);
@@ -78,7 +85,7 @@
      condition, or the track could be raised without the row it dodges. */
   @media(max-width:640px),(max-height:560px) and (max-width:1024px){
     .subs{left:0;right:0;transform:none;margin-inline:auto;
-      font-size:16px;bottom:calc(9vh + 14px);
+      font-size:16px;bottom:calc(var(--bar) + 14px);
       padding-left:max(12px,env(safe-area-inset-left));
       padding-right:max(12px,env(safe-area-inset-right));}
   }
@@ -644,7 +651,7 @@
   /* The nudge speaks as it appears, and on a short window the subtitle
      track came down over the chip (6 px at 568x320). It steps up while the
      chip is there; 76 px clears the chip's 12 + 47 with a breath. */
-  .chipup .subs{bottom:calc(max(9vh + 22px,76px) + env(safe-area-inset-bottom));}
+  .chipup .subs{bottom:calc(max(var(--bar) + 22px,76px) + env(safe-area-inset-bottom));}
   .seatchip:focus-visible{outline:2px solid #fff;outline-offset:3px;}
   @keyframes chipIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -13652,7 +13659,10 @@ const seatMarker=new THREE.Group();
 seatMarker.visible=false;
 let markerA=0;               /* eased 0..1 opacity, driven in animate() */
 {
-  const gold=0xf0b64a;
+  /* the gold of the label and of the page's buttons (framing batch,
+     2026-12-21): 0xf0b64a read as a LINEAR value is a pale cream, and the
+     ring, the arrow and the beam were that cream next to a gold sign */
+  const gold=new THREE.Color("#f0b64a").convertSRGBToLinear();
   const ringMat=new THREE.MeshBasicMaterial({color:gold,transparent:true,
     opacity:.85,depthWrite:false,side:THREE.DoubleSide});
   const ring=new THREE.Mesh(new THREE.RingGeometry(SEAT_TRIGGER-.055,SEAT_TRIGGER,44),ringMat);
@@ -13679,12 +13689,38 @@ let markerA=0;               /* eased 0..1 opacity, driven in animate() */
      to lose behind a table from across the room, a pillar of light is
      not. Additive and depth-tested, so furniture still occludes it. */
   const beamMat=new THREE.MeshBasicMaterial({color:gold,transparent:true,
-    opacity:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+    opacity:.08,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
   /* starts above the tabletop (y .802): a column rising from the floor
      would cut an additive seam through the corner of Simon's table */
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.115,.16,1.8,14,1,true),beamMat);
+  /* Four shells, one inside the other and each shorter than the last, in
+     ONE geometry (framing batch, 2026-12-21). A single additive cylinder
+     is the same brightness from edge to edge and to its very top: a flat
+     trapezoid with ruled sides. Nested, the light adds up toward the axis
+     and toward the foot — a column that has a core and thins out, for the
+     same material, the same program and the same draw call. */
+  const beamGeo=new THREE.BufferGeometry();
+  {
+    const P=[];
+    [[1,1.8],[.72,1.5],[.46,1.2],[.22,.9]].forEach(function(q){
+      const c=new THREE.CylinderGeometry(.115*q[0],.16*q[0],q[1],14,1,true).toNonIndexed();
+      c.translate(0,(q[1]-1.8)/2,0);          /* every shell stands on the same foot */
+      const a=c.attributes.position.array;
+      for(let i=0;i<a.length;i++)P.push(a[i]);
+      c.dispose();
+    });
+    beamGeo.setAttribute("position",new THREE.Float32BufferAttribute(P,3));
+  }
+  const beam=new THREE.Mesh(beamGeo,beamMat);
   beam.position.y=1.75;beam.renderOrder=2;
   seatMarker.add(beam);
+  /* the seat itself glows: the ring says where to stand, this says which
+     chair. A disc a finger above the cushion, additive, so the green
+     shows through it. */
+  const haloMat=new THREE.MeshBasicMaterial({color:gold,transparent:true,
+    opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const halo=new THREE.Mesh(new THREE.CircleGeometry(.2,28),haloMat);
+  halo.rotation.x=-Math.PI/2;halo.position.y=.515;halo.renderOrder=3;
+  seatMarker.add(halo);
   /* Simon's invitation, hanging over the arrow. A Sprite so it always
      faces the camera — the chase camera circles, and a flat plane would
      turn edge-on and vanish exactly when you need reading it. Repainted
@@ -13720,8 +13756,8 @@ let markerA=0;               /* eased 0..1 opacity, driven in animate() */
   seatMarker.userData.arrow=arrow;
   /* every material of the marker goes in here — one left out is one that
      pops in at full opacity and blinks out instead of fading */
-  seatMarker.userData.mats=[ringMat,innerMat,arrowMat,beamMat,labelMat];
-  seatMarker.userData.base=[.85,.13,.95,.1,.95];
+  seatMarker.userData.mats=[ringMat,innerMat,arrowMat,beamMat,labelMat,haloMat];
+  seatMarker.userData.base=[.85,.13,.95,.08,.95,.45];
   seatMarker.position.set(GUEST_SEAT.x,0,GUEST_SEAT.z);
   scene.add(seatMarker);
 }
@@ -17238,6 +17274,7 @@ paper.position.copy(paperRest.pos);paper.rotation.x=paperRest.rot;
 var entered=false,entering=false;
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let paperHover=false;
+let hoverRead=null;          /* the wall document under the mouse — updateReadGlow() */
 function pick(e){
   if(!entered)return null;
   const r=renderer.domElement.getBoundingClientRect();
@@ -17262,9 +17299,9 @@ addEventListener("pointermove",e=>{
   if(TOUCH)return;
   /* pick() owns the cursor over the resume and Simon; the wall is the
      one thing it does not know about */
-  if(cvPanelOpen())return;             /* no hand cursor through the panel */
-  if(!pick(e)&&!zoomItem&&pickReadable(e.clientX,e.clientY))
-    document.body.style.cursor="pointer";
+  if(cvPanelOpen()){hoverRead=null;return;}   /* no hand cursor through the panel */
+  hoverRead=(!pick(e)&&!zoomItem)?pickReadable(e.clientX,e.clientY):null;
+  if(hoverRead)document.body.style.cursor="pointer";
 });
 /* The flat resume is a full-screen panel, and a panel over the café must
    swallow its own clicks. It never did: `lookActive()` returns false
@@ -19386,6 +19423,54 @@ function updateZoomChrome(){
 /* Walk up to a screen or the plaque and it tells you it opens. A picture
    on a wall gives no sign of being clickable, and the whole point of
    opening it is the small type nobody can read from the floor. */
+/* What can be opened says so by lighting its own edge (framing batch,
+   2026-12-21). Until now the mouse over a frame on the wall changed the
+   cursor and nothing in the picture. One mesh for the whole room: four
+   thin quads round the document under the mouse (on a touch screen, round
+   the one the hint names), unlit gold like the seat marker — the same
+   program, nothing to compile on the first hover. */
+const readGlow=new THREE.Mesh(new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({color:new THREE.Color("#f0b64a").convertSRGBToLinear(),
+    transparent:true,opacity:0,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+/* depthTest off, and it has to be: a document sits behind the lip of its
+   moulding and a screen behind its bezel, so a depth-tested edge lights up
+   INSIDE the wood, where nobody sees it (tried at 6 mm and at 3 cm). The
+   price is that it draws over somebody standing in front of the frame. */
+readGlow.geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(72),3));
+readGlow.matrixAutoUpdate=false;readGlow.frustumCulled=false;
+readGlow.visible=false;readGlow.renderOrder=6;
+scene.add(readGlow);
+let glowItem=null,glowA=0;
+function frameReadGlow(mesh){
+  const gp=mesh.geometry&&mesh.geometry.parameters;
+  if(!gp||!gp.width||!gp.height)return false;
+  const w=gp.width/2+.012,h=gp.height/2+.012,e=.011,z=.006;
+  const a=readGlow.geometry.attributes.position.array;
+  let n=0;
+  const quad=function(x0,y0,x1,y1){
+    a.set([x0,y0,z, x1,y0,z, x1,y1,z,  x0,y0,z, x1,y1,z, x0,y1,z],n);n+=18;
+  };
+  quad(-w-e,h,w+e,h+e);quad(-w-e,-h-e,w+e,-h);
+  quad(-w-e,-h,-w,h);quad(w,-h,w+e,h);
+  readGlow.geometry.attributes.position.needsUpdate=true;
+  mesh.updateWorldMatrix(true,false);
+  readGlow.matrix.copy(mesh.matrixWorld);
+  readGlow.matrixWorldNeedsUpdate=true;
+  return true;
+}
+function updateReadGlow(dt,t){
+  let want=zoomItem?null:(hoverRead||(TOUCH&&readHint.classList.contains("on")?hintItem:null));
+  /* not the jukebox: what the mouse hits there is a box round the whole
+     cabinet, and its own bulbs and LED already say "pick a record" */
+  if(want&&(want.jb||want===JB_HINT))want=null;
+  if(want&&want!==glowItem&&glowA<.05){
+    if(want.mesh&&frameReadGlow(want.mesh))glowItem=want;else want=null;
+  }
+  glowA=damp(glowA,want&&want===glowItem?1:0,.2,dt);
+  if(glowA<.02){readGlow.visible=false;if(!want)glowItem=null;return;}
+  readGlow.visible=true;
+  readGlow.material.opacity=glowA*(RM?.85:.72+Math.sin(t*4.2)*.18);
+}
 function updateReadHint(dt){
   hintT-=dt;
   if(hintT>0)return;
@@ -19838,13 +19923,21 @@ function applyStaging(){
      here) and the floor drops from a third of the frame to a fifth.
      Portrait keeps its framing: a 66° vertical is a ~33° horizontal on a
      phone held upright — already a normal lens across. */
+  /* Portrait, reframed (framing batch, 2026-12-21): aimed at 1.06 the top
+     18% of a phone was ceiling, and the table, the cups and the resume sat
+     at 57-68% of the height — under the section buttons, which start at
+     59%. The aim drops to .74 and the lens closes from 66° to 62°: ceiling
+     8%, Simon's head at 31% (was 40), the table at 49-58%. The camera does
+     NOT move — on this shot the lens stays level and the aim is a shift of
+     the frame (updateCamera), so nothing that was measured for what hides
+     what (BAR_GLOBES) changes; only the crop does. */
   camBase.set(0,portrait?1.46:1.32,portrait?2.5:2.45);
-  camTarget.set(portrait?0:-.25,portrait?1.06:1.10,-.95);
+  camTarget.set(portrait?0:-.25,portrait?.74:1.10,-.95);
   /* the gameplay shot follows the staging; portrait recenters (a lateral
      offset would push Simon out of a narrow frame) */
   SHOTS.gameplay.pos=[portrait?0:.5,camBase.y,camBase.z];
   SHOTS.gameplay.look=[camTarget.x,camTarget.y,camTarget.z];
-  SHOTS.gameplay.fov=portrait?66:40;
+  SHOTS.gameplay.fov=portrait?62:40;
   if(shotName==="gameplay"){
     camPos.fromArray(SHOTS.gameplay.pos);
     camLook.fromArray(SHOTS.gameplay.look);
@@ -19854,7 +19947,8 @@ function applyStaging(){
   paperRest.pos.set(0,.802,portrait?-.02:0);
   /* the camera sits ~1 m further back: the lifted sheet meets it halfway
      up the table, or it would drop to postage-stamp size */
-  paperUp.pos.set(0,portrait?1.16:1.08,portrait?1.3:.95);
+  /* portrait: 10 cm further from the lens than at 66°, the same size on screen */
+  paperUp.pos.set(0,portrait?1.16:1.08,portrait?1.2:.95);
   paperUp.rot=portrait?-.98:-.85;
   /* Reading pose, solved rather than tuned: park the sheet on the shot's
      own axis, at the distance where an A4 covers ~80% of the TIGHTER of the
@@ -19945,6 +20039,7 @@ function animate(){
     updateVan(dt);
     updateTV(dt);
     updateReadHint(dt);
+    updateReadGlow(dt,t);
     jbFrame(dt);
     if(zoomItem&&zoomItem.live){paintZoom();updateZoomChrome();}
     updateClock();          /* the wall clock keeps the visitor's time */
@@ -20020,6 +20115,12 @@ function animate(){
       arrow.position.y=1.5+(RM?0:Math.sin(t*2.2)*.1);
       if(!RM)arrow.rotation.y=t*.9;
       arrow.scale.setScalar(.6+markerA*.4);
+      /* the sign is a Sprite, so it grows as you walk up to it: 1.3 m of
+         label at the table is a quarter of the frame. Full size from
+         5.5 m out, where it has to be read; down to .55 at the chair. */
+      const lk=Math.min(1,Math.max(.55,
+        Math.hypot(camera.position.x-seatMarker.position.x,camera.position.z-seatMarker.position.z)/5.5));
+      seatMarker.userData.label.scale.set(1.32*lk,.26*lk,1);
     }
     updateSeatHud();
   }

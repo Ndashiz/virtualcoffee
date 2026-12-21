@@ -949,6 +949,44 @@ l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
 teintées, la corniche, l'occlusion des reflets et sa teinte. Les
 poussières en suspension restent retirées (décision de Simon).
 
+### Passe cadrage (2026-12-21)
+
+Sixième lot de l'audit graphique (points 71 à 78). Rien ici ne touche à la
+chaîne de rendu ; le coût par image est nul.
+
+- **Téléphone (72).** Le haut de l'écran était du plafond (18 %), et la
+  table, les tasses et le CV tombaient sous les boutons des rubriques. Le
+  plan vise plus bas (1,06 → 0,74 m) et l'objectif se resserre (66° → 62°) :
+  plafond 8 %, tête de Simon à 31 % (au lieu de 40), table entre 49 et
+  58 %, juste au-dessus des boutons. La caméra ne bouge pas : c'est un
+  décalage du cadre.
+- **Balise de la chaise (76).** L'anneau, la flèche et la colonne étaient
+  crème à côté d'une étiquette dorée (une couleur lue comme linéaire) : ils
+  ont l'or de l'étiquette. La colonne a un cœur et s'efface vers le haut, le
+  coussin a son halo, et l'étiquette ne grossit plus quand on s'approche.
+- **Objets à ouvrir (77).** Le document du mur sous la souris allume son
+  bord (sur téléphone, celui que nomme l'étiquette). L'étiquette de texte
+  reste : elle dit ce que le clic fait.
+- **Bandes noires (78).** Mesurées sur la largeur dès que la fenêtre est en
+  paysage : 8,7 % de la hauteur en 16:9, 7,8 % en 16:10, 6,5 % en 4:3, au
+  lieu de 9 % partout. Le téléphone tenu droit garde 9 %.
+
+Laissés, avec la raison :
+
+- **Resserrer le plan assis du bureau (71)** : déjà fait le 2026-09-29
+  (objectif de 40°). Plus serré, l'ardoise du menu, qui se lit d'ici, sort
+  du cadre, et la poursuite se mesure depuis ce plan.
+- **Travelling pendant que Simon parle (73)** : le plan fixe, sans
+  changement de focale, est une demande de Simon. À ne faire que s'il le
+  redemande.
+- **Plan d'ouverture (74)** et **bascule de mise au point (75)** : déjà en
+  place (la marche jusqu'à la chaise glisse vers le plan assis ; la feuille
+  prend le point au survol et à la lecture).
+
+Vérifié dans l'aperçu : bureau, nuit, téléphone émulé, aucune erreur
+console, aucun programme de plus au survol. Pas vérifié : un vrai
+téléphone, ni un téléphone tenu couché.
+
 ### Passe personnages (2026-12-20)
 
 Cinquième lot de l'audit graphique (points 49 à 70). Contrainte tenue :
