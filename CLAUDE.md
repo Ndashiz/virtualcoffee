@@ -666,6 +666,19 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **Every face starts on a rest expression — and never with the jaw**
+  (faces audit, lot 8, 2026-12-21). The face rig (`FACE_VERT`, twelve
+  dials) was driven for Simon and the television only; everyone else
+  stood at zero, one blank face for sixteen people. `restMood(id)` now
+  fills each material's dials once, in `realMaterial`: the regulars from
+  `REAL_MOOD`, by name; walk-ons from `MOOD_POOL`, by a hash of their id.
+  Rules the test holds: no mood sets `jaw` (only Simon and the television
+  have an inside to their mouth — an open jaw shows the back of the
+  head); nothing above .8; `simon`, `anchor` and `ceo` start at zero,
+  their Performer writes all twelve dials every frame. Adding a regular
+  to `REAL_SKIN` without a line in `REAL_MOOD` fails the test. These are
+  still images: nobody's expression moves yet, and a group's speaker
+  still talks with a shut mouth (audit item 164).
 - **Dark skin goes maroon in the shade unless the page stops it** (faces
   audit, lot 7, 2026-12-21). A dark brown is 2.5 times more red than green
   in linear light, and the film curve's toe widens that gap as the light

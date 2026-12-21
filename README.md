@@ -305,6 +305,13 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **A face for each person** (faces audit, lot 8, 2026-12-21). Only
+  Simon and the television's people had an expression; the sixteen
+  others shared the one blank face the mesh was modelled with. Each now
+  starts on a rest expression — the barista smiles, the man at his
+  laptop frowns at it, the three standing by the bar each listen their
+  own way — and the walk-ons draw theirs from a small pool, the same one
+  at every visit.
 - **Dark skin that stays brown in the shade** (faces audit, lot 7,
   2026-12-21). The two darkest skins of the cast turned red-black
   wherever the light fell off — the shaded half of a face lost its eyes

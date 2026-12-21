@@ -6537,6 +6537,48 @@ const REAL_HAIR_POOL=[0x120e0c,0x2a1d15,0x4a3524,0x6b4e36,0x8a6a4e,0x6a645e];
 const REAL_FACE={standB:{nose:1.14,lips:1.12},waiter:{nose:1.12,lips:1.1},worker:{nose:1.06,lips:1.04},
   standA:{nose:1.04},barista:{nose:.96}};
 const lin=h=>new THREE.Color(h).convertSRGBToLinear().getHex();
+/* A FACE AT REST IS NOT A BLANK FACE (faces audit, lot 8, 2026-12-21). The
+   face rig — twelve dials in the vertex shader, FACE_VERT — was driven for
+   three people only: Simon and the two on the television, who speak. Every
+   other dial in the room stood at zero, so sixteen people wore the one
+   face the mesh was modelled with: mouth level, brows level, the barista
+   behind her counter as blank as the courier. What tells people apart
+   across a room is less the nose than what the face is doing.
+   So each person gets a rest expression, written once into their material's
+   dials (realMaterial): the regulars by name, from what they are doing in
+   the room; everyone else from a pool, picked by their id so a face does
+   not change between two visits. Small on purpose — a corner of the mouth
+   at .7 is 4 mm — and NEVER the jaw: nobody here but Simon and the
+   television has an inside to their mouth, an open jaw shows the back of
+   the head. Whoever is given a Performer later simply overwrites these:
+   FACE.applyRig sets all twelve every frame. */
+const MOOD0={round:0,wide:0,press:0,cornerL:0,cornerR:0,browL:0,browR:0,furrow:0,cheek:0,lowerUp:0,upperUp:0};
+const REAL_MOOD={
+  barista:{cornerL:.7,cornerR:.7,cheek:.6,wide:.25,browL:.2,browR:.2},      /* behind a counter: a smile */
+  waiter:{cornerL:.55,cornerR:.55,cheek:.45,wide:.2,browL:.35,browR:.35},   /* at your service */
+  standA:{cornerL:.5,cornerR:.35,cheek:.4,browL:.45,browR:.1},              /* telling the story */
+  standB:{cornerL:.3,cornerR:.6,cheek:.35,browL:.1,browR:.4},               /* not quite believing it */
+  standC:{cornerL:.2,cornerR:.2,cheek:.15,browL:.3,browR:.3},               /* listening */
+  worker:{furrow:.55,press:.35,browL:-.2,browR:-.2},                        /* in a spreadsheet */
+  reader:{cornerL:.15,cornerR:.15,press:.15,browL:.15,browR:.15},           /* in a book */
+  drinker:{cornerL:.45,cornerR:.45,cheek:.5,lowerUp:.25,browL:.3,browR:.3}, /* content */
+  courier:{furrow:.25,press:.3,browL:-.1,browR:-.1}};                       /* late */
+const MOOD_POOL=[
+  {cornerL:.15,cornerR:.15,browL:.1,browR:.1},
+  {cornerL:.4,cornerR:.4,cheek:.3},
+  {furrow:.35,press:.2},
+  {cornerL:.1,cornerR:.4,cheek:.2,browR:.3},
+  {cornerL:.2,cornerR:.2,browL:.35,browR:.35},
+  {cornerL:-.2,cornerR:-.2,press:.15}];
+/* the three who speak keep a face at zero: their Performer owns it */
+const MOOD_NONE={simon:1,anchor:1,ceo:1};
+function restMood(id){
+  if(MOOD_NONE[id])return MOOD0;
+  let m=REAL_MOOD[id];
+  if(!m){let h=2166136261;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,16777619);}
+    m=MOOD_POOL[(h>>>0)%MOOD_POOL.length];}
+  return Object.assign({},MOOD0,m);
+}
 function parsePeople(buf){
   const dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x31504356)throw new Error("people.bin: bad magic");
@@ -7865,9 +7907,11 @@ function realMaterial(rig){
      material so a performer writes them and the compiled program reads
      them — jaw/round/wide/press, corners L R + brows L R, furrow/cheek/
      lower lip up/upper lip up */
-  m.userData.uFaceA={value:new THREE.Vector4(0,0,0,0)};
-  m.userData.uFaceB={value:new THREE.Vector4(0,0,0,0)};
-  m.userData.uFaceC={value:new THREE.Vector4(0,0,0,0)};
+  /* they start on the person's rest expression (restMood), jaw shut */
+  const md=restMood(String(rig.id||""));
+  m.userData.uFaceA={value:new THREE.Vector4(0,md.round,md.wide,md.press)};
+  m.userData.uFaceB={value:new THREE.Vector4(md.cornerL,md.cornerR,md.browL,md.browR)};
+  m.userData.uFaceC={value:new THREE.Vector4(md.furrow,md.cheek,md.lowerUp,md.upperUp)};
   m.userData.uBay=BAY;
   m.onBeforeCompile=realShader;
   return m;

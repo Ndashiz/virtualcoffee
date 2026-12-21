@@ -31,7 +31,8 @@
  *   9. the scalp (lot 6): under each of the file's hairstyles the crown takes the hair's colour
  *      and the face none; hair that hangs down a cheek does not tint it (the control: without
  *      the hairline it would); the tint fades in; the skin's shine has no hard step. *  10. dark skin (lot 7): in the shade the darkest skins of the cast come back brown instead of
- *      maroon, keep their own colour in full light, and no light skin changes by one bit.
+ *      maroon, keep their own colour in full light, and no light skin changes by one bit. *  11. expressions (lot 8): every regular has a rest expression of their own, none opens the
+ *      jaw, the three who speak start at zero, and a walk-on keeps the face its id gives it.
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -648,6 +649,50 @@ check('the bounce light is topped up in brown, to more than the .085 that left f
   assert(SK.FLOOR >= 0.12 && SK.FLOOR <= 0.18, 'SKIN_FLOOR is ' + SK.FLOOR);
   assert(BROWN[0] / BROWN[1] < 1.45 && BROWN[1] / BROWN[2] < 1.45, 'SKIN_BROWN is ' + BROWN.join(' / ') + ': the top-up pulls orange again (it was 1.5 / .86 / .6)');
   assert(Math.abs(lum(BROWN) - 1) < 0.04, 'SKIN_BROWN has a luminance of ' + lum(BROWN).toFixed(2) + ': it must not brighten or darken what it tints');
+});
+
+// ---- 11. a face at rest is not a blank face (lot 8) -------------------------------------------
+// Each person's material starts on a rest expression. The page's own tables and restMood() are
+// run here.
+const m0 = html.indexOf('const MOOD0={'), m1 = html.indexOf('function parsePeople(buf){');
+assert(m0 > 0 && m1 > m0, 'the rest expressions were not found in index.html');
+const moodBox = { Math, Object };
+vm.createContext(moodBox);
+vm.runInContext(html.slice(m0, m1) + '\nthis.restMood=restMood;this.REAL_MOOD=REAL_MOOD;this.MOOD_POOL=MOOD_POOL;', moodBox);
+const DIALS = ['round', 'wide', 'press', 'cornerL', 'cornerR', 'browL', 'browR', 'furrow', 'cheek', 'lowerUp', 'upperUp'];
+const moodKey = (m) => DIALS.map((d) => m[d]).join(',');
+check('every regular of the room has an expression of their own, and the three who speak have none', () => {
+  const seen = {};
+  for (const n in CAST) {
+    const m = moodBox.restMood(n);
+    if (n === 'simon') { assert(DIALS.every((d) => m[d] === 0), 'Simon starts on an expression: his Performer owns his face'); continue; }
+    assert(moodBox.REAL_MOOD[n], n + ' is in the cast and has no rest expression');
+    assert(DIALS.some((d) => Math.abs(m[d]) >= 0.15), n + ': an expression nobody can see');
+    assert(!seen[moodKey(m)], n + ' has the same face as ' + seen[moodKey(m)]);
+    seen[moodKey(m)] = n;
+  }
+  for (const n of ['anchor', 'ceo']) assert(DIALS.every((d) => moodBox.restMood(n)[d] === 0), n + ' (television) starts on an expression');
+});
+check('no rest expression opens the jaw or pulls a face: every dial known, and within .8', () => {
+  const all = Object.values(moodBox.REAL_MOOD).concat(Array.from(moodBox.MOOD_POOL));
+  assert(all.length >= 12, 'only ' + all.length + ' expressions');
+  for (const m of all) for (const k in m) {
+    assert(DIALS.indexOf(k) >= 0, 'a rest expression sets "' + k + '": the jaw must stay shut (no inside to the mouth), and nothing else exists');
+    assert(Math.abs(m[k]) <= 0.8, k + ' at ' + m[k] + ': a grimace, not a face at rest');
+  }
+  assert(/m\.userData\.uFaceA=\{value:new THREE\.Vector4\(0,md\.round,md\.wide,md\.press\)\};/.test(html), 'the material no longer starts with the jaw at 0');
+});
+check('the page starts each face on its expression, and a walk-on keeps the same one', () => {
+  assert(/const md=restMood\(String\(rig\.id\|\|""\)\);/.test(html), 'realMaterial no longer reads the person\'s rest expression');
+  assert(/m\.userData\.uFaceB=\{value:new THREE\.Vector4\(md\.cornerL,md\.cornerR,md\.browL,md\.browR\)\};/.test(html) &&
+    /m\.userData\.uFaceC=\{value:new THREE\.Vector4\(md\.furrow,md\.cheek,md\.lowerUp,md\.upperUp\)\};/.test(html), 'the dials are no longer filled in the order FACE.applyRig uses');
+  const extras = ['passer0', 'passer1', 'passer2', 'sitter0', 'sitter1', 'visitor', 'guest'], kinds = {};
+  for (const n of extras) {
+    const a = moodKey(moodBox.restMood(n));
+    assert.strictEqual(a, moodKey(moodBox.restMood(n)), n + ' changes face between two calls');
+    kinds[a] = 1;
+  }
+  assert(Object.keys(kinds).length >= 3, 'the ' + extras.length + ' walk-ons share ' + Object.keys(kinds).length + ' faces');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');

@@ -433,6 +433,13 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Un visage pour chacun** (audit des visages, lot 8, 2026-12-21).
+  Seuls Simon et les personnages de la télévision avaient une
+  expression ; les seize autres partageaient le même visage neutre, celui
+  du modèle. Chacun démarre maintenant sur une expression de repos — la
+  barista sourit, l'homme au portable fronce les sourcils devant son
+  écran, les trois debout près du bar écoutent chacun à sa façon — et
+  les figurants tirent la leur d'un petit lot, la même à chaque visite.
 - **Des peaux foncées qui restent brunes dans l'ombre** (audit des
   visages, lot 7, 2026-12-21). Les deux peaux les plus foncées de la
   salle viraient au rouge-noir dès que la lumière baissait : la moitié à
