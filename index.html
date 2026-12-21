@@ -6875,6 +6875,33 @@ function morphJoints(T){
 /* The body and what it wears, merged into one skinned geometry. Body faces
    a garment covers are dropped (people.bin flags them per face): nothing
    under the cloth to poke through it, and nothing drawn that nobody sees. */
+/* THE HAIRLINE, once: where hair GROWS, as an elevation (degrees) about the
+   middle of the skull HL_C, by the azimuth from the nose. 32 degrees up at
+   the forehead, down to the sideburn in front of the ear (74 to 84), up
+   over the ear, down to the nape. paintFace() draws its fine hairs along
+   it and the scalp's tint stops at it: one table, so they cannot part. */
+const HL_AZ=[0,30,50,68,74,84,92,100,118,145,180],HL_EL=[32,27,20,14,-14,-14,6,4,-10,-34,-52];
+const HL_C=[0,1.665,.012,.098];
+function hairlineEl(az){
+  const v=Math.abs(az);
+  for(let i=1;i<HL_AZ.length;i++)if(v<=HL_AZ[i]){const t=(v-HL_AZ[i-1])/(HL_AZ[i]-HL_AZ[i-1]);return HL_EL[i-1]+t*(HL_EL[i]-HL_EL[i-1]);}
+  return HL_EL[HL_EL.length-1];
+}
+/* how much of the hair's colour a scalp vertex takes (see THE SCALP UNDER THE
+   HAIR): by how far sideways the nearest shell vertex over it is, and by how
+   far inside the hairline it stands — all of it SCALP_IN degrees above,
+   none SCALP_OUT below */
+const SCALP_UNDER=.004,SCALP_OVER=.05,SCALP_FULL=.009,SCALP_NONE=.019,SCALP_IN=1,SCALP_OUT=6;
+function scalpTint(d){
+  const t=Math.min(1,Math.max(0,(SCALP_NONE-d)/(SCALP_NONE-SCALP_FULL)));
+  return t*t*(3-2*t);
+}
+function scalpGrows(x,y,z){
+  const dx=x-HL_C[0],dy=y-HL_C[1],dz=z-HL_C[2];
+  const el=Math.asin(dy/(Math.hypot(dx,dy,dz)||1))*180/Math.PI,az=Math.atan2(dx,dz)*180/Math.PI;
+  const t=Math.min(1,Math.max(0,(el-hairlineEl(az)+SCALP_OUT)/(SCALP_OUT+SCALP_IN)));
+  return t*t*(3-2*t);
+}
 function dressGeometry(rig,lod){
   const out=outfitFor(rig),o=rig.opts,GAR=REAL.hdr.garments,sfx=lod?"@1":"";
   /* one level of detail at a time: the "@1" parts are the decimated set */
@@ -6963,37 +6990,53 @@ function dressGeometry(rig,lod){
      a bald, skin-coloured head, so wherever the shell thins — the parting,
      the hairline, a silhouette the shader now frays — skin showed through
      as a pale line: the helmet's edge. Real hair has dark roots on a scalp
-     that takes their colour. Every head vertex within 2 cm of this style's
-     shell (a hashed grid, 2 cm cells) takes the hair colour, darkened;
-     the ears and the face below the hairline keep their skin. */
+     that takes their colour.
+     WHICH skin, and how much (faces audit, lot 6, 2026-12-21). It used to
+     be every head vertex within 2 cm of the shell, all or nothing, fenced
+     off by three numbers — not below 1.6 m, not beside the ears under
+     1.675, not on the face under 1.71. Two centimetres in every direction
+     reaches well past the hairline, so each temple wore a grey triangle of
+     "scalp" on bare skin, cut dead level at 1.675: the line across the
+     temple at brow height on every short-haired head in the room, and a
+     step in the forehead's tone where the triangles of the mesh took it.
+     Now the tint goes where the hair IS and where hair GROWS. Is: a shell
+     vertex stands over this one, along the line from the middle of the
+     skull through it — from SCALP_UNDER inside (an ear that sticks out
+     past the shell is not under it) to SCALP_OVER outside (the curly
+     shell stands 37 mm proud of the crown, the buzz cut 3); full tint when
+     that shell vertex is within SCALP_FULL sideways — a shell has one
+     every 5 to 8 mm — fading to none at SCALP_NONE. Grows: inside the hairline
+     (scalpGrows), fading out over a centimetre below it — without that, a
+     bob or long hair hanging down the cheek painted a dark streak on the
+     cheek under each strand. The fence of three numbers is gone. */
   {
     let vv=0,hs=-1,he=-1,bs=-1,be=-1;
     for(const p of parts){const cnt=p.m.pos.length/3;
       if(p.kind==="hair"){hs=vv;he=vv+cnt;}else if(p.kind==="body"){bs=vv;be=vv+cnt;}
       vv+=cnt;}
     if(hs>=0&&bs>=0){
-      const G=new Map(),C=.02,key=(x,y,z)=>x+","+y+","+z;
-      for(let i=hs;i<he;i++){
-        const k=key(Math.floor(pos[i*3]/C),Math.floor(pos[i*3+1]/C),Math.floor(pos[i*3+2]/C));
-        let a=G.get(k);if(!a){a=[];G.set(k,a);}a.push(i);
-      }
       const HB=REAL.hdr.bones.indexOf("head");
       const hc=[HAIR[0]*.55|0,HAIR[1]*.55|0,HAIR[2]*.55|0];
       for(let i=bs;i<be;i++){
         const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];
-        if(y<1.6)continue;
-        if(Math.abs(x)>.066&&y<1.675)continue;                  /* the ears */
-        if(z>.07&&y<1.71)continue;                              /* the face */
+        if(y<1.55)continue;
         let hw=0;for(let k=0;k<4;k++)if(si[i*4+k]===HB)hw+=sw[i*4+k]/255;
         if(hw<.5)continue;
-        const cx=Math.floor(x/C),cy=Math.floor(y/C),cz=Math.floor(z/C);
-        let near=false;
-        for(let a=-1;a<=1&&!near;a++)for(let b=-1;b<=1&&!near;b++)for(let c2=-1;c2<=1&&!near;c2++){
-          const L=G.get(key(cx+a,cy+b,cz+c2));if(!L)continue;
-          for(const j of L){const dx=pos[j*3]-x,dy=pos[j*3+1]-y,dz=pos[j*3+2]-z;
-            if(dx*dx+dy*dy+dz*dz<.0004){near=true;break;}}
+        const g=scalpGrows(x,y,z);
+        if(g<=0)continue;
+        let rx=x-HL_C[0],ry=y-HL_C[1],rz=z-HL_C[2];const rl=Math.hypot(rx,ry,rz)||1;rx/=rl;ry/=rl;rz/=rl;
+        /* every shell vertex, no grid: measured, dressGeometry goes from
+           7.1 to 7.3 ms under short hair and from 8.2 to 10.3 under the
+           long (2 038 vertices) — once a head, at load */
+        let best=1;
+        for(let j=hs;j<he;j++){
+          const dx=pos[j*3]-x,dy=pos[j*3+1]-y,dz=pos[j*3+2]-z,rad=dx*rx+dy*ry+dz*rz;
+          if(rad<-SCALP_UNDER||rad>SCALP_OVER)continue;
+          const t2=dx*dx+dy*dy+dz*dz-rad*rad;
+          if(t2<best)best=t2;
         }
-        if(near){col[i*3]=hc[0];col[i*3+1]=hc[1];col[i*3+2]=hc[2];}
+        const t=g*scalpTint(Math.sqrt(Math.max(0,best)));
+        if(t>0){col[i*3]+=(hc[0]-col[i*3])*t;col[i*3+1]+=(hc[1]-col[i*3+1])*t;col[i*3+2]+=(hc[2]-col[i*3+2])*t;}
       }
     }
   }
@@ -7418,14 +7461,12 @@ function paintFace(rig){
     }
   }
   /* the hairline: fine hair thinning onto the skin, so the cap has an edge */
-  const HL_AZ=[0,30,50,68,74,84,92,100,118,145,180],HL_EL=[32,27,20,14,-14,-14,6,4,-10,-34,-52];
-  const lerp=(xs,ys,v)=>{for(let i=1;i<xs.length;i++)if(v<=xs[i]){const t=(v-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+t*(ys[i]-ys[i-1]);}return ys[ys.length-1];};
   if(out.hair!=="buzz"){
     for(let k=0;k<2;k++){
       const pts=[];
       for(let az=-112;az<=112;az+=4){
-        const el=(lerp(HL_AZ,HL_EL,Math.abs(az))-1.5-k*2.5)*DEG,a=az*DEG,R=.098;
-        pts.push([R*Math.cos(el)*Math.sin(a),1.665+R*Math.sin(el),.012+R*Math.cos(el)*Math.cos(a)]);
+        const el=(hairlineEl(az)-1.5-k*2.5)*DEG,a=az*DEG,R=HL_C[3];
+        pts.push([R*Math.cos(el)*Math.sin(a),HL_C[1]+R*Math.sin(el),HL_C[2]+R*Math.cos(el)*Math.cos(a)]);
       }
       stroke(pts,.004-k*.0015,hexA(o.hair,k?.12:.26,.8));
     }
@@ -7579,8 +7620,15 @@ function realShader(shader){
   /* skin shines where it is oiliest — forehead, nose, the top of the
      cheekbones (the T) — and is matte elsewhere */
   if(K(0)&&vRest.y>1.55){
-    float tz=max(1.-smoothstep(.012,.03,abs(vRest.x))*step(vRest.y,1.66),smoothstep(1.655,1.69,vRest.y));
-    roughnessFactor=mix(.6,.44,tz*step(.06,vRest.z));
+    /* (faces audit, lot 6) The strip down the nose OR the forehead, each
+       fading in. It read 1.-smoothstep(x)*step(y,1.66): the step was
+       meant to end the strip at the brow, but it multiplies the term that
+       is subtracted, so above 1.66 m the strip became 1 at every x — the
+       whole head went glossy at once, on a dead level line at brow height,
+       cut again by a hard step at z = .06: the pale rectangle on every
+       temple. */
+    float tz=max(1.-smoothstep(.012,.03,abs(vRest.x)),smoothstep(1.655,1.69,vRest.y));
+    roughnessFactor=mix(.6,.44,tz*smoothstep(.035,.075,vRest.z));
   }`);
   /* skin keeps its sheen from the lights but takes less of the room's
      reflection: at .45 of it a face stops reading as wax */

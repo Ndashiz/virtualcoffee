@@ -28,6 +28,9 @@
  *   8. the paint (lot 5): the head is not the 10 cm cylinder the beard was laid out on; the
  *      beard has a soft edge, a mouth-shaped hole and a moustache the width of the lip; the
  *      shader paints nothing off the canvas.
+ *   9. the scalp (lot 6): under each of the file's hairstyles the crown takes the hair's colour
+ *      and the face none; hair that hangs down a cheek does not tint it (the control: without
+ *      the hairline it would); the tint fades in; the skin's shine has no hard step.
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -505,6 +508,84 @@ check('the page paints nothing off the canvas, keeps the fade to the crown and t
   assert(/float fz=max\(smoothstep\(1\.69,1\.73,vRest\.y\),\(1\.-smoothstep\(1\.545,1\.56,vRest\.y\)\)\*step\(vRestN\.y,0\.\)\);/.test(html), 'the up/down fade is no longer limited to the crown and the underside of the jaw');
   assert(/fp\.a\*fe\*mix\(1\.,clamp\(1\.35-abs\(vRestN\.y\)\*1\.35,0\.,1\.\),fz\)/.test(html), 'the paint is no longer mixed through fe and fz');
   assert(/const k=rig\.id==="simon"\?3:TOUCH\?1:2;/.test(html), 'the face canvas is no longer 3x for Simon, 2x on a desktop, 1x on a phone');
+});
+
+// ---- 9. the scalp under the hair (lot 6) ------------------------------------------------------
+// Skin under the hair takes the hair's colour, baked in the vertices. The page's own loop is run
+// here on every hairstyle of the file, with white skin and black hair: tint = 1 - colour.
+const s0 = html.indexOf('const HL_AZ=['), s1 = html.indexOf('function dressGeometry(');
+assert(s0 > 0 && s1 > s0, 'the hairline helpers were not found in index.html');
+const l0 = html.indexOf('      const hc=[HAIR[0]*.55|0,'), l1 = html.indexOf('\n    }\n  }\n  /* CONTACT SHADE');
+assert(l0 > s1 && l1 > l0, 'the scalp loop was not found in dressGeometry');
+const scalpBox = { Math };
+vm.createContext(scalpBox);
+vm.runInContext(html.slice(s0, s1) + '\nthis.scalpGrows=scalpGrows;this.hairlineEl=hairlineEl;this.HL_C=HL_C;' +
+  'this.run=function(pos,si,sw,col,hs,he,bs,be,HAIR,REAL,all){const grows=scalpGrows;' +
+  '{const HB=REAL.hdr.bones.indexOf("head"),scalpGrows=all?function(){return 1;}:grows;' + html.slice(l0, l1) + '}};', scalpBox);
+function scalp(style, everywhere) {
+  const b = REAL.meshes.body, h = REAL.meshes['hair_' + style], nb = b.pos.length / 3, nh = h.pos.length / 3;
+  const pos = new Float32Array((nb + nh) * 3); pos.set(b.pos); pos.set(h.pos, nb * 3);
+  const si = new Uint8Array((nb + nh) * 4), sw = new Uint8Array((nb + nh) * 4);
+  si.set(b.si); sw.set(b.sw);
+  const col = new Float32Array((nb + nh) * 3).fill(255);
+  scalpBox.run(pos, si, sw, col, nb, nb + nh, 0, nb, [0, 0, 0], REAL, !!everywhere);
+  const tint = new Float32Array(nb);
+  for (let i = 0; i < nb; i++) tint[i] = 1 - col[i * 3] / 255;
+  return { tint, pos: b.pos, n: nb };
+}
+// where a vertex stands against the hairline, in degrees (positive = inside, where hair grows)
+function inside(P, i) {
+  const C = scalpBox.HL_C, dx = P[i * 3] - C[0], dy = P[i * 3 + 1] - C[1], dz = P[i * 3 + 2] - C[2];
+  return Math.asin(dy / Math.hypot(dx, dy, dz)) / DEG - scalpBox.hairlineEl(Math.atan2(dx, dz) / DEG);
+}
+const STYLES = Object.keys(hdr.meshes).filter((n) => !n.indexOf('hair_') && n.indexOf('@') < 0).map((n) => n.slice(5));
+const cheek = (P, i) => P[i * 3 + 1] > 1.56 && P[i * 3 + 1] < 1.645 && inside(P, i) < -6.5;
+check('under every hairstyle the crown is the hair\'s colour and the face is skin', () => {
+  assert(STYLES.length >= 8, 'only ' + STYLES.length + ' hairstyles found in people.bin');
+  for (const st of STYLES) {
+    const s = scalp(st);
+    let crown = 0, crownN = 0, face = 0;
+    for (let i = 0; i < s.n; i++) {
+      const y = s.pos[i * 3 + 1], z = s.pos[i * 3 + 2];
+      if (y > 1.74 && z < 0.04) { crown += s.tint[i]; crownN++; }
+      if (inside(s.pos, i) < -8 && s.tint[i] > face) face = s.tint[i];
+    }
+    assert(crownN > 20 && crown / crownN > 0.9, st + ': the crown is ' + (crown / crownN * 100).toFixed(0) + ' % tinted — skin shows through the shell');
+    assert.strictEqual(face, 0, st + ': skin ' + (face * 100).toFixed(0) + ' % hair-coloured more than 8° outside the hairline');
+  }
+});
+check('control — hair that hangs down the cheek would tint it: the hairline is what stops it', () => {
+  for (const st of ['long', 'bob']) {
+    let hung = 0, kept = 0;
+    const a = scalp(st, true), b = scalp(st);
+    for (let i = 0; i < a.n; i++) if (cheek(a.pos, i)) { if (a.tint[i] > 0.5) hung++; if (b.tint[i] > 0) kept++; }
+    assert(hung >= 5, st + ': only ' + hung + ' cheek vertices stand under the hair — the control proves nothing');
+    assert.strictEqual(kept, 0, st + ': ' + kept + ' cheek vertices take the hair\'s colour: a streak under each strand');
+  }
+});
+check('the tint fades in across the hairline: no vertex jumps from skin to hair', () => {
+  for (const st of STYLES) {
+    const s = scalp(st);
+    let part = 0, full = 0;
+    for (let i = 0; i < s.n; i++) { if (s.tint[i] > 0.05 && s.tint[i] < 0.95) part++; if (s.tint[i] >= 0.95) full++; }
+    assert(part >= 0.08 * full, st + ': ' + part + ' vertices in between for ' + full + ' fully tinted — an all-or-nothing edge');
+  }
+  // the temple, where the old rule cut the tint dead level at 1.675 m: it must fall with the hairline
+  const s = scalp('short');
+  for (let i = 0; i < s.n; i++) {
+    const d = inside(s.pos, i);
+    if (d > 3) continue;
+    const k = Math.min(1, Math.max(0, (d + 6.5) / 7));
+    assert(s.tint[i] <= k * k * (3 - 2 * k) + 0.01, 'short: a vertex ' + (-d).toFixed(1) + '° below the hairline is ' + (s.tint[i] * 100).toFixed(0) + ' % tinted');
+  }
+});
+check('the page draws its hairline and stops its scalp on one table, and the skin\'s shine has no level line', () => {
+  assert.strictEqual(html.split('HL_AZ=[').length - 1, 1, 'the hairline table is defined more than once');
+  assert(/const el=\(hairlineEl\(az\)-1\.5-k\*2\.5\)\*DEG/.test(html), 'paintFace no longer draws the hairline from hairlineEl()');
+  assert(/const g=scalpGrows\(x,y,z\);\s*if\(g<=0\)continue;/.test(html) && /const t=g\*scalpTint\(/.test(html), 'the scalp\'s tint is no longer bounded by the hairline');
+  const sk = html.slice(html.indexOf('if(K(0)&&vRest.y>1.55){'), html.indexOf('roughnessFactor=mix(.6,.44,') + 80).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert(/float tz=max\(1\.-smoothstep\(\.012,\.03,abs\(vRest\.x\)\),smoothstep\(1\.655,1\.69,vRest\.y\)\);/.test(sk), 'the shine\'s T zone has changed');
+  assert(!/step\(/.test(sk.replace(/smoothstep\(/g, '')), 'a hard step is back in the skin\'s roughness: a line across the temple');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');

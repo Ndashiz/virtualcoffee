@@ -433,6 +433,15 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Des tempes sans ligne** (audit des visages, lot 6, 2026-12-21).
+  Chaque tête à cheveux courts portait un triangle gris sur la tempe,
+  coupé à l'horizontale à hauteur du sourcil, et un rectangle plus pâle à
+  côté. Deux causes : la teinte du cuir chevelu était bornée par des
+  hauteurs fixes au lieu de suivre la coiffure, et la brillance de la peau
+  s'allumait le long d'une ligne horizontale. La teinte va maintenant là
+  où des cheveux couvrent la peau et y poussent — une seule table
+  d'implantation, partagée avec la peinture du visage — et s'estompe au
+  bord ; la brillance s'estompe aussi.
 - **Une barbe qui est une barbe** (audit des visages, lot 5, 2026-12-21).
   Le visage est peint sur une toile enroulée autour de la tête. La barbe
   était faite de points flous et de poils plus fins qu'un texel dans un

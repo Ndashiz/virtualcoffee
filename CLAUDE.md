@@ -666,6 +666,26 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **The scalp's tint follows the hair, and stops at the hairline** (faces
+  audit, lot 6, 2026-12-21). Skin under the hair takes the hair's colour,
+  baked in the vertex colours by `dressGeometry`. Two rules, both needed.
+  (1) UNDER the hair: a shell vertex stands over the skin vertex, along the
+  line from the middle of the skull (`HL_C`), up to `SCALP_OVER` = 5 cm
+  out — the curly shell is 37 mm proud of the crown; at 2 cm the crown of
+  long and curly hair stayed half bald. (2) Where hair GROWS: inside
+  `hairlineEl()`, the one table `paintFace` also draws its fine hairs
+  from. Drop (2) and a bob or long hair paints a dark streak down the
+  cheek under every strand; the old code avoided that with three fixed
+  numbers (y 1.6, the ears under 1.675, the face under 1.71), which left
+  a grey triangle on every temple, cut dead level. Both rules fade
+  (`scalpTint`, `scalpGrows`), never all or nothing.
+  Same lot, same symptom, other cause: the skin's shine (`roughnessFactor`
+  for kind 0) had `1.-smoothstep(x)*step(y,1.66)` — the step multiplied
+  the term being subtracted, so above 1.66 m the whole head went glossy
+  on a level line, cut again by `step(.06,z)`: a pale rectangle on the
+  temple. No `step()` belongs in that block. And do not put a backtick
+  in a comment inside the shader's template string: it ends the string,
+  the page stops at 53 % and only the console says why.
 - **The face's paint: three things that are easy to undo** (faces audit,
   lot 5, 2026-12-21). (1) A beard is a DENSITY, not an outline: `beardAt`
   (in `paintFace`) is 1 inside, fades over `BEARD_FADE` (8 mm) across the

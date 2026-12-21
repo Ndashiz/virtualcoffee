@@ -305,6 +305,13 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **Temples without a line** (faces audit, lot 6, 2026-12-21). Every
+  short-haired head had a grey triangle on the temple, cut level at brow
+  height, and a paler rectangle beside it. Two causes: the scalp's tint
+  was fenced by fixed heights instead of following the hair, and the
+  skin's shine switched on along a level line. The tint now goes where
+  hair stands over the skin and grows there — one hairline table shared
+  with the face paint — and fades at its edge; the shine fades in too.
 - **A beard that is a beard** (faces audit, lot 5, 2026-12-21). The face
   is painted on a canvas wrapped round the head. The beard was soft dots
   and sub-texel hairs inside a hard outline — blotches with a mask's edge.
