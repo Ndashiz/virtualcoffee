@@ -433,6 +433,14 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Des peaux foncées qui restent brunes dans l'ombre** (audit des
+  visages, lot 7, 2026-12-21). Les deux peaux les plus foncées de la
+  salle viraient au rouge-noir dès que la lumière baissait : la moitié à
+  l'ombre d'un visage perdait ses yeux et sa bouche. Un brun foncé est
+  très rouge en lumière linéaire, et la courbe de tons creuse l'écart
+  dans le sombre. La couleur finale de la peau est maintenant ramenée
+  vers un brun de même clarté, d'autant plus que la peau est foncée et
+  la lumière faible ; les peaux claires ne changent pas.
 - **Des tempes sans ligne** (audit des visages, lot 6, 2026-12-21).
   Chaque tête à cheveux courts portait un triangle gris sur la tempe,
   coupé à l'horizontale à hauteur du sourcil, et un rectangle plus pâle à

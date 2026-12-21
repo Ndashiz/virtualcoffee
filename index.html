@@ -7747,6 +7747,7 @@ function realShader(shader){
     "    float irr=dot(reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.03);\n"+
     "    reflectedLight.indirectSpecular+=(pow(sh,70.)*.24+pow(sh,10.)*.04)*min(diffuseColor.rgb*2.2+.04,vec3(1.))*irr;\n"+
     "  }\n"+BAY_EDGE);
+  shader.fragmentShader=shader.fragmentShader.replace("#include <output_fragment>",SKIN_TOE_FIX+"#include <output_fragment>");
 }
 /* THE BAY DRAWS AN EDGE, AND DARK SKIN KEEPS ITS SHAPE (the light batch of
    the graphics audit, 2026-12-20). Two things the room's light did not do
@@ -7764,18 +7765,66 @@ function realShader(shader){
        whole face against the light. Skin is never that matt — it has a
        sheen at grazing angles whatever its colour, and that sheen is what
        models a dark arm. So skin gets it, scaled by the light that reaches
-       it, and its bounce light is topped up to what an albedo of .085
-       would return — in brown, not by scaling the skin's own colour, which
-       is so red in linear that the lift came out maroon (the direct light
-       keeps the true colour: in the sun a dark skin is still dark). */
+       it, and its bounce light is topped up to what an albedo of
+       SKIN_FLOOR would return — in brown, not by scaling the skin's own
+       colour, which is so red in linear that the lift came out maroon
+       (the direct light keeps the true colour: in the sun a dark skin is
+       still dark). */
 const BAY={value:1};
+/* DARK SKIN IN THE SHADE IS BROWN, NOT MAROON (faces audit, lot 7,
+   2026-12-21). Measured through the page's own pipeline, head straight,
+   on the middle of the face: the waiter's shaded side came out at
+   61 / 8 / 5 — red 7.5 times green, for a skin written 91 / 58 / 39
+   (1.6 times); standB's at 84 / 25 / 13. A face lost its eyes and its
+   mouth in a red-black shape with a nose on it.
+   Two causes, neither a mistake taken alone. A dark brown is red-heavy
+   in linear light: 0x5b3a27 is .105 / .042 / .020, 2.5 to 1. And the
+   film curve (aces(), then the grade) has a toe: what is dim gets
+   dimmer, each channel on its own, so the gap between red and green
+   WIDENS the less light there is — in the sun the skin reads as
+   written, in the shade green and blue are gone. The top-up above
+   could not help: it was added in the same reds (1.5 / .86 / .6) and
+   stopped at an albedo of .085.
+   So, for skin only, and the more the darker it is (all of it below a
+   luminance of SKIN_DK0, none above SKIN_DK1 — the cast's light skins
+   are not touched by one bit, the test checks it):
+     · the FINAL colour is pulled toward a brown of the same luminance,
+       SKIN_BROWN, by SKIN_SHADE * SKIN_TOE / (SKIN_TOE + its luminance):
+       all the way in the dark, half way at a luminance of SKIN_TOE,
+       less and less above — in the sun it keeps its own colour. It is
+       done on outgoingLight because the cause is downstream of every
+       light — correcting the bounce alone left the terminator red;
+     · the bounce's top-up is in that brown and reaches SKIN_FLOOR;
+     · red wraps round the terminator barely further than green and
+       blue (SKIN_WRAP: .23 / .21 / .2), where on a light skin it wraps
+       nearly twice as far as blue (.3 / .2 / .16). That one was not
+       measured apart from the other two.
+   After: the waiter's shaded side 64 / 29 / 10 (2.2 to 1), his face
+   115 / 81 / 61 from 111 / 57 / 46; the darkest tenth of the face goes
+   from 22 to 47 of 255 face-on. NO BACKTICK in a comment inside these
+   strings: it ends them. */
+const SKIN_DARK=`
+#define SKIN_DK0 .07
+#define SKIN_DK1 .22
+#define SKIN_SHADE 1.
+#define SKIN_TOE .08
+#define SKIN_FLOOR .14
+#define SKIN_BROWN vec3(1.24,.93,.70)
+`;
+const SKIN_TOE_FIX=`
+  if(K(0)){
+    float tdk=1.-smoothstep(SKIN_DK0,SKIN_DK1,dot(diffuseColor.rgb,vec3(.3,.5,.2)));
+    float tL=dot(outgoingLight,vec3(.3,.5,.2));
+    outgoingLight=mix(outgoingLight,tL*SKIN_BROWN,tdk*SKIN_SHADE*SKIN_TOE/(SKIN_TOE+tL));
+  }
+`;
 const BAY_EDGE=`
   {
     float vcG=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     if(K(0)){
       float sl=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       vec3 sIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.012));
-      reflectedLight.indirectDiffuse+=sIrr*max(.085-sl,0.)*vec3(1.5,.86,.6);
+      reflectedLight.indirectDiffuse+=sIrr*max(SKIN_FLOOR-sl,0.)*SKIN_BROWN;
       reflectedLight.indirectSpecular+=sIrr*vcG*vcG*.34;
     }else if(K(1)||K(2)||K(3)||K(7)||K(8)){
       /* CLOTH HAS A NAP (materials batch, same day). A woven or knitted
@@ -7799,10 +7848,12 @@ const BAY_EDGE=`
    cire"). Wrapped diffuse per channel, red wrapping furthest, on the direct
    lights only; specular keeps the true angle. The patch is applied to the
    physical lighting chunk this material alone compiles. */
-const SKIN_WRAP=THREE.ShaderChunk.lights_physical_pars_fragment
+const SKIN_WRAP=SKIN_DARK+THREE.ShaderChunk.lights_physical_pars_fragment
   .replace("vec3 irradiance = dotNL * directLight.color;",
     "vec3 irradiance = dotNL * directLight.color;\n\tvec3 irrD=irradiance;\n"+
-    "\tif(K(0)){float nlw=dot(geometry.normal,directLight.direction);vec3 wr=vec3(.3,.2,.16);"+
+    "\tif(K(0)){float nlw=dot(geometry.normal,directLight.direction);"+
+    "float wdk=1.-smoothstep(SKIN_DK0,SKIN_DK1,dot(material.diffuseColor,vec3(.3,.5,.2)));"+
+    "vec3 wr=mix(vec3(.3,.2,.16),vec3(.23,.21,.2),wdk);"+
     "irrD=clamp((vec3(nlw)+wr)/(1.+wr),0.,1.)*directLight.color;}")
   .replace("reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );",
     "reflectedLight.directDiffuse += irrD * BRDF_Lambert( material.diffuseColor );");

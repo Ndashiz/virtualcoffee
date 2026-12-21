@@ -305,6 +305,13 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **Dark skin that stays brown in the shade** (faces audit, lot 7,
+  2026-12-21). The two darkest skins of the cast turned red-black
+  wherever the light fell off — the shaded half of a face lost its eyes
+  and mouth. A dark brown is red-heavy in linear light and the film
+  curve widens the gap in the dark. The skin's final colour is now
+  pulled toward a brown of the same lightness, more as the skin is
+  darker and the light dimmer; light skins are untouched.
 - **Temples without a line** (faces audit, lot 6, 2026-12-21). Every
   short-haired head had a grey triangle on the temple, cut level at brow
   height, and a paler rectangle beside it. Two causes: the scalp's tint

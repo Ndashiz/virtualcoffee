@@ -666,6 +666,21 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **Dark skin goes maroon in the shade unless the page stops it** (faces
+  audit, lot 7, 2026-12-21). A dark brown is 2.5 times more red than green
+  in linear light, and the film curve's toe widens that gap as the light
+  falls: the waiter's shaded cheek measured 61 / 8 / 5 for a skin written
+  91 / 58 / 39. `SKIN_TOE_FIX` pulls the skin's final colour
+  (`outgoingLight`, just before `output_fragment`) toward `SKIN_BROWN` at
+  the same luminance, by darkness of skin and dimness of light; the
+  constants are the `SKIN_*` defines in `SKIN_DARK`. Three things to keep:
+  it must stay on the FINAL colour (on the bounce alone the terminator
+  stayed red); it must not reach light skins (`SKIN_DK1` = .22 is under
+  every light skin of `REAL_SKIN`, and the test asserts they do not change
+  by one bit); and it must fade in full light (a dark skin in the sun
+  keeps its own colour). Judge any change to skin through the REAL
+  pipeline — tone curve, grade, bloom — not a raw render: the raw render
+  showed these faces brown all along.
 - **The scalp's tint follows the hair, and stops at the hairline** (faces
   audit, lot 6, 2026-12-21). Skin under the hair takes the hair's colour,
   baked in the vertex colours by `dressGeometry`. Two rules, both needed.

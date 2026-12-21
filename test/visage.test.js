@@ -30,7 +30,8 @@
  *      shader paints nothing off the canvas.
  *   9. the scalp (lot 6): under each of the file's hairstyles the crown takes the hair's colour
  *      and the face none; hair that hangs down a cheek does not tint it (the control: without
- *      the hairline it would); the tint fades in; the skin's shine has no hard step.
+ *      the hairline it would); the tint fades in; the skin's shine has no hard step. *  10. dark skin (lot 7): in the shade the darkest skins of the cast come back brown instead of
+ *      maroon, keep their own colour in full light, and no light skin changes by one bit.
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -586,6 +587,67 @@ check('the page draws its hairline and stops its scalp on one table, and the ski
   const sk = html.slice(html.indexOf('if(K(0)&&vRest.y>1.55){'), html.indexOf('roughnessFactor=mix(.6,.44,') + 80).replace(/\/\*[\s\S]*?\*\//g, '');
   assert(/float tz=max\(1\.-smoothstep\(\.012,\.03,abs\(vRest\.x\)\),smoothstep\(1\.655,1\.69,vRest\.y\)\);/.test(sk), 'the shine\'s T zone has changed');
   assert(!/step\(/.test(sk.replace(/smoothstep\(/g, '')), 'a hard step is back in the skin\'s roughness: a line across the temple');
+});
+
+// ---- 10. dark skin keeps its colour in the shade (lot 7) --------------------------------------
+// A dark brown is red-heavy in linear light (0x5b3a27 is 2.5 times more red than green), and the
+// film curve's toe widens that gap: in the shade the face went maroon, then black. The page
+// pulls the skin's FINAL colour toward a brown of the same luminance, the more the darker the
+// skin and the dimmer the light. Its constants and its formula are read here and run on the cast.
+const SK = {};
+for (const k of ['DK0', 'DK1', 'SHADE', 'TOE', 'FLOOR']) SK[k] = num(new RegExp('#define SKIN_' + k + ' ([\\d.]+)'), 'SKIN_' + k);
+const sbm = /#define SKIN_BROWN vec3\(([\d.]+),([\d.]+),([\d.]+)\)/.exec(html);
+assert(sbm, 'SKIN_BROWN not found');
+const BROWN = sbm.slice(1).map(Number), LUM = [0.3, 0.5, 0.2];
+const lum = (c) => c[0] * LUM[0] + c[1] * LUM[1] + c[2] * LUM[2];
+const s2l = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+const albedo = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => s2l(v / 255));
+const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+// the page's line, as written in SKIN_TOE_FIX
+function toeFix(alb, out) {
+  const tdk = 1 - sstep(SK.DK0, SK.DK1, lum(alb)), tL = lum(out), k = tdk * SK.SHADE * SK.TOE / (SK.TOE + tL);
+  return out.map((v, i) => v + (tL * BROWN[i] - v) * k);
+}
+const skm = /const REAL_SKIN=\{([^}]+)\}/.exec(html);
+assert(skm, 'REAL_SKIN not found');
+const CAST = {};
+skm[1].replace(/(\w+):0x([0-9a-f]{6})/g, (_, n, h) => { CAST[n] = parseInt(h, 16); });
+check('the page corrects the skin\'s final colour, with the formula this test runs', () => {
+  assert(/float tdk=1\.-smoothstep\(SKIN_DK0,SKIN_DK1,dot\(diffuseColor\.rgb,vec3\(\.3,\.5,\.2\)\)\);/.test(html), 'the darkness of the skin is no longer read from its albedo');
+  assert(/outgoingLight=mix\(outgoingLight,tL\*SKIN_BROWN,tdk\*SKIN_SHADE\*SKIN_TOE\/\(SKIN_TOE\+tL\)\);/.test(html), 'the correction of the final colour has changed: update toeFix() here');
+  assert(/replace\("#include <output_fragment>",SKIN_TOE_FIX\+"#include <output_fragment>"\)/.test(html), 'the correction is no longer applied before the fragment is written');
+  assert(/const SKIN_WRAP=SKIN_DARK\+THREE\.ShaderChunk\.lights_physical_pars_fragment/.test(html), 'the constants are no longer declared ahead of the lighting chunk');
+  assert(/reflectedLight\.indirectDiffuse\+=sIrr\*max\(SKIN_FLOOR-sl,0\.\)\*SKIN_BROWN;/.test(html), 'the bounce light\'s top-up has changed');
+  assert(/vec3 wr=mix\(vec3\(\.3,\.2,\.16\),vec3\(\.23,\.21,\.2\),wdk\);/.test(html), 'on dark skin red no longer wraps round the terminator as far as on light skin, or not by the same amount');
+});
+check('in the shade the darkest skins of the cast come back brown: red no more than 1.7 times green', () => {
+  assert(CAST.waiter && CAST.standB, 'waiter and standB are no longer in REAL_SKIN');
+  for (const n of ['waiter', 'standB']) {
+    const a = albedo(CAST[n]), before = a.map((v) => v * 0.2), after = toeFix(a, before);
+    assert(before[0] / before[1] > 2.3, 'control — ' + n + ' is not red-heavy in linear (' + (before[0] / before[1]).toFixed(2) + '): nothing to correct');
+    assert(after[0] / after[1] < 1.7, n + ' in the shade: red is ' + (after[0] / after[1]).toFixed(2) + ' times green — maroon');
+    assert(Math.abs(lum(after) / lum(before) - 1) < 0.04, n + ': the correction changes how light the skin is (' + (lum(after) / lum(before)).toFixed(2) + ')');
+  }
+});
+check('in full light a dark skin keeps its own colour, and no light skin is touched at all', () => {
+  const a = albedo(CAST.waiter), sun = toeFix(a, a.map((v) => v * 8));
+  assert(sun[0] / sun[1] > 2.1, 'the waiter in the sun: red is ' + (sun[0] / sun[1]).toFixed(2) + ' times green — washed to grey-brown');
+  let light = 0;
+  for (const n in CAST) {
+    const al = albedo(CAST[n]);
+    if (lum(al) < SK.DK1) continue;
+    light++;
+    for (const e of [0.05, 0.5, 4]) {
+      const o = al.map((v) => v * e), f = toeFix(al, o);
+      assert(f.every((v, i) => v === o[i]), n + ' (a light skin) changes colour at exposure ' + e);
+    }
+  }
+  assert(light >= 6, 'only ' + light + ' of the cast count as light skin: SKIN_DK1 reaches too far');
+});
+check('the bounce light is topped up in brown, to more than the .085 that left faces black', () => {
+  assert(SK.FLOOR >= 0.12 && SK.FLOOR <= 0.18, 'SKIN_FLOOR is ' + SK.FLOOR);
+  assert(BROWN[0] / BROWN[1] < 1.45 && BROWN[1] / BROWN[2] < 1.45, 'SKIN_BROWN is ' + BROWN.join(' / ') + ': the top-up pulls orange again (it was 1.5 / .86 / .6)');
+  assert(Math.abs(lum(BROWN) - 1) < 0.04, 'SKIN_BROWN has a luminance of ' + lum(BROWN).toFixed(2) + ': it must not brighten or darken what it tints');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');
