@@ -6005,6 +6005,29 @@ function setupReflections(){
   if(glass){
     const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:.03,metalness:0,envMapIntensity:1,
       transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+    /* NO DIRECT HIGHLIGHT ON THE GLASS (street batch, 2026-12-21). The
+       room's lamps are in the probe, so the panes already show them where
+       they hang. The scene lights are something else: fill lights with no
+       fixture, and at roughness .03 each one put a mirror highlight on
+       the bay — a white ball of bloom hanging over the street in broad
+       daylight, which read as a street lamp left on. It walked with the
+       camera, which is how it was found: it is on the glass, not outside.
+       The reflection layer drops the term; the pane itself keeps a glint,
+       capped under what bloom picks up. */
+    m.onBeforeCompile=function(sh){
+      sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>",
+        "#include <lights_fragment_end>\nreflectedLight.directSpecular=vec3(0.);");
+    };
+    m.customProgramCacheKey=function(){return "sheen";};
+    const pane=glass.material;
+    if(pane&&!Array.isArray(pane)){
+      pane.onBeforeCompile=function(sh){
+        sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>",
+          "#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.3));");
+      };
+      pane.customProgramCacheKey=function(){return "pane";};
+      pane.needsUpdate=true;
+    }
     boxProject(m);PROBE.mats.push(m);
     const sheen=new THREE.Mesh(glass.geometry,m);sheen.renderOrder=4;scene.add(sheen);PROBE.sheen=sheen;
   }
@@ -8650,6 +8673,22 @@ function groundMat(tex,tile,col,rough){
   m.userData.tile=tile;
   return streetMat(m,"ground");
 }
+/* Tried and removed (street batch, 2026-12-21): a smoother tarmac in its
+   stains, to put some sky in the road. The bay looks INTO the low sun, so
+   any patch under roughness ~.8 answers with a sheet of glare that washes
+   the road pale and eats its markings — at .62 and again at .74 on the
+   stains only. The road stays matt. */
+/* The markings are not fresh paint: worn through to the road in patches,
+   a noise on the world position so every line wears differently. */
+const PAINT_WEAR={
+  fHead:"float pwH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}"+
+    "float pwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);"+
+    "return mix(mix(pwH(i),pwH(i+vec2(1.,0.)),f.x),mix(pwH(i+vec2(0.,1.)),pwH(i+vec2(1.,1.)),f.x),f.y);}",
+  frag:function(f){
+    return f.replace("#include <color_fragment>","#include <color_fragment>\n"+
+      "{float pw=pwN(vHW.xz*5.)*.6+pwN(vHW.xz*31.)*.4;"+
+      "diffuseColor.rgb=mix(vec3(.045,.046,.048),diffuseColor.rgb,.35+.65*smoothstep(.22,.5,pw));}");
+  }};
 const GROUND={slab:new GBag(),tar:new GBag(),kerb:new GBag(),paint:new GBag(),base:new GBag()};
 function flat(bag,x0,z0,x1,z1,y,tile){
   const t=tile||1;
@@ -9304,7 +9343,7 @@ const carShadowTex=ctex(256,128,function(x,w,h){
   scene.add(new THREE.Mesh(G.base.geo(),groundMat(tarmacTex,4,srgbL(0x9a9a9a),.95)));
   scene.add(new THREE.Mesh(G.kerb.geo(),streetMat(new THREE.MeshStandardMaterial({color:srgbL(0x75787b),roughness:.8,envMapIntensity:1}),"kerb")));
   const paintMat=streetMat(new THREE.MeshStandardMaterial({color:srgbL(0xdedbd2),roughness:.7,envMapIntensity:1,
-    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),"paint");
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),"paint",PAINT_WEAR);
   scene.add(new THREE.Mesh(G.paint.geo(),paintMat));
 
   const barkTex=ctex(256,256,function(x,w,h){

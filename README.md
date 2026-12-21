@@ -836,6 +836,12 @@ Four reports from Simon, on the live café:
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).
+- **The street.** (2026-12-21, seventh batch of the audit.) The white ball
+  of light that hung over the street in broad daylight was not a street
+  lamp: it was a fill light's mirror highlight on the bay's own glass. It
+  is gone (the panes still reflect the room's real lamps). The road
+  markings are worn. Most of what the audit asked of the street was
+  already there — window glass, cornices, swaying leaves, clouds.
 - **Framing.** (2026-12-21, sixth batch of the audit.) On a phone the
   seated shot is reframed: less ceiling, Simon higher, the table and the
   resume clear of the section buttons — a shift and a crop, the camera does

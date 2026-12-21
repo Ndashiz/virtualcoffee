@@ -949,6 +949,36 @@ l'occlusion cuite dans le mobilier, les sondes d'ambiance, les ombres
 teintées, la corniche, l'occlusion des reflets et sa teinte. Les
 poussières en suspension restent retirées (décision de Simon).
 
+### Passe extérieur (2026-12-21)
+
+Septième lot de l'audit graphique (points 79 à 84). Le lot est petit : la
+rue avait déjà presque tout ce que l'audit demandait.
+
+- **Le « phare » allumé en plein jour (81).** Une boule blanche baveuse
+  flottait au-dessus de la rue, près du panneau 30. Ce n'était ni un phare
+  ni un réverbère : c'était le reflet miroir d'une lampe d'appoint de la
+  salle (sans luminaire) sur la vitre de la baie, en deux couches. Elle se
+  déplaçait avec la caméra, ce qui l'a trahie. La couche de reflet ne prend
+  plus cet éclat, la vitre en garde un petit, plafonné. Les vraies lampes
+  de la salle restent visibles dans la vitre : elles viennent de la photo
+  de la salle, pas de cet éclat.
+- **Marquages usés (80).** La peinture de la chaussée est usée par plaques.
+
+Essayé puis retiré : **l'asphalte plus brillant dans ses taches (80)**. La
+baie regarde vers le soleil bas, et toute zone un peu lisse renvoie une
+nappe blanche qui délave la route et mange les marquages.
+
+Déjà en place, donc laissés : vitres des façades qui prennent le ciel,
+corniches, soubassements et balcons (79) ; reflets de la rue sur les
+carrosseries (81) ; balancement du feuillage (82) ; nuages (83), que la
+chaise ne voit de toute façon pas, les façades remplissant la baie. Pas
+fait : la variante saisonnière (84), dont le contenu est à choisir avec
+Simon.
+
+Coût : rien de plus par image (un terme en moins sur les vitres, un bruit
+sur les seuls marquages). Vérifié dans l'aperçu : bureau, nuit, téléphone
+émulé, aucune erreur console. Pas vérifié : un vrai téléphone.
+
 ### Passe cadrage (2026-12-21)
 
 Sixième lot de l'audit graphique (points 71 à 78). Rien ici ne touche à la

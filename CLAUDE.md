@@ -738,6 +738,16 @@ mesh not in the repo — see `people/README.md`).
 
 ## The street (THE STREET block) — what bites
 
+- **A light seen in the bay is on the glass until proven otherwise**
+  (street batch, 2026-12-21). The panes carry two layers — `MATS.verre`
+  and the additive `PROBE.sheen` — both at roughness .03, and every scene
+  light put a mirror highlight on them: a ball of bloom over the street by
+  day. The sheen drops `directSpecular`, the pane caps it at .3 (keys
+  `sheen`, `pane`, set in `setupReflections`). The room's real lamps reach
+  the glass through the probe. To tell a thing outside from a thing on the
+  glass, move the camera: the second one walks.
+- **The tarmac stays matt.** The bay looks into the low sun; a road patch
+  under roughness ~.8 turns into a sheet of glare (tried twice).
 - **`camera.far` is 450**, not 25. Anything that assumed 25 (a shadow box, a
   CoC, a clip) must read `camera.far`. The DOF pass now always runs on "high"
   because it carries the street's distance softening (`dofMat.uBg`); a
