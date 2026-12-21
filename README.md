@@ -305,6 +305,16 @@ fetch leaves the old cast in place.
   the man at his laptop sits at 21° instead of 33°, and neck plus head never
   pitch past 29° — the same test checks that no part of the chin is behind
   skin or cloth at that limit.
+- **Eyes in a closed socket** (faces audit, lot 3, 2026-12-21). The opening
+  cut for each eye is wider than the ball behind it, so the inner corner
+  showed the room through the head — a white spark beside the iris. A fan
+  of triangles from the rim of the cut to the centre of the ball closes
+  it (`socketFloor`), shaded like the corner of an eye. The upper lid no
+  longer swings sideways with the eye, the two eyes converge on what they
+  look at (3.7° between them at a metre), an extra's blink closes in 80 ms
+  and opens in 150, and an iris is the same at every load. `node
+  test/visage.test.js` checks the rim is closed, the lid, the convergence
+  and the blink.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never

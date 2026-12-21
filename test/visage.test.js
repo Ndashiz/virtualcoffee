@@ -17,6 +17,11 @@
  *   5. a bowed head stops short of the chest: at FLEX_MAX, the most neck + head pitch the page
  *      lets a real body take, the chin keeps its distance from the chest and from every top
  *      (lot 2 — a rigid skull brings the chin down fifteen times further than the old weights).
+ *   6. the eyes (lot 3): the cut round each eye is a closed rim standing in front of the ball's
+ *      centre — which is what lets the page sew it shut with one fan of triangles — and it IS
+ *      wider than the ball (the control: without that the floor guards nothing); the lid takes
+ *      the eye's yaw back out; two eyes meet on a point a metre away; a blink closes faster than
+ *      it opens; the iris is not drawn with Math.random().
  *
  * Why it is worth a test: the rest pose is perfect, so nothing looks wrong until somebody turns
  * their head, and a rebuild of people.bin brings Blender's heat weights straight back.
@@ -327,6 +332,90 @@ check('the page caps neck + head pitch on real bodies, and the gaze bows less th
   assert(/headP=sp\*Math\.min\(sp<0\?GAZE_DOWN:LIM\.headPitch,/.test(html), 'gazeLayer no longer limits a look down to GAZE_DOWN');
   assert(GAZE_DOWN + TYPING < FLEX_MAX - 0.05,
     'a man typing (' + (GAZE_DOWN + TYPING).toFixed(2) + ' rad) lives at the cap (' + FLEX_MAX + '): the cap is a guard, not a pose');
+});
+
+// ---- 6. the eyes (lot 3) ---------------------------------------------------------------------
+// The head is cut with an almond for each eye and the skin is single-sided: wherever the rim of
+// the cut stands clear of the ball, one looks through the head. socketFloor() closes it with a
+// triangle from every rim edge to the ball's centre; that is watertight only if the rim is one
+// closed loop, and its "front side faces out" winding only if the loop lies in front of the centre.
+const EYE = hdr.face.eye;
+function eyeRim(sfx, side) {
+  const m = REAL.meshes['body' + sfx], P = m.pos, ix = chunk('body' + sfx + '.index').a;
+  const near = (i) => Math.hypot(P[i * 3] - side * EYE.x, P[i * 3 + 1] - EYE.y, P[i * 3 + 2] - EYE.z) < 0.026;
+  const key = (i) => Math.round(P[i * 3] * 2e4) + ',' + Math.round(P[i * 3 + 1] * 2e4) + ',' + Math.round(P[i * 3 + 2] * 2e4);
+  const edges = new Map();
+  for (let t = 0; t < ix.length; t += 3) {
+    const tri = [ix[t], ix[t + 1], ix[t + 2]];
+    if (!tri.some(near)) continue;
+    for (let k = 0; k < 3; k++) {
+      const u = tri[k], v = tri[(k + 1) % 3], ku = key(u), kv = key(v), id = ku < kv ? ku + '|' + kv : kv + '|' + ku;
+      const o = edges.get(id);
+      if (o) o.n++; else edges.set(id, { n: 1, u, v, ku, kv });
+    }
+  }
+  const deg = new Map(), pts = new Map();
+  edges.forEach((o) => {
+    if (o.n !== 1 || !near(o.u) || !near(o.v)) return;
+    for (const [k, i] of [[o.ku, o.u], [o.kv, o.v]]) { deg.set(k, (deg.get(k) || 0) + 1); pts.set(k, i); }
+  });
+  return { deg, pts: [...pts.values()].map((i) => [P[i * 3] - side * EYE.x, P[i * 3 + 1] - EYE.y, P[i * 3 + 2] - EYE.z]) };
+}
+for (const sfx of ['', '@1']) {
+  if (!REAL.meshes['body' + sfx]) continue;
+  for (const side of [-1, 1]) {
+    const who = 'body' + sfx + ', ' + (side < 0 ? 'left' : 'right') + ' eye: ';
+    const rim = eyeRim(sfx, side);
+    check(who + 'the cut is a closed rim, in front of the ball\'s centre', () => {
+      assert(rim.pts.length >= 12, 'only ' + rim.pts.length + ' rim vertices found: no opening where the eye is');
+      // even, not "two": the rim has a vertex every quarter millimetre and a few pairs weld into
+      // one at the 0.05 mm this compares at (degree 4). An ODD one is a loose end — an open rim.
+      const open = [...rim.deg.values()].filter((d) => d % 2).length;
+      assert.strictEqual(open, 0, open + ' rim vertices end an edge chain: the cut is not closed, a fan to the centre leaves a hole');
+      const back = Math.min(...rim.pts.map((p) => p[2]));
+      assert(back > 0.001, 'the rim comes within ' + (back * 1000).toFixed(1) + ' mm of the centre\'s depth: the floor\'s winding rule no longer holds');
+    });
+    check(who + 'control — the cut is wider than the ball, so there is something to close', () => {
+      const clear = Math.max(...rim.pts.map((p) => Math.hypot(p[0], p[1], p[2]))) - EYE.r;
+      assert(clear > 0.004, 'the rim clears the ball by ' + (clear * 1000).toFixed(1) + ' mm at most: the socket floor is no longer needed, or the measure is blind');
+    });
+  }
+}
+check('the page sews the socket shut for every real pair of eyes, and culls it with the lids', () => {
+  assert(/\n  socketFloor\(rig\);\n\}/.test(html), 'realEyes() no longer ends with socketFloor(rig)');
+  assert(/if\(a\.rig\.sock\)a\.rig\.sock\.visible=near;/.test(html), 'cullLids no longer hides the socket floor with the lids');
+});
+check('the lid takes the eye\'s yaw back out and keeps its pitch', () => {
+  assert(/this\.rotation\.y=-this\.parent\.rotation\.y;/.test(html), 'lidMatrix no longer cancels the eye group\'s yaw');
+  assert(/e\.lid\.rotation\.order="YXZ";e\.lid\.updateMatrix=lidMatrix;/.test(html), 'realEyes no longer gives the lid its own matrix');
+  // eye group, Euler XYZ: Rx(-pitch)·Ry(yaw). Lid, Euler YXZ: Ry(-yaw)·Rx(lid). Together: Rx(lid - pitch).
+  const mul = (A, B) => A.map((r, i) => r.map((_, j) => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]));
+  const Rx = (t) => [[1, 0, 0], [0, Math.cos(t), -Math.sin(t)], [0, Math.sin(t), Math.cos(t)]];
+  const Ry = (t) => [[Math.cos(t), 0, Math.sin(t)], [0, 1, 0], [-Math.sin(t), 0, Math.cos(t)]];
+  for (const [yaw, pitch, lid] of [[0.3, 0.16, 0.93], [-0.39, -0.16, 0.2], [0.21, 0, 0.45]]) {
+    const got = mul(mul(Rx(-pitch), Ry(yaw)), mul(Ry(-yaw), Rx(lid))), want = Rx(lid - pitch);
+    let err = 0;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) err = Math.max(err, Math.abs(got[i][j] - want[i][j]));
+    assert(err < 1e-12, 'yaw ' + yaw + ' still reaches the lid (' + err.toExponential(1) + ')');
+  }
+});
+check('two eyes meet on what they look at: 3.7° between them at a metre, and never crossed', () => {
+  const VERG = num(/const EYE_VERG=(\.\d+);/, 'EYE_VERG');
+  assert(/function vergence\(dist\)\{return Math\.min\(EYE_VERG,Math\.atan2\(REAL\.hdr\.face\.eye\.x,Math\.max\(\.05,dist\)\)\);\}/.test(html), 'vergence() changed: update this test with it');
+  const v = (d) => Math.min(VERG, Math.atan2(EYE.x, Math.max(0.05, d)));
+  assert(Math.abs(2 * v(1) / DEG - 3.67) < 0.05, 'at 1 m the eyes meet at ' + (2 * v(1) / DEG).toFixed(2) + '°, not 3.67°');
+  assert(2 * v(0.01) / DEG < 11, 'the cap lets the eyes cross by ' + (2 * v(0.01) / DEG).toFixed(1) + '°');
+  assert(/rotation\.y=a\.eyeY\+\(i\?-a\.verg:a\.verg\);/.test(html), 'gazeLayer no longer turns each eye in');
+  assert(/e\.eg\.rotation\.y=eyeY\+\(i\?-v:v\);/.test(html), 'applyEyes no longer turns each eye in');
+});
+check('a blink closes in 80 ms and opens in 150; the iris is drawn from its colour, not from chance', () => {
+  const m = /const BLINK_DUR=(\.\d+),BLINK_DOWN=(\.\d+)\/(\.\d+);/.exec(html);
+  assert(m, 'BLINK_DUR / BLINK_DOWN not found');
+  const dur = Number(m[1]), down = Number(m[2]) / Number(m[3]) * dur;
+  assert(Math.abs(down - 0.08) < 1e-9 && Math.abs(dur - down - 0.15) < 1e-9, 'blink is ' + (down * 1000) + ' ms down, ' + ((dur - down) * 1000) + ' ms up');
+  const i0 = html.indexOf('function irisMaterial('), i1 = html.indexOf('let GEO_EYEBALL');
+  assert(i0 > 0 && i1 > i0, 'irisMaterial not found');
+  assert(!/Math\.random\(/.test(html.slice(i0, i1).replace(/\/\*[\s\S]*?\*\//g, '')), 'irisMaterial calls Math.random(): a different eye at every load');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');

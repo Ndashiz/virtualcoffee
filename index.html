@@ -7732,9 +7732,13 @@ function irisMaterial(hex){
   const R=21;
   c.fillStyle=hexA(hex,1,.45);c.beginPath();c.arc(64,64,R,0,7);c.fill();
   c.fillStyle=hexA(hex,1,1);c.beginPath();c.arc(64,64,R*.86,0,7);c.fill();
+  /* the fibres are drawn from the colour, not from Math.random(): the same
+     brown eye at every load, so a portrait compared with yesterday's shows
+     what the code changed and nothing else (faces audit, lot 3) */
+  const fr=rng(hex^0x9e3779b9);
   for(let i=0;i<90;i++){
-    const a=Math.random()*6.283,r0=R*.3,r1=R*(.6+Math.random()*.25);
-    c.strokeStyle=hexA(hex,.5,Math.random()<.5?.6:1.45);c.lineWidth=.9;
+    const a=fr()*6.283,r0=R*.3,r1=R*(.6+fr()*.25);
+    c.strokeStyle=hexA(hex,.5,fr()<.5?.6:1.45);c.lineWidth=.9;
     c.beginPath();c.moveTo(64+Math.cos(a)*r0,64+Math.sin(a)*r0);c.lineTo(64+Math.cos(a)*r1,64+Math.sin(a)*r1);c.stroke();
   }
   c.fillStyle="#0b0908";c.beginPath();c.arc(64,64,R*.36,0,7);c.fill();
@@ -7756,6 +7760,97 @@ function lidMaterial(hex){
     vertexColors:true,roughness:.62,metalness:0,envMapIntensity:.3}));
   return LID_CACHE.get(hex);
 }
+/* THE LID BELONGS TO THE FACE, NOT TO THE EYE (faces audit, lot 3,
+   2026-12-21). The upper lid is a child of the eye group — that is what
+   carries it down with a lowered gaze — so it also swung left and right
+   with every glance: at the eye's .30 rad stop its edge had slid 3.5 mm
+   along the opening, and a blink on a sideways look closed over the iris
+   and left a white slit open at the other corner. A lid hangs from the
+   orbit; only the eye's pitch reaches it.
+   Done where no writer can forget it: the gaze layer, the performers, the
+   television and Simon each write eg.rotation and lid.rotation.x on their
+   own, so the lid takes the eye's yaw back out when its matrix is built
+   (YXZ: Ry(-yaw) first, then the lid's own swing — parent Rx·Ry times
+   that leaves Rx(-pitch + lid) and nothing else). */
+function lidMatrix(){
+  this.rotation.y=-this.parent.rotation.y;
+  THREE.Object3D.prototype.updateMatrix.call(this);
+}
+/* TWO EYES ON ONE POINT (lot 3). Both groups used to get the same angle:
+   parallel eyes, which is how one looks at the horizon. On a face a metre
+   away that is 3.7° short of meeting, and it is the difference between
+   being looked AT and being looked through. Each eye turns in by
+   atan(half the 64 mm between them / distance); capped at EYE_VERG — a
+   point 35 cm off, a cup at the lips — because past it the eyes cross. */
+const EYE_VERG=.09;
+/* THE SOCKET HAS A FLOOR (faces audit, lot 3, 2026-12-21). The head is cut
+   with an almond 25 mm wide for each eye and the ball behind it is 24: at
+   the inner corner the edge of the cut stands 5 to 10 mm clear of the ball,
+   and the skin is single-sided — so through that corner one saw THROUGH
+   THE HEAD, to whatever the room had behind it. In front of the green wall
+   it passed for a shadow; in front of the bay it was a white spark in the
+   corner of every eye, and with the eye shut it was still there, beside
+   the lid. (A bigger ball does not fix it: the corner is 17 mm in front of
+   the ball's centre. A dark sphere behind does not either — tried at
+   14.5 mm, the sight line through the corner passes it by.)
+   So the cut is sewn shut: one triangle from every edge of its rim to the
+   centre of the ball. Whatever looks in through the opening now meets the
+   ball or this cone, and the part of the cone that shows — between rim and
+   ball, at the corners — is where the caruncle is: flesh in shade, darker
+   the deeper it goes. The rim is found on the person's own dressed mesh
+   (edges with a single triangle, round the eye, skin only), so it follows
+   their traits and whichever level of detail they wear. Lit as a surface
+   facing forward (normal +z for all of it): it dims with the room. */
+const SOCKET_CACHE=new Map();
+function socketMaterial(hex){
+  if(!SOCKET_CACHE.has(hex))SOCKET_CACHE.set(hex,new THREE.MeshLambertMaterial({color:hex,vertexColors:true}));
+  return SOCKET_CACHE.get(hex);
+}
+/* a shade, not flesh: these multiply the skin tone, which is already warm —
+   at .46/.27/.25 the corner read as a bloodshot eye, at .27/.17/.155 as rust */
+const SOCKET_RIM=[.15,.115,.11],SOCKET_DEEP=[.03,.018,.016];
+function socketFloor(rig){
+  const g=rig.body.geometry,ix=g.index.array,B=g.attributes.base.array,P=g.attributes.position.array,
+    K=g.attributes.kind.array,F=REAL.hdr.face.eye,H=rig.restJ.head,n=K.length,R2=.026*.026;
+  const near=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    if(K[i]!==0)continue;
+    const x=Math.abs(B[i*3])-F.x,y=B[i*3+1]-F.y,z=B[i*3+2]-F.z;
+    if(x*x+y*y+z*z<R2)near[i]=1;
+  }
+  /* the dressed mesh splits vertices along its seams: weld by rest position */
+  const key=i=>Math.round(B[i*3]*2e4)+","+Math.round(B[i*3+1]*2e4)+","+Math.round(B[i*3+2]*2e4);
+  const edges=new Map();
+  for(let t=0;t<ix.length;t+=3){
+    const a=ix[t],b=ix[t+1],c=ix[t+2];
+    if(!near[a]&&!near[b]&&!near[c])continue;
+    for(let k=0;k<3;k++){
+      const u=k===0?a:k===1?b:c,v=k===0?b:k===1?c:a,ku=key(u),kv=key(v),id=ku<kv?ku+"|"+kv:kv+"|"+ku;
+      const o=edges.get(id);
+      if(o)o.n++;else edges.set(id,{n:1,u:u,v:v});
+    }
+  }
+  const pos=[],col=[],nor=[];
+  const put=(x,y,z,c)=>{pos.push(x-H[0],y-H[1],z-H[2]);col.push(c[0],c[1],c[2]);nor.push(0,0,1);};
+  edges.forEach(o=>{
+    if(o.n!==1||!near[o.u]||!near[o.v])return;
+    const e=rig.eyes[B[o.u*3]<0?0:1].eg.position,cx=e.x+H[0],cy=e.y+H[1],cz=e.z+H[2];
+    const ax=P[o.u*3],ay=P[o.u*3+1],az=P[o.u*3+2],bx=P[o.v*3],by=P[o.v*3+1],bz=P[o.v*3+2];
+    /* wound so the side that faces out of the opening is the front one */
+    const out=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax)>0;
+    put(ax,ay,az,SOCKET_RIM);
+    if(out){put(bx,by,bz,SOCKET_RIM);put(cx,cy,cz,SOCKET_DEEP);}
+    else{put(cx,cy,cz,SOCKET_DEEP);put(bx,by,bz,SOCKET_RIM);}
+  });
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  sg.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+  sg.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
+  const mat=socketMaterial(lin(outfitFor(rig).skin));
+  if(rig.sock){rig.sock.geometry.dispose();rig.sock.geometry=sg;rig.sock.material=mat;}
+  else{rig.sock=new THREE.Mesh(sg,mat);rig.J.head.add(rig.sock);}
+}
+function vergence(dist){return Math.min(EYE_VERG,Math.atan2(REAL.hdr.face.eye.x,Math.max(.05,dist)));}
 function realEyes(rig){
   const F=REAL.hdr.face.eye,H=rig.restJ.head,T=traitsFor(rig);
   if(!GEO_EYEBALL){
@@ -7783,9 +7878,10 @@ function realEyes(rig){
     if(!e.ball){e.ball=new THREE.Mesh(GEO_EYEBALL,irisM);e.eg.add(e.ball);}
     else e.ball.material=irisM;
     e.lid.geometry=GEO_LID;e.lid.material=lidM;e.lid.position.set(0,0,0);e.lid.scale.setScalar(1);
-    e.lid.rotation.set(0,0,0);
+    e.lid.rotation.set(0,0,0);e.lid.rotation.order="YXZ";e.lid.updateMatrix=lidMatrix;
     e.eg.visible=true;
   });
+  socketFloor(rig);
 }
 /* THE HEAD TURNS ON THE TOP OF THE NECK, NOT ON THE FOREHEAD (faces audit,
    2026-12-21). people.bin exports the `head` joint at 1.685 m — brow height
@@ -12565,14 +12661,14 @@ function pickGazeTarget(a){
   for(let i=0;i<c.length;i++){r-=c[i].w;if(r<=0)return c[i];}
   return c[c.length-1];
 }
-const _ga={yaw:0,pitch:0};
+const _ga={yaw:0,pitch:0,dist:9};
 function gazeAngles(a){
   const g=a.gazeLock||a.gaze;
-  if(!g){_ga.yaw=0;_ga.pitch=0;return;}
+  if(!g){_ga.yaw=0;_ga.pitch=0;_ga.dist=9;return;}
   if(g.obj)g.obj.getWorldPosition(_gv);
   else _gv.set(g.pos[0],g.pos[1],g.pos[2]);
   a.rig.J.head.getWorldPosition(_gp);
-  _gv.sub(_gp);
+  _gv.sub(_gp);_ga.dist=_gv.length();
   /* WORLD -> the agent's own frame, which means rotating the vector by
      MINUS his yaw. The old pair passed -ry into a formula that already
      negates, so it turned the vector the wrong way and handed gazeLayer
@@ -12635,11 +12731,15 @@ function gazeLayer(a,buf,dt,ac){
     head:{y:a.headY*(1-nk)+fbm1(ac,1.7,a.seed)*.004,x:-a.headP*.65},
     chest:{y:a.chestY}
   },1);
+  /* the two eyes meet on what is looked at (vergence(), by the eyes); eased,
+     so a glance from the window to a neighbour does not snap them in */
+  a.verg=RE?damp(a.verg||0,vergence(_ga.dist),.25,dt):0;
   for(let i=0;i<a.rig.eyes.length;i++){
-    a.rig.eyes[i].eg.rotation.y=a.eyeY;
+    a.rig.eyes[i].eg.rotation.y=a.eyeY+(i?-a.verg:a.verg);
     a.rig.eyes[i].eg.rotation.x=-a.eyeP;
   }
 }
+const BLINK_DUR=.23,BLINK_DOWN=.08/.23;
 function blinkLayer(a,dt){
   a.blinkT-=dt;
   if(a.blinkQueue){a.blinkQueue=false;a.blinkT=Math.min(a.blinkT,.06);}
@@ -12647,10 +12747,14 @@ function blinkLayer(a,dt){
     a.blinkPhase=1;
     a.blinkT=Math.random()<.17?.2:jit(4.2,.55);
   }
+  /* a lid drops in 80 ms and takes 150 to come back (lot 3): the sine this
+     used to be was 118 ms and symmetric — a shutter, where the performers'
+     blink, 70 down and 130 up, was already a lid. Same shape here. */
   let k=0;
   if(a.blinkPhase>0){
-    a.blinkPhase-=dt*8.5;
-    k=Math.sin(Math.max(0,a.blinkPhase)*Math.PI);
+    const p=1-a.blinkPhase;
+    k=p<BLINK_DOWN?smooth01(0,BLINK_DOWN,p):1-smooth01(BLINK_DOWN,1,p);
+    a.blinkPhase-=dt/BLINK_DUR;
     if(!a.rig.real)for(let i=0;i<a.rig.eyes.length;i++)
       a.rig.eyes[i].lid.rotation.x=k*Math.PI*.92;
   }
@@ -15515,13 +15619,16 @@ function typingLayer(a,buf,ac){
   },1);
 }
 /* past EYE_FAR the lids go (a blink two pixels tall is not seen; the
-   painted lash line stays): two draw calls a person, a dozen in the room */
+   painted lash line stays): two draw calls a person, a dozen in the room —
+   and the socket's floor with them, a third: the corner it closes is a
+   pixel wide from there */
 const EYE_FAR=TOUCH?4:7,_eyeV=new THREE.Vector3();
 function cullLids(a){
   if(!a.rig.real||!a.rig.eyes.length)return;
   a.rig.J.head.getWorldPosition(_eyeV);
   const near=_eyeV.distanceToSquared(camera.position)<EYE_FAR*EYE_FAR;
   for(let i=0;i<a.rig.eyes.length;i++)a.rig.eyes[i].lid.visible=near;
+  if(a.rig.sock)a.rig.sock.visible=near;
 }
 function animateAgents(dt){
   for(let i=0;i<agents.length;i++){
@@ -17204,6 +17311,7 @@ function simonMouthMesh(J,H){
   J.head.add(m);
   return m;
 }
+const _simV=new THREE.Vector3();
 function mapSimon(fo){
   const J=simonRig.J;
   J.neck.rotation.set(SIMON_POSE.neck.x+simonHead.rotation.x*.35,simonHead.rotation.y*.35,simonHead.rotation.z*.4);
@@ -17211,7 +17319,9 @@ function mapSimon(fo){
   /* the pose of the frame (FACE DIRECTION): eyes and lids, the skin's
      dials, the cavity between the lips */
   const eY=clampN(simonEyeY+fo.gazeX,.30),eP=clampN(simonEyeP+fo.gazeY,.16);
-  FACE.applyEyes(simonRig.eyes,fo,eY,eP,0);
+  /* his eyes meet on the visitor: the lens, wherever it has walked to */
+  J.head.getWorldPosition(_simV);
+  FACE.applyEyes(simonRig.eyes,fo,eY,eP,0,vergence(_simV.distanceTo(camera.position)));
   FACE.applyRig(simonRig,fo);
   FACE.applyMouth(simonMouth,fo);
   if(simon.userData.rShoulder)
@@ -18410,11 +18520,11 @@ const FACE=(function(){
     }
   }
   /* the eyes: lids over the expression, the gaze offsets on the groups */
-  function applyEyes(eyes,o,eyeY,eyeP,extraLid){
-    const lid=Math.max(-.08,Math.min(1,o.lid))*.93+(extraLid||0)+Math.max(0,-eyeP)*.9;
+  function applyEyes(eyes,o,eyeY,eyeP,extraLid,verg){
+    const lid=Math.max(-.08,Math.min(1,o.lid))*.93+(extraLid||0)+Math.max(0,-eyeP)*.9,v=verg||0;
     for(let i=0;i<eyes.length;i++){
       const e=eyes[i];
-      e.eg.rotation.y=eyeY;e.eg.rotation.x=-eyeP;
+      e.eg.rotation.y=eyeY+(i?-v:v);e.eg.rotation.x=-eyeP;
       e.lid.rotation.x=lid;
     }
   }

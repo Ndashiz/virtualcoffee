@@ -666,6 +666,31 @@ mesh not in the repo — see `people/README.md`).
   and nothing to do with the head: **no hand reaches a face** — "hand to
   chin" stops 20 cm short, the sip's grip 16 cm from the lips, before and
   after. The arm poses date from the capsules.
+- **The eye opening is wider than the eye** (faces audit, lot 3,
+  2026-12-21). The head is cut with a 25 mm almond per eye, the ball is
+  24 mm, the skin is single-sided: at the inner corner the rim stands 5 to
+  10 mm clear of the ball and one saw THROUGH THE HEAD — a white spark in
+  the corner of every eye whenever the bay was behind, open or shut.
+  `socketFloor(rig)` (end of `realEyes`) sews the cut shut: one triangle
+  from each rim edge to the ball's centre, found on the person's own
+  dressed mesh, hidden with the lids past `EYE_FAR`. A bigger ball does
+  not fix it and a dark sphere behind does not either (both tried). If
+  the head mesh ever changes: the test wants a closed rim in front of the
+  ball's centre, and its control wants the rim wider than the ball.
+  `SOCKET_RIM` multiplies the SKIN tone, which is warm — anything near
+  .3 red reads as a bloodshot eye.
+- **Three things about a pair of eyes that every writer gets for free**
+  (same lot). (1) The lid is a child of the eye group but takes the eye's
+  yaw back out in its own `updateMatrix` (`lidMatrix`, Euler YXZ): write
+  `lid.rotation.x` only, never `.y`. (2) The two eyes are NOT given the
+  same yaw: `vergence(dist)` turns each one in (3.7° between them at a
+  metre, capped at `EYE_VERG`). `gazeLayer` does it from the target's
+  distance, Simon from the camera's; `FACE.applyEyes` takes it as a sixth
+  argument — the television passes none, and stays parallel. (3) A blink
+  is 80 ms down, 150 up (`BLINK_DUR`, `BLINK_DOWN`), for extras as for
+  performers. Measured and left alone: the ball sits the same in a woman's
+  socket as in a man's (within 1 mm all round), and the upper lid's rim is
+  flush with the ball (0.7 to 1.5 mm).
 - **Real eyes finish the look, they do not lead it** (same audit). The head
   takes `GAZE_HEAD` (.85) of whatever exceeds `GAZE_DEAD` (.09 rad), and the
   eyes are aimed from where the DAMPED head is now — so they dart first and

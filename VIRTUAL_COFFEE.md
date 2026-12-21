@@ -433,6 +433,17 @@ remplacées à l'arrivée du fichier (`realizeRig()`) ; si le téléchargement
   donne 18° à la tête au plus, l'homme au portable est à 21° au lieu de 33°,
   et cou plus tête ne dépassent jamais 29° — le même test vérifie qu'à cette
   limite aucune partie du menton n'est derrière la peau ou le tissu.
+- **Des yeux dans une orbite fermée** (audit des visages, lot 3,
+  2026-12-21). L'ouverture découpée pour chaque œil est plus large que le
+  globe qui est derrière : par le coin interne on voyait la pièce à travers
+  la tête, un éclat blanc à côté de l'iris. Un éventail de triangles, du
+  bord de la découpe au centre du globe, la referme (`socketFloor`), dans
+  l'ombre d'un coin d'œil. La paupière supérieure ne part plus de côté avec
+  l'œil, les deux yeux convergent sur ce qu'ils regardent (3,7° entre eux à
+  un mètre), le clignement d'un figurant se ferme en 80 ms et se rouvre en
+  150, et un iris est le même à chaque chargement. `node
+  test/visage.test.js` contrôle que le bord est fermé, la paupière, la
+  convergence et le clignement.
 - **Qui ils sont.** `fem` et `heavy` sont des champs de déplacement appliqués
   au corps, aux vêtements, aux cheveux et aux articulations à la fois (épaules,
   taille, hanches, poitrine, mâchoire, arcade, nez, lèvres ; ventre et
