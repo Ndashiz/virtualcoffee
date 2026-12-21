@@ -541,6 +541,41 @@
   .boot.out{opacity:0;pointer-events:none;}
   .boot p{margin:0;max-width:470px;font-family:"Caveat",cursive;font-weight:700;
     font-size:31px;line-height:1.15;color:var(--gold);}
+  /* THE COUNTER AND THE MESSAGES (Simon, 2026-12-21: "mets des infos pendant
+     le chargement" and "un % de chargement pour que le user sache où il en
+     est, le but étant de le garder"). Same rule as the rest of the screen:
+     the number is a column of 0..100 moved by translateY, the bar a strip
+     moved by translateX, the messages four stacked blocks cross-faded by
+     opacity — so all three keep moving while the main thread is held,
+     which is exactly when a visitor decides the page is broken.
+     The column and the strip are each a NEST of layers (.bdrift, then one
+     .bl per awaited thing, built and animated by VCBoot): every layer
+     carries its own share of the way and nested translations add up, so
+     nothing ever has to read back where the counter is — a read during a
+     long task is stale, and restarting from it made the number step BACK
+     (17 → 15 on the first build of this). The column only ever stops on a
+     whole line (stepped easings): a digit caught between two lines looks
+     like a rendering fault. */
+  .bprog{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(350px,88vw);}
+  .bpct{display:flex;align-items:flex-start;justify-content:center;
+    font:700 40px/1 "Space Grotesk",sans-serif;color:#f3f7fb;font-variant-numeric:tabular-nums;}
+  .bwin{display:block;height:1em;min-width:1.25em;overflow:hidden;text-align:right;}
+  .bcol,.bcol .bl{display:block;white-space:pre;line-height:1;will-change:transform;}
+  .bpct em{font-style:normal;font-size:.5em;line-height:1;margin:.22em 0 0 .16em;color:#9fb4bc;}
+  .bbar{width:100%;height:6px;border-radius:999px;overflow:hidden;
+    background:#1b2530;box-shadow:inset 0 0 0 1px #3a4d56;}
+  .bfill{display:block;height:100%;transform:translateX(-100%);}
+  .bfill .bdrift,.bfill .bl{display:block;height:100%;will-change:transform;}
+  .bfill .bl:empty{border-radius:999px;background:linear-gradient(90deg,#c98d1e,var(--gold));}
+  .bmsgs{display:grid;width:min(430px,90vw);}
+  .bmsg{grid-area:1/1;display:flex;flex-direction:column;align-items:center;gap:8px;
+    opacity:0;will-change:transform,opacity;animation:bootMsg 18s linear infinite;}
+  .bmsg:nth-child(2){animation-delay:4.5s;}
+  .bmsg:nth-child(3){animation-delay:9s;}
+  .bmsg:nth-child(4){animation-delay:13.5s;}
+  .bmsg span{max-width:400px;font:500 14px/1.45 "Inter",system-ui,sans-serif;color:#b9c8d0;}
+  @keyframes bootMsg{0%{opacity:0;transform:translateY(8px)}2.5%,22%{opacity:1;transform:translateY(0)}
+    24.5%,100%{opacity:0;transform:translateY(-8px)}}
   .bdiag{display:flex;align-items:flex-start;width:min(440px,88vw);}
   .bnode{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:9px;
     font-family:"Space Grotesk",sans-serif;font-size:10.5px;font-weight:700;
@@ -593,10 +628,13 @@
   .brow.err i{background:#e2452c;animation:none;}
   .brow.err b{color:#e2452c;}
   @keyframes bootDot{from{opacity:.2}to{opacity:1}}
-  @media(max-width:480px){.boot p{font-size:25px;}.boot{gap:24px;}}
-  @media(max-height:560px){.bstat{display:none;}}
+  @media(max-width:480px){.boot p{font-size:25px;}.boot{gap:22px;}.bpct{font-size:34px;}
+    .bmsg span{font-size:13px;}}
+  @media(max-height:600px){.bstat{display:none;}}
+  @media(max-height:470px){.bdiag{display:none;}}
   @media(prefers-reduced-motion:reduce){
-    .bwake,.bled,.blane,.brow i{animation:none;}
+    .bwake,.bled,.blane,.brow i,.bmsg{animation:none;}
+    .bmsg:first-child{opacity:1;}
     .bled{opacity:1;}.blane{opacity:1;}
     .blane.req{transform:translateX(38%);}.blane.res{transform:translateX(52%);}
   }
@@ -817,7 +855,28 @@
       <span>Raspberry&nbsp;Pi</span>
     </div>
   </div>
-  <p>One moment — we're waking up the café's backend to serve you an experience.</p>
+  <div class="bprog">
+    <div class="bpct" aria-hidden="true"><span class="bwin"><span class="bcol bdrift"></span></span><em>%</em></div>
+    <div class="bbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="bfill"><span class="bdrift"></span></span></div>
+  </div>
+  <div class="bmsgs">
+    <div class="bmsg">
+      <p>Your café is loading</p>
+      <span>To serve you the best experience, the server is waking up and preloading every component.</span>
+    </div>
+    <div class="bmsg" aria-hidden="true">
+      <p>Why the wait?</p>
+      <span>Virtual Coffee runs partly on-prem and partly in the cloud, so everything is preloaded before you walk in.</span>
+    </div>
+    <div class="bmsg" aria-hidden="true">
+      <p>It's not stuck</p>
+      <span>The page may pause for a second while the 3D scene is being built. That's normal: keep an eye on the counter.</span>
+    </div>
+    <div class="bmsg" aria-hidden="true">
+      <p>Worth the wait</p>
+      <span>A full 3D café, rendered live in your browser. Take a seat at Simon's table and ask him about his career.</span>
+    </div>
+  </div>
   <ul class="bstat" aria-hidden="true">
     <li class="bhead">System status</li>
     <li class="brow" data-k="gl"><i></i><span>3D renderer</span><b>waking</b></li>
@@ -845,18 +904,113 @@
    or three long tasks back to back: every answer lands while nothing can
    paint, and the screen used to leave the frame after — five rows read
    "waking" from start to finish. What is shown is still each row's real
-   answer; only the moment it appears is queued. */
+   answer; only the moment it appears is queued.
+   THE COUNTER (2026-12-21) is half measure, half estimate, and says so
+   here because the screen cannot. The page's load is mostly ONE long
+   task — the scene script — and nothing reported inside it can reach the
+   screen before it ends: a counter fed by reports alone sat on 2 % for
+   four seconds, then jumped. So:
+   - TIME points are paid by the clock: an ease-out over TIME_MS (longer on
+     a touch device), started at the first paint. An estimate of where a
+     load of that length is, nothing more.
+   - the other 100-TIME are W, what each awaited thing weighs: the five
+     rows plus "scene", the warm-up that ends in done(). A row counts in
+     full once it has answered (a "warn" or an "err" is an answer). The
+     two downloads also count while they arrive — VCBoot.part(key,0..1),
+     fed by bootBytes() in the scene — for the PART share of their weight;
+     the rest is the parsing after it. aria-valuenow is that half alone.
+   When everything has answered the clock's remaining points are paid at
+   once (hurry). The number never goes back, cannot show 100 before
+   everything has answered or the screen is leaving, and keeps counting
+   through a frozen main thread: each layer is its own compositor
+   animation, see the stylesheet. Reduced motion keeps it — it is the
+   information, not the decoration. */
 window.VCBoot=(function(){
   var el=document.getElementById('boot'),MIN=3200,GRACE=1200,MAX=12000,STEP=170,HOLD=550;
   var gone=false,asked=false,ready=false,rows={},state={},queue=[],busy=false;
+  var W={gl:4,fonts:3,backend:3,room:18,people:12,scene:10},PART={room:.8,people:.7};   /* W sums to 100-TIME */
+  var TIME=50,TIME_MS=window.matchMedia&&matchMedia('(pointer:coarse)').matches?14000:9000;
+  var CATCH=450,got={},part={},lay={},drifts=[];
   var nop={done:function(){},kill:function(){},set:function(){}};
   if(!el)return nop;
   function kill(){if(gone)return;gone=true;if(el.parentNode)el.parentNode.removeChild(el);}
   if(navigator.webdriver||/[?&]fullres\b/.test(location.search)){kill();return nop;}
+  var bar=el.querySelector('.bbar');
+  function fx(p){return 'translateX('+p+'%)';}
+  function nx(p){return 'translateY('+(-p/1.01)+'%)';}
+  /* the clock's layer, then one layer per key nested in it; the innermost
+     holds the strip's gold, or the column's hundred and one numbers */
+  [['.bfill .bdrift',fx,0],['.bcol',nx,1]].forEach(function(d){
+    var e=el.querySelector(d[0]),a=null,kf=[],i,k,s;
+    if(!e)return;
+    for(i=0;i<=TIME;i++)kf.push({transform:d[1](i),offset:1-Math.pow(1-i/TIME,1/3),
+                                 easing:d[2]?'step-end':'linear'});
+    try{a=e.animate(kf,{duration:TIME_MS,fill:'forwards'});}catch(_){}
+    drifts.push([e,d[1],a]);
+    for(k in W){s=document.createElement('span');s.className='bl';e.appendChild(s);e=s;
+      (lay[k]=lay[k]||{v:0,t:0,els:[]}).els.push([s,d[1],null,d[2]]);}
+    s=document.createElement('span');s.className='bl';e.appendChild(s);
+    if(d[2]){for(kf=[],i=0;i<=100;i++)kf.push(i);s.textContent=kf.join('\n');}
+  });
   el.hidden=false;
   [].forEach.call(el.querySelectorAll('[data-k]'),function(r){rows[r.getAttribute('data-k')]=r;});
+  /* layer k goes to `share` (0..1) of its weight, in whole points. From
+     its last TARGET, not from where it is: a forward nudge at worst,
+     never a step back. */
+  function move(k,share,ms){
+    var L=lay[k],v=Math.floor(share*W[k]+1e-6),from;
+    if(!L||gone||!(v>L.v))return;
+    from=L.v;L.v=v;
+    L.els.forEach(function(x){
+      var old=x[2];
+      x[0].style.transform=x[1](v);
+      try{
+        x[2]=x[0].animate([{transform:x[1](from)},{transform:x[1](v)}],
+          {duration:ms,easing:x[3]?'steps('+(v-from)+',end)':'cubic-bezier(.2,.7,.3,1)'});
+        if(old)old.cancel();
+      }catch(_){}
+    });
+  }
+  /* the clock's remaining points, paid in ms: the same animation played
+     faster, so it stays continuous */
+  function hurry(ms){
+    drifts.forEach(function(d){
+      var a=d[2],left;
+      if(!a||!a.updatePlaybackRate){
+        if(a)try{a.cancel();}catch(_){}
+        d[0].style.transform=d[1](TIME);return;
+      }
+      left=TIME_MS-(+a.currentTime||0);
+      if(a.playState!=='finished'&&left>ms)a.updatePlaybackRate(left/ms);
+    });
+  }
+  function real(){
+    var s=0,k;
+    for(k in W)s+=got[k]?W[k]:Math.min(1,part[k]||0)*(PART[k]||0)*W[k];
+    return s;
+  }
+  function say(){if(bar)bar.setAttribute('aria-valuenow',Math.floor(real()/(100-TIME)*100+1e-6));}
+  function tell(k){
+    var ms;
+    say();
+    if(k)move(k,1,CATCH);
+    if(real()>=100-TIME){ms=Math.max(CATCH,MIN-performance.now());hurry(ms);}
+  }
+  function part_(k,f){
+    var L=lay[k],now=performance.now();
+    if(gone||got[k]||!L||!PART[k]||!(f>(part[k]||0)))return;
+    part[k]=f=Math.min(1,f);
+    if(f<1&&now-L.t<120)return;
+    L.t=now;say();
+    move(k,f*PART[k],300);
+  }
   function waiting(){for(var k in rows)if(!state[k])return true;return false;}
-  function out(){if(gone||el.className.indexOf('out')>=0)return;el.className+=' out';setTimeout(kill,500);}
+  function out(){
+    if(gone||el.className.indexOf('out')>=0)return;
+    for(var k in W)move(k,1,300);  /* leaving on GRACE or MAX: it does not leave on 87 % */
+    hurry(300);
+    el.className+=' out';setTimeout(kill,500);
+  }
   function settle(){if(ready&&!busy&&!queue.length&&!waiting())setTimeout(out,HOLD);}
   function pump(){
     if(busy||gone)return;
@@ -870,17 +1024,19 @@ window.VCBoot=(function(){
   function set(k,st,txt){
     var r=rows[k];if(!r||gone)return;
     state[k]=st;queue.push([r,st,txt]);pump();
+    got[k]=1;tell(k);
     /* the scene calls done() from its frame loop — and a page whose frames
        are not running (a throttled or covered tab) would sit here until
        MAX. The room's own answer is the other way out. */
     if(k==='room'&&api.done)setTimeout(api.done,1500);
   }
-  var api={done:null,kill:kill,set:set};
+  var api={done:null,kill:kill,set:set,part:part_};
   if(/[?&]boothold\b/.test(location.search)){
-    el.addEventListener('click',out);api.done=function(){};return api;
+    el.addEventListener('click',out);api.done=function(){got.scene=1;tell('scene');};return api;
   }
   function done(){
     if(asked)return;asked=true;
+    got.scene=1;tell('scene');
     setTimeout(function(){
       ready=true;
       if(waiting())setTimeout(out,GRACE);
@@ -1700,12 +1856,38 @@ window.VCPing = (function(){
    keeps its original flat indentation on purpose, so a diff against the
    prototype stays readable.
    ===================================================================== */
-(function(){
+function vcScene(){
 if(!VC.hasWebGL) return;                  /* VC already swapped in the text resume */
 if(typeof THREE==="undefined"){ VC.textOnly("three.js failed to load"); return; }
 
 /* the wake-up screen's status board (see VCBoot): one call per thing awaited */
 function bootSet(k,st,txt){ if(window.VCBoot&&window.VCBoot.set)window.VCBoot.set(k,st,txt); }
+/* A download that tells the wake-up screen's counter how far it is
+   (VCBoot.part). `approx` is the file's size on disk, used when the
+   response is compressed — Content-Length then counts the compressed
+   bytes and the reader the plain ones — and a stale figure only bends the
+   count, it is clamped at 1. No stream, or no screen (film, ?fullres):
+   the plain arrayBuffer(), as before. Resolves with an ArrayBuffer. */
+function bootBytes(r,k,approx){
+  const B=window.VCBoot;
+  if(!B||!B.part||!r.body||!r.body.getReader)return r.arrayBuffer();
+  const total=(!r.headers.get("content-encoding")&&+r.headers.get("content-length"))||approx;
+  const rd=r.body.getReader(),chunks=[];
+  let n=0;
+  return (function next(){
+    return rd.read().then(function(x){
+      if(x.done){
+        const out=new Uint8Array(n);
+        let o=0;
+        for(const c of chunks){out.set(c,o);o+=c.length;}
+        return out.buffer;
+      }
+      chunks.push(x.value);n+=x.value.length;
+      B.part(k,n/total);
+      return next();
+    });
+  })();
+}
 VC.fontsReady.then(function(){ bootSet("fonts","ok"); });
 
 /* ---------------- A LIGHT THAT REACHES NOTHING COSTS NOTHING ----------------
@@ -4714,8 +4896,8 @@ function boxUV(geo,tile){
   }
   fetch("cafe.obj.txt").then(r=>{
     if(!r.ok)throw new Error("HTTP "+r.status);
-    return r.text();
-  }).then(parseCafe).catch(err=>{
+    return bootBytes(r,"room",5.1e6);
+  }).then(b=>parseCafe(new TextDecoder().decode(b))).catch(err=>{
     /* no model, no room — but the table, Simon and the sheet are all
        procedural, so the CV conversation itself still works. Give it a
        bare floor rather than a void and say so. */
@@ -7599,7 +7781,7 @@ function realizeRig(rig){
 }
 if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
   if(!r.ok)throw new Error("HTTP "+r.status);
-  return r.arrayBuffer();
+  return bootBytes(r,"people",1.2e6);
 }).then(function(buf){
   parsePeople(buf);
   REAL.ready=true;
@@ -20240,6 +20422,22 @@ function animate(){
   renderer.setRenderTarget(null);
 }
 animate();
+}
+/* THE SCENE WAITS FOR THE WAKE-UP SCREEN'S FIRST PAINT (2026-12-21). Called
+   straight away, the script above runs in the same task as the parser —
+   well over a second on a laptop, several on a phone — and whether a
+   frame gets out first is a race the page can lose: a blank tab, then a
+   wake-up screen with everything already answered. Two animation frames
+   guarantee the screen is on the glass and its animations are on the
+   compositor before the long task starts. The timeout is for a tab
+   opened in the background, where no frame comes.
+   No screen (automation, ?fullres, no WebGL, text only): no wait. */
+(function(){
+  var ran=false;
+  function run(){ if(ran)return; ran=true; vcScene(); }
+  if(!document.getElementById("boot")||typeof requestAnimationFrame!=="function"){ run(); return; }
+  requestAnimationFrame(function(){ requestAnimationFrame(run); });
+  setTimeout(run,500);
 })();
 </script>
 </body>

@@ -549,6 +549,31 @@ mechanics that bite:
   row needs its `data-k` line in the markup AND a reporter, or it holds
   the screen for `GRACE` (1.2 s) on every load. On localhost the backend
   row reads "no answer" — the CORS refusal, as expected.
+  Its **counter and messages** (2026-12-21, Simon: "un % de chargement
+  pour que le user sache où il en est, le but étant de le garder"): the
+  number is a column of 0..100 moved by `translateY`, the bar a strip moved
+  by `translateX`, the four messages (`.bmsg`, 4.5 s each) stacked blocks
+  cross-faded by opacity — compositor only, like the rest. The counter is
+  **half estimate, half measure**: `TIME` (50) points are paid by the clock,
+  an ease-out over `TIME_MS` (9 s, 14 s on a touch device) from the first
+  paint; the other 50 are `W`, one weight per row plus `scene` (`done()`).
+  The two downloads also count while they arrive: `bootBytes()` in the scene
+  streams `cafe.obj.txt` and `people.bin` and reports to
+  `VCBoot.part(key,0..1)` — its `approx` sizes are the files' sizes on disk,
+  refresh them if a rebuild changes them a lot. A reports-only counter does
+  not work here: the scene script is one long task, nothing reported inside
+  it reaches the screen before it ends (it sat on 2 % for four seconds).
+  Each share is its own nested layer with its own animation, so nothing
+  reads the counter back — `getComputedStyle` during a long task is stale
+  and made it step back. A new row needs its weight in `W` (which must sum
+  to `100-TIME`) as well as its markup line and reporter.
+  **The scene starts after the screen's first paint**: the scene script is
+  `function vcScene(){…}`, called by the launcher at its end after two
+  animation frames (500 ms timeout for a background tab; straight away when
+  there is no `#boot` — automation, `?fullres`, text only). Called inline it
+  shared a task with the parser and the screen could first appear with
+  everything already answered, after 1.6 s of blank tab. To expose scene
+  internals for a bench, inject before `animate();` as before.
   The rows are SHOWN through a queue, `STEP` (170 ms) apart, and the
   screen holds `HOLD` (550 ms) on the settled board before it leaves
   (Simon on his phone, same day: "l'animation reste en mode waking" — on
