@@ -831,7 +831,7 @@ Four reports from Simon, on the live café:
   then the grain. FXAA itself is replaced by the edge-walking kind — the
   old one notched the menu board's type and the grain was hiding it.
   Grain is blue noise at the screen's pitch, still added in linear light
-  (the night grade leans on it); the bloom has six mips for the weight of
+  (in proportion to the light there is, since 2026-12-22); the bloom has six mips for the weight of
   four, and a warm halation read from the wide ones. The governor has
   nine steps instead of five, then two effect steps as a last resort (AO
   off, then bokeh off) — resolution first, on a measurement: the lit room
@@ -934,6 +934,17 @@ Four reports from Simon, on the live café:
   colour that was striped, the relief keeps the scan's grain). Simon's
   coffee has a crema and his cup a glaze. Cloth has a nap: a paler edge
   on a sleeve seen side-on, twice as much on wool. Cost: inside the noise.
+- **The final image, and what it was hiding.** (Environment audit, lot 1,
+  2026-12-22.) Contrast was applied per channel in linear light and clipped
+  the shadows, green and blue first: 7.5 % of the seated frame was pure
+  black, 18.3 % at night, and the floor's shade was red. It is an S-curve on
+  luminance now, and both are at 0. The grain follows the light instead of
+  stippling dark objects. The stripes on the walls (SSAO reading between
+  depth texels) and the white lines in the corners (the light maps' outer
+  texels) are gone, and so are the two light planes across the bay. The
+  resume lies flat on the table instead of through it, the guest's cup
+  stands beside it, and the trees no longer turn cream. Reference views to
+  judge any later change: [`tools/vues/README.md`](tools/vues/README.md).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
@@ -1193,7 +1204,7 @@ Simon can shut the café from the Jarvis UI. The closed state is theatre, and it
 reuses the room rather than adding to it: the people are gone (walkers, barista,
 the sitter, the reader — and Simon, his coffee, his croissant and his sheet of
 paper), two of the three pendants are out and the third burns low over the
-counter, the key light and the daylight shafts are off, the window has gone
+counter, the key light is off, the window has gone
 night-blue and the fog is tighter. The chairs, tables and plants stay exactly
 where they were — that is what makes it read as *closed* rather than as
 *unfinished*. Since the design pass the room's bounce light is its environment

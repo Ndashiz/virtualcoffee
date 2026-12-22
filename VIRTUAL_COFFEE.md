@@ -331,10 +331,10 @@ l'étrange sur une page de recrutement).
   couleurs nettes » : pente quasi neutre, noirs posés, saturation > 1,
   brouillard réduit de moitié, aberration/grain/bloom fortement baissés,
   netteté relevée —, puis, avec la passe de design 2026, au grade
-  **atelier** : pente quasi neutre, contraste doux (1,07), saturation 0,97
-  (la palette terreuse porte déjà sa couleur), effets réduits à ce que fait
+  **atelier** : pente quasi neutre, contraste doux, effets réduits à ce que fait
   un bon objectif, sur une courbe ACES ajustée (Hill). La nuit du café
-  fermé garde son grade « vinewoodNight », réexposé pour cette courbe.
+  fermé garde son grade « vinewoodNight », réexposé pour cette courbe. Depuis le 2026-12-22 le contraste porte sur la
+  luminance (voir « Audit de l'environnement, lot 1 »).
 - **Éclairage** : environnement IBL (les métaux réfléchissent enfin — la
   machine à café est en inox, pas en béton), contraste chaud/froid (fenêtre
   froide, pratiques chaudes), ombres nettes, brouillard atmosphérique.
@@ -1198,6 +1198,27 @@ textures compressées (KTX2 demande une dépendance).
 Au passage, un défaut de la passe lumière corrigé et mis en ligne le même
 jour (c3ebf4d) : le feuillage tachait le mur de la devanture ; il s'arrête
 au linteau de la baie.
+
+### Audit de l'environnement, lot 1 (2026-12-22)
+
+Dix-sept points sur cent cinquante : l'image finale et les défauts visibles.
+
+- **Contraste sur la luminance.** L'ancien, canal par canal, coupait les
+  ombres : 7,5 % de noir pur dans la vue assise, 18,3 % la nuit, et un sol
+  dont l'ombre virait au rouge. Les deux sont à 0. Grade `atelier` :
+  contraste 1,16, saturation 1,08 ; nuit : exposition 1,5, saturation 1,12.
+- **Grain proportionnel à la lumière** : il piquetait les objets noirs.
+- **Murs et plafond** : plus de stries (l'occlusion lisait entre deux
+  texels) ni de lignes blanches dans les coins (bord des cartes de lumière).
+  Les deux plans de lumière en travers de la baie sont retirés.
+- **Tables** : le CV est à plat et ne traverse plus le plateau, la tasse du
+  visiteur est à côté, les miettes sont dorées.
+- **Arbres** : verts, et non plus crème à contre-jour.
+- **Vues de référence** : `tools/vues`, à lancer avant et après tout
+  changement de lumière, de grade ou de matière.
+
+Coût : 26,0 → 26,3 ms assis, rien ailleurs. Restent à Simon : la taille du
+CV (88 cm) et la couleur de la nuit.
 
 ### Le visage suit la parole (2026-10-01)
 

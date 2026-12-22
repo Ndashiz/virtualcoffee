@@ -261,6 +261,14 @@ mechanics that bite:
 - **The fitted ACES holds the darks down** harder than the one-liner it
   replaced: grade offsets that were harmless before clip walnut, bronze and
   smoked oak to pure black (the night grade's exposure had to move).
+- **Contrast is an S-curve on LUMINANCE, in perceptual space** (`compMat`,
+  environment audit lot 1, 2026-12-22). The per-channel linear one it
+  replaced clipped everything under ~46/255, green and blue first: 67% of
+  the floor's dark pixels were red, a quarter of the closed room was black.
+  Never go back to `(col-pivot)*k+pivot`. The vignette is applied BEFORE
+  the film curve for the same reason. `tools/vues` prints the black and red
+  shares for sixteen fixed views: run it, before and after, for any change
+  to the light, a grade or the post chain.
 - **Hex colours are LINEAR here** (r134, no colour management): `0x3e4246`
   renders as a light grey, not an anthracite. A surface meant to look dark
   needs a genuinely dark hex (the fridge interior is `0x1c1f22`). Vertex and
@@ -310,7 +318,14 @@ mechanics that bite:
   old shadows. The export skips multiply/additive materials (the furniture
   blobs once baked as white emitters) and the blobs are hidden once the
   floor's bake is on (`FURN_BLOBS`). `?nogi`, `?gigain=`, `?noprobeenv` for
-  comparisons.
+  comparisons. **The maps' outer texels hold the light OUTSIDE the room**
+  (the receivers run on under the walls): `giPatch` stops the lookup just
+  short of them (`GI_PLAN`, `GI_WALL`), or every corner gets a white line.
+  It also writes .5 in alpha, which halves SSAO on those six surfaces —
+  the bake already has the furniture's shade.
+- **A half-size pass must snap its depth reads** (`uFull` in `aoMat` and
+  `aoBlurMat`): its pixel centres land exactly between four depth texels,
+  "nearest" then flips by rounding, and flat walls grew regular stripes.
 - **With the bake on, `scene.environment` is a photograph of the room**
   (`captureProbe`, re-taken at closing time), not the "maquette": people and
   furniture take the baked room's light. The floor and a reflection layer
@@ -386,9 +401,9 @@ mechanics that bite:
   the grade's `sharp`, raised as the scale drops — `SHARP_UP`), then the
   grain and the last dither. **Grain and sharpening live there, not in
   the composite**: both belong at the screen's pitch. The grain is added
-  in linear light (square, add, root) because the grades were authored
-  that way — the night grade's blacks are lifted by it; move it after the
-  curve and the closed room goes black. `NOISE_TEX` is a real blue-noise
+  in linear light (square, add, root) and **in proportion to the light
+  there is** (2026-12-22): a fixed amount on black became specks of up to
+  40/255 on everything dark. `NOISE_TEX` is a real blue-noise
   tile built offline; read it at texel centres when it is a dither.
   **`QUALITY` no longer looks at the window's size**: "low" is touch or no
   depth texture, nothing else (a 1280×680 laptop window used to lose AO

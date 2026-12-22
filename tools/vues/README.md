@@ -1,0 +1,27 @@
+# tools/vues — the reference views
+
+Sixteen fixed cameras by day, five with the café closed, one on a phone: the
+same picture before and after a change to the light, the grade, a material or
+the post chain. Judge those changes here, not from memory.
+
+```bash
+node tools/vues/vues.mjs /tmp/apres day                        # the working tree
+REF=origin/main node tools/vues/vues.mjs /tmp/avant day        # what is live
+node tools/vues/vues.mjs /tmp/apres night assis,rue            # some views only
+CAMS='{"tasse":[[.6,1.1,.6],[.4,.8,.2],35]}' node tools/vues/vues.mjs /tmp/x day
+EVAL='GRADES.atelier.contrast=1.2;applyGrade("atelier");1' node tools/vues/vues.mjs /tmp/x day
+```
+
+`day`, `night` and `phone` are independent: run them side by side (each picks
+its own ports; `PORT=` sets one). It serves the repo on localhost, so no visit
+is counted. `REF` takes only `index.html` from the commit: textures, models
+and light maps are the working tree's.
+
+Each view prints, on a 480 px copy: `black` (% of pixels with every channel
+under 6/255), `dark` (under 60), `redOfDark` (share of the dark ones where red
+is over 2.2 times green and blue: what a per-channel clip leaves), `white`
+(every channel over 248) and `mean`. Since lot 1 of the environment audit
+(2026-12-22) `black` is 0 in every view but the odd .1. If it climbs, a grade
+is clipping again.
+
+Not a pixel diff: gazes, poses and shoe colours still vary from run to run.
