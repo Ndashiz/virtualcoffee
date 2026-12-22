@@ -465,13 +465,18 @@ How it is built (`/* ---------------- THE STREET` in `index.html`):
   replaces the room's `FogExp2` with a haze the colour of the sky's horizon,
   so a far roof dissolves into air instead of into a grey wall.
 - **Cars are lofted, not boxed** (`carBody()`): a side silhouette, a plan and
-  a tumblehome sampled into rings of one fixed topology, so glass, pillars and
-  paint fall on exact rows. Clear-coated paint, tinted reflective glass,
-  tyres, five-spoke rims, flush lamps, a grille, door shut lines and handles,
-  Belgian plates, a soft contact shadow. Nineteen cars, merged by material.
-- **Trees are London planes**: branching limbs with a mottled bark, crowns of
-  leaf cards whose normals point out of the crown so they shade like a
-  volume, swaying in the vertex shader (still under reduced motion).
+  a tumblehome, with a shoulder line and true wheel arches; each band of the
+  section is its own smoothing group, so the edges stay taut. Glass, black
+  surrounds, lamp units and grille are panels cut to their outline and laid
+  on the skin (`carPanels()`). Behind the glass the shader draws a cabin:
+  seats, headrests, daylight through the far side. Clear-coated paint, twin
+  five-spoke rims, shut lines, handles, wipers, mirrors, road film on the
+  sills, Belgian plates. Nineteen cars, merged by material.
+- **Trees are London planes**: branching limbs, bark that comes off in plates
+  (with relief), one trunk down to its root buttresses in a cast grille;
+  sprigs of leaves all along the last branches, normals out of the crown so
+  they shade like a volume, the sun coming through them, swaying in the
+  vertex shader (still under reduced motion).
 - **Depth of field is a lens now, not a switch**: the DOF pass also softens
   the far side of the glass with distance (`uBg` — under a pixel at the
   parked cars, about three at the roofs), with an early-out so the room, in
@@ -1004,6 +1009,15 @@ Four reports from Simon, on the live café:
   leaves, and the A-board stands the right way up. Cost against lot 6, both
   orders: nothing measurable seated; 2 to 3 ms more with the street filling
   a 5.2 Mpx frame. One more draw call (211), 592k triangles (573k).
+- **Trees, cars, bicycles.** (Environment audit, lot 8, 2026-12-22.) Trees
+  and cars redrawn as above; the police estate shares the new body. Bicycles
+  with tyres, rims, spokes, chain, pedals, mudguards and a real saddle. The
+  terrace in walnut, woven seats and black iron, with ashtrays and a menu
+  card. The three posts of the car park taper on a cast foot, with a hatch
+  and stickers. The vans get panel joints, rivets, hinges, seals, real lamp
+  units and road film. Cost against lot 7, both
+  orders: .5 to .8 ms seated, .5 to 2 ms with the street filling a 5.2 Mpx
+  frame. Draw calls unchanged (211), 710k triangles (592k).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

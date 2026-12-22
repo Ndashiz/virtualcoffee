@@ -1031,6 +1031,24 @@ mesh not in the repo — see `people/README.md`).
   call of its own): downpipes, bells, dormers, aerials, the bins, the letterbox.
 - **The exit sign belongs to `DOOR.pivot` and the ice van's tail lamps to its
   leaves** (`VAN.a`, `VAN.b`). The model has both vans' lamps in one mesh.
+- **Nothing is picked out of a car body's grid** (environment audit lot 8,
+  2026-12-22). `carBody()` makes paint and black sill only; windows,
+  surrounds, lamps and grille are `carPanels()`, laid 4 to 9 mm proud, their
+  points asked of `carSec()` / `carZ()` / `carX()`. Picking quads by zone is
+  what gave stepped windows and black blocks. A panel wound the wrong way is
+  simply invisible: check both sides, both ends. THE CHASE's estate uses the
+  same parts through `chaseCarGeo()`; parts come NON-indexed.
+- **The car glass and paint read car space**, `aF` / `aG` written vertex by
+  vertex in `placeCar()`; a new painted part needs both (use 9,9 in `aF.zw`
+  to switch the seams off).
+- **The street is built BEFORE the model has loaded.** `CAFE.mats` exists by
+  then, `CAFE.meshes` does not: anything that edits the model's meshes hangs
+  off the load (`slimPosts()`, `buildIceVan()`).
+- **`new Color(hex)` outside is LINEAR**: write `srgbL(0x...)` for a colour
+  picked by eye. The terrace was peach-coloured for want of it.
+- **The trees' allowance is `minX` / `maxX` / `minY`**: a limb turns back at
+  it and a card is moved in. Do not go back to dropping cards, it leaves
+  bare stumps.
 - **`camera.far` is 450**, not 25. Anything that assumed 25 (a shadow box, a
   CoC, a clip) must read `camera.far`. The DOF pass now always runs on "high"
   because it carries the street's distance softening (`dofMat.uBg`); a

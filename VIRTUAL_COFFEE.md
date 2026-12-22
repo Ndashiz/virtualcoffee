@@ -1366,6 +1366,33 @@ En partie : l'écart salle/rue mesuré à l'image est d'environ un diaphragme,
 le bas de la fourchette de l'audit. Les passants n'ont pas d'ombre portée,
 seulement leur ombre de contact. Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 8 (2026-12-22)
+
+Treize points : les arbres, les véhicules et le mobilier de la rue.
+
+- **Les arbres** : des rameaux répartis le long des branches au lieu de
+  boules, la lumière qui traverse les feuilles, plus de moignons, une écorce
+  en plaques avec du relief, un pied élargi dans une grille en fonte.
+- **Les voitures** : carrosseries redessinées (ligne de caisse, passages de
+  roue, arêtes), vitres sombres avec les sièges visibles derrière, blocs
+  optiques encastrés, calandre, essuie-glaces, jantes. Les carrés noirs des
+  montants ont disparu : c'étaient des mailles mal triées. La voiture de
+  police de la poursuite a la même carrosserie.
+- **Les vélos** : pneus, jantes et rayons séparés, chaîne, pédales,
+  garde-boue, béquille, vraie selle, panier tressé.
+- **La terrasse** : noyer, assises tressées, fonte noire ; un cendrier et la
+  carte du jour sur chaque table.
+- **Les mâts** du parking : affinés, sur une embase, avec trappe et
+  autocollants.
+- **Les camionnettes** : joints et rivets, charnières, caoutchoucs, vrais
+  feux, salissure basse. Le mouvement des portes n'a pas changé.
+
+Temps d'image contre le lot 7, dans les deux ordres : +0,5 à +0,8 ms assis,
++0,5 à +2 ms quand la rue remplit l'image, à reprendre au lot 10. Appels de
+dessin inchangés (211), 710 000 triangles (592 000 avant).
+
+Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du
