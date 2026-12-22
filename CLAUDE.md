@@ -438,9 +438,24 @@ mechanics that bite:
   FIRST, measured: the lit room is 2 ms a megapixel, the whole post chain
   a quarter of that. `RES.L[i]` is `{s,fx}` now, not a number; change the
   level with `resSet()`, never by writing `RES.s`. The bloom is six mips
-  weighted to sum to 4 (`BLOOM_GAIN`), so a grade's `bloom` means what it
-  did with four; `hal` is the halation, the wide mips read once more and
-  tinted warm.
+  weighted to sum to 4 (`BLOOM_GAIN`); `hal` is the halation, the wide mips
+  read once more and tinted warm.
+- **`blit()` turns `autoClear` off, and must** (environment audit lot 10,
+  2026-12-22). `renderer.render()` wipes its target first otherwise, additive
+  or not: until that day every step of the bloom's way up erased the level it
+  was adding to and the café had no bloom at all (.005 for 1.8).
+- **Alpha in `RT_HDR` is a mark, not an opacity**: .5 = baked receiver (half
+  the SSAO), `STREET_A` .25 = keep out of the bloom by day (the street, the
+  sky, the resume's sheet), 1 = the rest. So what is drawn OVER the street
+  must leave alpha alone: the pane blends it Zero/One, the sheen is
+  premultiplied with an alpha of 0 set AFTER `premultiplied_alpha_fragment`.
+- **A street material pays for no lamp of the room**: `noRoomLights()`. Same
+  for anything that only reflects. A pane that fills the frame costs what a
+  wall costs: two of them were a third of a look at the street.
+- **`#ifdef OPAQUE` in r134 speaks of the texture format**, not of the
+  material: test `m.transparent`.
+- **The SSAO reads distances off `RT_AOZ`** (half size, one float), not the
+  depth buffer.
 - **Never call `renderer.compile()` bare — call `warmPrograms()`** (budget
   pass, 2026-12-18). r134 keys a program on the output encoding of the
   render target bound *when it is asked for*: compiled with nothing bound,
@@ -1046,6 +1061,10 @@ mesh not in the repo — see `people/README.md`).
   what gave stepped windows and black blocks. A panel wound the wrong way is
   simply invisible: check both sides, both ends. THE CHASE's estate uses the
   same parts through `chaseCarGeo()`; parts come NON-indexed.
+- **Two levels of detail, chosen once** in `placeCar()` by `carFar()` (14 m
+  from the room, 8 on a phone): `carGeos(type,far)`. No swap at run time.
+- **What hangs on a wall is drawn at `SHEET_K` / `MENU_K`** (smaller on a
+  phone; each opens full size on a tap). KTX2 would not help: canvases.
 - **The car glass and paint read car space**, `aF` / `aG` written vertex by
   vertex in `placeCar()`; a new painted part needs both (use 9,9 in `aF.zw`
   to switch the seams off).

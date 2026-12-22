@@ -1046,6 +1046,16 @@ Four reports from Simon, on the live café:
   units and road film. Cost against lot 7, both
   orders: .5 to .8 ms seated, .5 to 2 ms with the street filling a 5.2 Mpx
   frame. Draw calls unchanged (211), 710k triangles (592k).
+- **Frame time, bloom, phone memory.** (Environment audit, lot 10,
+  2026-12-22.) The bay's glass and the whole street no longer work out the
+  room's fifteen lights; SSAO reads a small distance buffer. Against the
+  version before, both orders, 5.2 Mpx on an M4: 26.2 to 23.2 ms seated, 27.4
+  to 17.9 ms looking at the street. The bloom works for the first time: each
+  step was erasing the one before. It is kept to the room's lamps by day.
+  Sharpening no longer rings dark frames, no colour fringe by day, bright
+  points weigh more in the blur. Far cars have half the triangles (644k in
+  the frame). On a phone textures go from 158 to 131 MB. Tried and dropped:
+  contact reflections in the floor (1.5 ms, invisible at a true strength).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

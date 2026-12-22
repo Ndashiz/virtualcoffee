@@ -2080,6 +2080,17 @@ VC.fontsReady.then(function(){ bootSet("fonts","ok"); });
     THREE.ShaderChunk.lights_fragment_begin=
       chunk.split(call).join("if ( directLight.visible ) { "+call+" }");
 })();
+/* ...AND ONE THAT CANNOT REACH A SURFACE IS NOT ASKED (environment audit,
+   lot 10, 2026-12-22). The street and the bay's reflection still walked
+   through all fifteen lights of the room, distance, cone and shadow
+   coordinates, on every pixel, to be told no fifteen times. A material that
+   calls this from its onBeforeCompile gets the lighting chunk with the point,
+   spot and directional counts at nought; the hemisphere stays, it is the sky.
+   Read at compile time, not here: the sun mask edits the chunk further down. */
+function noRoomLights(fs){
+  return fs.replace("#include <lights_fragment_begin>",
+    THREE.ShaderChunk.lights_fragment_begin.replace(/NUM_(POINT|SPOT|DIR)_LIGHTS/g,"0"));
+}
 
 /* ---------------- CONTENT ---------------- */
 const DATA={
@@ -2369,10 +2380,17 @@ const fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const fsQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);
 fsQuad.frustumCulled=false;fsScene.add(fsQuad);
 function blit(material,target,additive){
+  /* autoClear OFF, or render() wipes the target first — whatever `additive`
+     says. It did for the whole life of this chain: every step of the bloom's
+     way back up erased the level it was adding to, and only the widest one
+     came out, at .005 where the lamps should have read 1.8. That was the one
+     same veil round every source (environment audit, point 8; lot 10). */
+  const ac=renderer.autoClear;renderer.autoClear=false;
   fsQuad.material=material;
   renderer.setRenderTarget(target||null);
   if(!additive)renderer.clear();
   renderer.render(fsScene,fsCam);
+  renderer.autoClear=ac;
 }
 const QUAD_VS=`
 varying vec2 vUv;
@@ -2383,18 +2401,28 @@ const whiteTex=(function(){
   t.needsUpdate=true;return t;
 })();
 
+/* What is too bright, straight into the first quarter-size level: four reads,
+   each the mean of four pixels, are exactly the sixteen pixels it covers (it
+   was a half-size target of its own until lot 10 — a pass and 11 MB). The
+   street says it is the street in alpha (STREET_A, below .4): by day it is
+   brighter than anything in the room, and a glow off sunlit fronts is a white
+   haze over the bay, not a lamp. uOut is the share it keeps. The ceiling of
+   2.5 is for the sun's glint on the sill: a lamp's globe is under it. */
+const STREET_A=.25;
 const brightMat=new THREE.ShaderMaterial({
-  uniforms:{tSrc:{value:null},uThreshold:{value:1.05},uKnee:{value:.45}},
+  uniforms:{tSrc:{value:null},uTexel:{value:new THREE.Vector2()},uThreshold:{value:1.05},uKnee:{value:.45},uOut:{value:.012}},
   vertexShader:QUAD_VS,
   fragmentShader:`
-    uniform sampler2D tSrc; uniform float uThreshold,uKnee; varying vec2 vUv;
-    void main(){
-      vec3 c=texture2D(tSrc,vUv).rgb;
-      float br=max(c.r,max(c.g,c.b));
+    uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uThreshold,uKnee,uOut; varying vec2 vUv;
+    vec3 over(vec2 o){
+      vec4 s=texture2D(tSrc,vUv+o*uTexel);
+      float br=max(s.r,max(s.g,s.b));
       float soft=clamp(br-uThreshold+uKnee,0.0,2.0*uKnee);
       soft=soft*soft/(4.0*uKnee+1e-4);
-      float k=max(soft,br-uThreshold)/max(br,1e-4);
-      gl_FragColor=vec4(c*k,1.0);
+      return min(s.rgb*(max(soft,br-uThreshold)/max(br,1e-4)),vec3(2.5))*mix(uOut,1.,smoothstep(.35,.45,s.a));
+    }
+    void main(){
+      gl_FragColor=vec4((over(vec2(-1.,-1.))+over(vec2(1.,-1.))+over(vec2(-1.,1.))+over(vec2(1.,1.)))*.25,1.0);
     }`,
   depthTest:false,depthWrite:false});
 const downMat=new THREE.ShaderMaterial({
@@ -2472,7 +2500,12 @@ const dofMat=new THREE.ShaderMaterial({
           vec2 off=vec2(cos(a),sin(a))*rr*uTexel;
           float cs=coc(vUv+off);
           float w=step(c*.75,cs)*step(.011,c);
-          sum+=min(texture2D(tSrc,vUv+off).rgb,vec3(3.))*w;
+          /* a lens does not average: a point of light stays a disc of light
+             (lot 10). What is brighter than its surroundings weighs more; the
+             radius does not move. */
+          vec3 q=min(texture2D(tSrc,vUv+off).rgb,vec3(3.));
+          w*=1.+1.5*smoothstep(.9,2.4,max(q.r,max(q.g,q.b)));
+          sum+=q*w;
           wsum+=w;
         }
       }
@@ -2489,14 +2522,28 @@ const dofMat=new THREE.ShaderMaterial({
    two neighbour differences (so a silhouette edge does not tilt them), 12
    taps on a golden spiral rotated per pixel by a 4x4 Bayer angle, then a
    4x4 depth-aware box that exactly cancels that pattern. */
-const aoMat=new THREE.ShaderMaterial({
-  uniforms:{tDepth:{value:null},tMark:{value:null},uRes:{value:new THREE.Vector2()},uFull:{value:new THREE.Vector2(1,1)},uTanFov:{value:new THREE.Vector2(1,1)},uOff:{value:new THREE.Vector2()},
-    cameraNear:{value:.1},cameraFar:{value:25},uRadius:{value:.5},uIntensity:{value:2.6},uBias:{value:.04}},
+/* The distances first, one float a pixel at half size: the two passes after
+   this one read them some forty-five times a pixel, and off the full-size
+   depth buffer that was a cache miss and a division every time. */
+const aoZMat=new THREE.ShaderMaterial({
+  uniforms:{tDepth:{value:null},uFull:{value:new THREE.Vector2(1,1)},cameraNear:{value:.1},cameraFar:{value:450}},
   vertexShader:QUAD_VS,
   fragmentShader:`
     #include <packing>
-    uniform sampler2D tDepth,tMark; uniform vec2 uRes,uFull,uTanFov,uOff;
-    uniform float cameraNear,cameraFar,uRadius,uIntensity,uBias;
+    uniform sampler2D tDepth; uniform vec2 uFull; uniform float cameraNear,cameraFar;
+    varying vec2 vUv;
+    void main(){
+      vec2 uv=(floor(vUv*uFull+.25)+.5)/uFull;
+      gl_FragColor=vec4(-perspectiveDepthToViewZ(texture2D(tDepth,uv).x,cameraNear,cameraFar),0.,0.,1.);
+    }`,
+  depthTest:false,depthWrite:false});
+const aoMat=new THREE.ShaderMaterial({
+  uniforms:{tZ:{value:null},tMark:{value:null},uRes:{value:new THREE.Vector2()},uFull:{value:new THREE.Vector2(1,1)},uTanFov:{value:new THREE.Vector2(1,1)},uOff:{value:new THREE.Vector2()},
+    cameraFar:{value:450},uRadius:{value:.5},uIntensity:{value:2.6},uBias:{value:.04}},
+  vertexShader:QUAD_VS,
+  fragmentShader:`
+    uniform sampler2D tZ,tMark; uniform vec2 uRes,uFull,uTanFov,uOff;
+    uniform float cameraFar,uRadius,uIntensity,uBias;
     varying vec2 vUv;
     float bayer4(vec2 p){
       vec2 f=floor(mod(p,4.0));
@@ -2510,20 +2557,22 @@ const aoMat=new THREE.ShaderMaterial({
       if(i<13.) return 15./16.; if(i<14.) return  7./16.;
       if(i<15.) return 13./16.; return  5./16.;
     }
+    /* This pass is half size, so its pixel centres fall exactly on the corner
+       between four depth texels, and "nearest" picked one or the other by
+       rounding: neighbours came back a texel off in regular rows, the normals
+       tilted, and long walls and the ceiling showed evenly spaced stripes
+       (environment audit, lot 1). Snap to a texel centre and rebuild the
+       position from THAT point. The distances themselves are read off
+       RT_AOZ since lot 10: see aoZMat. */
     vec3 viewPos(vec2 uv){
-      /* This pass is half size, so its pixel centres fall exactly on the
-         corner between four depth texels, and "nearest" picked one or the
-         other by rounding: neighbours came back a texel off in regular
-         rows, the normals tilted, and long walls and the ceiling showed
-         evenly spaced stripes (environment audit, lot 1). Snap to a texel
-         centre and rebuild the position from THAT point. */
-      uv=(floor(uv*uFull+.25)+.5)/uFull;
-      float z=perspectiveDepthToViewZ(texture2D(tDepth,uv).x,cameraNear,cameraFar);
+      vec2 h=(floor(uv*uRes)+.5)/uRes;
+      float z=-texture2D(tZ,h).r;
+      uv=(floor(h*uFull+.25)+.5)/uFull;
       /* uOff: the shift lens's off-centre frustum (projection [8],[9]) */
       return vec3((uv*2.-1.+uOff)*uTanFov*(-z),z);
     }
     void main(){
-      if(texture2D(tDepth,vUv).x>=.99999){gl_FragColor=vec4(1.);return;}
+      if(texture2D(tZ,vUv).r>cameraFar*.98){gl_FragColor=vec4(1.);return;}
       vec3 P=viewPos(vUv);
       vec2 tx=1./uRes;
       vec3 Pr=viewPos(vUv+vec2(tx.x,0.)),Pl=viewPos(vUv-vec2(tx.x,0.));
@@ -2546,7 +2595,7 @@ const aoMat=new THREE.ShaderMaterial({
       /* the six baked receivers write .5 in alpha (giPatch): their light map
          already holds the furniture's shade, so they take half of this one —
          enough for the people, who are not in the bake */
-      float k=texture2D(tMark,vUv).a<.75?.5:1.;
+      float mk=texture2D(tMark,vUv).a,k=mk>.4&&mk<.75?.5:1.;
       /* the normal is read off the depth, so it is the facet's: a cup held to
          the lens showed its polygons. Within arm's reach, less of it (lot 5) */
       k*=smoothstep(.1,.9,-P.z);
@@ -2554,14 +2603,12 @@ const aoMat=new THREE.ShaderMaterial({
     }`,
   depthTest:false,depthWrite:false});
 const aoBlurMat=new THREE.ShaderMaterial({
-  uniforms:{tAO:{value:null},tDepth:{value:null},uTexel:{value:new THREE.Vector2()},uFull:{value:new THREE.Vector2(1,1)},
-    cameraNear:{value:.1},cameraFar:{value:25}},
+  uniforms:{tAO:{value:null},tZ:{value:null},uTexel:{value:new THREE.Vector2()}},
   vertexShader:QUAD_VS,
   fragmentShader:`
-    #include <packing>
-    uniform sampler2D tAO,tDepth; uniform vec2 uTexel,uFull; uniform float cameraNear,cameraFar;
+    uniform sampler2D tAO,tZ; uniform vec2 uTexel;
     varying vec2 vUv;
-    float lz(vec2 uv){uv=(floor(uv*uFull+.25)+.5)/uFull;return -perspectiveDepthToViewZ(texture2D(tDepth,uv).x,cameraNear,cameraFar);}
+    float lz(vec2 uv){return texture2D(tZ,uv).r;}
     void main(){
       float z0=lz(vUv),sum=0.,w=0.;
       for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){
@@ -2737,12 +2784,12 @@ const NOISE_TEX=(function(){
    size, the target is not. */
 const presentMat=new THREE.ShaderMaterial({
   uniforms:{tSrc:{value:null},tNoise:{value:NOISE_TEX},uSrc:{value:new THREE.Vector2(1,1)},
-    uUp:{value:0},uSharp:{value:.25},uGrain:{value:.016},uGrainPx:{value:1},
+    uUp:{value:0},uSharp:{value:.25},uEdge:{value:1},uGrain:{value:.016},uGrainPx:{value:1},
     uJit:{value:new THREE.Vector4()}},
   vertexShader:QUAD_VS,
   fragmentShader:`
     uniform sampler2D tSrc,tNoise; uniform vec2 uSrc; uniform vec4 uJit;
-    uniform float uUp,uSharp,uGrain,uGrainPx;
+    uniform float uUp,uSharp,uEdge,uGrain,uGrainPx;
     varying vec2 vUv;
     vec3 catmull(vec2 uv){
       vec2 p=uv*uSrc,c=floor(p-.5)+.5,f=p-c;
@@ -2773,6 +2820,13 @@ const presentMat=new THREE.ShaderMaterial({
       vec3 lr=max(-hitMin,hitMax);
       float lobe=max(-.1875,min(max(lr.r,max(lr.g,lr.b)),0.))*uSharp;
       vec3 col=(lobe*(b+d+f+h)+e)/(4.*lobe+1.);
+      /* THE LIMITER KEEPS IT BETWEEN BLACK AND WHITE, NOT BETWEEN ITS
+         NEIGHBOURS (lot 10): on a soft edge that overshoot is the sharpness,
+         along a dark window bar on pale plaster it was a white line. Where
+         the step is already hard the result stays inside the range around
+         it. uEdge is nought over the resume held up to read. */
+      vec3 rg=mx-mn;
+      col=mix(col,clamp(col,min(mn,e),max(mx,e)),uEdge*smoothstep(.15,.4,max(rg.r,max(rg.g,rg.b))));
       /* two octaves of the one tile: blue noise alone, at a grain's
          amplitude, is a stipple — a halftone screen, not an emulsion. The
          second read, 2.7 times coarser and filtered, is the clumping a
@@ -2844,10 +2898,10 @@ const compMat=new THREE.ShaderMaterial({
          corners on a Retina frame (atelier .01; the night grade is .024) */
       vec2 uv=vUv+d*r2*uBarrel*uLens;
       vec2 ca=d*r2*uCA*uLens*texel*6.0;
-      vec3 col=vec3(
-        texture2D(tSrc,uv+ca).r,
-        texture2D(tSrc,uv).g,
-        texture2D(tSrc,uv-ca).b);
+      /* none by day since lot 10: on the seated shot it was a red and a blue
+         edge on small type. The night keeps its own. */
+      vec3 col=texture2D(tSrc,uv).rgb;
+      if(uCA>0.){col.r=texture2D(tSrc,uv+ca).r;col.b=texture2D(tSrc,uv-ca).b;}
       vec3 base=col;
       col*=texture2D(tAO,uv).r;
       /* HALATION: the red-orange ring film puts round a lamp, light that
@@ -2909,7 +2963,7 @@ const GRADES={
      curve (compMat, 2026-12-22): the old one bought its depth and its warm
      woods by clipping green and blue. */
   atelier:{slope:[1.005,1,.985],offset:[-.002,0,.004],power:[1,1,1],
-           sat:1.08,contrast:1.16,pivot:.42,exposure:.95,bloom:.14,hal:.05,vig:.2,grain:.016,ca:.14,barrel:.01,sharp:.25},
+           sat:1.08,contrast:1.16,pivot:.42,exposure:.95,bloom:.2,hal:.12,vig:.2,grain:.016,ca:0,barrel:.01,sharp:.25},
   losSantosDay:{slope:[1.06,1.015,.935],offset:[-.01,.002,.022],power:[1,.975,1.03],
            sat:.86,contrast:1.2,pivot:.38,exposure:.98,bloom:.32,vig:.55,grain:.055,ca:.85,barrel:.02,sharp:.35},
   /* the night keeps the .35 it was authored against: the day grade's
@@ -2941,7 +2995,7 @@ function applyGrade(name){
 const GRADE={grain:0,sharp:0,live:false};   /* what the present pass reads; live once the targets exist */
 applyGrade("atelier");
 
-let RT_HDR=null,RT_BRIGHT=null,RT_DOF=null,RT_LDR=null,RT_LDR2=null,RT_AO=null,RT_AO2=null,MIPS=[];
+let RT_HDR=null,RT_DOF=null,RT_LDR=null,RT_LDR2=null,RT_AO=null,RT_AO2=null,RT_AOZ=null,MIPS=[];
 /* Six mips, not four: 1/4 down to 1/128 of the frame. The two new ones are
    a few hundred pixels each — nothing to fill — and they are the wide skirt
    a lamp's glow has in a photograph; with four, an opal globe had a tight
@@ -3078,7 +3132,7 @@ function resTick(ms){
   }else RES.up=0;
 }
 function disposeTargets(){
-  [RT_HDR,RT_BRIGHT,RT_DOF,RT_LDR,RT_LDR2,RT_AO,RT_AO2].forEach(rt=>{
+  [RT_HDR,RT_DOF,RT_LDR,RT_LDR2,RT_AO,RT_AO2,RT_AOZ].forEach(rt=>{
     if(!rt)return;
     if(rt.depthTexture)rt.depthTexture.dispose();
     rt.dispose();
@@ -3096,7 +3150,6 @@ function allocTargets(){
     dtx.minFilter=dtx.magFilter=THREE.NearestFilter;
     RT_HDR.depthTexture=dtx;
   }
-  RT_BRIGHT=makeRT(w/2,h/2);
   /* Full-screen half-float, and on "low" nothing ever writes to it: the
      bokeh pass sits behind QUALITY.dof and so does the #coc debug view.
      That was ~10 MB of VRAM pinned for a target the frame never touches.
@@ -3107,10 +3160,12 @@ function allocTargets(){
   if(QUALITY.ao&&CAN_DEPTH_TEX){
     RT_AO=makeRT(w/2,h/2,{type:THREE.UnsignedByteType});
     RT_AO2=makeRT(w/2,h/2,{type:THREE.UnsignedByteType});
+    RT_AOZ=makeRT(w/2,h/2,IS_GL2&&CAN_HALF?{type:THREE.FloatType,format:THREE.RedFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}:
+      {type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
     aoMat.uniforms.uRes.value.set(Math.max(1,w/2|0),Math.max(1,h/2|0));
-    aoMat.uniforms.uFull.value.set(w,h);aoBlurMat.uniforms.uFull.value.set(w,h);
+    aoMat.uniforms.uFull.value.set(w,h);aoZMat.uniforms.uFull.value.set(w,h);
     aoBlurMat.uniforms.uTexel.value.set(2/w,2/h);
-  }else{RT_AO=RT_AO2=null;}
+  }else{RT_AO=RT_AO2=RT_AOZ=null;}
   for(let i=0;i<QUALITY.bloom;i++)MIPS.push(makeRT(w/(4<<i),h/(4<<i)));   /* only the mips this step draws */
   compMat.uniforms.uRes.value.set(w,h);
   fxaaMat.uniforms.uRes.value.set(w,h);
@@ -3141,12 +3196,14 @@ allocTargets();
 let postReady=true;
 function renderBloom(mips){
   brightMat.uniforms.tSrc.value=RT_HDR.texture;
-  blit(brightMat,RT_BRIGHT);
-  let src=RT_BRIGHT;
-  for(let i=0;i<mips;i++){
+  brightMat.uniforms.uTexel.value.set(1/RT_HDR.width,1/RT_HDR.height);
+  brightMat.uniforms.uOut.value=.012+.988*STREET.night.value;
+  blit(brightMat,MIPS[0]);
+  for(let i=1;i<mips;i++){
+    const src=MIPS[i-1];
     downMat.uniforms.tSrc.value=src.texture;
     downMat.uniforms.uTexel.value.set(1/src.width,1/src.height);
-    blit(downMat,MIPS[i]);src=MIPS[i];
+    blit(downMat,MIPS[i]);
   }
   for(let i=mips-1;i>0;i--){
     upMat.uniforms.tSrc.value=MIPS[i].texture;
@@ -3589,6 +3646,12 @@ function tileTex(w,h,paint){
    and the stone are ~5 MB of VRAM each at 1024 with their mips, and a
    six-inch screen cannot resolve the difference */
 const TEX_HI=TOUCH?512:1024;
+/* WHAT HANGS ON THE WALLS, ON A PHONE (audit point 148, lot 10). The papers
+   and the menu are canvases: a GPU texture format (KTX2) cannot touch them,
+   and they were a third of the 158 MB. A phone's frame is under 600 pixels
+   wide and every one of them opens full size, drawn again, on a tap: 1.25
+   pixels a unit there instead of 2. The resume on the table is not in it. */
+const SHEET_K=TOUCH?1.25:2,MENU_K=TOUCH?.625:1;
 const floorTex=tileTex(TEX_HI,TEX_HI,(x,w,h)=>paintChevron(x,w,h,20260));
 const limeTex =tileTex(512,512,(x,w,h)=>paintPlaster(x,w,h,WALL_LOOK.lime,4101,{brush:.075,cloud:.05,grain:.02}));
 /* the olive is a tadelakt, burnished: the same strokes, a little stronger,
@@ -3871,7 +3934,7 @@ function drawEotm(x){
   x.fillText("the management",w-52,h-40);
 }
 {
-  const SS=2;                       /* the plaque is small and full of type */
+  const SS=SHEET_K;                 /* the plaque is small and full of type */
   const c=document.createElement("canvas");
   c.width=EOTM_W*SS;c.height=EOTM_H*SS;
   const cx=c.getContext("2d");cx.setTransform(SS,0,0,SS,0,0);
@@ -4185,7 +4248,7 @@ const PRESS=[
    pool (applyLightMaps). */
 const PRESS_X=[2.10,3.55,5.00,6.45];
 PRESS.forEach((art,i)=>{
-  const SS=2;
+  const SS=SHEET_K;
   const c=document.createElement("canvas");
   c.width=PRESS_W*SS;c.height=PRESS_H*SS;
   const cx=c.getContext("2d");cx.setTransform(SS,0,0,SS,0,0);
@@ -5002,7 +5065,11 @@ function boxUV(geo,tile){
        the pastries in the display case. A pane has no body: its reflection
        is the additive layer setupReflections() lays over it. What is left
        here is the faint grey of the glass itself. */
-    verre:      phys({color:0x161c1d,transparent:true,opacity:.06,roughness:.03,envMapIntensity:.35,depthWrite:false}),
+    /* its colour is laid over the street, its alpha is not: the street's mark
+       (STREET_A) has to come through two or three panes */
+    verre:      new THREE.MeshBasicMaterial({color:0x040505,transparent:true,opacity:.06,depthWrite:false,
+      blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}),
     ampoule:    std({color:0x1a1208,emissive:0xffd6a0,emissiveIntensity:1.5,roughness:1}),
     enseigne_porte:new THREE.MeshBasicMaterial({map:signTex}),
     vitrophanie:new THREE.MeshBasicMaterial({color:0xe9eef2,transparent:true,opacity:.35,depthWrite:false}),
@@ -7409,7 +7476,7 @@ function setupReflections(){
   const glass=CAFE.meshes.get("m:verre");
   if(glass){
     const m=new THREE.MeshStandardMaterial({color:0x000000,roughness:.03,metalness:0,envMapIntensity:1,
-      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+      transparent:true,blending:THREE.AdditiveBlending,premultipliedAlpha:true,depthWrite:false});   /* ONE, ONE: with an alpha of nought, what lies behind keeps its mark (STREET_A) */
     /* NO DIRECT HIGHLIGHT ON THE GLASS (street batch, 2026-12-21). The
        room's lamps are in the probe, so the panes already show them where
        they hang. The scene lights are something else: fill lights with no
@@ -7417,11 +7484,13 @@ function setupReflections(){
        the bay — a white ball of bloom hanging over the street in broad
        daylight, which read as a street lamp left on. It walked with the
        camera, which is how it was found: it is on the glass, not outside.
-       The reflection layer drops the term; the pane itself keeps a glint,
-       capped under what bloom picks up. */
+       The reflection layer drops the term, and since lot 10 does not work it
+       out first. The pane itself is a flat veil of 6 %: it went through the
+       whole physical shader to come out nearly black. */
     m.onBeforeCompile=function(sh){
       sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>",
         "#include <lights_fragment_end>\nreflectedLight.directSpecular=vec3(0.);");
+      sh.fragmentShader=noRoomLights(sh.fragmentShader);
       /* BY DAY A PANE IS A WINDOW (lot 7). Head on it threw a grey sheet over
          the street, the slats of the raft across the trees and the globes as
          pale discs. By day the layer only comes up at a grazing angle, what
@@ -7434,18 +7503,10 @@ function setupReflections(){
           "vec4 envMapColor = textureCubeUV( envMap, reflectVec, max(roughness,.45*(1.-uNight)*smoothstep(.02,.22,reflectVec.y)) );\n"+
           "envMapColor.rgb=mix(min(envMapColor.rgb,vec3(.55)),envMapColor.rgb,uNight);"))
         .replace("#include <fog_fragment>","#include <fog_fragment>\n"+
-          "{float gz=1.-abs(dot(normalize(vViewPosition),normal));gl_FragColor.rgb*=mix(.12+.88*smoothstep(.45,.95,gz),1.,uNight);}");
+          "{float gz=1.-abs(dot(normalize(vViewPosition),normal));gl_FragColor.rgb*=mix(.12+.88*smoothstep(.45,.95,gz),1.,uNight);}")
+        .replace("#include <premultiplied_alpha_fragment>","#include <premultiplied_alpha_fragment>\ngl_FragColor.a=0.;");
     };
     m.customProgramCacheKey=function(){return "sheen";};
-    const pane=glass.material;
-    if(pane&&!Array.isArray(pane)){
-      pane.onBeforeCompile=function(sh){
-        sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>",
-          "#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.3));");
-      };
-      pane.customProgramCacheKey=function(){return "pane";};
-      pane.needsUpdate=true;
-    }
     boxProject(m);PROBE.mats.push(m);
     const sheen=new THREE.Mesh(glass.geometry,m);sheen.renderOrder=4;scene.add(sheen);PROBE.sheen=sheen;
   }
@@ -10087,7 +10148,7 @@ const skyMat=new THREE.ShaderMaterial({
         vec3 cc=mix(uCloudHi,uCloudLo,clamp(thick*.55+.55-.75*lit,0.,1.))+uSunCol*pow(sd,5.)*.25;
         c=mix(c,cc*(1.-uNight*.85),cov*smoothstep(.005,.2,h));
       }
-      gl_FragColor=vec4(c*mix(uGain,1.,uNight),1.);
+      gl_FragColor=vec4(c*mix(uGain,1.,uNight),${STREET_A});
     }`,
   side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(20,24,12),skyMat);
@@ -10405,7 +10466,7 @@ function bakeStreetShadow(){
 /* the street's shader additions, on any three material: world position,
    the sun, the haze. Split out so a material with its own onBeforeCompile
    (the flying man's) can take them too. */
-function streetInject(s,x){
+function streetInject(s,x,m){
     s.uniforms.uHaze=STREET.haze;s.uniforms.uHazeK=STREET.hazeK;
     s.uniforms.uNight=STREET.night;s.uniforms.uTime=STREET.time;
     s.uniforms.uSunDir=STREET.sunDir;s.uniforms.uSunCol=STREET.sunCol;s.uniforms.uGain=STREET.gain;
@@ -10418,9 +10479,10 @@ function streetInject(s,x){
         "vHW=(modelMatrix*vec4(transformed,1.)).xyz;\n"+(x.vPost||""));
     s.fragmentShader=s.fragmentShader
       .replace("#include <common>","#include <common>\nvarying vec3 vHW;uniform vec3 uHaze,uSunDir,uSunCol,uBeaconCol;uniform float uHazeK,uNight,uTime,uGain;uniform vec4 uBeacon,uBeam;\n"+STREET_SH+(x.fHead||""))
-      /* the room's sun stops at the room (lot 7): the mask answers nought */
-      .replace("#include <lights_pars_begin>","#include <lights_pars_begin>\n#define sunBay(a,b) 0.\n")
-      .replace("#include <lights_fragment_begin>","#include <lights_fragment_begin>\n"+
+      /* the room's lights stop at the room: its sun since lot 7, its lamps
+         since lot 10 (they went through the shopfront, and cost a third of
+         the time of a look at the street) */
+      .replace("#include <lights_fragment_begin>",noRoomLights("#include <lights_fragment_begin>")+"\n"+
         "{IncidentLight sunL;sunL.direction=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);"+
         /* a face turned from the sun is not worth seven taps: the whole row the bay
            looks at is one */
@@ -10443,7 +10505,11 @@ function streetInject(s,x){
         "{float nf=1.-.5*uNight;reflectedLight.indirectDiffuse*=mix(vec3(1.14,1.,.82),vec3(1.),uNight);"+   /* the walls opposite, warm, in what the sky alone made blue */
         "reflectedLight.directDiffuse*=nf;reflectedLight.directSpecular*=nf;reflectedLight.indirectDiffuse*=nf;}")
       .replace("#include <fog_fragment>","#include <fog_fragment>\n"+
-        "gl_FragColor.rgb=mix(1.,uGain,1.-uNight)*mix(gl_FragColor.rgb,uHaze,1.-exp(-distance(vHW,cameraPosition)*uHazeK));");
+        "gl_FragColor.rgb=mix(1.,uGain,1.-uNight)*mix(gl_FragColor.rgb,uHaze,1.-exp(-distance(vHW,cameraPosition)*uHazeK));"+
+        /* "this is the street", for the bloom (brightMat); a see-through
+           material needs its alpha for itself (OPAQUE is no help: in r134 it
+           speaks of the texture format) */
+        (m&&m.transparent?"":"\ngl_FragColor.a="+STREET_A.toFixed(2)+";"));
     if(x.frag)s.fragmentShader=x.frag(s.fragmentShader);
 }
 function streetMat(m,key,x){
@@ -10451,7 +10517,7 @@ function streetMat(m,key,x){
   m.fog=false;
   m.envMap=CAFE.streetEnv||null;
   m.customProgramCacheKey=function(){return "street:"+key;};
-  m.onBeforeCompile=function(s){streetInject(s,x);};
+  m.onBeforeCompile=function(s){streetInject(s,x,m);};
   STREET.mats.push(m);
   return m;
 }
@@ -11309,13 +11375,13 @@ function carPanel(nu,nv,fn,flip){
   g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2));
   g.setIndex(I);g.computeVertexNormals();return g;
 }
-function carBody(T){
-  const L=T.L,st=[],nS=T.van?16:24;
+function carBody(T,far){
+  const L=T.L,st=[],nS=far?14:T.van?16:24,nA=far?6:10,nE=far?3:5;
   for(let i=0;i<=nS;i++)st.push(i/nS);
   T.top.forEach(function(p){st.push(p[0]);});
-  for(let i=0;i<=5;i++){const c=1-Math.cos(i/5*Math.PI/2);st.push(.055*c,1-.065*c);}
+  for(let i=0;i<=nE;i++){const c=1-Math.cos(i/nE*Math.PI/2);st.push(.055*c,1-.065*c);}
   [(L-T.fa-T.wb)/L,(L-T.fa)/L].forEach(function(a){const R=T.wr*1.13/L;
-    for(let k=0;k<=10;k++)st.push(a-Math.cos(k/10*Math.PI)*R*.9999);st.push(a-R*1.002,a+R*1.002);});
+    for(let k=0;k<=nA;k++)st.push(a-Math.cos(k/nA*Math.PI)*R*.9999);st.push(a-R*1.002,a+R*1.002);});
   const S=Array.from(new Set(st.map(function(v){return Math.round(Math.min(1,Math.max(0,v))*1e5)/1e5;}))).sort(function(a,b){return a-b;})
     .filter(function(v,i,A){return i===0||i===A.length-1||v-A[i-1]>4e-5;});
   const pos=[],nR=CAR_RING.length,ring=nR*2-1;
@@ -11361,13 +11427,13 @@ function carBody(T){
   return out;
 }
 /* what is laid on the skin: glass and black surrounds, side lamps, grille */
-function carPanels(T){
+function carPanels(T,far){
   const G=T.glass,D=T.dlo,L=T.L,glass=[],trim=[],lamp=[],tail=[],rim=[];
   /* the side glass: from the leaning rear edge to where the roof line, less
      the pillar, meets the belt */
   let fe=G[3];for(let f=G[2];f<G[3];f+=.002){const q=carSec(T,f);if(q.top-D[2]<q.belt+.05){fe=f;break;}}
   function side(s,f0,f1,grow,off,lean){
-    return carPanel(T.van?6:14,4,function(u,v){
+    return carPanel(T.van?6:far?8:14,far?2:4,function(u,v){
       const fm=f0+(f1-f0)*u,q0=carSec(T,fm),yl=q0.belt+.026-grow,h=q0.top-D[2]+grow-yl;
       const f=fm+(lean?D[1]*v*Math.max(0,1-u*2.2):0),q=carSec(T,f),y=yl+Math.max(0,Math.min(h,q.top-D[2]+grow-yl))*v;
       return [carX(T,f,y),y,s*(carZ(q,y)+off)];
@@ -11380,7 +11446,7 @@ function carPanels(T){
     else{glass.push(side(s,D[0],T.pillarB-.009,0,.007,true));glass.push(side(s,T.pillarB+.009,fe-.008,0,.007,false));}
   }
   function screen(f0,f1,grow,off){
-    return carPanel(8,8,function(u,v){
+    return carPanel(far?4:8,far?6:8,function(u,v){
       const f=f0+(f1-f0)*u,q=carSec(T,f),hw=q.wr-.085-.022+grow,z=(v*2-1)*hw,t=1-Math.abs(z)/(q.wr-.085);
       const df=.004,sl=(carSpline(T.top,f+df)-carSpline(T.top,f-df))/(2*df*L),n=Math.hypot(sl,1);
       return [carX(T,f,q.top)-sl/n*off,q.top+.016*t*(2-t)+off/n,z];
@@ -11421,7 +11487,7 @@ function carPanels(T){
   }
   /* the faces of the nose and the tail: grille, intake, diffuser */
   function face(front,y0,y1,hw,off){
-    return carPanel(2,8,function(u,v){const y=y0+(y1-y0)*u,z=(v*2-1)*hw;return [carX(T,front?1:0,y)+(front?off:-off),y,z];},!front);
+    return carPanel(far?1:2,far?4:8,function(u,v){const y=y0+(y1-y0)*u,z=(v*2-1)*hw;return [carX(T,front?1:0,y)+(front?off:-off),y,z];},!front);
   }
   const n1=hy(1),iy=T.sill+(T.van?.05:.075);
   trim.push(face(true,n1-hh+.01,n1-.012,z0-.02,.005));
@@ -11436,13 +11502,20 @@ function carPanels(T){
 const CAR_PART_BAGS={paint:new GBag(),glass:new GBag(),trim:new GBag(),lower:new GBag(),
   tyre:new GBag(),rim:new GBag(),lamp:new GBag(),tail:new GBag(),plate:new GBag(),shadow:new GBag()};
 const CAR_CACHE={};
-function carGeos(type){
-  if(CAR_CACHE[type])return CAR_CACHE[type];
-  const T=CAR_TYPES[type],out=Object.assign(carBody(T),carPanels(T));
+/* TWO LEVELS OF DETAIL (audit point 149, lot 10). The cars are parked and the
+   visitor stays indoors, so which one a car gets is settled where it is
+   placed (carFar), once: nothing to swap, no pop, same merged meshes. `far`
+   has about half the triangles, taken where they do not draw the outline. */
+const CAR_FAR=QUALITY.mobile?8:14;
+function carFar(x,z){return Math.hypot(Math.max(-3.3-x,0,x-7.1),Math.max(-4.9-z,0,z-3.9))>CAR_FAR;}
+function carGeos(type,far){
+  const id=type+(far?"~":"");
+  if(CAR_CACHE[id])return CAR_CACHE[id];
+  const T=CAR_TYPES[type],out=Object.assign(carBody(T,far),carPanels(T,far));
   /* arches: a rolled lip on the skin and a liner behind it */
   {const R=T.wr*1.13,A=[],I=[];
    [T.L/2-T.fa-T.wb,T.L/2-T.fa].forEach(function(x){for(const s of[-1,1]){
-     const z=carZ(carSec(T,(x+T.L/2)/T.L),T.wr*1.7),t=new THREE.TorusGeometry(R+.004,T.clad?.03:.013,5,18,Math.PI);
+     const z=carZ(carSec(T,(x+T.L/2)/T.L),T.wr*1.7),t=new THREE.TorusGeometry(R+.004,T.clad?.03:.013,far?3:5,far?12:18,Math.PI);
      A.push({g:t.toNonIndexed(),m:mtx(x,T.wr,s*(z-(T.clad?.012:.006)))});
      const c=new THREE.CylinderGeometry(R+.004,R+.004,.34,14,1,true,-Math.PI/2,Math.PI).toNonIndexed();c.rotateX(-Math.PI/2);c.scale(1,1,-1);
      I.push({g:c,m:mtx(x,T.wr,s*(z-.18))});
@@ -11450,9 +11523,10 @@ function carGeos(type){
    out.lip=mergeGeos(A);out.liner=mergeGeos(I);}
   /* wheels: a tyre with a square shoulder and a groove, the bright lip of
      the rim, five twin spokes standing off a dark drum */
-  const rw=T.wr,tw=.21,tp=[[.665,-.40],[.70,-.49],[.80,-.52],[.93,-.50],[.985,-.42],[1,-.30],[1,.30],[.985,.42],[.93,.50],[.80,.52],[.70,.49],[.665,.40]];
-  const tyre=new THREE.LatheGeometry(tp.map(function(p){return new THREE.Vector2(p[0]*rw,p[1]*tw);}),26);tyre.rotateX(Math.PI/2);
-  const rim=new THREE.LatheGeometry([[.60,-.02],[.635,-.012],[.672,.012],[.68,.02],[.672,.012],[.635,-.012],[.60,-.02]].map(function(p){return new THREE.Vector2(p[0]*rw,p[1]);}),26);rim.rotateX(Math.PI/2);
+  const rw=T.wr,tw=.21,tp=far?[[.665,-.42],[.76,-.52],[.95,-.48],[1,-.30],[1,.30],[.95,.48],[.76,.52],[.665,.42]]:
+    [[.665,-.40],[.70,-.49],[.80,-.52],[.93,-.50],[.985,-.42],[1,-.30],[1,.30],[.985,.42],[.93,.50],[.80,.52],[.70,.49],[.665,.40]],ts=far?18:26;
+  const tyre=new THREE.LatheGeometry(tp.map(function(p){return new THREE.Vector2(p[0]*rw,p[1]*tw);}),ts);tyre.rotateX(Math.PI/2);
+  const rim=new THREE.LatheGeometry((far?[[.60,-.02],[.672,.012],[.60,-.02]]:[[.60,-.02],[.635,-.012],[.672,.012],[.68,.02],[.672,.012],[.635,-.012],[.60,-.02]]).map(function(p){return new THREE.Vector2(p[0]*rw,p[1]);}),ts);rim.rotateX(Math.PI/2);
   const spokes=[];
   for(let k=0;k<5;k++)for(const o of[-1,1]){
     const s=new THREE.BoxGeometry(.03,rw*.52,.024);s.rotateZ(o*.085);s.translate(o*.033,rw*.37,-.006);s.rotateZ(k/5*Math.PI*2);spokes.push(s);
@@ -11460,7 +11534,7 @@ function carGeos(type){
   const hub=new THREE.CylinderGeometry(.056,.066,.036,12);hub.rotateX(Math.PI/2);
   const disc=new THREE.CylinderGeometry(rw*.665,rw*.665,.02,20);disc.rotateX(Math.PI/2);
   out.wheel={tyre:tyre,rim:rim,spokes:spokes,hub:hub,disc:disc,T:T};
-  CAR_CACHE[type]=out;
+  CAR_CACHE[id]=out;
   return out;
 }
 function carPlateTex(){
@@ -11484,7 +11558,7 @@ const CAR_PAINTS=[ /* colour, metal, rough */
   [0x8f231e,.45,.3],[0x55655c,.55,.3],[0xa5a9ae,.6,.28],[0x4c5a69,.6,.28],[0xbdb5a3,.5,.3],
   [0xe6e6e2,0,.24]];               /* 10: fleet white, for the vans */
 function placeCar(type,x,z,yaw,paint,seed,y){
-  const G=carGeos(type),T=G.wheel.T;
+  const G=carGeos(type,carFar(x,z)),T=G.wheel.T;
   const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y||0,z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(1,1,1));
   const P=CAR_PAINTS[paint%CAR_PAINTS.length];
@@ -12419,7 +12493,7 @@ function hitPlane(w,h){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),GF_MA
     rows(B0,[["2021 to 2024","600 28px",gold,84],["EY","700 128px",cream,196],
              ["Financial Services","500 36px",cream,252],["Consultant","500 36px",cream,294],["Specs, BPMN, AML","700 31px",gold,372]]);
   }
-  const S=1.5,t=ctex(IW*S,IH*S,function(x){x.setTransform(S,0,0,S,0,0);paint(x);});
+  const S=TOUCH?1:1.5,t=ctex(IW*S,IH*S,function(x){x.setTransform(S,0,0,S,0,0);paint(x);});
   VC.fontsReady.then(function(){paint(t.userData.canvas.getContext("2d"));t.needsUpdate=true;});
   const sheet=new THREE.Mesh(new THREE.PlaneGeometry(IW/1000,IH/1000),
     new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:0x3a3226,emissiveMap:t,emissiveIntensity:.3}));
@@ -12553,8 +12627,8 @@ function drawClosedBoard(x){
   x.restore();
 }
 function drawMenu(){
-  const c=menuTex?menuTex.image:Object.assign(document.createElement("canvas"),{width:MENU_W,height:MENU_H});
-  const x=c.getContext("2d");
+  const c=menuTex?menuTex.image:Object.assign(document.createElement("canvas"),{width:MENU_W*MENU_K,height:MENU_H*MENU_K});
+  const x=c.getContext("2d");x.setTransform(MENU_K,0,0,MENU_K,0,0);
   x.fillStyle=MENU_BG;x.fillRect(0,0,MENU_W,MENU_H);
   speckle(x,MENU_W,MENU_H,5200,.03);
   x.strokeStyle="rgba(202,168,124,.4)";x.lineWidth=3;x.strokeRect(40,40,MENU_W-80,MENU_H-80);
@@ -12665,7 +12739,7 @@ function paintGofPoster(x){
   x.fillText("lagoffinerie.be",w/2,h-30);
 }
 {
-  const S=2,PW=.45,PH=PW*GOF_H/GOF_W,T=.014,D=.016;
+  const S=SHEET_K,PW=.45,PH=PW*GOF_H/GOF_W,T=.014,D=.016;
   const gofTex=ctex(GOF_W*S,GOF_H*S,function(g){g.scale(S,S);paintGofPoster(g);});
   const sheet=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),
     /* a little light of its own, like the menu beside it: the cove's wash
@@ -20623,7 +20697,10 @@ const paperBias={value:0};
 paper.material.onBeforeCompile=function(s){
   s.uniforms.uMapBias=paperBias;
   s.fragmentShader="uniform float uMapBias;\n"+s.fragmentShader.replace("#include <map_fragment>",
-    THREE.ShaderChunk.map_fragment.replace("texture2D( map, vUv )","texture2D( map, vUv, uMapBias )"));
+    THREE.ShaderChunk.map_fragment.replace("texture2D( map, vUv )","texture2D( map, vUv, uMapBias )"))
+    /* white paper under a lamp passes the bloom's threshold, and a glow over
+       small type is a blur: the sheet is kept out of it, like the street */
+    .replace("#include <dithering_fragment>","#include <dithering_fragment>\ngl_FragColor.a="+STREET_A.toFixed(2)+";");
 };
 paper.material.customProgramCacheKey=function(){return "paperBias";};
 paper.castShadow=true;paper.receiveShadow=true;
@@ -23872,7 +23949,7 @@ function animate(){
   paperShade.visible=paper.visible&&paperT<.2;paperShade.material.opacity=.5*Math.max(0,1-paperT*6);
   readK=paperGoal===paperRead?paperT:0;
   resPin(reading&&paperGoal===paperRead);
-  compMat.uniforms.uLens.value=1-readK;
+  compMat.uniforms.uLens.value=presentMat.uniforms.uEdge.value=1-readK;
   paperBias.value=-.5*readK;
 
   if(cafeClosed){
@@ -23936,9 +24013,11 @@ function animate(){
     aoMat.uniforms.uTanFov.value.set(th*camera.aspect,th);
     aoMat.uniforms.uOff.value.set(camera.projectionMatrix.elements[8],camera.projectionMatrix.elements[9]);
     aoMat.uniforms.tMark.value=RT_HDR.texture;
-    aoMat.uniforms.tDepth.value=aoBlurMat.uniforms.tDepth.value=RT_HDR.depthTexture;
-    aoMat.uniforms.cameraNear.value=aoBlurMat.uniforms.cameraNear.value=camera.near;
-    aoMat.uniforms.cameraFar.value=aoBlurMat.uniforms.cameraFar.value=camera.far;
+    aoZMat.uniforms.tDepth.value=RT_HDR.depthTexture;
+    aoZMat.uniforms.cameraNear.value=camera.near;
+    aoZMat.uniforms.cameraFar.value=aoMat.uniforms.cameraFar.value=camera.far;
+    blit(aoZMat,RT_AOZ);
+    aoMat.uniforms.tZ.value=aoBlurMat.uniforms.tZ.value=RT_AOZ.texture;
     blit(aoMat,RT_AO);
     aoBlurMat.uniforms.tAO.value=RT_AO.texture;
     blit(aoBlurMat,RT_AO2);

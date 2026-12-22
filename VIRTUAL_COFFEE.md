@@ -1416,6 +1416,31 @@ dessin inchangés (211), 710 000 triangles (592 000 avant).
 
 Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 10 (2026-12-22)
+
+Performance et image finale, dernier lot de l'audit (le lot 9, la nuit, est
+annulé).
+
+- **Temps d'image** : la vitrine et toute la rue calculaient les quinze
+  lumières de la salle, qui ne les atteignent pas. Mesuré dans les deux
+  ordres contre la version précédente (M4, 5,2 Mpx) : 26,2 → 23,2 ms assis,
+  27,4 → 17,9 ms en regardant la rue.
+- **Le halo des lampes** : il n'existait pas. Chaque niveau effaçait le
+  précédent, il n'en restait qu'un voile à 0,005. Réparé, réservé le jour aux
+  lampes de la salle : la rue en plein soleil et la feuille du CV en sont
+  tenues à l'écart.
+- **Netteté** : plus de liseré clair le long des cadres sombres, plus de
+  frange colorée le jour, les points lumineux restent des disques dans le flou.
+- **Voitures** : deux niveaux de détail selon la distance, 644 000 triangles
+  affichés (710 000 avant).
+- **Téléphone** : 131 Mo de textures (158 avant), en dessinant plus petits le
+  menu et les cadres, qui s'ouvrent en grand au toucher.
+
+Essayé et retiré : les reflets de contact au sol (1,5 ms, invisibles à dose
+réaliste). Écarté : KTX2, qui ne s'applique pas à des images dessinées par le
+code. Pas fait : un second niveau pour les vélos, ils sont tous proches. Pas
+vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du
