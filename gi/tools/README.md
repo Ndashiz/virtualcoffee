@@ -19,7 +19,7 @@ and bounce in the maps stop matching what stands there.
 CAMS='{}' SCRIPT=gi/tools/export.js DUMP=/tmp/gi/dump node tools/vues/vues.mjs /tmp/gi/x day
 # 2. bake: 128 samples, full resolution (~20 min on an M4; 32 samples at .3 for a look, 2 min)
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python gi/tools/bake.py -- /tmp/gi/dump /tmp/gi/bake 128 1.0
-# 3. encode (third argument: the set to compare with), then paste the ranges
+# 3. encode (third argument: the set to compare with), then paste the ranges and bump GI.rev
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python gi/tools/encode.py -- /tmp/gi/bake gi
 ```
 

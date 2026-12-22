@@ -335,7 +335,8 @@ mechanics that bite:
   one program). (3) `gi/nuit/`: the closed cafe's own set, fetched at closing
   (`giNight`), swapped in once whole. Each map has its own range (`GI.max`,
   `GI.maxN`, `SONDE.max`): **paste what `encode.py` prints, or the room
-  changes brightness.** `?nosondes` turns the probes off.
+  changes brightness, and bump `GI.rev`**, or a browser that cached the old
+  maps reads them on the new scale. `?nosondes` turns the probes off.
 - **The steel reads its own photograph** (`PROBE_BAR`, taken in front of the
   machine), the floor and the glass the room's (`PROBE`).
 - **A half-size pass must snap its depth reads** (`uFull` in `aoMat` and
