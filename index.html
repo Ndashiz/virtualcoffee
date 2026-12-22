@@ -4269,6 +4269,21 @@ function buildDoorPivot(){
   if(!n)return;                   /* map renamed the door: it just stays shut */
   scene.add(g);DOOR.pivot=g;
 }
+/* the middle and the normal of a door part's face toward the room (-x) */
+function railFace(geo){
+  const P=geo.attributes.position,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();
+  const box=new THREE.Box3(),out=new THREE.Vector3();let best=0;
+  for(let pass=0;pass<2;pass++)for(let i=0;i+2<P.count;i+=3){
+    a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1);c.fromBufferAttribute(P,i+2);
+    n.copy(b).sub(a).cross(c.clone().sub(a));const ar=n.length();if(ar<1e-7)continue;n.divideScalar(ar);
+    if(Math.abs(n.y)>.1||Math.abs(n.x)<.5)continue;
+    if(n.x>0)n.negate();              /* the export's winding is not to be trusted */
+    const d=a.x*n.x+a.z*n.z;          /* the inner face is the one furthest along its normal */
+    if(!pass){if(!out.lengthSq()||d>best){best=d;out.copy(n);}}
+    else if(Math.abs(d-best)<.004){box.expandByPoint(a);box.expandByPoint(b);box.expandByPoint(c);}
+  }
+  return box.isEmpty()?null:{c:box.getCenter(new THREE.Vector3()),n:out};
+}
 function openDoor(){DOOR.t=1.6;}  /* somebody is coming through */
 function updateDoor(dt){
   if(!DOOR.pivot)return;
@@ -4541,6 +4556,31 @@ function buildIceVan(){
      const g=new THREE.Group();g.position.set(VAN_XI,0,e[0]);vanDoorKit(g,e[1]-e[0]);scene.add(g);}}
   VAN.a=vanLeaf(src.material,dec.material,VAN_Z0,VAN_ZM,0,.5);
   VAN.b=vanLeaf(src.material,dec.material,VAN_Z1,VAN_ZM,.5,1);
+  /* the tail lamps are screwed to the DOORS on this body, and the model has
+     all four of the car park's in one mesh: they stayed in mid-air across the
+     opening (Simon, 2026-12-22). This van's two go to their leaves. */
+  const feu=CAFE.meshes.get("m:feu_rouge");
+  if(feu){
+    const g=feu.geometry.index?feu.geometry.toNonIndexed():feu.geometry,P=g.attributes.position,keep=[],side=[[],[]];
+    for(let i=0;i<P.count;i+=3){
+      const z=(P.getZ(i)+P.getZ(i+1)+P.getZ(i+2))/3;
+      (z>VAN_Z0-.1&&z<VAN_Z1+.1?side[z<VAN_ZM?0:1]:keep).push(i,i+1,i+2);
+    }
+    const pick=function(ids){
+      const o=new THREE.BufferGeometry();
+      for(const k in g.attributes){
+        const a=g.attributes[k],n=a.itemSize,arr=new a.array.constructor(ids.length*n);
+        ids.forEach(function(v,i){for(let c=0;c<n;c++)arr[i*n+c]=a.array[v*n+c];});
+        o.setAttribute(k,new THREE.BufferAttribute(arr,n,a.normalized));
+      }
+      return o;
+    };
+    [VAN.a,VAN.b].forEach(function(leaf,i){
+      const m=new THREE.Mesh(pick(side[i]).translate(-leaf.position.x,0,-leaf.position.z),feu.material);
+      m.userData.outside=true;leaf.add(m);
+    });
+    feu.geometry=pick(keep);
+  }
   /* --- the bay. BackSide shell: from the café the missing rear face IS
      the opening, and the walls beyond it draw only once the leaves part
      (the whole group hides while they are shut). --- */
@@ -4807,7 +4847,7 @@ function boxUV(geo,tile){
 
     /* --- beyond the glass: a street in daylight, not a car park in fog --- */
     trottoir:   std({map:paverTex,roughness:.9,envMapIntensity:.35}),
-    bordure:    std({color:0x8e8b85,roughness:.8,envMapIntensity:.35}),
+    bordure:    std({color:0x545350,roughness:.8,envMapIntensity:.35}),
     bitume:     std({map:asphaltTex,roughness:.93,envMapIntensity:.25}),
     bitume_rue: std({map:asphaltTex,color:0xcfcfcf,roughness:.93,envMapIntensity:.25}),
     marquage:   std({color:0xd6d3ca,roughness:.75}),
@@ -4823,7 +4863,7 @@ function boxUV(geo,tile){
     /* street lamps and headlights share the model's `phare`: off by day,
        closeCafe() lights them for the night */
     phare:      std({color:0x2a2620,emissive:0xffe7ab,emissiveIntensity:.08,roughness:.2}),
-    feu_rouge:  std({color:0x3a0a08,emissive:0x8c0605,emissiveIntensity:.25,roughness:.3}),
+    feu_rouge:  std({color:0x3a0a08,emissive:0x8c0605,emissiveIntensity:.1,roughness:.5,envMapIntensity:.3}),
     herbe:      std({color:0x4a6832,roughness:.95}),
     sous_bois:  std({color:0x2c3b1d,roughness:.98}),
     tronc_foret:std({color:0x3b2e22,roughness:.92}),
@@ -5965,8 +6005,21 @@ function dressLife(mats){
   b.add(blackM,new THREE.BoxGeometry(.12,.26,.03),mtx(6.82,.72,-4.735));
   const exitM=new THREE.MeshBasicMaterial({map:ctex(256,96,paintExitSign)});
   const exitG=new THREE.PlaneGeometry(.36,.135);exitG.rotateY(-Math.PI/2);
-  b.add(exitM,exitG,mtx(6.9,2.42,.72));
-  b.add(blackM,new THREE.BoxGeometry(.04,.155,.38),mtx(6.93,2.42,.72));
+  /* ON the leaf's head rail, and turning with it: it hung in the doorway on
+     a plane of its own and stayed there when the door swung out from under
+     it (Simon, 2026-12-22). The model draws the door ajar, so the rail's own
+     inner face says where the sign goes and which way it looks. */
+  {const rail=CAFE.meshes.get("porte_cadre_haut.0"),on=rail&&railFace(rail.geometry);
+   if(on&&DOOR.pivot){
+     const plate=new THREE.Group();
+     plate.position.copy(on.c).addScaledVector(on.n,.012).sub(DOOR.pivot.position);
+     plate.rotation.y=Math.atan2(on.n.z,-on.n.x);
+     const back=new THREE.Mesh(new THREE.BoxGeometry(.02,.155,.38),blackM),face=new THREE.Mesh(exitG,exitM);
+     face.position.x=-.0115;plate.add(back,face);DOOR.pivot.add(plate);
+   }else{
+     b.add(exitM,exitG,mtx(6.9,2.42,.72));
+     b.add(blackM,new THREE.BoxGeometry(.04,.155,.38),mtx(6.93,2.42,.72));
+   }}
   /* --- the notice board by the toilet door: cork, flyers in two languages --- */
   const board=new THREE.BoxGeometry(.03,.46,.64);
   b.add(corkM,board,mtx(-3.235,1.5,3.05));
@@ -7103,6 +7156,7 @@ function boxProject(mat,brushed,from){
 }
 function captureProbe(){
   if(!CAFE.ready||!renderer)return;
+  bakeStreetShadow();
   const res=QUALITY.name==="low"?128:256;
   /* out of the picture: whatever moves (people), whatever is not a surface
      (glows, sprites, steam, the reflection layer itself), and the sky shader
@@ -7172,6 +7226,19 @@ function setupReflections(){
     m.onBeforeCompile=function(sh){
       sh.fragmentShader=sh.fragmentShader.replace("#include <lights_fragment_end>",
         "#include <lights_fragment_end>\nreflectedLight.directSpecular=vec3(0.);");
+      /* BY DAY A PANE IS A WINDOW (lot 7). Head on it threw a grey sheet over
+         the street, the slats of the raft across the trees and the globes as
+         pale discs. By day the layer only comes up at a grazing angle, what
+         it takes from the ceiling is read blurred, and nothing in it is
+         brighter than a lit wall. At night the panes are mirrors, as before. */
+      sh.uniforms.uNight=STREET.night;
+      sh.fragmentShader="uniform float uNight;\n"+sh.fragmentShader
+        .replace("#include <envmap_physical_pars_fragment>",THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+          "vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );",
+          "vec4 envMapColor = textureCubeUV( envMap, reflectVec, max(roughness,.45*(1.-uNight)*smoothstep(.02,.22,reflectVec.y)) );\n"+
+          "envMapColor.rgb=mix(min(envMapColor.rgb,vec3(.55)),envMapColor.rgb,uNight);"))
+        .replace("#include <fog_fragment>","#include <fog_fragment>\n"+
+          "{float gz=1.-abs(dot(normalize(vViewPosition),normal));gl_FragColor.rgb*=mix(.12+.88*smoothstep(.45,.95,gz),1.,uNight);}");
     };
     m.customProgramCacheKey=function(){return "sheen";};
     const pane=glass.material;
@@ -9792,7 +9859,7 @@ const srgbL=h=>new THREE.Color(h).convertSRGBToLinear();
    horizon, where the haze takes over. Still a dome drawn first and behind
    everything, so its radius does not matter. */
 const skyMat=new THREE.ShaderMaterial({
-  uniforms:{uTop:{value:srgbL(0x5b8cc6)},uHor:{value:srgbL(0xc9d5e1)},uGnd:{value:srgbL(0x6c6b67)},
+  uniforms:{uTop:{value:srgbL(0x3b76c0)},uHor:{value:srgbL(0xc3d4e6)},uGnd:{value:srgbL(0x6c6b67)},
     /* ONE WEATHER (DA audit phase 2): the street's sun stood south-east
        while the room's (winDir) came in low through the west bay — sharp
        sun on the parquet under a sky lit from the other side. It is the
@@ -9800,10 +9867,10 @@ const skyMat=new THREE.ShaderMaterial({
        glow over the bay's roofs and the sunlit east row all agree, and the
        row the bay looks at is seen against the light. */
     uSun:{value:new THREE.Vector3(-5,2.6,.4).normalize()},uSunCol:{value:new THREE.Color(1,.86,.68)},
-    uCloudHi:{value:srgbL(0xf4f5f6)},uCloudLo:{value:srgbL(0x9ba7b5)},uCover:{value:.5},
+    uCloudHi:{value:srgbL(0xfbfaf7)},uCloudLo:{value:srgbL(0x7f8ea2)},uCover:{value:.47},uGain:{value:2.1},
     uTime:{value:0},uNight:{value:0}},
   vertexShader:"varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-  fragmentShader:`uniform vec3 uTop,uHor,uGnd,uSun,uSunCol,uCloudHi,uCloudLo;uniform float uCover,uTime,uNight;
+  fragmentShader:`uniform vec3 uTop,uHor,uGnd,uSun,uSunCol,uCloudHi,uCloudLo;uniform float uCover,uTime,uNight,uGain;
     varying vec3 vW;
     float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -9817,11 +9884,14 @@ const skyMat=new THREE.ShaderMaterial({
       if(h>.005){
         vec2 cp=d.xz/(h+.06)*.9+vec2(uTime*.0035,uTime*.0012);
         float n=fbm(cp*1.3);
-        float cov=smoothstep(uCover,uCover+.22,n),thick=smoothstep(uCover,uCover+.45,n);
-        vec3 cc=mix(uCloudHi,uCloudLo,thick*.75)+uSunCol*pow(sd,5.)*.25;
+        float cov=smoothstep(uCover,uCover+.16,n),thick=smoothstep(uCover,uCover+.4,n);
+        /* which side of a cloud is lit: is there more of it on the way to
+           the sun, or less? One more look at the same noise (lot 7). */
+        float lit=clamp(.5+2.6*(n-fbm(cp*1.3+normalize(uSun.xz)*.2)),0.,1.);
+        vec3 cc=mix(uCloudHi,uCloudLo,clamp(thick*.55+.55-.75*lit,0.,1.))+uSunCol*pow(sd,5.)*.25;
         c=mix(c,cc*(1.-uNight*.85),cov*smoothstep(.005,.2,h));
       }
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(c*mix(uGain,1.,uNight),1.);
     }`,
   side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(20,24,12),skyMat);
@@ -10040,20 +10110,29 @@ win.rotation.y=Math.PI/2;win.position.set(-3.9,2,-.47);
    same pale grey the old sky was — the white screen again, by another
    route. The haze is the sky's own horizon, so a far roof dissolves into
    the air behind it instead of into a wall of paint. */
-const STREET={haze:{value:srgbL(0xc2cedb)},hazeK:{value:1/460},
+const STREET={haze:{value:srgbL(0xc2cedb)},hazeK:{value:1/760},
   night:{value:0},time:{value:0},mats:[],movers:[],signs:null,
   /* THE SUN, for the street only. The room is lit by its own fixtures and
      by winDir, and has been tuned against them for a year; one more light
      in the scene would re-light every table. So the sun is not a
      THREE.Light: it is one extra RE_Direct() call injected into the
      street's own materials — full PBR (diffuse, specular, the cars' clear
-     coat) and nothing indoors ever sees it. No shadows: a hazy Brussels
-     sun, strong enough to warm the tarmac and model the facades, soft
-     enough that nobody misses them. It stands south-east, so the row the
+     coat) and nothing indoors ever sees it. Its shadows are one map drawn
+     once (lot 7, bakeStreetShadow). It stands south-east, so the row the
      bay looks at — the view the whole visit is spent in front of — is the
      sunlit one, and the sky's glow sits over the car park. */
   sunDir:{value:skyMat.uniforms.uSun.value},
-  sunCol:{value:new THREE.Color(1,.86,.68).multiplyScalar(2.1)},
+  /* 2.1 until lot 7, with winDir's .72 on top of it: two suns, the second
+     at another height and with no shadow. streetInject now switches winDir
+     off out here and this one carries the day alone. */
+  sunCol:{value:new THREE.Color(1,.86,.68).multiplyScalar(3.6)},
+  /* THE EXPOSURE GAP (lot 7). An eye in a room sees the street brighter than
+     the room, and this one was greyer. Everything out there — walls, haze,
+     sky — leaves the shader multiplied by this, by day only; the exposure
+     itself, which the room is graded with, does not move. */
+  gain:{value:2.1},
+  /* the street's one shadow map: see bakeStreetShadow() */
+  shT:{value:null},shM:{value:new THREE.Matrix4()},shS:{value:new THREE.Vector4(0,0,0,0)},boxes:[],
   /* THE CHASE's rotating beacons (see THE CHASE): where they are (xyz) and
      how bright (w); beam = the beam's heading on the ground (x, z), its
      sharpness, and the share of light spilled all round. A light for the
@@ -10062,13 +10141,76 @@ const STREET={haze:{value:srgbL(0xc2cedb)},hazeK:{value:1/460},
      uniform, so the facades pay nothing for it then. */
   beacon:{value:new THREE.Vector4(0,0,0,0)},beam:{value:new THREE.Vector4(1,0,16,.015)},
   beaconCol:{value:new THREE.Color(.10,.30,1)}};
+/* reading it: a disc of taps turned per pixel, about 8 cm wide on the wall it
+   falls on. gSun is a material's own say in how much sun reaches it (the
+   facades draw the shade of their lintels with it). */
+const STREET_TAPS=QUALITY.mobile?4:7;
+const STREET_SH="uniform sampler2D uShT;uniform mat4 uShM;uniform vec4 uShS;float gSun=1.;\n"+
+  "float stShade(vec3 w){if(uShS.w<.5)return 1.;vec3 q=(uShM*vec4(w,1.)).xyz;"+
+  "if(q.x<.002||q.x>.998||q.y<.002||q.y>.998)return 1.;"+
+  "float a=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),l=0.;"+
+  "for(int i=0;i<"+STREET_TAPS+";i++){float f=(float(i)+.5)/"+STREET_TAPS+".,g=a+float(i)*2.399963;"+
+  "float d=dot(texture2D(uShT,q.xy+vec2(cos(g),sin(g))*sqrt(f)*uShS.xy),vec4(5.9371814e-8,1.5199185e-5,.0038909912,.99609375));"+
+  "l+=step(q.z-uShS.z,d);}return l/"+STREET_TAPS+".;}\n";
+/* ---- THE STREET'S SHADOWS (lot 7, 2026-12-22) ----
+   Houses, trees and vans stood in the sun and threw nothing. The sun does not
+   move and neither do they, so there is one map, drawn once, straight down
+   the sun's own axis, and read by the street's materials alone: no third
+   shadow light, nothing redrawn per frame, nothing for the room to pay.
+   The ground is not in it (it only receives), nor the facades' own faces:
+   plain boxes stand in for the buildings, 25 cm inside their walls, so no
+   wall can shade itself. The far row is drawn at two fifths of its height:
+   at full height, against a sun 27° up, it buries the whole street — and
+   the bay the room's sun comes in by — in one flat shade. */
+function bakeStreetShadow(){
+  if(STREET.shT.value||!renderer)return;
+  const D=STREET.sunDir.value,cam=new THREE.OrthographicCamera(-1,1,1,-1,1,200);
+  cam.position.set(6,0,0).addScaledVector(D,90);cam.lookAt(6,0,0);cam.updateMatrixWorld(true);
+  const inv=cam.matrixWorldInverse.copy(cam.matrixWorld).invert(),b=new THREE.Box3(),v=new THREE.Vector3();
+  for(let i=0;i<8;i++)b.expandByPoint(v.set(i&1?37:-24.5,i&2?17:0,i&4?46:-52).applyMatrix4(inv));
+  cam.left=b.min.x;cam.right=b.max.x;cam.bottom=b.min.y;cam.top=b.max.y;cam.near=1;cam.far=-b.min.z+5;
+  cam.updateProjectionMatrix();
+  const N=QUALITY.mobile?1024:2048,rt=new THREE.WebGLRenderTarget(N,N,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
+  const S=new THREE.Scene(),mk=function(m){return new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide,
+    map:m&&m.alphaTest?m.map:null,alphaTest:m&&m.alphaTest?m.alphaTest:0});};
+  const plain=mk(null),mats=[plain];
+  scene.updateMatrixWorld(true);
+  scene.traverse(function(o){
+    if(!o.isMesh||o.isSkinnedMesh||!o.userData.outside||o.userData.noCast||!o.material||o.material.transparent)return;
+    if(STREET.mats.indexOf(o.material)<0)return;
+    for(let p=o;p;p=p.parent)if(!p.visible)return;
+    let m=plain;if(o.material.alphaTest){m=mk(o.material);mats.push(m);}
+    let geo=o.geometry;
+    /* the crowns are heaps of cards: whole, they cast one black lump. Two
+       cards in five are plenty, and the sun comes down between them. */
+    if(o.userData.crown){
+      geo=new THREE.BufferGeometry();const P=o.geometry.attributes.position.array,U=o.geometry.attributes.uv.array,p=[],u=[],R=rng(77);
+      for(let i=0;i<P.length;i+=18)if(R()<.4){for(let k=0;k<18;k++)p.push(P[i+k]);for(let k=0;k<12;k++)u.push(U[i/3*2+k]);}
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(u,2));mats.push(geo);
+    }
+    const c=new THREE.Mesh(geo,m);c.matrixAutoUpdate=false;c.matrix.copy(o.matrixWorld);c.frustumCulled=false;S.add(c);
+  });
+  const bag=new GBag();
+  STREET.boxes.forEach(function(q){gbBox(bag,q[0]+.25,0,q[2]+.05,q[1]-.25,q[4],q[3]-.05);});
+  gbBox(bag,-3.1,0,-4.92,6.9,3.7,3.97);         /* the cafe itself */
+  const bx=new THREE.Mesh(bag.geo(),plain);S.add(bx);
+  const keep=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),au=renderer.autoClear;
+  renderer.setRenderTarget(rt);renderer.setClearColor(0xffffff,1);renderer.autoClear=true;
+  renderer.clear();renderer.render(S,cam);
+  renderer.setRenderTarget(keep);renderer.setClearColor(cc,ca);renderer.autoClear=au;
+  bx.geometry.dispose();mats.forEach(function(m){m.dispose();});
+  STREET.shM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(cam.projectionMatrix).multiply(inv);
+  STREET.shS.value.set(.08/(b.max.x-b.min.x),.05/(b.max.y-b.min.y),.1/(cam.far-cam.near),1);
+  STREET.shT.value=rt.texture;
+}
 /* the street's shader additions, on any three material: world position,
    the sun, the haze. Split out so a material with its own onBeforeCompile
    (the flying man's) can take them too. */
 function streetInject(s,x){
     s.uniforms.uHaze=STREET.haze;s.uniforms.uHazeK=STREET.hazeK;
     s.uniforms.uNight=STREET.night;s.uniforms.uTime=STREET.time;
-    s.uniforms.uSunDir=STREET.sunDir;s.uniforms.uSunCol=STREET.sunCol;
+    s.uniforms.uSunDir=STREET.sunDir;s.uniforms.uSunCol=STREET.sunCol;s.uniforms.uGain=STREET.gain;
+    s.uniforms.uShT=STREET.shT;s.uniforms.uShM=STREET.shM;s.uniforms.uShS=STREET.shS;
     s.uniforms.uBeacon=STREET.beacon;s.uniforms.uBeam=STREET.beam;s.uniforms.uBeaconCol=STREET.beaconCol;
     if(x.uniforms)Object.assign(s.uniforms,x.uniforms);
     s.vertexShader=s.vertexShader
@@ -10076,10 +10218,14 @@ function streetInject(s,x){
       .replace("#include <project_vertex>",(x.vPre||"")+"\n#include <project_vertex>\n"+
         "vHW=(modelMatrix*vec4(transformed,1.)).xyz;\n"+(x.vPost||""));
     s.fragmentShader=s.fragmentShader
-      .replace("#include <common>","#include <common>\nvarying vec3 vHW;uniform vec3 uHaze,uSunDir,uSunCol,uBeaconCol;uniform float uHazeK,uNight,uTime;uniform vec4 uBeacon,uBeam;\n"+(x.fHead||""))
+      .replace("#include <common>","#include <common>\nvarying vec3 vHW;uniform vec3 uHaze,uSunDir,uSunCol,uBeaconCol;uniform float uHazeK,uNight,uTime,uGain;uniform vec4 uBeacon,uBeam;\n"+STREET_SH+(x.fHead||""))
+      /* the room's sun stops at the room (lot 7): the mask answers nought */
+      .replace("#include <lights_pars_begin>","#include <lights_pars_begin>\n#define sunBay(a,b) 0.\n")
       .replace("#include <lights_fragment_begin>","#include <lights_fragment_begin>\n"+
         "{IncidentLight sunL;sunL.direction=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);"+
-        "sunL.color=uSunCol*(1.-uNight);sunL.visible=true;RE_Direct(sunL,geometry,material,reflectedLight);}"+
+        /* a face turned from the sun is not worth seven taps: the whole row the bay
+           looks at is one */
+        "sunL.color=vec3(0.);if(uNight<.5&&dot(geometry.normal,sunL.direction)>0.)sunL.color=uSunCol*(gSun*stShade(vHW));sunL.visible=true;RE_Direct(sunL,geometry,material,reflectedLight);}"+
         /* the police beacons: two beams back to back (|cos|), turning on
            the ground plane and fanned ±15° vertically — what they light is a
            band of blue that walks across the facades, the parked cars and
@@ -10095,9 +10241,10 @@ function streetInject(s,x){
          the whole street moon-blue: out here they fade, and what is left
          is what glows — windows, signs, lamps */
       .replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+
-        "{float nf=1.-.5*uNight;reflectedLight.directDiffuse*=nf;reflectedLight.directSpecular*=nf;reflectedLight.indirectDiffuse*=nf;}")
+        "{float nf=1.-.5*uNight;reflectedLight.indirectDiffuse*=mix(vec3(1.14,1.,.82),vec3(1.),uNight);"+   /* the walls opposite, warm, in what the sky alone made blue */
+        "reflectedLight.directDiffuse*=nf;reflectedLight.directSpecular*=nf;reflectedLight.indirectDiffuse*=nf;}")
       .replace("#include <fog_fragment>","#include <fog_fragment>\n"+
-        "gl_FragColor.rgb=mix(gl_FragColor.rgb,uHaze,1.-exp(-distance(vHW,cameraPosition)*uHazeK));");
+        "gl_FragColor.rgb=mix(1.,uGain,1.-uNight)*mix(gl_FragColor.rgb,uHaze,1.-exp(-distance(vHW,cameraPosition)*uHazeK));");
     if(x.frag)s.fragmentShader=x.frag(s.fragmentShader);
 }
 function streetMat(m,key,x){
@@ -10163,8 +10310,11 @@ function gbBox(bag,x0,y0,z0,x1,y1,z1,col,faces,fFn){
 
 /* ---- the facade painter ----
    aF = (face width, ground floor height, floor height, bays)
-   aG = (seed, style, windowed?, shop?)   style: 0 brick, 1 render,
-   2 stone, 3 curtain wall. uv is the face in metres. */
+   aG = (seed, style + 10 x trade, windowed?, shop? + 2 x floors)
+   style: 0 brick, 1 render, 2 stone, 3 curtain wall. trade: the sign's slot
+   + 1 (see drawSigns), 0 = drawn from the seed. uv is the face in metres.
+   Since lot 7 nothing behind the wall's plane is painted ON it: windows sit
+   15 cm back, and rooms and shops are traced along the line of sight. */
 const FACADE_FS=`
 varying vec2 vFU;varying vec4 vFA,vFB;
 float fH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -10172,19 +10322,28 @@ float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(fH(i),fH(i+vec2(1.,0.)),f.x),mix(fH(i+vec2(0.,1.)),fH(i+vec2(1.,1.)),f.x),f.y);}
 float fIn(float x,float a,float b,float w){return clamp(min(x-a,b-x)/w+.5,0.,1.);}`;
 const FACADE_MAIN=`
-float fRough=.9,fMetal=0.,fGlass=0.;vec3 fEmit=vec3(0.);
+float fRough=.9,fMetal=0.,fGlass=0.,fSpec=.09;vec3 fEmit=vec3(0.),fTilt=vec3(0.);
 {
   vec2 P=vFU;float W=vFA.x,GH=vFA.y,FH=vFA.z,NB=max(vFA.w,1.);
   /* shop and floor count share a component: round it FIRST — a constant
      varying comes back as 7.9999995 on some rows, and mod() of that turned
-     whole scanlines of a house into a shopfront */
-  float sw=floor(vFB.w+.5);
-  float seed=vFB.x,style=floor(vFB.y+.5),front=vFB.z,shop=mod(sw,2.),floors=floor(sw*.5+.25);
+     whole scanlines of a house into a shopfront. Style and trade too. */
+  float sw=floor(vFB.w+.5),st=floor(vFB.y+.5);
+  /* the seed runs to 100 000: times the hash's own 127 it is past what a
+     float can tell apart, and every window of a house drew the same lot */
+  float seed=mod(floor(vFB.x+.5),89.),style=mod(st,10.),trade=floor(st/10.+.05),front=vFB.z,shop=mod(sw,2.),floors=floor(sw*.5+.25);
   vec2 dw=fwidth(P);float aw=max(max(dw.x,dw.y),.0015);
   float farF=smoothstep(.012,.05,aw);
+  /* the line of sight in the wall's own frame: how far it slides along and up
+     for each metre it goes in. Everything behind the wall is drawn with it. */
+  vec3 V=normalize(vHW-cameraPosition),wN=cross(dFdx(vHW),dFdy(vHW));
+  wN=abs(wN.x)>abs(wN.z)?vec3(-sign(V.x),0.,0.):vec3(0.,0.,-sign(V.z));
+  vec3 wT=vec3(wN.z,0.,-wN.x);
+  vec2 pl=clamp(vec2(dot(V,wT),V.y)/max(-dot(V,wN),.05),-9.,9.);pl+=vec2(pl.x<0.?-1e-3:1e-3,pl.y<0.?-1e-3:1e-3);
+  float sn=dot(uSunDir,wN);
+  vec2 sl=sn>.02?clamp(vec2(dot(uSunDir,wT),uSunDir.y)/sn,-6.,6.):vec2(0.);
   vec3 wall=diffuseColor.rgb;
   float grime=fN(vec2(P.x*.9+seed*13.,P.y*.11))*.6+fN(P*2.7+seed)*.4;
-  float ao=1.;
   if(style<.5){
     /* courses fade out per axis before they can alias: a wall seen edge-on
        is fine across and sub-pixel along, and one shared width shimmered */
@@ -10205,97 +10364,206 @@ float fRough=.9,fMetal=0.,fGlass=0.;vec3 fEmit=vec3(0.);
   }else{
     wall*=.94+.06*fN(P*1.7+seed);
   }
-  wall*=1.-.16*grime*smoothstep(3.,0.,P.y)-.07*grime;
+  wall*=1.-.16*grime*smoothstep(3.,0.,P.y)-.1*grime;
+  /* the foot of a wall: splashed by the street, darker in patches */
+  wall*=1.-(.18+.34*fN(vec2(P.x*1.9+seed,P.y*3.)))*smoothstep(.95,.1,P.y+.35*fN(vec2(P.x*2.3,seed)));
   vec3 col=wall;
+  float top=GH+floors*FH;
+  /* the cornice's shade on the wall under it */
+  if(front>.5)col*=1.-.4*smoothstep(top+.2,top+.95,P.y);
   if(front>.5){
-    if(style>2.5){
-      /* curtain wall: mullions every bay, a spandrel at each slab */
+    vec3 warm=vec3(1.,.80,.55);
+    if(P.y<GH&&shop>.5){
+      /* ---- A SHOP (lot 7): you see into it. A room 3.6 m deep behind the
+         pane, its back wall fitted out for the trade, a display behind the
+         glass and lamps between the two; each slides as you move. */
+      float plinth=1.-step(.5,P.y);
+      col=mix(col,vec3(.16,.17,.18)*(.85+.3*fN(P*4.)),plinth);
+      float x0=.58,x1=W-.58,y0=.58,y1=GH-1.08;
+      float hole=fIn(P.x,.5,W-.5,aw)*fIn(P.y,.5,GH-1.,aw),gl=fIn(P.x,x0,x1,aw)*fIn(P.y,y0,y1,aw);
+      float nb=max(1.,floor((x1-x0)/1.7+.5)),bw=(x1-x0)/nb,bx=(fract((P.x-x0)/bw)-.5)*bw;
+      gl*=fIn(bx,-bw*.5+.035,bw*.5-.035,aw)*(1.-fIn(P.y,y1-.62,y1-.57,aw));
+      vec3 frameC=style>2.5?vec3(.05,.055,.06):mix(vec3(.05,.06,.06),vec3(.20,.14,.09),step(.5,fH(vec2(seed,4.))));
+      col=mix(col,frameC,hole*(1.-gl));
+      if(gl>0.){
+        float k=trade>.5?trade-1.:3.+floor(fH(vec2(seed,6.3))*4.99);
+        vec2 lo=vec2(.35,.12),hi=vec2(W-.35,GH-.75),t2=max((lo-P)/pl,(hi-P)/pl);
+        float D=3.6,t=min(min(t2.x,t2.y),D);vec2 h=P+pl*t;
+        vec3 wc=k<2.5?vec3(.52,.47,.40):k<3.5?vec3(.62,.50,.34):k<4.5?vec3(.74,.78,.76):k<5.5?vec3(.30,.17,.10):k<6.5?vec3(.40,.36,.30):vec3(.70,.68,.60);
+        vec3 c=wc;
+        if(t>=D){
+          if(k<2.5){                     /* a lobby: panelled wall, a lit niche */
+            c*=(.55+.5*fH(vec2(floor(h.x/.62),seed)))*(.6+.4*smoothstep(.0,.03,.5-abs(fract(h.x/.62)-.5)));
+            c=mix(c,vec3(.20,.13,.08),fIn(abs(h.x-W*.5),-1.,1.7,.03)*step(h.y,1.22));   /* the desk */
+            c=mix(c,vec3(1.1,.95,.74),fIn(abs(h.x-W*.5),-1.,1.1,.03)*fIn(h.y,1.75,2.35,.03));
+          }else{                         /* shelves, and what is on them */
+            float sh=k<4.5?.44:k<5.5?.5:.36,iw=k<3.5?.27:k<4.5?.13:k<5.5?.1:k<6.5?.052:.3;
+            float r=floor((h.y-.95)/sh),fy=fract((h.y-.95)/sh)*sh,ix=floor(h.x/iw);
+            float a=fH(vec2(ix,r)+seed),b=fH(vec2(ix*1.7+3.,r)+seed);
+            vec3 it=k<3.5?mix(vec3(.55,.28,.08),vec3(.80,.52,.20),a):
+                    k<4.5?mix(vec3(.85,.88,.86),a<.33?vec3(.10,.45,.25):a<.66?vec3(.15,.35,.62):vec3(.75,.30,.22),step(.45,b)):
+                    k<5.5?mix(vec3(.06,.14,.05),vec3(.50,.25,.05),a):
+                    k<6.5?.55*vec3(a,fH(vec2(ix,r+9.)),b)+.06:vec3(.8,.16,.1);
+            float tall=k<3.5?.17:sh*(.45+.4*b),on=step(.025,fy)*step(fy,tall)*step(.12,fract(h.x/iw))*step(.14,b);
+            float sx=step(.0,h.y-.95)*step(h.y,k<6.5?2.75:1.6);
+            c=mix(c,mix(wc*.62,it,on*(1.-smoothstep(.03,.12,aw)*.4)),sx);
+            c*=mix(1.,.45,step(fy,.03)*sx);
+            c=mix(c,k<4.5?vec3(.55,.42,.28):vec3(.22,.13,.08),step(h.y,1.02)*step(.8,h.x)*step(h.x,W-.8));   /* the counter */
+          }
+        }else if(t>=t2.y)c=pl.y>0.?vec3(.62)*(k>4.5&&k<5.5?.4:1.):mix(vec3(.30,.24,.18),vec3(.42,.40,.37),step(4.,k))*.7;
+        else c=wc*.7;
+        /* depth takes the day away; the lamps give it back */
+        vec3 E=c*(mix(.10*exp(-t*.55),0.,uNight)+(k<2.5?vec3(1.,.90,.76)*.10:warm*.17)*(1.+1.7*uNight));
+        /* pendants, 1.3 m in, or a line of light in the lobbies */
+        vec2 fl=P+pl*1.3;float n2=k<2.5?1.8:1.25;
+        vec2 lc=vec2((fract(fl.x/n2)-.5)*n2,fl.y-(GH-1.62));
+        float lamp=k<2.5?fIn(lc.x,-.6,.6,.02+aw)*fIn(lc.y,-.02,.025,.01+aw):1.-smoothstep(.085,.1+aw,length(lc));
+        lamp*=step(t2.x>1.3?0.:1.,.5);
+        E=mix(E,(k<2.5?vec3(1.,.96,.9):warm)*1.5,lamp);
+        /* the display, half a metre behind the pane */
+        vec2 fd=P+pl*.5;float inx=step(.45,fd.x)*step(fd.x,W-.45);vec3 dc=vec3(0.);float don=0.;
+        if(k>2.5&&k<4.5||k>5.5&&k<6.5){
+          float tier=fd.y<1.0?0.:1.,ty=fd.y<1.0?.72:1.12,iw=k<3.5?.3:k<4.5?.42:.31;
+          vec2 q=vec2((fract(fd.x/iw)-.5)*iw,fd.y-ty);float a=fH(vec2(floor(fd.x/iw),tier+seed)),b=fH(vec2(floor(fd.x/iw)+5.,tier+seed));
+          float it=k<3.5?1.-smoothstep(.92,1.08,length(q/vec2(.125,.05+.04*a)-vec2(0.,.5))):
+                   fIn(q.x,-iw*.36,iw*.36,aw)*fIn(q.y,0.,k<4.5?.17+.1*a:.26,aw);
+          vec3 ic=k<3.5?mix(vec3(.50,.24,.07),vec3(.82,.55,.22),b)*(.7+.6*smoothstep(-.02,.09,q.y)):
+                  k<4.5?mix(vec3(.86),vec3(.12,.5,.28),step(.6,b)*step(.08,q.y)):
+                  .62*vec3(.25+.75*a,.2+.6*b,.25+.6*fH(vec2(a,b)))*(1.-.5*step(abs(q.y-.17),.022));
+          float shf=fIn(fd.y,ty-.04,ty,aw)+step(fd.y,.68);
+          dc=mix(k<4.5?vec3(.80,.76,.68):vec3(.34,.24,.15),ic,it*(1.-shf));don=max(it*step(.14,a),min(shf,1.));
+        }else{                           /* plants and a table */
+          vec2 q=vec2(mod(fd.x,2.3)-.62,fd.y-1.05);float lf=length(q*vec2(1.,.78));
+          don=step(lf,.34+.13*sin(atan(q.y,q.x)*9.+seed)*.6);dc=mix(vec3(.05,.13,.04),vec3(.16,.27,.09),fN(fd*14.));
+          float pot=fIn(q.x,-.15,.15,aw)*step(fd.y,.8);dc=mix(dc,vec3(.42,.38,.33),pot);don=max(don,pot);
+        }
+        don*=inx;E=mix(E,dc*(.26*(1.-uNight)+warm*.14*(1.+2.2*uNight)),don);
+        col=mix(col,vec3(.004),gl);fEmit=E*gl;
+        fTilt=vec3((fH(vec2(floor((P.x-x0)/bw),seed))-.5)*.02);
+      }
+      float fascia=fIn(P.y,GH-.95,GH-.12,aw)*fIn(P.x,.3,W-.3,aw);
+      float k9=fH(vec2(seed,9.));
+      vec3 fc=k9<.25?vec3(.035,.06,.045):k9<.5?vec3(.13,.03,.035):k9<.75?vec3(.02,.03,.07):vec3(.03);
+      col=mix(col,fc,fascia);
+      fGlass=gl;fRough=mix(fRough,.1,gl);fRough=mix(fRough,.35,fascia);fSpec=.07;
+    }else if(style>2.5){
+      /* curtain wall: mullions every bay, a spandrel at each slab. Each pane
+         hangs a hair off true, so the sky it gives back breaks from one to
+         the next; behind it an open floor, some of them with the lights on. */
       float bw=W/NB,bx=(fract(P.x/bw)-.5)*bw;
-      float fy=P.y<GH?P.y:mod(P.y-GH,FH);
-      float fl=P.y<GH?-1.:floor((P.y-GH)/FH);
+      float fy=P.y<GH?P.y:mod(P.y-GH,FH),fl=P.y<GH?-1.:floor((P.y-GH)/FH);
       float spand=P.y<GH?(1.-fIn(P.y,.35,GH-.5,aw)):1.-fIn(fy,.95,FH-.02,aw);
       float mull=1.-fIn(bx,-bw*.5+.045,bw*.5-.045,aw);
       float glass=(1.-spand)*(1.-mull);
-      float id=fH(vec2(floor(P.x/bw),fl)+seed*3.1);
-      vec3 inside=mix(vec3(.012,.017,.024),vec3(.03,.036,.042),id);
-      inside+=vec3(.035)*step(.82,id)*smoothstep(.4,1.6,fy);
-      col=mix(col*.55,inside,glass);
-      fGlass=glass;fRough=mix(.4,.07,glass);fMetal=mix(.6,0.,glass);
-      fEmit=vec3(1.,.82,.6)*.45*glass*uNight*step(.55,id);
-      if(P.y<GH)fEmit=vec3(1.,.86,.66)*(.06+.12*uNight)*glass*shop;
-    }else{
-      if(P.y<GH){
-        /* ground floor: plinth, then a shopfront or a door and windows */
+      vec2 pn=vec2(floor(P.x/bw),fl);float id=fH(pn+seed*3.1),g4=floor(P.x/(bw*4.)),lit=step(.70,fH(vec2(g4,fl)+seed*7.7));
+      float cl=P.y<GH?GH-.4:FH-.12,D=4.5;
+      vec2 q=vec2(P.x-g4*bw*4.,fy),t2=max((vec2(0.,.05)-q)/pl,(vec2(bw*4.,cl)-q)/pl);
+      float t=min(min(t2.x,t2.y),D);vec2 h=q+pl*t;
+      vec3 c=t>=D?mix(vec3(.42,.42,.40),vec3(.30,.33,.36),fH(vec2(g4,fl)+seed)):t>=t2.y&&pl.y<0.?vec3(.16):vec3(.5);
+      float strip=t>=t2.y&&t<D&&pl.y>0.?step(.38,abs(fract(t/1.5)-.5))*fIn(h.x,.3,bw*4.-.3,.05):0.;
+      vec3 E=c*(.085*exp(-t*.5)*(1.-uNight)+lit*vec3(1.,.95,.86)*(.10+.24*uNight))+strip*lit*vec3(1.,.97,.9)*(.75+.25*uNight);
+      /* roller blinds, pulled to where each desk wanted them */
+      float bl=step(cl-(id>.6?(id-.6)*4.2:0.),fy)*step(0.,fl+.5);
+      col=mix(col*.55,mix(vec3(.006),vec3(.42,.42,.40),bl),glass);
+      fGlass=glass;fRough=mix(.4,.07,glass);fMetal=mix(.6,0.,glass);fSpec=.12+.08*id;
+      fEmit=mix(E,vec3(.42,.40,.36)*lit*.28*uNight,bl)*glass;
+      fTilt=(vec3(fH(pn+seed),fH(pn+seed+4.),fH(pn+seed+8.))-.5)*.05*glass;
+    }else if(P.y<top){
+      /* a house. One opening per fragment, whichever floor it is on. */
+      bool gnd=P.y<GH;
+      float fl=gnd?-1.:floor((P.y-GH)/FH),ly=gnd?P.y:P.y-GH-fl*FH;
+      float bw=gnd?(W-2.3)/max(1.,NB-1.):W/NB,px=gnd?P.x-2.3:P.x,bi=floor(px/bw),bx=(fract(px/bw)-.5)*bw;
+      float ww=gnd?1.:min(bw*.56,1.3),s0=gnd?1.1:.82,wh=gnd?2.1:min(FH*.62,2.15);
+      vec2 wid=vec2(bi,fl)+seed*5.3;
+      float id=fH(wid),id2=fH(wid*1.7+2.3),id3=fH(wid*2.9+7.1);
+      vec2 q=vec2(bx,ly-s0);
+      float open=fIn(q.x,-ww*.5,ww*.5,aw)*fIn(q.y,0.,wh,aw)*(gnd?step(0.,px):1.);
+      vec3 fc=style<.5?vec3(.78,.77,.73):style<1.5?vec3(.05,.055,.06):vec3(.24,.17,.10);
+      if(fH(vec2(seed,2.))<.3)fc=vec3(.80,.79,.75);
+      if(gnd){
         float plinth=1.-step(.5,P.y);
         col=mix(col,vec3(.16,.17,.18)*(.85+.3*fN(P*4.)),plinth);
-        if(shop>.5){
-          float gx=fIn(P.x,.5,W-.5,aw),gy=fIn(P.y,.5,GH-1.0,aw);
-          float fr=gx*gy*(1.-fIn(P.x,.58,W-.58,aw)*fIn(P.y,.58,GH-1.08,aw));
-          float gl=fIn(P.x,.58,W-.58,aw)*fIn(P.y,.58,GH-1.08,aw);
-          float bars=1.-fIn(abs(fract(P.x/1.6)-.5)*1.6,.035,1.,aw);
-          gl*=1.-bars*.9;
-          vec3 frameC=mix(vec3(.05,.06,.06),vec3(.20,.14,.09),step(.5,fH(vec2(seed,4.))));
-          col=mix(col,frameC,fr+bars*fIn(P.x,.58,W-.58,aw)*fIn(P.y,.58,GH-1.08,aw));
-          vec3 inside=vec3(.05,.042,.034)+vec3(.05,.04,.025)*fN(vec2(P.x*1.3,P.y*2.)+fract(seed*.013)*97.);
-          col=mix(col,inside,gl);
-          float fascia=fIn(P.y,GH-.95,GH-.12,aw)*fIn(P.x,.3,W-.3,aw);
-          vec3 fc=vec3(.03,.07,.05);
-          float k=fH(vec2(seed,9.));
-          fc=k<.25?vec3(.035,.06,.045):k<.5?vec3(.13,.03,.035):k<.75?vec3(.02,.03,.07):vec3(.03);
-          col=mix(col,fc,fascia);
-          fGlass=gl;fRough=mix(fRough,.1,gl);fRough=mix(fRough,.35,fascia);
-          fEmit=vec3(1.,.8,.56)*gl*(.035+.1*uNight)*smoothstep(.6,2.,P.y);
-        }else{
-          float dx=1.1,dw2=.62;
-          float door=fIn(abs(P.x-dx),-1.,dw2,aw)*fIn(P.y,.5,2.9,aw);
-          col=mix(col,vec3(.07,.05,.035),door);
-          float leaf=fIn(abs(P.x-dx),-1.,dw2-.08,aw)*fIn(P.y,.55,2.82,aw);
-          col=mix(col,vec3(.12,.075,.045),leaf*.7);
-          float bw=(W-2.3)/max(1.,NB-1.),bx=(fract((P.x-2.3)/bw)-.5)*bw;
-          float win=step(2.3,P.x)*fIn(bx,-.5,.5,aw)*fIn(P.y,1.1,3.2,aw);
-          col=mix(col,vec3(.04,.045,.05),win);fGlass=max(fGlass,win);fRough=mix(fRough,.05,win);
+        /* the street door: set back like the windows, panels, a fanlight */
+        float du=P.x-1.1,dr=fIn(du,-.62,.62,aw)*fIn(P.y,.18,2.95,aw);
+        vec2 g=vec2(du,P.y)+pl*.18;float in2=fIn(g.x,-.62,.62,aw)*fIn(g.y,.0,2.95,aw);
+        vec3 dcol=mix(vec3(.10,.055,.03),fH(vec2(seed,3.))<.5?vec3(.03,.07,.05):vec3(.03,.045,.09),step(.45,fH(vec2(seed,8.))));
+        float pan=fIn(abs(g.x),.10,.46,aw)*max(fIn(g.y,.42,1.05,aw),fIn(g.y,1.2,2.2,aw)),fan=fIn(g.x,-.5,.5,aw)*fIn(g.y,2.4,2.84,aw);
+        dcol*=1.-.35*pan;dcol=mix(dcol,vec3(.30,.22,.09),1.-smoothstep(.03,.035+aw,length(g-vec2(.0,1.12))));
+        dcol=mix(dcol,vec3(.012),fan);
+        dcol*=.55+.45*smoothstep(0.,.5,2.95-g.y);
+        col=mix(col,mix(wall*.5,dcol,in2),dr);
+        fGlass=fan*in2*dr;fRough=mix(fRough,.35,dr*in2);
+        fEmit=warm*.12*uNight*fan*in2*dr;
+      }
+      /* sill, lintel, string course, and what the rain draws under them */
+      float sill=fIn(q.x,-ww*.5-.1,ww*.5+.1,aw)*fIn(q.y,-.1,0.,aw);
+      float lint=style<.5||style>1.5?fIn(q.x,-ww*.5-.12,ww*.5+.12,aw)*fIn(q.y,wh,wh+.2,aw):0.;
+      bool there=!gnd||px>0.;
+      if(!there){sill=0.;lint=0.;}
+      float edge=smoothstep(.16,.0,abs(abs(q.x)-ww*.5-.03));     /* it drips off the two ends */
+      float run=smoothstep(-.1,-.25,q.y)*smoothstep(-1.9,-.3,q.y)*fIn(q.x,-ww*.5-.16,ww*.5+.16,.06);
+      if(there)col*=1.-run*(.16*fN(vec2(q.x*8.+seed,ly*.5))+.34*edge*fN(vec2(q.x*21.,ly*.7+seed)));
+      col*=1.-.30*fIn(q.x,-ww*.5-.1,ww*.5+.1,.03)*smoothstep(-.24,-.1,q.y)*step(q.y,-.1)*(there?1.:0.);
+      col=mix(col,vec3(.62,.60,.56)*(.86+.2*fN(P*3.))*(1.-.25*smoothstep(.7,.9,fN(P*vec2(5.,1.5)+seed))),max(sill,lint*.85));
+      if(style>.5&&!gnd)col=mix(col,wall*1.12,fIn(ly,0.,.16,aw)*.8);
+      if(open>0.){
+        /* 15 cm back: past the edge of the opening the eye meets the reveal */
+        const float R=.15;
+        vec2 g=q+pl*R;
+        float vis=fIn(g.x,-ww*.5,ww*.5,aw)*fIn(g.y,0.,wh,aw);
+        vec3 rv=g.y>wh?wall*.38:g.y<0.?vec3(.60,.58,.54):wall*.72;
+        /* what of it the sun reaches: the shade of the lintel and one jamb */
+        vec2 gs=g+sl*R;float lit=sn>.02?fIn(gs.x,-ww*.5,ww*.5,.012+aw)*fIn(gs.y,-1.,wh,.012+aw):1.;
+        gSun=mix(1.,lit,open);
+        float sky=.55+.45*smoothstep(0.,.55,wh-g.y);               /* and the sky */
+        float frame=1.-fIn(g.x,-ww*.5+.07,ww*.5-.07,aw)*fIn(g.y,.07,wh-.07,aw);
+        float bars=max(1.-fIn(abs(g.x),.024,9.,aw),1.-fIn(abs(g.y-wh*.72),.022,9.,aw));
+        float ajar=step(.80,id3)*step(0.,g.x)*step(g.y,wh*.70);    /* one leaf stands open */
+        float wood=max(frame,bars*.95);
+        /* the room behind */
+        float cl=gnd?GH-s0-.35:FH-s0-.22,D=3.4,hw=gnd?bw*.5:bw*.5-.06;
+        vec2 t2=max((vec2(-hw,-s0+.1)-g)/pl,(vec2(hw,cl)-g)/pl);
+        float t=min(min(t2.x,t2.y),D);vec2 h=g+pl*t;
+        vec3 wc=id<.3?vec3(.55,.50,.40):id<.6?vec3(.46,.50,.46):id<.8?vec3(.58,.57,.54):vec3(.42,.30,.26);
+        vec3 c=t>=D?wc:t>=t2.y?(pl.y>0.?vec3(.66):vec3(.24,.15,.09)):wc*.8;
+        if(t>=D){                          /* a picture, a door or a bookcase */
+          float px2=h.x-(id2-.5)*hw;c=mix(c,id2<.5?vec3(.16,.13,.11):vec3(.30,.24,.18),fIn(px2,-.34,.34,.02)*fIn(h.y+s0,id2<.5?1.35:.1,id2<.5?1.95:2.05,.02));
         }
-      }else if(P.y>GH+floors*FH){
-        /* the attic band under the cornice */
-        col=mix(col,wall*1.1,.6);
-      }else{
-        /* upper floors: the Brussels bay — tall windows, stone sills,
-           a painted frame with a cross of glazing bars */
-        float fl=floor((P.y-GH)/FH),ly=P.y-GH-fl*FH;
-        float bw=W/NB,bi=floor(P.x/bw),bx=(fract(P.x/bw)-.5)*bw;
-        float ww=min(bw*.56,1.3),s0=.82,wh=min(FH*.62,2.15);
-        float inW=fIn(bx,-ww*.5,ww*.5,aw)*fIn(ly,s0,s0+wh,aw);
-        float frame=inW*(1.-fIn(bx,-ww*.5+.075,ww*.5-.075,aw)*fIn(ly,s0+.075,s0+wh-.075,aw));
-        float glaz=inW-frame;
-        float bars=max(1.-fIn(abs(bx),.022,9.,aw),1.-fIn(abs(ly-s0-wh*.72),.022,9.,aw));
-        float id=fH(vec2(bi,fl)+seed*5.3);
-        vec3 fc=style<.5?vec3(.78,.77,.73):style<1.5?vec3(.05,.055,.06):vec3(.24,.17,.10);
-        if(fH(vec2(seed,2.))<.3)fc=vec3(.80,.79,.75);
-        /* reveals: the opening is 20 cm deep, the sky lights it from above */
-        float rev=fIn(bx,-ww*.5-.02,ww*.5+.02,aw)*fIn(ly,s0-.02,s0+wh+.02,aw)-inW;
-        vec3 inside=mix(vec3(.02,.022,.026),vec3(.06,.05,.04),id);
-        float curtain=step(.55,id)*smoothstep(s0+wh*.3,s0+wh*.9,ly)*(.6+.4*fN(vec2(bx*9.,ly)));
-        inside=mix(inside,vec3(.35,.32,.27)*(.7+.3*id),curtain*.8);
-        float blind=step(.86,id)*mix(step(.5,fract(ly*14.)),.5,smoothstep(.02,.05,dw.y))*step(s0+wh*.5,ly);
-        inside=mix(inside,vec3(.28),blind*.7);
-        float g=glaz*(1.-bars*.9);
-        col=mix(col,inside,g);
-        col=mix(col,fc,frame+bars*glaz*.9);
-        col*=1.-.35*rev*smoothstep(s0+wh+.02,s0+wh-.25,ly)*(1.-inW);
-        float sill=fIn(bx,-ww*.5-.1,ww*.5+.1,aw)*fIn(ly,s0-.1,s0,aw);
-        float lint=style<.5||style>1.5?fIn(bx,-ww*.5-.12,ww*.5+.12,aw)*fIn(ly,s0+wh,s0+wh+.2,aw):0.;
-        col=mix(col,vec3(.62,.60,.56)*(.9+.2*fN(P*3.)),max(sill,lint*.85));
-        /* soot runs down from each sill */
-        col*=1.-.1*fIn(bx,-ww*.5,ww*.5,aw)*smoothstep(s0,s0-1.4,ly)*step(ly,s0-.1)*fN(vec2(bx*6.,ly*.6)+seed);
-        /* string course at each slab in stone and render */
-        if(style>.5)col=mix(col,wall*1.12,fIn(ly,0.,.16,aw)*.8);
+        float on=step(.62,fH(wid*9.7+1.));
+        vec3 E=c*(.15*exp(-t*.6)*(1.-uNight)+warm*.55*on*uNight);
+        /* a ceiling lamp in every other room */
+        vec2 lq=g+pl*1.7-vec2(0.,cl-.45);if(id2>.5&&min(t2.x,t2.y)>1.7)E=mix(E,vec3(.7,.68,.62)*(.16*(1.-uNight)+1.6*warm*on*uNight),1.-smoothstep(.15,.17+aw,length(lq*vec2(1.,1.5))));
+        /* what hangs in this window: sheers, drapes, a blind, nothing */
+        float cv=0.;vec3 cc=vec3(0.);
+        float fold=.82+.18*sin(g.x*62.+4.*sin(g.x*9.+seed))*(1.-smoothstep(.008,.03,dw.x));
+        if(id<.30){float e=ww*(.30-.07*g.y/wh+.05*id2);cv=step(e,abs(g.x))*.95;cc=(id2<.5?vec3(.62,.58,.50):id2<.75?vec3(.36,.16,.12):vec3(.22,.29,.27))*fold;}
+        else if(id<.50){cv=.62*step(gnd?-1.:0.,g.y)*(gnd?step(g.y,wh*.62):1.);cc=vec3(.70,.69,.65)*fold;}
+        else if(id<.70){float dn=wh*(.25+.6*id2);cv=step(wh-dn,g.y);float sl2=mix(step(.42,fract(g.y*17.)),.6,smoothstep(.012,.035,dw.y));cc=vec3(.60,.57,.50)*(.62+.38*sl2);}
+        else if(id<.76){cv=1.;cc=vec3(.50,.47,.42)*fold;}
+        cv*=1.-ajar;
+        /* a plant on the inner sill */
+        if(id3<.34){
+          vec2 pq=g+pl*.12-vec2((id2-.5)*ww*.5,.24);float lf=step(length(pq*vec2(1.,.8)),.17+.06*sin(atan(pq.y,pq.x)*7.+id*40.));
+          float pot=fIn(pq.x,-.07,.07,aw)*step(pq.y,-.12);
+          cc=mix(cc,mix(vec3(.06,.13,.04),vec3(.42,.20,.11),pot),max(lf,pot));cv=max(cv,max(lf,pot));
+        }
+        vec3 pane=mix(vec3(.006),cc*.62,cv);
+        E=E*(1.-cv)+cc*warm*.34*cv*on*uNight;
+        float gp=(1.-wood)*vis*open;
+        vec3 inn=mix(pane,fc,wood)*mix(1.,sky,.8);
+        col=mix(col,mix(rv*sky,inn,vis),open);
+        fGlass=gp*(1.-ajar);fRough=mix(fRough,mix(.08,.6,ajar),gp);fEmit=mix(fEmit,E*mix(1.,.6,ajar),gp);
+        /* most panes give back the houses opposite; some catch the sky */
+        fSpec=.08+.20*step(.55,fH(wid*3.3+5.))*id3;
+        fTilt=(vec3(id,id2,id3)-.5)*.07*gp;
+      }
+      if(!gnd){
         /* a wrought-iron balcony on the first floor of every other house */
         float bal=step(fH(vec2(seed,7.)),.5)*step(fl,.5)*fIn(bx,-ww*.5-.18,ww*.5+.18,aw)*fIn(ly,s0-.05,s0+1.0,aw);
         float rails=max(1.-fIn(abs(fract(bx/.11)-.5)*.11,.009,1.,aw),1.-fIn(abs(ly-s0-.97),.02,9.,aw));
         rails=mix(rails,.22,smoothstep(.006,.02,aw));
-        col=mix(col,vec3(.03,.03,.035),bal*rails*mix(1.,.45,farF));
-        fGlass=g;fRough=mix(fRough,.1,g);
-        fEmit=vec3(1.,.78,.52)*g*uNight*step(.62,fH(vec2(bi,fl)+seed*9.7))*(.25+.35*(1.-curtain));
+        float bk=bal*rails*mix(1.,.45,farF);
+        col=mix(col,vec3(.03,.03,.035),bk);fEmit*=1.-bk;fGlass*=1.-bk;
       }
     }
   }
@@ -10310,7 +10578,8 @@ function facadeMaterial(){
     frag:function(f){
       return f.replace("#include <color_fragment>","#include <color_fragment>\n"+FACADE_MAIN)
         .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nroughnessFactor=fRough;metalnessFactor=fMetal;")
-        .replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.09),fGlass);")
+        .replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(fSpec),fGlass);")
+        .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nnormal=normalize(normal+fTilt*fGlass);")
         .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fEmit;");
     }});
 }
@@ -10331,12 +10600,13 @@ function building(o){
   const col=srgbL(o.color!==undefined?o.color:cols[Math.floor(R()*cols.length)]);
   const H=o.gh+o.floors*o.fh+(style===3?.6:.9);
   const x0=o.x0,x1=o.x1,z0=o.z0,z1=o.z1;
+  if(z1>-70&&z0<70&&x0<38)STREET.boxes.push([x0,x1,z0,z1,H*(x1<-20?.33:1)]);
   const fr=o.fronts||{};      /* which faces are facades */
   gbBox(FAC_BAG,x0,0,z0,x1,H,z1,col,15,function(i,w,h){
     const key=["px","nx","pz","nz"][i];
     const on=!!fr[key];
     return [[w,o.gh,o.fh,on?Math.max(1,Math.round(w/(o.bay||2.3))):1],
-            [o.seed+i*.37,style,on?1:0,(on&&o.shop?1:0)+2*o.floors]];
+            [o.seed+i*.37,style+(o.sign!==undefined?10*(o.sign+1):0),on?1:0,(on&&o.shop?1:0)+2*o.floors]];
   });
   /* the cornice: a real ledge, so the eaves throw a real line */
   const cc=srgbL(style===0?0xd8d2c6:style===3?0x2a2d31:0xe4dfd4);
@@ -10351,7 +10621,7 @@ function building(o){
     gbBox(ROOF_BAG,x0+1.5,H,z0+1.5,x1-1.5,H+2.2,z1-1.5,srgbL(0x5d6166),0b111111);
     return H;
   }
-  const rc=srgbL(R()<.7?0x3f444c:0x7c4633),alongZ=o.ridge!=="x";
+  const rc=srgbL(R()<.7?0x3f444c:0x7c4633),alongZ=o.ridge!=="x",near=z1>-64&&z0<64;
   const pitch=.7;
   if(alongZ){
     const xm=(x0+x1)/2,rh=Math.min((x1-x0)/2*pitch,4.5);
@@ -10367,6 +10637,30 @@ function building(o){
     for(let k=0;k<2;k++)if(R()<.7){
       const cz=z0+.6+R()*(z1-z0-1.2),cx=xm+(R()-.5)*1.2;
       gbBox(ROOF_BAG,cx-.35,H+rh-.8,cz-.25,cx+.35,H+rh+1.1,cz+.25,srgbL(0x7a4638),0b111111);
+      if(near){                        /* its cap, two pots, and an aerial */
+        gbBox(ROOF_BAG,cx-.42,H+rh+1.1,cz-.32,cx+.42,H+rh+1.18,cz+.32,srgbL(0x8d8478),0b111111);
+        for(const p of[-.18,.18])ROOF_BAG.add(new THREE.CylinderGeometry(.08,.1,.34,7),mtx(cx+p,H+rh+1.35,cz),srgbL(0x9a5a40));
+        if(R()<.6){
+          const ac=srgbL(0x55585c),y=H+rh+1.1;
+          gbBox(ROOF_BAG,cx-.02,y,cz+.27,cx+.02,y+1.7,cz+.31,ac,0b111111);
+          gbBox(ROOF_BAG,cx-.012,y+1.5,cz-.35,cx+.012,y+1.53,cz+.95,ac,0b111111);
+          for(let q=0;q<5;q++)gbBox(ROOF_BAG,cx-.38+q*.03,y+1.5,cz-.3+q*.28,cx+.38-q*.03,y+1.525,cz-.28+q*.28,ac,0b111111);
+        }
+      }
+    }
+    /* a dormer or two on the street side of the slope */
+    if(near)for(const f of[fr.px?1:0,fr.nx?-1:0]){
+      if(!f||R()>.62)continue;
+      const n=z1-z0>8?2:1,X=f>0?x1:x0,wc=srgbL(0xd9d4c8),dk=srgbL(0x15181c);
+      for(let k=0;k<n;k++){
+        const dz=z0+(z1-z0)*(k+1)/(n+1),a=X-f*.7,b=X-f*2.6,y=H+.3;
+        gbBox(ROOF_BAG,Math.min(a,b),y,dz-.62,Math.max(a,b),y+1.35,dz+.62,wc,0b001111);
+        gbBox(ROOF_BAG,Math.min(a+f*.12,b),y+1.35,dz-.74,Math.max(a+f*.12,b),y+1.5,dz+.74,rc,0b111111);
+        const xf=a+f*.015;
+        const V=[[xf,y+.2,dz+f*.42],[xf,y+.2,dz-f*.42],[xf,y+1.2,dz-f*.42],[xf,y+1.2,dz+f*.42]];
+        ROOF_BAG.quad(V[0],V[1],V[2],V[3],[f,0,0],null,dk);
+        gbBox(ROOF_BAG,Math.min(a,a+f*.03),y+.2,dz-.025,Math.max(a,a+f*.03),y+1.2,dz+.025,wc,0b111111);
+      }
     }
   }else{
     const zm=(z0+z1)/2,rh=Math.min((z1-z0)/2*pitch,4.5);
@@ -10397,6 +10691,7 @@ function terraceZ(X,dir,za,zb,named,seed,depth){
       const w=Math.min(z1-z0-1.4,o.signW||5.2),y=b.gh-.53;
       SIGNS.push([dir>0?X+.06:X-.06,y,(z0+z1)/2,w,.62,dir>0?Math.PI/2:-Math.PI/2,o.sign]);
     }
+    if(z1>-64&&z0<64)houseKit(b,X,dir,H,R);
     return H;
   }
   for(const n of list){
@@ -10409,6 +10704,32 @@ function terraceZ(X,dir,za,zb,named,seed,depth){
     put(n.z0,n.z1,n);z=n.z1;
   }
   while(z<zb){const w=5.6+R()*3.4;put(z,z+w,randomHouse(R));z+=w;}
+}
+/* WHAT HANGS ON A HOUSE FRONT (lot 7): a downpipe at the party wall with its
+   collars and cast foot, bells and a letterbox by the street door, a cooling
+   unit under a window over a shop now and then. All of it goes in the roofs'
+   bag: same vertex colours, no draw call of its own. */
+function houseKit(b,X,dir,H,R){
+  const zinc=srgbL(0x7d8388),iron=srgbL(0x35383b),brass=srgbL(0x9c7d43),white=srgbL(0xc9c8c2);
+  const bx=function(d0,y0,u0,d1,y1,u1,c){     /* d out of the wall, u along it as the facade counts */
+    const za=dir>0?b.z1-u1:b.z0+u0,zb=dir>0?b.z1-u0:b.z0+u1,xa=X+dir*d0,xb=X+dir*d1;
+    gbBox(ROOF_BAG,Math.min(xa,xb),y0,za,Math.max(xa,xb),y1,zb,c,0b111111);
+  };
+  if(b.style!==3){
+    const z=dir>0?b.z1-.12:b.z0+.12,x=X+dir*.075;
+    ROOF_BAG.add(new THREE.CylinderGeometry(.048,.048,H-.45-1.5,8,1,true),mtx(x,(H-.45+1.5)/2,z),zinc);
+    ROOF_BAG.add(new THREE.CylinderGeometry(.058,.058,1.36,8,1,true),mtx(x,.82,z),iron);
+    for(let y=1.5;y<H-.6;y+=2.6)ROOF_BAG.add(new THREE.CylinderGeometry(.064,.064,.07,8),mtx(x,y,z),y<2?iron:zinc);
+  }
+  if(!b.shop&&b.style!==3){
+    bx(0,1.36,1.88,.025,1.62,2.0,brass);
+    for(let k=0;k<4;k++)bx(.025,1.40+k*.052,1.92,.034,1.42+k*.052,1.96,iron);
+    bx(0,1.02,1.80,.10,1.26,2.08,iron);bx(.10,1.19,1.84,.106,1.21,2.04,brass);
+  }else if(b.shop&&b.style!==3&&R()<.45){
+    const u=b.z1-b.z0-1.5,y=b.gh+.08;
+    bx(.03,y,u,.33,y+.56,u+.82,white);
+    for(let k=0;k<6;k++)bx(.33,y+.08+k*.07,u+.06,.34,y+.11+k*.07,u+.54,iron);
+  }
 }
 function randomHouse(R){
   const s=R()<.45?0:R()<.8?1:2;
@@ -10455,10 +10776,10 @@ function repTex(w,h,fn,rep){
   const t=ctex(w,h,fn);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
 const slabTex=repTex(512,512,paintSlabs),tarmacTex=repTex(512,512,paintTarmac);
-function groundMat(tex,tile,col,rough){
+function groundMat(tex,tile,col,rough,key,fx){
   const m=new THREE.MeshStandardMaterial({map:tex,color:col||0xffffff,roughness:rough||.92,envMapIntensity:1});
   m.userData.tile=tile;
-  return streetMat(m,"ground");
+  return streetMat(m,key||"ground",fx);
 }
 /* Tried and removed (street batch, 2026-12-21): a smoother tarmac in its
    stains, to put some sky in the road. The bay looks INTO the low sun, so
@@ -10475,6 +10796,60 @@ const PAINT_WEAR={
     return f.replace("#include <color_fragment>","#include <color_fragment>\n"+
       "{float pw=pwN(vHW.xz*5.)*.6+pwN(vHW.xz*31.)*.4;"+
       "diffuseColor.rgb=mix(vec3(.045,.046,.048),diffuseColor.rgb,.35+.65*smoothstep(.22,.5,pw));}");
+  }};
+/* THE GROUND BY WORLD POSITION (lot 7). A tile that repeats every 1.2 m drew
+   a chequerboard from the bay; every slab, kerb stone and stretch of road is
+   now drawn from where it lies, so none is the same as its neighbour.
+   SLAB: 30 cm slabs, their own grey, hollow joints, each out of level by a
+   hair (it is what makes a pavement glint unevenly against the light), one
+   corner in five chipped, gum and old rain. Only on faces that look up. */
+const WORLD_UP="float up=step(.5,inverseTransformDirection(normalize(vNormal),viewMatrix).y);";
+const SLAB_FX={
+  fHead:PAINT_WEAR.fHead+"vec3 gTilt=vec3(0.);",
+  frag:function(f){
+    return f.replace("#include <color_fragment>","#include <color_fragment>\n{"+WORLD_UP+
+      "vec2 g=vHW.xz/.3,id=floor(g),q=fract(g)-.5,dw=fwidth(vHW.xz);"+
+      "vec2 e=(.5-abs(q))*.3;float h=pwH(id*.173+7.3),h2=pwH(id*.311+1.7),fa=1.-smoothstep(.01,.045,max(dw.x,dw.y));"+
+      "vec2 jn=1.-smoothstep(vec2(.0025),vec2(.0035)+max(dw,vec2(.001)),e);"+
+      "float chip=step(.8,h2)*step(0.,q.x*(h>.5?1.:-1.))*step(0.,q.y*(h2>.9?1.:-1.));"+
+      "chip*=1.-smoothstep(.0,.006,e.x+e.y-.02-.022*pwN(vHW.xz*70.));"+
+      "float j=max(max(jn.x,jn.y)*fa+.05*(1.-fa),chip*fa);"+
+      "vec3 c=vec3(.300,.292,.276)*(.80+.34*h)*(.86+.26*pwN(vHW.xz*.33))*(.95+.1*pwN(vHW.xz*9.));"+
+      "if(fa>0.)c*=mix(1.,.82+.36*pwN(vHW.xz*150.),fa);"+
+      "c*=1.-.32*smoothstep(.74,.86,pwN(vHW.xz*2.1+31.));"+
+      "vec2 gc=floor(vHW.xz/.55),gq=vHW.xz-(gc+.25+.5*vec2(pwH(gc*.217+2.),pwH(gc*.391+5.)))*.55;float gr=.014+.014*pwH(gc*.53);"+
+      "c*=1.-.45*step(.62,pwH(gc*.137+11.))*fa*(1.-smoothstep(gr*.8,gr*1.1,length(gq*vec2(1.,.85))+.004*pwN(vHW.xz*90.)));"+
+      "c=mix(c,vec3(.075,.072,.066),j*.85);"+
+      "diffuseColor.rgb=mix(diffuseColor.rgb,c,up);"+
+      "vec2 bv=(1.-smoothstep(vec2(.003),vec2(.011),e))*sign(q)*fa;"+
+      "gTilt=vec3((h-.5)*.05*fa+bv.x*.3,0.,(h2-.5)*.05*fa+bv.y*.3)*up;}")
+      .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gTilt,0.)).xyz);");
+  }};
+/* KERB: one-metre stones, a joint, a grey each, the arris worn pale and the
+   foot dark with road dirt; the gutter's concrete is the same bag. */
+const KERB_FX={
+  fHead:PAINT_WEAR.fHead,
+  frag:function(f){
+    return f.replace("#include <color_fragment>","#include <color_fragment>\n{"+WORLD_UP+
+      "float z=vHW.z,id=floor(z),e=.5-abs(fract(z)-.5),aw=max(fwidth(z),.001),h=pwH(vec2(id*.137,3.7));"+
+      "float j=(1.-smoothstep(.004,.005+aw,e))*(1.-smoothstep(.03,.15,aw));"+
+      "vec3 c=diffuseColor.rgb*(.78+.44*h)*(.86+.28*pwN(vHW.xz*4.+vHW.y*9.));"+
+      "float ar=smoothstep(.115,.15,vHW.y)*(1.-up)*(.4+.6*pwN(vec2(z*7.,2.)));"+
+      "c=mix(c,vec3(.36,.35,.33),.55*ar);"+
+      "c*=1.-.45*(1.-up)*(1.-smoothstep(.0,.08,vHW.y));c*=1.-.35*up*step(vHW.y,.02)*pwN(vec2(vHW.x*22.,z*1.3));"+
+      "diffuseColor.rgb=mix(c,vec3(.05),j*.8);}");
+  }};
+/* ROAD: large tones that never repeat, the lane's two wheel tracks, and one
+   trench reopened and filled back, blacker, between its sealed edges. The
+   roughness is not touched: the tarmac stays matt. */
+const TAR_FX={
+  fHead:PAINT_WEAR.fHead,
+  frag:function(f){
+    return f.replace("#include <color_fragment>","#include <color_fragment>\n{vec2 p=vHW.xz;"+
+      "float n=pwN(p*.21)*.6+pwN(p*.83+9.)*.4;diffuseColor.rgb*=.78+.5*n;"+
+      "vec2 a=p-vec2(-12.35,-1.6)+.03*(pwN(p*3.)-.5),b=vec2(.62,7.4)-abs(a);float aw=max(fwidth(p.x),.004),i=min(b.x,b.y);"+
+      "float tr=smoothstep(-aw,aw,i),sl=tr*(1.-smoothstep(.05,.05+aw,i));"+
+      "diffuseColor.rgb*=1.-.36*tr;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),.7*sl);}");
   }};
 const GROUND={slab:new GBag(),tar:new GBag(),kerb:new GBag(),paint:new GBag(),base:new GBag()};
 function flat(bag,x0,z0,x1,z1,y,tile){
@@ -10947,8 +11322,24 @@ const carShadowTex=ctex(256,128,function(x,w,h){
      roads at .04-.06; ours sit alongside, never on top. */
   const G=GROUND;
   /* west: pavement, kerb, street, kerb, pavement */
-  flat(G.slab,-7.62,-150,-3.38,150,.15,1.2);
-  gbBox(G.kerb,-7.8,0,-150,-7.62,.15,150,null,0b010011);
+  /* lowered at the zebra (z -29.4..-26.5): the kerb drops to 2 cm and the
+     pavement comes down to it over a metre */
+  const zc=[-30,-29.4,-26.5,-25.9];
+  flat(G.slab,-6.62,-150,-3.38,150,.15,1.2);
+  flat(G.slab,-7.62,-150,-6.62,zc[0],.15,1.2);flat(G.slab,-7.62,zc[3],-6.62,150,.15,1.2);
+  gbBox(G.kerb,-7.8,0,-150,-7.62,.15,zc[0],null,0b010011);gbBox(G.kerb,-7.8,0,zc[3],-7.62,.15,150,null,0b010011);
+  gbBox(G.kerb,-7.8,0,zc[1],-7.62,.02,zc[2],null,0b010011);
+  [[zc[0],zc[1],.15,.02],[zc[1],zc[2],.02,.02],[zc[2],zc[3],.02,.15]].forEach(function(q){
+    const n=[0,1,0];
+    G.slab.quad([-7.62,q[3],q[1]],[-6.62,.15,q[1]],[-6.62,.15,q[0]],[-7.62,q[2],q[0]],n,null);
+    if(q[2]!==q[3]){
+      G.kerb.quad([-7.8,q[3],q[1]],[-7.62,q[3],q[1]],[-7.62,q[2],q[0]],[-7.8,q[2],q[0]],n,null);
+      G.kerb.quad([-7.8,0,q[0]],[-7.8,0,q[1]],[-7.8,q[3],q[1]],[-7.8,q[2],q[0]],[-1,0,0],null);
+    }
+  });
+  /* the gutters: a 28 cm run of concrete at the foot of each kerb */
+  flat(G.kerb,-8.08,-150,-7.8,150,.012,1);
+  flat(G.kerb,-19.4,-150,-19.12,-27,.012,1);flat(G.kerb,-19.4,-16,-19.12,150,.012,1);
   flat(G.tar,-19.4,-150,-7.8,150,.0,4);
   gbBox(G.kerb,-19.58,0,-150,-19.4,.15,-27,null,0b011011);
   gbBox(G.kerb,-19.58,0,-16,-19.4,.15,150,null,0b010111);
@@ -11100,6 +11491,31 @@ const carShadowTex=ctex(256,128,function(x,w,h){
     LAMP.add(new THREE.CylinderGeometry(.055,.065,.78,8),mtx(-7.42,.54,z));
     LAMP.add(new THREE.SphereGeometry(.058,8,5,0,Math.PI*2,0,Math.PI/2),mtx(-7.42,.93,z));
   }
+  /* THINGS A STREET HAS (lot 7): a litter bin between two bollards and one
+     across the way, a telecom cabinet against the party wall, a red
+     letterbox. Vertex-coloured, in the roofs' bag. */
+  (function(){
+    const gr=srgbL(0x3c4a41),dk=srgbL(0x1a1d1c),cab=srgbL(0x8b8f86),red=srgbL(0xb3161c),al=srgbL(0x9a9da0);
+    for(const p of[[-7.05,-4.05],[-20.0,1.5]]){
+      const x=p[0],z=p[1];
+      ROOF_BAG.add(new THREE.CylinderGeometry(.21,.19,.62,14),mtx(x,.15+.45,z),gr);
+      ROOF_BAG.add(new THREE.CylinderGeometry(.225,.225,.05,14),mtx(x,.94,z),dk);
+      ROOF_BAG.add(new THREE.CylinderGeometry(.14,.14,.02,12),mtx(x,.972,z),srgbL(0x060606));
+      for(let i=0;i<14;i++){const a=i/14*6.2832;ROOF_BAG.add(new THREE.BoxGeometry(.012,.58,.045),mtx(x+Math.cos(a)*.212,.6,z+Math.sin(a)*.212,0,-a,0),dk);}
+      ROOF_BAG.add(new THREE.CylinderGeometry(.05,.07,.16,8),mtx(x,.22,z),dk);
+    }
+    gbBox(ROOF_BAG,-23.95,.15,2.35,-23.55,.27,3.55,srgbL(0x77766f),0b111111);
+    gbBox(ROOF_BAG,-23.93,.27,2.4,-23.58,1.42,3.5,cab,0b111111);
+    gbBox(ROOF_BAG,-23.95,1.42,2.37,-23.54,1.47,3.53,srgbL(0x6f736b),0b111111);
+    gbBox(ROOF_BAG,-23.58,.3,2.945,-23.574,1.4,2.955,dk,0b111111);
+    gbBox(ROOF_BAG,-23.58,.82,3.0,-23.565,.95,3.03,dk,0b111111);
+    for(let k=0;k<5;k++)gbBox(ROOF_BAG,-23.58,.38+k*.04,2.5,-23.574,.395+k*.04,2.85,dk,0b111111);
+    gbBox(ROOF_BAG,-20.25,.15,-3.64,-20.17,.75,-3.56,al,0b111111);
+    gbBox(ROOF_BAG,-20.4,.75,-3.86,-20.02,1.42,-3.34,red,0b111111);
+    ROOF_BAG.add(new THREE.CylinderGeometry(.19,.19,.52,14,1,false,0,Math.PI),mtx(-20.21,1.42,-3.6,Math.PI/2,0,Math.PI/2),red);
+    gbBox(ROOF_BAG,-20.02,1.28,-3.78,-20.012,1.33,-3.42,dk,0b111111);
+    gbBox(ROOF_BAG,-20.02,.88,-3.74,-20.014,1.12,-3.46,srgbL(0xe6e2d8),0b111111);
+  })();
   /* the 30 zone sign by the corner, and a blue P */
   LAMP.add(rodGeo([-19.9,0,-15.2],[-19.9,2.9,-15.2],.03,.03,6));
   LAMP.add(rodGeo([-7.45,0,-11.6],[-7.45,2.6,-11.6],.03,.03,6));
@@ -11123,12 +11539,55 @@ const carShadowTex=ctex(256,128,function(x,w,h){
   const facMat=facadeMaterial();
   const fac=new THREE.Mesh(FAC_BAG.geo(),facMat);fac.name="street:facades";scene.add(fac);
   const roofMat=streetMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:1}),"roof");
-  scene.add(new THREE.Mesh(ROOF_BAG.geo(),roofMat));
-  const slabMat=groundMat(slabTex,1.2,0xffffff,.9),tarMat=groundMat(tarmacTex,4,0xffffff,.93);
+  const roofs=new THREE.Mesh(ROOF_BAG.geo(),roofMat);scene.add(roofs);fac.userData.noCast=roofs.userData.noCast=true;
+  const slabMat=groundMat(slabTex,1.2,0xffffff,.9,"slab",SLAB_FX),tarMat=groundMat(tarmacTex,4,0xffffff,.93,"tar",TAR_FX);
   scene.add(new THREE.Mesh(G.slab.geo(),slabMat));
   scene.add(new THREE.Mesh(G.tar.geo(),tarMat));
   scene.add(new THREE.Mesh(G.base.geo(),groundMat(tarmacTex,4,srgbL(0x9a9a9a),.95)));
-  scene.add(new THREE.Mesh(G.kerb.geo(),streetMat(new THREE.MeshStandardMaterial({color:srgbL(0x75787b),roughness:.8,envMapIntensity:1}),"kerb")));
+  scene.add(new THREE.Mesh(G.kerb.geo(),streetMat(new THREE.MeshStandardMaterial({color:srgbL(0x8a8a86),roughness:.85,envMapIntensity:1}),"kerb",KERB_FX)));
+  /* cast iron and what the wind leaves: two gully grates in the gutters, a
+     manhole cover in the lane, dead leaves at the foot of the trees and
+     along the kerb, a receipt or two. One texture, one draw. */
+  (function litter(){
+    const t=ctex(512,256,function(x,w,h){
+      x.clearRect(0,0,w,h);const R=rng(91);
+      x.fillStyle="#3a3a3a";x.fillRect(4,4,120,120);x.fillStyle="#0c0c0c";for(let i=0;i<7;i++)x.fillRect(16,14+i*15,96,8);
+      x.strokeStyle="#565656";x.lineWidth=5;x.strokeRect(7,7,114,114);
+      x.save();x.translate(192,64);x.fillStyle="#383838";x.beginPath();x.arc(0,0,60,0,7);x.fill();
+      x.strokeStyle="#161616";x.lineWidth=4;x.beginPath();x.arc(0,0,53,0,7);x.stroke();
+      x.fillStyle="#565656";for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)if(i*i+j*j<17)x.fillRect(i*11-3.5,j*11-3.5,7,7);
+      x.restore();
+      x.fillStyle="#cfcac0";x.save();x.translate(320,64);x.rotate(.2);x.fillRect(-26,-44,52,88);x.fillStyle="#9a958c";for(let i=0;i<9;i++)x.fillRect(-18,-36+i*8,20+R()*16,2);x.restore();
+      ["#6b5426","#7c4a1e","#575a26","#8a6a2c"].forEach(function(c,k){
+        x.save();x.translate(64+k*128,192);x.fillStyle=c;x.beginPath();
+        for(let i=0;i<=10;i++){/* a plane leaf: five broad lobes, shallow between, square at the stalk */
+          const a=-Math.PI/2+i/10*Math.PI*2,l=[58,43,54,40,36,24][i>5?10-i:i]*(.94+R()*.12);
+          x.quadraticCurveTo(Math.cos(a-.2)*l*.93,Math.sin(a-.2)*l*.93,Math.cos(a)*l,Math.sin(a)*l);}
+        x.closePath();x.fill();x.strokeStyle="rgba(30,18,6,.5)";x.lineWidth=2.5;
+        for(let i=0;i<5;i++){const a=-Math.PI/2+i/5*Math.PI*2;x.beginPath();x.moveTo(0,8);x.lineTo(Math.cos(a)*44,Math.sin(a)*44);x.stroke();}
+        x.lineWidth=4;x.strokeStyle=c;x.beginPath();x.moveTo(0,10);x.lineTo(6,60);x.stroke();x.restore();
+      });
+    });
+    const B=new GBag(),R=rng(4099);
+    const put=function(x,y,z,w,d,a,c){          /* c: column, row, of 4 x 2 */
+      const co=Math.cos(a),si=Math.sin(a),P=function(u,v){return [x+(u*w*co-v*d*si)/2,y,z+(u*w*si+v*d*co)/2];};
+      const u0=c[0]/4,v0=c[1]?0:.5;
+      B.quad(P(-1,1),P(1,1),P(1,-1),P(-1,-1),[0,1,0],[u0,v0,u0+.25,v0,u0+.25,v0+.5,u0,v0+.5]);
+    };
+    put(-7.95,.016,1.7,.26,.5,0,[0,0]);put(-19.26,.016,-3.1,.26,.5,0,[0,0]);
+    put(-14.9,.006,-4.4,.66,.66,.4,[1,0]);
+    const leaf=function(x,y,z){const k=.07+R()*.07;put(x,y+R()*.004,z,k,k,R()*6.3,[Math.floor(R()*4),1]);};
+    const n=QUALITY.mobile?10:26;
+    [[-6.9,6.4],[-6.9,-9.6],[-20.95,-11.2],[-20.95,-1.9],[-20.95,7.6],[-20.95,17.3]].forEach(function(t){
+      for(let i=0;i<n;i++){const a=R()*6.3,d=.3+R()*R()*1.7;
+        leaf(Math.max(t[0]+Math.cos(a)*d*(t[0]<-15?.75:.45),t[0]<-15?-23:-7.55),.156,t[1]+Math.sin(a)*d);}});
+    for(let i=0;i<n*3;i++)leaf(-7.86-R()*R()*.35,.018,-13+R()*26);     /* swept into the gutter */
+    for(let i=0;i<n;i++)leaf(-7.3+R()*3.4,.156,-8+R()*16);
+    put(-6.2,.158,-2.7,.07,.12,.7,[2,0]);put(-20.4,.158,1.2,.09,.15,2.1,[2,0]);put(-7.9,.02,4.1,.07,.12,1.4,[2,0]);
+    const m=new THREE.Mesh(B.geo(),streetMat(new THREE.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.9,envMapIntensity:1,
+      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),"life"));
+    m.userData.noCast=true;scene.add(m);
+  })();
   const paintMat=streetMat(new THREE.MeshStandardMaterial({color:srgbL(0xdedbd2),roughness:.7,envMapIntensity:1,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),"paint",PAINT_WEAR);
   scene.add(new THREE.Mesh(G.paint.geo(),paintMat));
@@ -11170,7 +11629,7 @@ const carShadowTex=ctex(256,128,function(x,w,h){
         .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n"+
         "totalEmissiveRadiance+=diffuseColor.rgb*vec3(.04,.06,.02)*(1.-uNight);");
     }});
-  const leaves=new THREE.Mesh(LEAF_BAG.geo(),leafMat);scene.add(leaves);
+  const leaves=new THREE.Mesh(LEAF_BAG.geo(),leafMat);leaves.userData.crown=true;scene.add(leaves);
 
   /* cars */
   const env=CAFE.streetEnv;
@@ -11236,10 +11695,13 @@ const carShadowTex=ctex(256,128,function(x,w,h){
 
   /* the model's own street (the car park, the vans, the lamps) takes the
      same sun and the same haze, or it would sit in a different day */
-  CAFE.outside.forEach(function(k){const m=CAFE.mats&&CAFE.mats[k];if(m)streetMat(m,"obj:"+k);});
+  CAFE.outside.forEach(function(k){const m=CAFE.mats&&CAFE.mats[k];if(m)streetMat(m,"obj:"+k,
+    k==="trottoir"?SLAB_FX:k==="bordure"?KERB_FX:k==="bitume"||k==="bitume_rue"?TAR_FX:null);});
   /* the street is outside: nothing here may stop the camera */
   scene.traverse(function(o){if(o.isMesh&&o.material&&STREET.mats.indexOf(o.material)>=0)o.userData.outside=true;});
   shadows.userData.outside=true;
+  const ground=[slabMat,tarMat,paintMat].concat(["trottoir","bordure","bitume","bitume_rue","marquage"].map(function(k){return CAFE.mats&&CAFE.mats[k];}));
+  scene.traverse(function(o){if(o.isMesh&&ground.indexOf(o.material)>=0)o.userData.noCast=true;});
 })();
 function drawSigns(x,w,h){
   x.clearRect(0,0,w,h);
@@ -14730,8 +15192,11 @@ function tickPasser(a,dtT){
   terr.build(tg).forEach(function(m){m.userData.outside=true;});
   /* the A-board: "Koffie · Café", both languages, both faces */
   const ab=M(0x1f201d,.7,0,"aboard");
-  b.add(ab,new THREE.BoxGeometry(.03,.9,.55),mtx(7.62,.17+.44,-1.3,0,0,.17));
-  b.add(ab,new THREE.BoxGeometry(.03,.9,.55),mtx(7.9,.17+.44,-1.3,0,0,-.17));
+  /* an A, not a V: the boards meet at the top and stand apart at the foot.
+     The lean was the wrong way round and it stood upside down (Simon,
+     2026-12-22). */
+  b.add(ab,new THREE.BoxGeometry(.03,.9,.55),mtx(7.675,.17+.445,-1.3,0,0,-.17));
+  b.add(ab,new THREE.BoxGeometry(.03,.9,.55),mtx(7.845,.17+.445,-1.3,0,0,.17));
   const face=streetMat(new THREE.MeshStandardMaterial({map:ctex(256,420,function(x,w,h){
     x.fillStyle="#1f201d";x.fillRect(0,0,w,h);x.strokeStyle="rgba(202,168,124,.8)";x.lineWidth=5;x.strokeRect(10,10,w-20,h-20);
     x.fillStyle="#f2e6d2";x.textAlign="center";x.font='700 40px "Space Grotesk", sans-serif';
@@ -14740,8 +15205,8 @@ function tickPasser(a,dtT){
     x.font='italic 22px Georgia, serif';x.fillText("welkom · bienvenue",w/2,360);
   }),roughness:.8}),"life");
   const fg=new THREE.PlaneGeometry(.5,.82);
-  b.add(face,fg.clone().rotateY(-Math.PI/2),mtx(7.6,.17+.44,-1.3,0,0,.17));
-  b.add(face,fg.clone().rotateY(Math.PI/2),mtx(7.92,.17+.44,-1.3,0,0,-.17));
+  b.add(face,fg.clone().rotateY(-Math.PI/2),mtx(7.6585,.17+.448,-1.3,0,0,-.17));
+  b.add(face,fg.clone().rotateY(Math.PI/2),mtx(7.8615,.17+.448,-1.3,0,0,.17));
   b.build(scene).forEach(function(m){m.userData.outside=true;});
 })();
 

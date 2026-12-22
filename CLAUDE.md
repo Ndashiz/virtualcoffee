@@ -559,7 +559,9 @@ mechanics that bite:
   the bay, change those numbers, and `SUN_BOX` (the shadow camera, cut to
   the same beam) with them. `winDir` is 1.9 inside the beam; the street and
   people out of it get `SUN_BODY` (.38) of that, i.e. the old .72: change
-  one, change the other. What the room lost comes back through `GI.gain`
+  one, change the other. (Since lot 7 the street's own materials take none of
+  it: `streetInject` defines `sunBay()` as 0. Only the people out there still
+  do.) What the room lost comes back through `GI.gain`
   (1.25) and `hemi` (.38), so a new bake needs its gain judged again.
   The ceiling raft's relief is in its vertex colours for the same reason
   (underside 1.32, flanks .55 to .3).
@@ -1007,6 +1009,28 @@ mesh not in the repo — see `people/README.md`).
   glass, move the camera: the second one walks.
 - **The tarmac stays matt.** The bay looks into the low sun; a road patch
   under roughness ~.8 turns into a sheet of glare (tried twice).
+- **The street has ONE sun and ONE shadow map** (environment audit lot 7,
+  2026-12-22). `bakeStreetShadow()` draws it once, from `captureProbe()`,
+  over every visible mesh with `userData.outside` whose material is a street
+  one; it is never redrawn. So: what moves (passers, the chase, a van door)
+  is not in it; a new outdoor object built before the first probe is, unless
+  it carries `userData.noCast` (grounds, facades and roofs do: plain boxes in
+  `STREET.boxes` stand in for the buildings). The far row casts at a third of
+  its height on purpose: at full height a 27° sun puts the whole street, and
+  the room's own sunbeam, in shade.
+- **`STREET.gain` and `skyMat.uGain` go together** (2.1 by day, 1 at night):
+  they are the exposure gap between room and street, applied to everything
+  out there after lighting. Brighten the street with them, never with the
+  global exposure.
+- **The ground is drawn from world position** (`SLAB_FX`, `KERB_FX`,
+  `TAR_FX`), not from its UVs. No repeating tile out there again.
+- **Facade seeds are folded (`mod 89`) before any hash.** At 100 000 the hash
+  is past what a float resolves, and every window drew the same lot.
+  `aG.y` is style + 10 x trade, `aG.w` is shop + 2 x floors: round both first.
+- **What hangs on a building goes in `ROOF_BAG`** (vertex colours, no draw
+  call of its own): downpipes, bells, dormers, aerials, the bins, the letterbox.
+- **The exit sign belongs to `DOOR.pivot` and the ice van's tail lamps to its
+  leaves** (`VAN.a`, `VAN.b`). The model has both vans' lamps in one mesh.
 - **`camera.far` is 450**, not 25. Anything that assumed 25 (a shadow box, a
   CoC, a clip) must read `camera.far`. The DOF pass now always runs on "high"
   because it carries the street's distance softening (`dofMat.uBg`); a

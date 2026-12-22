@@ -1336,6 +1336,36 @@ rue (bruit de +/-2 ms). Appels de dessin inchangés (210).
 En partie : les reflets en 512 pixels (point 26), que three.js r134 ramène
 à 256 de toute façon. Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 7 (2026-12-22)
+
+Vingt points, la rue vue du café, et trois défauts signalés par Simon.
+
+- **Les trois défauts** : le panneau « sortie de secours » est posé sur le
+  battant et tourne avec lui ; les feux de la camionnette de glaçons sont
+  vissés à ses portes ; le chevalet « KOFFIE CAFÉ » était ouvert vers le
+  haut, il est remis en A.
+- **La lumière** : un seul soleil au lieu de deux, et ses ombres (arbres,
+  immeubles, voitures, potelets), calculées une seule fois au chargement.
+  La rue est plus claire que la salle ; la salle n'a pas changé.
+- **La vitre** ne voile plus la rue de jour : ni gris laiteux, ni rayures du
+  lattis, ni ronds des globes. La nuit, elle reste un miroir.
+- **Le sol** : dalles toutes différentes, joints creux, bordure en éléments
+  d'un mètre, abaissée au passage, caniveau, deux avaloirs, une plaque, une
+  tranchée rebouchée. Le bitume reste mat.
+- **Les façades** : fenêtres en retrait de 15 cm, pièces, rideaux, stores et
+  plantes tirés fenêtre par fenêtre ; vitrines par commerce ; coulures et
+  pieds de mur salis ; bureaux allumés çà et là.
+- **Les objets** : descentes d'eau, sonnettes, boîtes aux lettres, lucarnes,
+  antennes, corbeilles, armoire technique, feuilles mortes.
+
+Temps d'image contre le lot 6, dans les deux ordres : rien de mesurable
+assis ; +2 à +3 ms quand la rue remplit l'image (5,2 millions de pixels), à
+reprendre au lot 10. Appels de dessin : 211 (210 avant).
+
+En partie : l'écart salle/rue mesuré à l'image est d'environ un diaphragme,
+le bas de la fourchette de l'audit. Les passants n'ont pas d'ombre portée,
+seulement leur ombre de contact. Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

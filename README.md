@@ -992,6 +992,18 @@ Four reports from Simon, on the live café:
   before), and 199 KB more only once the bar has shut. Cost against lot 5,
   four runs in both orders: about +.6 ms seated, nothing on the street side
   (+/-2 ms; no difference in the two calmest). Draw calls: 210, unchanged.
+- **The street.** (Environment audit, lot 7, 2026-12-22.) One sun instead of
+  two, and its shadows: trees, houses, cars and bollards, from a single map
+  drawn once at load. The street is brighter than the room, and the glass no
+  longer veils it. Pavement, kerb and road are drawn from world position:
+  uneven slabs, one-metre kerb stones, a gutter, gullies, a manhole, a
+  patched trench; the tarmac stays matt. Windows sit 15 cm back with rooms,
+  curtains and blinds behind them, each its own; every shop shows its trade.
+  Downpipes, bells, dormers, aerials, bins, a letterbox, dead leaves. The
+  exit sign now turns with the door, the ice van's tail lamps with its
+  leaves, and the A-board stands the right way up. Cost against lot 6, both
+  orders: nothing measurable seated; 2 to 3 ms more with the street filling
+  a 5.2 Mpx frame. One more draw call (211), 592k triangles (573k).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
