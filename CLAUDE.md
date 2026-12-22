@@ -255,6 +255,14 @@ mechanics that bite:
 - **Light maps need `uv2` AND their own material instance.** A shared material
   carrying a light map applies it to meshes with no `uv2` as one constant
   sample (that is why the front wall does not share the left wall's limewash).
+- **The *Work experience* panel hides a shadow.** The front wall's baked map
+  still holds the black silhouette of the plaque that hung there (x 1.305 to
+  1.735, y 1.515 to 2.045); the panel covers it exactly. Move or shrink the
+  panel only with a re-bake of `gi/`.
+- **A readable without a line in `ABOUT` has no bubble text, no rank and no
+  topic**, and one without `DOT_AT` gets its gold dot at a default corner. The
+  cards (`it.card`) are laid out again at the width of the screen
+  (`cardSize()`): check a new one at 320 px, 375 px and lying down.
 - **Code that runs before `loadCafe`** (the plaque, the press frames) cannot use
   `CAFE.mats`, `mtx` or `Batch` — temporal dead zone. `galleryFrame()` exists
   for that.

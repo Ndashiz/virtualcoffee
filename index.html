@@ -229,6 +229,15 @@
   .zoomlink:hover{transform:scale(1.05);background:rgba(240,182,74,.12);}
   .zoomlink:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
   .zoomlink[hidden]{display:none;}
+  /* under the picture: ask him about it (gold, it is the next step), or leave
+     for the site of whoever made it (outlined) */
+  .zoomacts{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+  .zoomask{border:0;border-radius:999px;cursor:pointer;background:var(--gold);color:#1b2630;
+    padding:11px 20px;font:700 15px/1.2 "Space Grotesk",sans-serif;
+    box-shadow:0 6px 22px rgba(0,0,0,.45);transition:transform .12s,background .15s;}
+  .zoomask:hover{transform:scale(1.05);background:#ffd07a;}
+  .zoomask:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+  .zoomask[hidden]{display:none;}
   /* 52 px, which clears the 44 px touch floor without a mobile-only rule,
      and parked against the gutters rather than over the page: the paper
      pans under a finger and a control sitting on it would eat the pan. */
@@ -283,6 +292,9 @@
     white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.45);
     opacity:0;transition:opacity .18s ease;}
   .readhint.on{opacity:1;}
+  /* a phone on its side: under the title there is no room left but on the thing itself,
+     and the gold button says the same words */
+  @media (max-height:480px){.readhint{display:none}}
   .readhint b{color:var(--gold);font-weight:700;}
   @media (max-width:640px){
     .zoom{padding:76px 10px 22px;}
@@ -293,6 +305,9 @@
       transform:none;width:56px;height:56px;}
     .zoomback{top:14px;left:14px;padding:10px 17px 10px 12px;font-size:14px;}
     .zoomlink{padding:9px 16px;font-size:14px;}
+    .zoomask{padding:12px 17px;font-size:14px;}
+    .zoomacts{max-width:calc(100vw - 160px);}      /* between the two arrows */
+    .zoomacts.solo{max-width:none;}
     .zoomfig canvas{border-width:8px;max-height:calc(100dvh - 200px);}
     .readhint{font-size:12px;padding:6px 12px;}
   }
@@ -770,6 +785,9 @@
      row under it steps back to outlines while it shows */
   .dopen{max-width:min(92vw,460px);overflow:hidden;text-overflow:ellipsis;animation:tpop .22s ease-out both;}
   .dock.near .prompt{display:none;}
+  /* the gold dot of the room, in a sentence about it */
+  .gdot{display:inline-block;width:9px;height:9px;margin:0 3px 1px 0;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 0 3px rgba(240,182,74,.25);vertical-align:middle;}
   .dock.near .drow .dbtn.lead{background:rgba(19,25,31,.94);border-color:#4a5f6a;color:#f3e9d4;font-weight:600;}
   /* forty seconds on your feet: the way to the table asks to be seen */
   .dbtn.nudge{animation:dpulse 1.5s ease-in-out infinite;}
@@ -1347,17 +1365,18 @@ window.VCBoot=(function(){
   <!-- Reading one story off the wall and then having to walk to the next
        frame to read the next was the whole friction: the press hangs at
        four points along a wall you cannot see all of at once. These two
-       ride the overlay and only appear for the newspapers — the plaque is
-       not an article and the television is not a page. -->
+       ride the overlay and only appear for the newspapers and for the six
+       cards of the diploma cabinet — the plaque is not an article and the
+       television is not a page. -->
   <button class="zoomnav prev" id="zoomPrev" type="button" hidden
-          aria-label="Previous article" title="Previous article">
+          aria-label="Previous" title="Previous">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
          stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M15 5 8 12l7 7"/>
     </svg>
   </button>
   <button class="zoomnav next" id="zoomNext" type="button" hidden
-          aria-label="Next article" title="Next article">
+          aria-label="Next" title="Next">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
          stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 5l7 7-7 7"/>
@@ -1382,6 +1401,10 @@ window.VCBoot=(function(){
     </div>
     <figcaption id="zoomTitle"></figcaption>
   </figure>
+  <div class="zoomacts" id="zoomActs">
+  <!-- Every wall piece he has something recorded about ends on this: it sits
+       you down and he starts on that very topic (see askSimon). -->
+  <button class="zoomask" id="zoomAsk" type="button" hidden>💬 Ask Simon about this</button>
   <a class="zoomlink" id="zoomLink" href="https://lagoffinerie.be/" target="_blank" rel="noopener" hidden>
     <span>Visit lagoffinerie.be</span>
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
@@ -1389,6 +1412,7 @@ window.VCBoot=(function(){
       <path d="M7 17 17 7"/><path d="M9 7h8v8"/>
     </svg>
   </a>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════
@@ -1680,6 +1704,7 @@ window.VCPing = (function(){
                 'personal','ai','banking','howibuilt','outro',
                 'press-property','press-sport','press-business','press-housing',
                 'plaque','tv','jukebox','menu','goffinerie',
+                'diplomas','degroof','ey',
                 /* which welcome button, riding on "enter". A server that does not
                    know them yet drops the item and still counts the "enter". */
                 'sit','look'];
@@ -2087,10 +2112,13 @@ const DATA={
       18.44 s, mid-silence, at the -88 dB room-tone floor), so the parts
       can be played in a different order than they were spoken — the chair
       FIRST, because the end of a long line is the part a visitor has
-      already stopped listening to. The uncut take is audio/en/source/. */
+      already stopped listening to. The uncut take is audio/en/source/.
+      The tour lost one sentence on 2026-12-22 ("I did the plumbing, the
+      wiring, all of it"), cut mid-silence on whole frames: the first thing a
+      visitor heard about him was his trade as an electrician. */
    welcome_hi:`Hey — there you are. Good to finally have the time for that coffee together.`,
    welcome_chair:`When you're ready, the chair with the green cushion is yours, and we'll talk properly.`,
-   welcome_tour:`Look, before we sit down, have a wander. This place is mine — and I don't just mean I rent it. I did the plumbing, the wiring, all of it. Every detail in here I put there myself, which explains both the good bits and the odd bits. So take a look around.`,
+   welcome_tour:`Look, before we sit down, have a wander. This place is mine — and I don't just mean I rent it. Every detail in here I put there myself, which explains both the good bits and the odd bits. So take a look around.`,
    seated:`There it is. Take a proper look — it's all there in black and white. But a resume only tells you what I did, not how, or why, or whether I was any good at it. So pick a section and I'll fill in the gaps. Wherever you want to start.`,
    reclick:`Ah, you weren't listening. No worries, happens to the best of us — here it is again.`,
    education:`So, economics at Solvay — bachelor then master. I went there because I'm genuinely a fan of macro, of geopolitics, of the way political decisions land in an economy. And I liked that it runs on mathematics. Not always a fun game, that part, but a real one. After my studies I had this nagging feeling I needed to do something about coding. I'd taken a few courses on the side, basic SQL, a bit of Python. But I also wanted to go abroad before starting work. So I went to Amsterdam for Le Wagon — a full-stack bootcamp, backend and frontend. Nine weeks doesn't make you a developer. It makes you someone engineers can't bluff, and that's exactly what I wanted. Then COVID happened, I started my first job remotely from Amsterdam, and stayed a few extra months. No regrets there.`,
@@ -3719,8 +3747,31 @@ const READABLES=[];
    one. The key is a closed enum shared with VCPing and with the server's store.ts. */
 function addReadable(mesh,title,key,w,h,redraw,live){
   mesh.userData.readable=READABLES.length;
-  READABLES.push({mesh:mesh,title:title,key:key,w:w,h:h,redraw:redraw,live:!!live});
+  READABLES.push(Object.assign({mesh:mesh,title:title,key:key,w:w,h:h,redraw:redraw,live:!!live},ABOUT[key]));
 }
+/* What each of them is worth to a visitor (clarity lot 2, 2026-12-22), by key.
+   say   what the bubble announces: the CONTENT, not the kind of object. "The
+         Daily Salfari — property" told nobody there was a story of Simon's in it
+   btn   the same, short enough for the dock's gold button on a phone
+   rank  0 his career, 1 his life, 2 the room's own fun, 3 the gag. It orders
+         the tour, and it breaks the tie when two frames are as near
+   ask   the topic he takes up when you press "Ask Simon about this"; a page of
+         the cabinet carries its own. No `ask`, no button: he has nothing recorded
+         about the menu or the employee of the month */
+const ABOUT={
+  degroof:{say:"My job: product manager at Degroof Petercam",btn:"My job at Degroof Petercam",rank:0,ask:"experience"},
+  ey:{say:"My three years at EY",rank:0,ask:"experience"},
+  diplomas:{say:"My diplomas: Solvay, Le Wagon, 4 certifications",btn:"My diplomas",rank:0},
+  "press-property":{say:"How I rebuilt my place by hand",rank:1,ask:"personal"},
+  "press-sport":{say:"My first triathlon",rank:1,ask:"personal"},
+  "press-business":{say:"My one-man web and AI studio",rank:1,ask:"howibuilt"},
+  "press-housing":{say:"Why I run my building, unpaid",rank:1,ask:"personal"},
+  goffinerie:{say:"La Goffinerie: the studio behind this café",btn:"La Goffinerie, the studio",rank:2,ask:"howibuilt"},
+  tv:{say:"HENRY TV: the markets, live",btn:"HENRY TV, live",rank:2,ask:"banking"},
+  menu:{say:"The Menu: coffees named after my week",btn:"The Menu",rank:2},
+  jukebox:{rank:2},
+  plaque:{say:"Employee of the Month",rank:3}
+};
 
 /* ---------------- EMPLOYEE OF THE MONTH ----------------
    What used to live here: three framed press clippings on the front wall
@@ -3747,10 +3798,12 @@ const GF_OAK=new THREE.MeshStandardMaterial({map:oakTex,roughness:.55,envMapInte
 const GF_MAT=new THREE.MeshStandardMaterial({color:0xefe9de,roughness:.92,envMapIntensity:.4});
 function galleryFrame(W,H){
   const g=new THREE.Group(),F=.02,D=.035;
-  [[W,F,0,H/2-F/2],[W,F,0,-H/2+F/2],[F,H-2*F,W/2-F/2,0],[F,H-2*F,-W/2+F/2,0]].forEach(function(b){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(b[0],b[1],D),GF_OAK);
-    m.position.set(b[2],b[3],0);m.castShadow=true;g.add(m);
-  });
+  /* the four bars are one mesh (clarity lot 2): five frames were twenty
+     draws of wood, which is what paid for the career panel beside them */
+  const bars=new THREE.Mesh(mergeGeos([[W,F,0,H/2-F/2],[W,F,0,-H/2+F/2],[F,H-2*F,W/2-F/2,0],[F,H-2*F,-W/2+F/2,0]].map(function(b){
+    return {g:new THREE.BoxGeometry(b[0],b[1],D).translate(b[2],b[3],0)};
+  })),GF_OAK);
+  bars.castShadow=true;g.add(bars);
   const mat=new THREE.Mesh(new THREE.PlaneGeometry(W-2*F,H-2*F),GF_MAT);
   mat.position.z=.011;mat.receiveShadow=true;g.add(mat);
   return g;
@@ -3836,10 +3889,13 @@ function drawEotm(x){
       emissive:0x2a2418,emissiveMap:tex,emissiveIntensity:.22}));
   sheet.position.z=.016;g.add(sheet);
   addReadable(sheet,"Employee of the Month","plaque",EOTM_W,EOTM_H,drawEotm,false);
-  /* front wall (face at z=3.81), just right of the trophy cabinet, which
-     ends at x=.92 — and dead ahead of anyone who now walks the length of
-     the room to see what the far wall holds */
-  g.position.set(1.52,1.78,3.788);
+  /* front wall (face at z=3.81), midway between the last two front pages.
+     It hung at 1.52, against the diploma cabinet: the best place on the wall
+     for the one frame that says nothing about Simon. The career panel has it
+     now (clarity lot 2, THE CAREER PANEL). Its black silhouette is still in the
+     baked map of that wall, at x 1.305..1.735, y 1.515..2.045, and the panel
+     covers it: move the panel only with a re-bake. */
+  g.position.set(5.725,1.78,3.788);
   g.rotation.y=Math.PI;
   scene.add(g);
 }
@@ -4121,9 +4177,9 @@ const PRESS=[
    behind the diploma cabinet that owns the wall from -1.88 to .92, and the
    next right is 7.522, past a wall that ends at 7.09.
    So all four are re-spaced instead, at a pitch of 1.45 across the only run
-   that is genuinely clear — the Employee of the Month plaque ends at 1.735
+   that is genuinely clear — the career panel ends at 1.745
    and the shopfront starts at 6.93. The .59 gallery frame at 2.10 clears the
-   plaque by 7 cm, the one at 6.45 clears the shopfront by 18, and since the
+   panel by 6 cm, the one at 6.45 clears the shopfront by 18, and since the
    design pass the brass sconces are gone: each frame has its own picture
    light on the same station, and the front wall's light map paints its
    pool (applyLightMaps). */
@@ -4249,10 +4305,13 @@ const texLoader=new THREE.TextureLoader();
    plaque for hours — which is exactly how « MON PALMARES » survived its own
    repaint on Simon's screen. A version in the query is a new URL, so every
    returning visitor gets the new paint on a plain reload. */
-const LABEL_TEX_V="5";   /* v3 un-mirrored the palmares banner (the bake
+const LABEL_TEX_V="6";   /* v3 un-mirrored the palmares banner (the bake
    was stored rotated 180° where flipY=false expects a v-flip only);
    v4 repaints it entirely — bold upright Space Grotesk, bigger and
    brighter, because the engraved italic was unreadable from the room;
+   v6 repaints the labels, the two parchments and the two Microsoft faces:
+   « Diplôme » and « certifié » were still French, and every label had been
+   baked against the top edge of its plate, its first line cut in half;
    v5 puts it in English. « DIPLÔMES ET CERTIFICATIONS » was the last
    French left on a wall in a café that is English everywhere else, script
    and panel included. The type went up with it, though only by 9% — the
@@ -12159,6 +12218,248 @@ const PICTURE_GLOW=new THREE.MeshBasicMaterial({color:0xffdcaa});
     b.add(glow,new THREE.BoxGeometry(.26,.004,.01),mtx(px,2.236,3.7));
   });
   b.build(scene,{cast:false});
+}
+
+/* ---------------- HIS CAREER, ON THE WALLS ----------------
+   Clarity lot 2 (2026-12-22). The room said nothing of what he does for a
+   living: the diploma cabinet did not open, and neither employer had an
+   object. Now the cabinet opens on six cards, and a panel hangs against it with
+   the two employers, so the first frame of the visit reads "Diplomas &
+   Certifications" and "Work experience" side by side.
+   The words are his: the dates, titles and figures are the resume's (CV, the
+   PDF), the handwritten lines are lifted from the recorded scripts
+   (DATA.en.speech). Change a fact there and it has to change here. */
+const CARD_W=420,CARD_H=560;
+const CARD_INK="#26303a",CARD_GOLD="#8a6420",CARD_DIM="#655b4b",CARD_HAND="#1f4061";
+/* A newspaper opens on a phone at reading size and is panned; a card is one
+   column, so it is laid out again at the width of the screen instead: nothing to
+   push sideways, and the type stays the size it was drawn. */
+function cardSize(it){
+  const narrow=innerWidth<=640;
+  it.w=narrow?Math.max(270,Math.min(400,innerWidth-36)):CARD_W;
+  it.h=narrow?Math.round(it.w<330?690:620):CARD_H;
+  it.read=narrow?it.w:innerHeight<=560?CARD_W:0;     /* on its side: at its own size, or a third of it shows */
+}
+/* One card, in logical units, into whatever context it is handed (the zoom
+   overlay, at 2x). The type is set as large as the copy allows, then what is
+   left of the height goes to the drawing. */
+function drawCard(x,c,cw,ch){
+  cw=cw||CARD_W;ch=ch||CARD_H;
+  const e=cw<CARD_W?8:14,L=e+(cw<CARD_W?14:20),W=cw-2*L;
+  x.fillStyle="#f6f0e3";x.fillRect(0,0,cw,ch);
+  x.strokeStyle="rgba(138,100,32,.55)";x.lineWidth=1.4;x.strokeRect(e,e,cw-2*e,ch-2*e);
+  x.textAlign="left";x.textBaseline="alphabetic";
+  function para(txt,y,lh,on){
+    let line="";
+    txt.split(" ").forEach(function(w){
+      const t=line?line+" "+w:w;
+      if(line&&x.measureText(t).width>W){if(on)x.fillText(line,L,y);y+=lh;line=w;}else line=t;
+    });
+    if(on)x.fillText(line,L,y);
+    return y+lh;
+  }
+  function set(fs,band,on){
+    let y=e+34;
+    x.fillStyle=CARD_GOLD;x.font='700 12.5px "Space Grotesk",sans-serif';if(on)x.fillText(c.when.toUpperCase(),L,y);
+    x.fillStyle=CARD_INK;x.font='700 27px "Space Grotesk",sans-serif';y=para(c.what,y+31,30,on);
+    x.fillStyle=CARD_DIM;x.font='600 15px "Space Grotesk",sans-serif';
+    x.font='600 '+Math.min(15,15*W/x.measureText(c.where).width).toFixed(2)+'px "Space Grotesk",sans-serif';if(on)x.fillText(c.where,L,y-6);y+=8;
+    if(on){
+      x.save();x.translate(L,y);x.beginPath();x.rect(0,0,W,band);x.clip();
+      x.fillStyle="#e9dfc9";x.fillRect(0,0,W,band);
+      x.strokeStyle=x.fillStyle=CARD_INK;x.lineWidth=2;x.lineJoin=x.lineCap="round";
+      c.draw(x,W,band);x.restore();
+    }
+    y+=band+26;
+    c.text.forEach(function(q){
+      x.fillStyle=CARD_GOLD;x.font='700 12.5px "Space Grotesk",sans-serif';if(on)x.fillText(q[0],L,y);
+      x.fillStyle=CARD_INK;x.font='400 '+fs+'px "Inter",sans-serif';y=para(q[1],y+fs+5,fs*1.38,on)+9;
+    });
+    x.fillStyle=CARD_GOLD;x.font='700 12.5px "Space Grotesk",sans-serif';if(on)x.fillText("What I took from it",L,y);
+    x.fillStyle=CARD_HAND;x.font='600 '+(fs+8.5)+'px "Caveat",cursive';
+    return para("“"+c.took+"”",y+fs+9,fs+9,on)-fs;
+  }
+  const foot=ch-e-14;let fs=16;
+  while(fs>12.5&&set(fs,92,false)>foot)fs-=.5;
+  set(fs,Math.min(150,92+Math.max(0,foot-set(fs,92,false))),true);
+}
+/* the drawings: ink and one gold, a few strokes each */
+const CARD_ART={
+  curves:function(x,w,h){                       /* economics: two curves and where they meet */
+    const X=w*.3,Y=h-18,k=h-34;
+    x.beginPath();x.moveTo(X,14);x.lineTo(X,Y);x.lineTo(X+w*.42,Y);x.stroke();
+    x.beginPath();x.moveTo(X+12,Y-k*.95);x.quadraticCurveTo(X+w*.14,Y-k*.25,X+w*.39,Y-k*.12);x.stroke();
+    x.beginPath();x.moveTo(X+12,Y-k*.08);x.quadraticCurveTo(X+w*.25,Y-k*.22,X+w*.37,Y-k*.95);x.stroke();
+    x.fillStyle="#c08a2e";x.beginPath();x.arc(X+w*.243,Y-k*.27,6,0,7);x.fill();
+  },
+  code:function(x,w,h){                         /* a terminal */
+    const W=w*.5,X=(w-W)/2;x.strokeRect(X,14,W,h-28);x.beginPath();x.moveTo(X,32);x.lineTo(X+W,32);x.stroke();
+    for(let i=0;i<3;i++){x.beginPath();x.arc(X+12+i*11,23,2.6,0,7);x.fill();}
+    x.fillStyle="#c08a2e";x.font='700 '+Math.min(34,h*.34)+'px "Space Grotesk",sans-serif';x.textAlign="center";
+    x.fillText("</>",w/2,32+(h-46)*.5+Math.min(34,h*.34)*.34);
+  },
+  backlog:function(x,w,h){                      /* a list, and what comes first in it */
+    const n=4,g=(h-24)/n;
+    for(let i=0;i<n;i++){const W=w*(.52-.07*i),y=12+i*g;
+      if(!i){x.fillStyle="#c08a2e";x.fillRect(w*.24,y,W,g-7);x.fillStyle=CARD_INK;}
+      x.strokeRect(w*.24,y,W,g-7);}
+  },
+  board:function(x,w,h){                        /* three columns of cards */
+    [3,2,1].forEach(function(n,i){const X=w*.2+i*w*.21,W=w*.18;
+      x.strokeRect(X,12,W,h-24);
+      for(let j=0;j<n;j++){if(i===2)x.fillStyle="#c08a2e";const H=(h-40)/3-5;x.fillRect(X+7,20+j*(H+5),W-14,H);x.fillStyle=CARD_INK;}});
+  },
+  client:function(x,w,h){                       /* a client, and the record */
+    const cy=h/2;x.beginPath();x.arc(w*.33,cy-h*.14,h*.13,0,7);x.stroke();
+    x.beginPath();x.arc(w*.33,cy+h*.34,h*.25,Math.PI*1.08,Math.PI*1.92);x.stroke();
+    x.strokeRect(w*.48,14,w*.24,h-28);
+    for(let i=0;i<4;i++){x.strokeStyle=i?CARD_INK:"#c08a2e";x.beginPath();x.moveTo(w*.51,14+(h-28)*(i+1)/5);x.lineTo(w*(i%2?.66:.69),14+(h-28)*(i+1)/5);x.stroke();}
+  },
+  cloud:function(x,w,h){
+    const k=h/100,X=w/2;x.save();x.translate(X,h*.52);x.scale(k,k);x.lineWidth=2/k;
+    x.beginPath();x.arc(-26,6,17,Math.PI*.5,Math.PI*1.45);x.arc(-4,-12,22,Math.PI*1.1,Math.PI*1.85);x.arc(25,4,19,Math.PI*1.45,Math.PI*.5);x.closePath();x.stroke();
+    x.fillStyle="#c08a2e";for(let i=-1;i<2;i++)x.fillRect(i*17-5,32,10,6);x.restore();
+  },
+  /* the onboarding, step by step: the five names are the script's own */
+  onboarding:function(x,w,h){
+    const st=["AML","MiFID","itsme","e-sign","open"],n=st.length,g=w/n,y=h*.42;
+    x.beginPath();x.moveTo(g*.5,y);x.lineTo(w-g*.5,y);x.stroke();
+    st.forEach(function(t,i){
+      const X=g*(i+.5),last=i===n-1;
+      x.fillStyle=last?"#c08a2e":"#f6f0e3";x.beginPath();x.arc(X,y,13,0,7);x.fill();x.stroke();
+      x.strokeStyle=last?"#fff":CARD_INK;x.beginPath();x.moveTo(X-5,y);x.lineTo(X-1.5,y+4);x.lineTo(X+5.5,y-4.5);x.stroke();x.strokeStyle=CARD_INK;
+      x.fillStyle=CARD_INK;x.font='600 13px "Space Grotesk",sans-serif';x.textAlign="center";x.fillText(t,X,y+32);
+    });
+  },
+  flow:function(x,w,h){                         /* a BPMN flow, the notation's own shapes */
+    const y=h/2,u=w/11,d=Math.min(15,h*.17),T=h*.27;
+    x.lineWidth=1.8;x.beginPath();x.arc(u,y,10,0,7);x.stroke();
+    x.beginPath();x.moveTo(u+10,y);x.lineTo(u*2,y);x.moveTo(u*4,y);x.lineTo(u*4.9-d+4,y);x.stroke();
+    x.strokeRect(u*2,y-13,u*2,26);
+    x.fillStyle="#c08a2e";x.beginPath();x.moveTo(u*5,y-d);x.lineTo(u*5+d,y);x.lineTo(u*5,y+d);x.lineTo(u*5-d,y);x.closePath();x.fill();x.stroke();
+    [-1,1].forEach(function(s){
+      x.beginPath();x.moveTo(u*5,y+s*d);x.lineTo(u*5,y+s*T);x.lineTo(u*6.3,y+s*T);x.stroke();
+      x.strokeRect(u*6.3,y+s*T-13,u*2,26);
+      x.beginPath();x.moveTo(u*8.3,y+s*T);x.lineTo(u*9.7,y+s*T);x.lineTo(u*9.7,y+s*11);x.stroke();});
+    x.lineWidth=4;x.beginPath();x.arc(u*9.7,y,9,0,7);x.stroke();
+  }
+};
+const JOBS={
+  degroof:{when:"2024 to today",what:"Product Manager",where:"Degroof Petercam, private bank, Brussels",draw:CARD_ART.onboarding,
+    text:[["What I own","The bank's CRM, on Dynamics 365, and the client platform behind its execution-only and discretionary mandates. Two squads, 10+ people across business, IT and compliance."],
+          ["The piece I'm proudest of","A fully digital onboarding: one paperless flow that opens an account in under 15 minutes. Then self-service, so clients update their own data."]],
+    took:"I saw the problem here as an analyst, in 2020. I came back to own the fix."},
+  ey:{when:"2021 to 2024",what:"Senior Financial Services Consultant",where:"EY, for private banking clients",draw:CARD_ART.flow,
+    text:[["What I did","Functional analyst on a digital transformation for a private bank: requirements, functional specifications, BPMN flows, delivery with the IT teams."],
+          ["And also","Designed and rolled out the Client Center for the mass affluent segment. AML analyst across first and second line of defence."]],
+    took:"It's where I built the depth I have now, and learned how to fix things properly."}
+};
+/* `at`: where the thing stands in the cabinet, world x and y, so that a click on
+   a trophy opens that trophy's card and not the first one */
+const DIPLOMAS=[
+  {name:"Solvay",at:[.18,1.81],ask:"education",when:"2014 to 2020",what:"Economics, then Management Science",where:"Solvay Brussels School",draw:CARD_ART.curves,
+    text:[["What it is","A bachelor in economics with a minor in statistics, then a master with a major in econometrics."]],
+    took:"I'm genuinely a fan of macro, of geopolitics, of the way political decisions land in an economy. And I liked that it runs on mathematics."},
+  {name:"Le Wagon",at:[-1.134,1.81],ask:"education",when:"2020",what:"Full-stack coding bootcamp",where:"Le Wagon, Amsterdam",draw:CARD_ART.code,
+    text:[["What it is","Nine weeks to build and ship a production web app: Ruby on Rails, JavaScript, HTML/CSS, PostgreSQL and Git."]],
+    took:"Nine weeks doesn't make you a developer. It makes you someone engineers can't bluff, and that's exactly what I wanted."},
+  {name:"Product Owner",at:[.18,.72],ask:"certifications",when:"Certification",what:"Professional Scrum Product Owner\u00A0I",where:"PSPO I",draw:CARD_ART.backlog,
+    text:[["What it is","The theory of my day job: owning a product, its backlog and its priorities, inside the Scrum framework."]],
+    took:"It's the shared language my squads work in. Worth having the theory straight rather than improvised."},
+  {name:"Scrum Master",at:[-1.134,.72],ask:"certifications",when:"Certification",what:"Professional Scrum Master\u00A0I",where:"PSM I",draw:CARD_ART.board,
+    text:[["What it is","The same framework from the team's side: how a sprint runs, who does what, and what gets in the way."]],
+    took:"None of these make anyone good at the job. They're proof I did the homework."},
+  {name:"Dynamics 365",at:[.18,1.25],ask:"certifications",when:"Certification",what:"Dynamics 365 Fundamentals",where:"Microsoft Certified, CRM",draw:CARD_ART.client,
+    text:[["What it is","The basics of Microsoft's CRM, the platform the bank's own CRM is built on."]],
+    took:"I own a platform built on Dynamics. It seemed reasonable to actually understand the thing I'm responsible for."},
+  {name:"Azure",at:[-1.134,1.25],ask:"certifications",when:"Certification",what:"Azure Fundamentals",where:"Microsoft Certified, cloud",draw:CARD_ART.cloud,
+    text:[["What it is","The basics of Microsoft's cloud: what runs where, and what it takes to keep it running."]],
+    took:"When I pick up a new tool, my instinct is to learn it properly rather than by osmosis."}
+];
+/* What a click hits and a gold dot hangs on, when the thing itself is a merged
+   model: a plane that is never drawn (`visible` is not read by the raycaster, and
+   the matrix still updates), so it costs nothing per frame. */
+function hitPlane(w,h){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),GF_MAT);m.visible=false;return m;}
+{
+  /* THE CABINET: one thing to discover, six cards to turn (it.pages, openZoom).
+     The plane stands a hair in front of the doors (glass face z 3.29). */
+  const m=hitPlane(2.52,1.96);
+  m.position.set(-.477,1.31,3.24);m.rotation.y=Math.PI;scene.add(m);
+  addReadable(m,"My diplomas","diplomas",CARD_W,CARD_H,null,false);
+  const it=READABLES[READABLES.length-1];
+  it.pages=DIPLOMAS;it.page=0;
+  it.card=true;it.redraw=function(x){drawCard(x,it.pages[it.page],it.w,it.h);};
+}
+/* THE CAREER PANEL: one oak case against the cabinet, a banner like the
+   cabinet's own, two boxes with an object in each. Degroof Petercam gets a
+   stopwatch, a quarter of its dial in brass: an account in under fifteen
+   minutes. EY gets a BPMN flow in brass and ivory, which is what he drew there.
+   One canvas, four draws in all. No logo and no house colour: the names are the
+   resume's, the marks are not ours to hang. */
+{
+  const W=.71,H=1.04,F=.022,D=.052,IW=666,IH=996,HEAD=92,R=16,NH=436;
+  const g=new THREE.Group(),A0=HEAD+R,B0=A0+NH+R;           /* tops of the two boxes, in mm from the top */
+  const X=function(px){return (px-IW/2)/1000;},Y=function(py){return (IH/2-py)/1000;};
+  const oak=[[W,F,0,H/2-F/2],[W,F,0,-H/2+F/2],[F,H-2*F,W/2-F/2,0],[F,H-2*F,-W/2+F/2,0],
+             [W-2*F,R/1000,0,Y(HEAD+R/2)],[W-2*F,R/1000,0,Y(B0-R/2)]];
+  const wood=new THREE.Mesh(mergeGeos(oak.map(function(b){
+    return {g:new THREE.BoxGeometry(b[0],b[1],D).translate(b[2],b[3],D/2-.018)};})),GF_OAK);
+  g.add(wood);
+  function paint(x){
+    x.textBaseline="alphabetic";
+    x.fillStyle="#2a2014";x.fillRect(0,0,IW,HEAD);
+    x.strokeStyle="#ffd65a";x.lineWidth=2;x.beginPath();x.moveTo(26,14);x.lineTo(IW-26,14);x.moveTo(26,HEAD-14);x.lineTo(IW-26,HEAD-14);x.stroke();
+    x.fillStyle="#ffd65a";x.textAlign="center";x.font='700 51px "Space Grotesk",sans-serif';spaced(x,"WORK EXPERIENCE",IW/2,64,4);
+    [[A0-R/2,"#1f3346"],[B0-R/2,"#2b3b31"]].forEach(function(q){x.fillStyle=q[1];x.fillRect(0,q[0],IW,NH+R);});
+    const T=274,cream="#f6eedd",gold="#e8bd6a",sg='"Space Grotesk",sans-serif';
+    x.textAlign="left";
+    function rows(y0,list){list.forEach(function(q){x.fillStyle=q[2];x.font=q[1]+" "+sg;x.fillText(q[0],T,y0+q[3]);});}
+    rows(A0,[["2024 to today","600 28px",gold,84],["Degroof","700 74px",cream,160],["Petercam","700 74px",cream,230],
+             ["Product Manager","500 36px",cream,286],["An account opened","500 28px",cream,352],["in under 15 minutes","700 31px",gold,390]]);
+    rows(B0,[["2021 to 2024","600 28px",gold,84],["EY","700 128px",cream,196],
+             ["Financial Services","500 36px",cream,252],["Consultant","500 36px",cream,294],["Specs, BPMN, AML","700 31px",gold,372]]);
+  }
+  const S=1.5,t=ctex(IW*S,IH*S,function(x){x.setTransform(S,0,0,S,0,0);paint(x);});
+  VC.fontsReady.then(function(){paint(t.userData.canvas.getContext("2d"));t.needsUpdate=true;});
+  const sheet=new THREE.Mesh(new THREE.PlaneGeometry(IW/1000,IH/1000),
+    new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:0x3a3226,emissiveMap:t,emissiveIntensity:.3}));
+  g.add(sheet);
+  /* the objects */
+  const brass=[],ivory=[],box=function(l,px,py,w,h,d,z,rz){
+    const q=new THREE.BoxGeometry(w/1000,h/1000,d);if(rz)q.rotateZ(rz);q.translate(X(px),Y(py),z||d/2);l.push({g:q});};
+  const drum=function(l,px,py,r0,d,z,n){l.push({g:new THREE.CylinderGeometry(r0/1000,r0/1000,d,n||40).rotateX(Math.PI/2).translate(X(px),Y(py),z)});};
+  const ring=function(px,py,r0,e){brass.push({g:new THREE.TorusGeometry(r0/1000,e/1000,8,32).translate(X(px),Y(py),.007)});};
+  {
+    const cx=142,cy=A0+232;                                   /* the stopwatch */
+    drum(brass,cx,cy,96,.02,.01);drum(ivory,cx,cy,84,.004,.021);
+    brass.push({g:new THREE.CircleGeometry(.07,28,0,Math.PI/2).translate(X(cx),Y(cy),.0236)});
+    for(let i=0;i<12;i++){const a=i*Math.PI/6,q=i%3?[4,10]:[6,16];
+      box(brass,cx+Math.sin(a)*74,cy-Math.cos(a)*74,q[0],q[1],.003,.0242,-a);}
+    box(brass,cx+30,cy,78,6,.004,.0265);drum(brass,cx,cy,8,.007,.027,20);
+    box(brass,cx,cy-106,18,24,.014,.01);ring(cx,cy-132,17,4);
+    [-1,1].forEach(function(k){box(brass,cx+k*68,cy-82,13,24,.012,.01,-k*.7);});
+  }
+  {
+    const cx=142,y=B0+40,L=5,Z=.004;                          /* the flow: start, task, gateway, two tasks, end */
+    ring(cx,y+22,18,3.6);
+    box(brass,cx,y+53,L,28,Z);box(ivory,cx,y+88,104,44,.012);
+    box(brass,cx,y+122,L,26,Z);box(brass,cx,y+160,42,42,.013,0,Math.PI/4);
+    [-1,1].forEach(function(k){
+      box(brass,cx+k*44,y+160,50,L,Z);box(brass,cx+k*66,y+188,L,60,Z);
+      box(ivory,cx+k*66,y+236,96,44,.012);
+      box(brass,cx+k*66,y+281,L,48,Z);box(brass,cx+k*42,y+305,53,L,Z);});
+    ring(cx,y+305,18,7);
+  }
+  const BRASS=new THREE.MeshStandardMaterial({color:0xc79a52,metalness:.7,roughness:.34,envMapIntensity:1.1,emissive:0x2a1c08,emissiveIntensity:.5});
+  g.add(new THREE.Mesh(mergeGeos(brass),BRASS));g.add(new THREE.Mesh(mergeGeos(ivory),GF_MAT));
+  [["degroof",A0,"Degroof Petercam, since 2024"],["ey",B0,"EY, 2021 to 2024"]].forEach(function(q){
+    const m=hitPlane(IW/1000,NH/1000);m.position.set(0,Y(q[1]+NH/2),.03);g.add(m);
+    addReadable(m,q[2],q[0],CARD_W,CARD_H,null,false);
+    const it=READABLES[READABLES.length-1];
+    it.card=true;it.redraw=function(x){drawCard(x,JOBS[q[0]],it.w,it.h);};
+  });
+  g.position.set(1.39,1.79,3.79);g.rotation.y=Math.PI;
+  scene.add(g);
 }
 
 /* THE MENU BOARD — the same slate is the CLOSED board when the bar is shut,
@@ -21681,13 +21982,12 @@ const HOWTO={
      /* Who, what, which way in — in the order a stranger asks (2026-12-22).
         "An AI voice" stays on this face and not only in the manual: it is
         the disclosure, and a disclosure behind a "?" is not one.
-        The second choice promises what the walls hold TODAY: stories, the
-        news, a jukebox. Not "every object is a piece of my career": the
-        diploma cabinet does not open yet and nothing in the room stands for
-        the bank. Change the line the day they do. */
+        The second choice promises what the walls hold: since lot 2 that is his
+        jobs and his diplomas (THE CAREER PANEL, the cabinet). Still not "every
+        object": the menu and the employee of the month are only there for fun. */
      pitch:"<b>Product Manager in private banking, Brussels.</b><br>This café is my resume. How would you like to visit it?",
      sit:["☕ Sit down with me","I tell you my resume out loud, topic by topic. About 7 minutes, and you can skip."],
-     look:["🚶 Explore the café","Walk around at your own pace. Open the stories on the walls, play a record, join me later."],
+     look:["🚶 Explore the café","My jobs, my diplomas and my projects are on the walls. Open what you like, then ask me about it."],
      sound:"🔊 Best with the sound on. My words, an AI voice, always subtitled.",
      pdf:"Just the resume (PDF)",
      more:"How the café works",
@@ -21701,13 +22001,13 @@ const HOWTO={
            steps:["⌨️ Walk with the arrow keys or WASD (ZQSD works too) — have a wander, the place is mine",
             "🖱️ Drag to look around · scroll to zoom · hold Shift to run",
             "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up and I fill in the gaps",
-            "🔎 The frames, the TV and the jukebox open: walk up to one, or press “Show me around”",
+            "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
             "🔊 My words, an AI voice — turn your sound on (space hushes me)",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            stepsTouch:["👆 Tap the floor and he walks there — have a wander, the place is mine",
             "🤳 Drag a finger to look around the room",
             "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up",
-            "🔎 The frames, the TV and the jukebox open: walk up to one, or press “Show me around”",
+            "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
             "🔊 My words, an AI voice — turn your sound on",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            go:"Take me to the chair",
@@ -21862,6 +22162,7 @@ function startEntrance(how){
   CAM.yaw=guest.yaw+Math.PI;
   CAM.pitch=.19;CAM.yawV=0;CAM.idle=0;
   CAM.dist=2.7;CAM.distNow=2.7;CAM.sprint=false;
+  CAM.sideNew=true;CAM.rayT=0;     /* the first frame is already over his shoulder */
   camColliders=null;              /* the model may have landed since */
   showSeatMarker(true);           /* the arrow says where the coffee is */
   promptEl.style.display="";
@@ -21902,11 +22203,12 @@ function startEntrance(how){
    nothing — the buttons are enough, and an instruction that never leaves
    stops being read. It used to end on "head for the arrow", in a sentence
    that opened on "arrows": the keys and the beacon under one word. */
+const HINT_LOOK='<i class="gdot"></i> marks what opens. Start with my jobs and my diplomas';
 const HINTS=TOUCH
   ?{keys:"👆 Tap the floor to walk · drag to look around",
-    look:"Walk up to a frame, the TV or the jukebox to open it"}
+    look:HINT_LOOK}
   :{keys:"<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or click the floor to walk · drag to look around",
-    look:"Walk up to a frame, the TV or the jukebox to open it"};
+    look:HINT_LOOK};
 function pilotPrompt(){
   /* being walked somewhere you did not mean to go, with no way to stop it,
      is worse than never being walked: "Let me walk", right under this line,
@@ -21926,6 +22228,7 @@ function startPilot(){
    — it is still the shortcut they will want in a minute. */
 function stopPilot(){
   if(guest.mode!=="auto")return;
+  ASK.topic=null;                    /* he changed his mind on the way: the chair is just the chair again */
   guest.mode="manual";guest.walkTarget=null;guest.route=null;guest.floorDiscs=null;
   if(nudged&&!everSat)nudgeTalk(true);
   promptEl.style.display="";
@@ -21939,6 +22242,29 @@ function goToChair(){
   primeUpTo("seated",1);
   startPilot();
   promptEl.style.display="";promptEl.textContent=pilotPrompt();
+}
+
+/* "Ask Simon about this", under a wall piece: he takes you to the chair and
+   starts on that topic. The clips are primed here, in the click: the walk has
+   no gesture at the other end of it (see primeClips). At the table already, he
+   simply starts. */
+const ASK={topic:null};
+function askTopic(it){return !it||cafeClosed?null:it.pages?it.pages[it.page].ask:it.ask||null;}
+function askSimon(){
+  const k=askTopic(zoomItem);
+  if(!k)return;
+  if(guest.state==="seated"||guest.state==="sit"){
+    closeZoom(true);
+    if(entered)playSection(k);else ASK.topic=k;
+    return;
+  }
+  if(guest.state!=="walk")return;
+  closeZoom(true);
+  (heard.has(k)?["reclick"]:[]).concat(sectionClips(k)).forEach(c=>primeUpTo(c,1));
+  tourEnd();goToChair();
+  ASK.topic=k;                       /* after goToChair: a pilot it had to stop would have cleared it */
+  const o=TALK.tier1.concat(TALK.tier2).find(q=>q[0]===k);
+  promptEl.textContent="Walking you to Simon: “"+(o?o[1]:"the resume")+"”";
 }
 
 /* The nudge. Forty seconds on your feet, never seated, and the room has
@@ -21987,8 +22313,16 @@ function arriveAtTable(){
      finishes, and the seated line follows it through the chain. Any other
      clip — the tour, the chair line — is the welcome to a room he has just
      stopped exploring, and goes as before. */
-  const greeting=speaking&&lastKey==="welcome_hi";
+  const greeting=speaking&&lastKey==="welcome_hi"&&!ASK.topic;
   if(!greeting){abortChain();stopSpeaking();}   /* the welcome had the walk; the sheet has this */
+  if(ASK.topic){
+    /* he sat down to hear about one thing (askSimon): no sheet, no "pick a
+       section", the topic. The others are in the box beside it as usual. */
+    const k=ASK.topic;ASK.topic=null;
+    everSat=true;promptEl.style.display="none";
+    openTalk();playSection(k);
+    return;
+  }
   if(everSat){
     /* back at the table after a wander: no ceremony and no reread — the
        box reopens with every green marker, the tier and the outro state
@@ -22078,13 +22412,14 @@ addEventListener("keydown",e=>{
    gesture on a reload, so a clip would be refused by the browser anyway —
    and the first section you click is a gesture, which is when sound comes
    back on its own. */
+const FOUND=new Set();          /* keys opened since he came in: the gold dots and the count (see THE DOTS) */
 const VISIT_KEY="vc:visit";
 const VISIT_TTL=6*3600*1000;      /* a stale pinned tab is not a visit */
 function saveVisit(){
   if(!everSat||cafeClosed)return;
   try{
     sessionStorage.setItem(VISIT_KEY,JSON.stringify({
-      t:Date.now(),heard:Array.from(heard),outro:outroSeen,
+      t:Date.now(),heard:Array.from(heard),outro:outroSeen,found:Array.from(FOUND),
       fem:!!(guest.rig.opts&&guest.rig.opts.fem)}));
   }catch(_){}                     /* private mode, quota — never fatal */
 }
@@ -22105,6 +22440,7 @@ addEventListener("pagehide",saveVisit);
   if(v){
     v.heard.forEach(k=>heard.add(k));
     outroSeen=!!v.outro;
+    (Array.isArray(v.found)?v.found:[]).forEach(k=>FOUND.add(k));
     dismissHowto();
     entering=true;
     reskin(guest);                /* a fresh coat, but the same person */
@@ -22297,7 +22633,8 @@ const CAM={
   /* xmax must clear the player's own limit (6.85) or the lens ends up
      inside him at the door; the shopfront glass is at ~6.95 */
   xmin:-2.9,xmax:6.88,zmin:-4.4,zmax:3.7,
-  rayT:0,blocked:0           /* obstacle probe throttle + last result */
+  rayT:0,blocked:0,          /* obstacle probe throttle + last result */
+  side:0,sideNew:false,sideBad:false   /* over the shoulder: metres to the right, set at once, blocked */
 };
 const camRay=new THREE.Raycaster();   /* private: `ray` belongs to pick() */
 let camColliders=null;
@@ -22317,7 +22654,7 @@ function cameraColliders(){
   if(CAFE.ready)ATL.colliders.forEach(function(m){camColliders.push(m);});
   return camColliders;
 }
-const _camDir=new THREE.Vector3(),_camPivot=new THREE.Vector3();
+const _camDir=new THREE.Vector3(),_camPivot=new THREE.Vector3(),_camSide=new THREE.Vector3();
 function updateFollowShot(dt){
   const s=SHOTS.follow;
   /* --- recentring: only while he is actually going somewhere, and only
@@ -22398,10 +22735,32 @@ function updateFollowShot(dt){
   let v=Math.max(CAM.distNow*Math.sin(pitchUse),
                  Math.sqrt(Math.max(0,1.5625-h*h)));   /* 1.25 m standoff */
   v=Math.min(v,2.72-_camPivot.y);                      /* stay under the beams */
-  s.pos[0]=_camPivot.x+hx*h;
+  /* Over his shoulder, twice (clarity lot 2): in the first metre from the
+     door, where he stood exactly between the lens and the chair with its gold
+     ring, and stopped in front of something on the tour, where his head was on
+     it. Camera and target slide together, to the right, so he goes to the left
+     of the frame and no angle changes: the keys are camera-relative and must
+     not notice. Never through anything: the line to the lens is probed at the
+     same rate as the one above. */
+  const door=Math.hypot(guest.pos.x-GUEST_SPAWN[0],guest.pos.z-GUEST_SPAWN[1])<1&&!everSat;
+  let side=door?.62:TOUR.item&&!guest.moveTo?.46:0;
+  if(side){
+    side=Math.min(side,CAM.distNow*Math.tan(s.fov*Math.PI/360)*camera.aspect*.46);
+    if(CAM.rayT===.09){                       /* the frame the probe above ran on */
+      _camSide.set(_camPivot.x+hx*h+hz*side,_camPivot.y+v,_camPivot.z+hz*h-hx*side).sub(_camPivot);
+      const far=_camSide.length();
+      camRay.set(_camPivot,_camSide.normalize());camRay.far=far+.15;
+      CAM.sideBad=!!camRay.intersectObjects(cameraColliders(),false)[0];
+    }
+    if(CAM.sideBad)side=0;
+  }
+  CAM.side=CAM.sideNew?side:damp(CAM.side,side,.05,dt);CAM.sideNew=false;
+  const sx=Math.max(CAM.xmin,Math.min(CAM.xmax,_camPivot.x+hx*h+hz*CAM.side))-(_camPivot.x+hx*h),
+        sz=Math.max(CAM.zmin,Math.min(CAM.zmax,_camPivot.z+hz*h-hx*CAM.side))-(_camPivot.z+hz*h);
+  s.pos[0]=_camPivot.x+hx*h+sx;
   s.pos[1]=Math.max(.55,_camPivot.y+v);
-  s.pos[2]=_camPivot.z+hz*h;
-  s.look[0]=_camPivot.x;s.look[1]=_camPivot.y-.06;s.look[2]=_camPivot.z;
+  s.pos[2]=_camPivot.z+hz*h+sz;
+  s.look[0]=_camPivot.x+sx;s.look[1]=_camPivot.y-.06;s.look[2]=_camPivot.z+sz;
   s.focus=Math.max(1.2,CAM.distNow);
 }
 /* --- look controls: drag to orbit, wheel to dolly. No pointer lock — it
@@ -22478,12 +22837,13 @@ function updateWalkMarker(dt){
    painter is re-run at 2x into the overlay canvas rather than the wall
    texture being blown up: at 512 px wide the ticker is a smear, and
    reading the ticker is the only reason anyone clicks a television. */
-const _rdRay=new THREE.Raycaster(),_rdPt=new THREE.Vector2(),_rdV=new THREE.Vector3();
+const _rdRay=new THREE.Raycaster(),_rdPt=new THREE.Vector2(),_rdV=new THREE.Vector3(),_rdX=new THREE.Vector3();
 const zoomEl=document.getElementById("zoom");
 const zoomC=document.getElementById("zoomC");
 const zoomStage=document.getElementById("zoomStage");
 const zoomCap=document.getElementById("zoomTitle");
 const zoomLink=document.getElementById("zoomLink");
+const zoomAsk=document.getElementById("zoomAsk"),zoomActs=document.getElementById("zoomActs");
 const zoomLoad=document.getElementById("zoomLoad");
 const zoomLoadBar=document.getElementById("zoomLoadBar");
 const zoomPlayer=document.getElementById("zoomPlayer");
@@ -22493,9 +22853,9 @@ const zoomNow=document.getElementById("zoomNow");
 const zoomSeg=document.getElementById("zoomSeg");
 const zoomEnd=document.getElementById("zoomEnd");
 const readHint=document.getElementById("readHint");
-const JB_HINT={get mesh(){return jbScreen;},title:"Silent disco",verb:"play a record"};
+const JB_HINT={get mesh(){return jbScreen;},title:"Silent disco",verb:"play a record",rank:2};
 const ZOOM_BUFFER=1.15;               /* seconds of "connecting to the live" */
-let zoomItem=null,zoomT0=0,hintItem=null,hintT=0;
+let zoomItem=null,zoomT0=0,hintItem=null,hintT=0,hintW=0;
 /* chapter marks on the scrub bar, one per story */
 zoomTrack.style.backgroundImage=
   "repeating-linear-gradient(90deg,transparent 0,"+
@@ -22580,42 +22940,54 @@ function updateReadHint(dt){
   if(zoomItem||guest.state==="off"||!READABLES.length){
     readHint.classList.remove("on");hintItem=null;return;
   }
-  let best=null,bd=1e9;
-  for(let i=0;i<READABLES.length;i++){
-    READABLES[i].mesh.getWorldPosition(_rdV);
-    const d=Math.hypot(_rdV.x-guest.pos.x,_rdV.z-guest.pos.z);
-    if(d<bd){bd=d;best=READABLES[i];}
+  /* Among what is in reach AND in the picture, the nearest — measured to the
+     nearest point of the thing, not to its middle: the cabinet is two metres
+     and a half wide and its middle lost to a frame beside it. What tells
+     something about him gets the benefit of the doubt over what is only fun:
+     the employee of the month used to speak for the diplomas. */
+  let best=null,bs=1e9;
+  function look(it){
+    const m=it.mesh,q=m.geometry.parameters||{};
+    m.getWorldPosition(_rdV);
+    _rdX.setFromMatrixColumn(m.matrixWorld,0).normalize();
+    const hw=(q.width||0)/2,u=Math.max(-hw,Math.min(hw,(guest.pos.x-_rdV.x)*_rdX.x+(guest.pos.z-_rdV.z)*_rdX.z));
+    const d=Math.hypot(_rdV.x+_rdX.x*u-guest.pos.x,_rdV.z+_rdX.z*u-guest.pos.z);
+    /* brought here by "Show me around": what he came for, not whatever hangs
+       nearest — two frames on that wall are 6 cm apart */
+    const came=TOUR.item&&!guest.moveTo&&(it===TOUR.item||(TOUR.item.jb&&it===JB_HINT));
+    if(d>(came?TOUR_REACH:3.4))return;
+    const sc=came?-1:d+(it.rank>1?.7:0);
+    if(sc>=bs)return;
+    _rdV.project(camera);
+    if(_rdV.z>1||Math.abs(_rdV.x)>.96||Math.abs(_rdV.y)>1.1)return;
+    bs=sc;best=it;
   }
+  for(let i=0;i<READABLES.length;i++)
+    if(!(READABLES[i].jb&&jbScreen&&!JB.on))look(READABLES[i]);
   /* the jukebox takes the same hint: its LED says "PICK A RECORD" in the
      box's own words, this says how */
-  if(jbScreen&&!JB.on){
-    jbScreen.getWorldPosition(_rdV);
-    const d=Math.hypot(_rdV.x-guest.pos.x,_rdV.z-guest.pos.z);
-    if(d<bd){bd=d;best=JB_HINT;}
+  if(jbScreen&&!JB.on)look(JB_HINT);
+  if(!best){readHint.classList.remove("on");hintItem=null;return;}
+  if(best!==hintItem){
+    hintItem=best;
+    const say=function(txt){
+      readHint.innerHTML=(TOUCH?"<b>Tap</b>":"<b>Click</b>")+
+        (best.verb?" to "+best.verb+" — "+best.title:(TOUCH?" · ":" to open · ")+txt);
+      hintW=readHint.offsetWidth/2;
+    };
+    say(best.say||best.title);
+    if(best.btn&&hintW*2>innerWidth-16)say(best.btn);      /* a narrow phone gets the short one */
   }
-  /* brought here by "Show me around": what he came for, not whatever hangs
-     nearest — two frames on that wall are 40 cm apart */
-  if(TOUR.item&&!guest.moveTo){
-    TOUR.item.mesh.getWorldPosition(_rdV);
-    const d=Math.hypot(_rdV.x-guest.pos.x,_rdV.z-guest.pos.z);
-    if(d<TOUR_REACH){bd=0;best=TOUR.item.jb?JB_HINT:TOUR.item;}
-  }
-  if(!best||bd>3.4){readHint.classList.remove("on");hintItem=null;return;}
   best.mesh.getWorldPosition(_rdV);
   const gh=best.mesh.geometry.parameters;
   _rdV.y+=(gh&&gh.height?gh.height:.4)*.5+.12;      /* ride above the frame */
   _rdV.project(camera);
-  if(_rdV.z>1||Math.abs(_rdV.x)>.9||Math.abs(_rdV.y)>.9){
-    readHint.classList.remove("on");return;
-  }
-  const r=renderer.domElement.getBoundingClientRect();
-  readHint.style.left=(r.left+(_rdV.x*.5+.5)*r.width)+"px";
-  readHint.style.top=(r.top+(-_rdV.y*.5+.5)*r.height)+"px";
-  if(best!==hintItem){
-    hintItem=best;
-    readHint.innerHTML=(TOUCH?"<b>Tap</b>":"<b>Click</b>")+
-      " to "+(best.verb||"open")+" — "+best.title;
-  }
+  /* and stay on the screen: the cabinet's top is over the edge of it from a
+     metre and a half away, a long line runs off a phone */
+  const r=renderer.domElement.getBoundingClientRect(),e=hintW+8;
+  const px=r.left+(_rdV.x*.5+.5)*r.width,py=r.top+(-_rdV.y*.5+.5)*r.height;
+  readHint.style.left=(e*2>r.width?r.left+r.width/2:Math.max(r.left+e,Math.min(r.right-e,px)))+"px";
+  readHint.style.top=Math.max(r.top+Math.max(96,r.height*.13),py)+"px";
   readHint.classList.add("on");
 }
 function pickReadable(cx,cy){
@@ -22628,7 +23000,13 @@ function pickReadable(cx,cy){
   _rdPt.y=-((cy-r.top)/r.height)*2+1;
   _rdRay.setFromCamera(_rdPt,camera);
   const hit=_rdRay.intersectObjects(READABLES.map(o=>o.mesh),false)[0];
-  return hit?READABLES[hit.object.userData.readable]:null;
+  if(!hit)return null;
+  const it=READABLES[hit.object.userData.readable];
+  if(it.pages){                      /* the cabinet: the card of what is under the finger */
+    let bd=1e9;
+    it.pages.forEach((q,i)=>{const d=Math.hypot(hit.point.x-q.at[0],hit.point.y-q.at[1]);if(d<bd){bd=d;it.want=i;}});
+  }
+  return it;
 }
 function paintZoom(){
   if(!zoomItem)return;
@@ -22643,12 +23021,19 @@ function paintZoom(){
   zoomItem.redraw(g);
   g.setTransform(1,0,0,1,0,0);
 }
+/* the line under the picture, and whether he has something to say about it */
+function captionZoom(){
+  const it=zoomItem,n=it.pages?it.pages.length:0;
+  zoomCap.textContent=n?it.pages[it.page].name+" · "+(it.page+1)+" of "+n:it.title;
+  zoomAsk.hidden=!askTopic(it);
+}
 function openZoom(it){
   /* Every way of opening anything on the walls funnels through here — the seated click,
      the tap-to-walk order, the keyboard — so this one line counts the newspapers, the
      plaque, the television and the jukebox, and there is nowhere else to forget. */
   PING.tap("read",it.key);
   TOUR.seen.add(it.key);
+  if(!FOUND.has(it.key)){FOUND.add(it.key);foundNew=true;}
   /* the jukebox rides the readable system for its hint and its click,
      but what opens is a player, not a picture */
   if(it.jb){openJukebox();return;}
@@ -22665,9 +23050,11 @@ function openZoom(it){
      by 1px. `paper` is the distinction this function already makes below: a
      printed thing is read and panned, a live feed is watched, and panning a
      moving picture is not reading. */
+  if(it.card)cardSize(it);
   zoomEl.style.setProperty("--zw",it.read||Math.round(it.w*4/3));
   zoomEl.classList.toggle("paper",!it.live);
-  zoomCap.textContent=it.title;
+  if(it.pages){it.page=it.want||0;it.want=0;}
+  captionZoom();
   zoomLink.hidden=!it.href;
   if(it.href){zoomLink.href=it.href;zoomLink.setAttribute("aria-label","Visit "+it.hrefLabel+" (opens in a new tab)");}
   paintZoom();
@@ -22696,7 +23083,8 @@ function openZoom(it){
    The press hangs at four points spread over a wall you cannot take in from
    one place, so having read one story you had to walk to the next frame to
    read the next. These two arrows fold that walk away.
-   Only the NEWSPAPERS are in the ring: the plaque is not an article and the
+   The cabinet has its own six cards behind the same arrows (it.pages).
+   Otherwise only the NEWSPAPERS are in the ring: the plaque is not an article and the
    television is not a page, and putting them in the same cycle would make
    "next" mean nothing in particular. The list is read from READABLES at
    click time rather than captured, so a story added to PRESS joins the
@@ -22708,11 +23096,18 @@ function pressRing(){
 }
 function showZoomNav(it){
   const ring=pressRing(),n=ring.length,i=ring.indexOf(it);
-  const on=i>=0&&n>1;
+  const on=!!it.pages||(i>=0&&n>1);
   zoomPrev.hidden=!on;zoomNext.hidden=!on;
+  zoomActs.classList.toggle("solo",!on);
 }
 function zoomStep(d){
   if(!zoomItem)return;
+  if(zoomItem.pages){                /* the cabinet turns its own cards: one thing, opened once */
+    const n=zoomItem.pages.length;
+    zoomItem.page=(zoomItem.page+d+n)%n;
+    captionZoom();paintZoom();zoomStage.scrollTop=zoomStage.scrollLeft=0;
+    return;
+  }
   const ring=pressRing(),n=ring.length,i=ring.indexOf(zoomItem);
   if(i<0||n<2)return;
   openZoom(ring[(i+d+n)%n]);
@@ -22721,8 +23116,20 @@ const zoomPrev=document.getElementById("zoomPrev"),
       zoomNext=document.getElementById("zoomNext");
 zoomPrev.addEventListener("click",function(){zoomStep(-1);});
 zoomNext.addEventListener("click",function(){zoomStep(1);});
-function closeZoom(){
+function closeZoom(quiet){
   if(!zoomItem)return;
+  /* put down for the first time: what that makes, while he looks up from it —
+     if he stands in front of something, where the dock's own count is away */
+  if(foundNew&&quiet!==true&&guest.state==="walk"){
+    clearTimeout(foundT);
+    foundT=setTimeout(function(){
+      if(closing||zoomItem||!DOCK.el.classList.contains("near"))return;
+      const n=foundOf();
+      showAside(FOUND.size<n?FOUND.size+" of "+n+" discovered":"All "+n+" discovered. Now ask me about it");
+      foundT=setTimeout(function(){if(!closing)showAside("");},3000);
+    },350);
+  }
+  foundNew=false;
   /* Hands the seconds since the last heartbeat to the thing that was open, then points the
      clock back at the café. Without the flush, a glance shorter than one heartbeat would
      record the open and none of the time. */
@@ -22730,7 +23137,8 @@ function closeZoom(){
   zoomItem=null;zoomEl.hidden=true;
   zoomLoad.hidden=true;zoomPlayer.hidden=true;
 }
-document.getElementById("zoomBack").addEventListener("click",closeZoom);
+document.getElementById("zoomBack").addEventListener("click",()=>closeZoom());
+zoomAsk.addEventListener("click",askSimon);
 /* the backdrop closes too, but not the picture itself */
 zoomEl.addEventListener("pointerdown",e=>{if(e.target===zoomEl)closeZoom();});
 addEventListener("keydown",e=>{
@@ -22750,6 +23158,9 @@ addEventListener("keydown",e=>{
    times a second it reads the state of the visit — on his feet, being
    walked, reading the sheet, at the table, closed — and shows the buttons
    that do something there. The DOM is written only when that changes. */
+/* how many different things open: two televisions are one */
+let foundAll=0,foundNew=false,foundT=0;
+function foundOf(){return foundAll||(CAFE.ready?foundAll=new Set(READABLES.map(r=>r.key)).size:0);}
 const DOCK={el:document.getElementById("dock"),open:document.getElementById("dockOpen"),
   talk:document.getElementById("dockTalk"),tour:document.getElementById("dockTour"),
   stop:document.getElementById("dockStop"),stand:document.getElementById("standUp"),
@@ -22759,8 +23170,8 @@ const DOCK={el:document.getElementById("dock"),open:document.getElementById("doc
    to, shown = offered since the last round, seen = opened, by any door. */
 const TOUR={item:null,to:null,shown:new Set(),seen:new Set(),turn:false};
 /* what tells something about Simon comes before what is only fun, and the
-   employee-of-the-month gag closes the round; inside a rank, the nearest */
-const tourRank=r=>r.key.indexOf("press-")===0?0:r.key==="plaque"?2:1;
+   employee-of-the-month gag closes the round (ABOUT); inside a rank, the nearest */
+const tourRank=r=>r.rank===undefined?2:r.rank;
 const TOUR_REACH=5.2;        /* the menu and the bar's TV hang behind a counter he cannot cross */
 const _dkV=new THREE.Vector3(),_dkN=new THREE.Vector3(),_dkQ=new THREE.Quaternion();
 function tourNext(){
@@ -22806,8 +23217,8 @@ function renderDock(){
   const it=inside?dockItem():null;
   const jbUp=it&&it.jb&&JB.on;
   const hint=!inside||!walk||clock.elapsedTime<DOCK.hold?"":
-    auto?"auto":DOCK.walked<2.2?"keys":TOUR.seen.size||everSat?"none":"look";
-  const key=[inside,cafeClosed,st,auto,entered,closing,reading,speaking,it&&!jbUp?it.key:"",hint,TOUR.shown.size>0].join();
+    auto?"auto":DOCK.walked<2.2&&!FOUND.size?"keys":FOUND.size||everSat?"found":"look";
+  const key=[inside,cafeClosed,st,auto,entered,closing,reading,speaking,it&&!jbUp?it.key:"",hint,FOUND.size,TOUR.shown.size>0].join();
   if(key===DOCK.key)return;
   DOCK.key=key;
   DOCK.el.hidden=!(inside||cafeClosed);
@@ -22815,7 +23226,7 @@ function renderDock(){
   DOCK.open.hidden=!it||jbUp;
   DOCK.el.classList.toggle("near",!DOCK.open.hidden);
   DOCK.el.classList.toggle("sheet",reading);
-  if(it)DOCK.open.textContent=it.jb?"🎵 Play a record":"🔎 Open: "+it.title;
+  if(it)DOCK.open.textContent=it.jb?"🎵 Play a record":"🔎 Open: "+(it.btn||it.say||it.title);
   DOCK.talk.hidden=!walk||auto||!inside;
   DOCK.tour.hidden=!walk||auto||!inside;
   DOCK.tour.textContent=TOUR.shown.size?"🔎 Next stop":"🔎 Show me around";
@@ -22828,7 +23239,13 @@ function renderDock(){
   DOCK.cv.textContent=walk?"📄 Resume":reading?"📄 Put the resume down":"📄 See the resume";
   if(skipBtn)skipBtn.textContent=reading?"⏭ Skip to the topics":"⏭ Skip";
   if(hint==="keys"||hint==="look")promptEl.innerHTML=HINTS[hint];
-  else if(hint==="none")promptEl.textContent="";
+  else if(hint==="found"){
+    /* a score, not an instruction: how much of him is left on the walls */
+    const n=foundOf(),all=n&&FOUND.size>=n;
+    promptEl.innerHTML=all?"That was everything on the walls. Now ask me about it":
+      '<i class="gdot"></i> '+FOUND.size+" of "+n+" discovered";
+    if(all&&!everSat)nudgeTalk(true);
+  }
 }
 DOCK.talk.addEventListener("click",()=>{tourEnd();goToChair();});
 DOCK.tour.addEventListener("click",tourNext);
@@ -22839,6 +23256,59 @@ DOCK.open.addEventListener("click",()=>{const it=dockItem();if(it)openZoom(it);}
 DOCK.el.addEventListener("click",e=>{
   if(e.detail&&document.activeElement&&DOCK.el.contains(document.activeElement))document.activeElement.blur();
 });
+/* ---------------- THE DOTS ----------------
+   What opens, marked from across the room (clarity lot 2). One bubble shows at
+   a time and only within 3.4 m, so from the door nothing said that a wall was
+   worth crossing the room for. Each thing carries a gold dot on its top right
+   corner, where a notification would be, until it has been opened: what is left
+   on the walls is what is left to discover. One mesh for the lot, quads turned
+   to the lens, sized to read at eight metres without growing into a lamp at
+   one. On his feet only: at the table he is talking to you. */
+const DOTS={mesh:null,a:0,items:null};
+const DOT_AT={jukebox:[-.475,.02],tv:[0,0],diplomas:[-.05,-.05],degroof:[-.028,-.03],ey:[-.028,-.03],plaque:[.05,.055],
+  "press-property":[.085,.085],"press-sport":[.085,.085],"press-business":[.085,.085],"press-housing":[.085,.085]};
+{
+  const dot=ctex(64,64,function(x){
+    x.clearRect(0,0,64,64);
+    const g=x.createRadialGradient(32,32,15,32,32,31);
+    g.addColorStop(0,"rgba(240,182,74,.55)");g.addColorStop(1,"rgba(240,182,74,0)");x.fillStyle=g;x.fillRect(0,0,64,64);
+    x.fillStyle="#1b2126";x.beginPath();x.arc(32,32,18,0,7);x.fill();       /* a dark rim: gold on cream has no edge */
+    x.fillStyle="#f6be55";x.beginPath();x.arc(32,32,14,0,7);x.fill();
+  });
+  const N=24,geo=new THREE.BufferGeometry(),uv=new Float32Array(N*12);
+  for(let i=0;i<N;i++)uv.set([0,0,1,0,1,1,0,0,1,1,0,1],i*12);
+  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(N*18),3));
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  geo.setDrawRange(0,0);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:dot,transparent:true,opacity:0,depthWrite:false}));
+  m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.userData.noProbe=true;
+  scene.add(m);DOTS.mesh=m;
+}
+const _dtU=new THREE.Vector3(),_dtR=new THREE.Vector3(),_dtC=new THREE.Vector3();
+function tickDots(dt,t){
+  const m=DOTS.mesh,want=guest.state==="walk"&&entering&&!cafeClosed&&CAFE.ready?1:0;
+  DOTS.a=damp(DOTS.a,want,.08,dt);
+  if(DOTS.a<.02){m.visible=false;return;}
+  if(!DOTS.items)DOTS.items=READABLES.map(function(r){
+    const q=r.mesh.geometry.parameters||{},o=DOT_AT[r.key]||[.02,.02];
+    r.mesh.updateWorldMatrix(true,false);
+    return {key:r.key,p:r.mesh.localToWorld(new THREE.Vector3((q.width||0)/2+o[0],(q.height||0)/2+o[1],(q.depth||0)/2+.03))};
+  });
+  const a=m.geometry.attributes.position.array;let n=0;
+  _dtR.setFromMatrixColumn(camera.matrixWorld,0);_dtU.setFromMatrixColumn(camera.matrixWorld,1);
+  DOTS.items.forEach(function(d,i){
+    if(FOUND.has(d.key)||n>=24)return;
+    _dtC.copy(camera.position).sub(d.p);
+    const far=_dtC.length();
+    _dtC.multiplyScalar(Math.min(.1,far*.2)/far).add(d.p);      /* a hand toward the lens: turned to it, the quad would dip into the wall */
+    const k=Math.max(.03,Math.min(.085,far*.0125))*(1+(RM?0:Math.sin(t*2.6+i*.9)*.09));
+    const X=_dtR.x*k,Y=_dtR.y*k,Z=_dtR.z*k,A=_dtU.x*k,B=_dtU.y*k,C=_dtU.z*k,x=_dtC.x,y=_dtC.y,z=_dtC.z;
+    a.set([x-X-A,y-Y-B,z-Z-C, x+X-A,y+Y-B,z+Z-C, x+X+A,y+Y+B,z+Z+C,
+           x-X-A,y-Y-B,z-Z-C, x+X+A,y+Y+B,z+Z+C, x-X+A,y-Y+B,z-Z+C],n*18);n++;
+  });
+  m.geometry.setDrawRange(0,n*6);m.geometry.attributes.position.needsUpdate=true;
+  m.material.opacity=DOTS.a;m.visible=n>0;
+}
 const simonTag=document.getElementById("simonTag");
 function tickDock(dt,t){
   const walk=guest.state==="walk"&&entering&&!cafeClosed;
@@ -23289,6 +23759,7 @@ function animate(){
     if(zoomItem&&zoomItem.live){paintZoom();updateZoomChrome();}
     updateClock();          /* the wall clock keeps the visitor's time */
   }
+  tickDots(dt,t);
   updateChase(dt);           /* outside the block: the street keeps its chases after closing */
   tickDock(dt,t);            /* outside too: closed, it holds the one line that says so */
 
@@ -23348,7 +23819,11 @@ function animate(){
      leaves the frame instead of blinking out when he sits down */
   {
     const want=seatMarker.userData.want||0;
-    markerA=damp(markerA,want,.10,dt);
+    /* stopped by the tour with the chair between the lens and what he came
+       to see (the cabinet, on a phone): the beacon stands down until he moves */
+    const inWay=want&&TOUR.item&&!guest.moveTo&&
+      Math.hypot(camera.position.x-seatMarker.position.x,camera.position.z-seatMarker.position.z)<3.2;
+    markerA=damp(markerA,inWay?0:want,.10,dt);
     if(markerA<.012&&!want)seatMarker.visible=false;
     if(seatMarker.visible){
       const puls=RM?1:.78+Math.sin(t*3.1)*.22;

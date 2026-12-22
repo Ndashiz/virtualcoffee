@@ -43,6 +43,15 @@ affiche du studio est accrochée au mur du fond entre la télé HENRY et le
 menu, là où regarde la chaise (« Like this café? We built it. ») — un clic
 l'ouvre en grand, avec un bouton « Visit lagoffinerie.be ».
 
+**Le parcours est accroché aux murs** (lot 2, 2026-12-22). À côté de
+l'armoire, un panneau « Work experience » porte deux vitrines, Degroof
+Petercam et EY ; l'armoire s'ouvre, une fiche par diplôme ou certification :
+ce que c'est, ce que Simon en a retiré. Un **point doré** signale ce qui
+s'ouvre et disparaît une fois lu ; la bulle annonce le contenu (« My job:
+product manager at Degroof Petercam ») ; la barre du bas compte (« 4 of 12
+discovered »). Chaque fiche finit par « **Ask Simon about this** » : le
+visiteur s'assoit et Simon parle de ce sujet-là.
+
 Pourquoi deux boutons : il n'y en avait qu'un, « Take a seat », et il
 n'asseyait personne — il vous posait debout dans l'entrée. Qui vient de
 cliquer « Take a seat » croit s'être assis : il regarde la salle, ne
@@ -55,8 +64,8 @@ Simon vous accueille de l'autre bout de la salle, et l'accueil est un seul
 enregistrement **découpé en trois** à ses propres silences (`welcome_hi`,
 `welcome_chair`, `welcome_tour`) pour pouvoir le rejouer dans un autre
 ordre : bonjour, **puis où est la chaise** (« the chair with the green
-cushion is yours »), et seulement ensuite la visite — la plomberie,
-l'électricité, faites-en le tour. La fin d'une longue réplique est la
+cushion is yours »), et seulement ensuite la visite, sans la phrase sur la
+plomberie et l'électricité, coupée le 2026-12-22. La fin d'une longue réplique est la
 partie qu'on n'écoute déjà plus. Sur le chemin assis, il ne dit que
 bonjour. Si **quarante secondes** passent debout sans trouver la chaise,
 le bouton « **☕ Talk to Simon** » se met à battre et il redit la phrase
@@ -1674,11 +1683,8 @@ lourd. Prévoir tout de même dif en 768 px et ~12 k triangles.
   devanture), **la fenêtre du mur gauche non** : elle garde le dégradé de ville
   peint. La carte livrait bien une forêt de ce côté-là, élaguée à la demande —
   seuls les arbres côté parking sont embarqués ;
-- l'armoire à trophées est en **français** (« MON PALMARÈS », « Parcours
-  certifié », « Diplôme ») sur une page passée à l'anglais seul. Les intitulés
-  décernés (Microsoft Certified, Full Stack Developer, PSM I) le sont déjà en
-  anglais ; il n'y a que l'habillage à reprendre, dans la carte ou en
-  repeignant `plaque_palmares` et les `etq_*` en procédural.
+- l'accueil parlé dit encore « visite la salle » sans annoncer le parcours sur
+  les murs : il faut réenregistrer `welcome_tour` avec la même voix.
 
 **Documents de travail** (non publiés, dans le dossier du projet) :
 - `ART_DIRECTION_GTA5.md` — la revue de direction artistique complète ;

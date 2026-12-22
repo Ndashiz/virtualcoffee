@@ -267,6 +267,7 @@ console.log('\n— the vocabulary —');
   const t = run();
   t.ping.tap('section', 'howibuilt');
   t.ping.tap('read', 'press-business');
+  ['diplomas', 'degroof', 'ey'].forEach((k) => t.ping.tap('read', k));   /* his career, on the walls */
   t.ping.tap('cvdl');
   t.ping.tap('linkedin');
   t.ping.tap('nonsense');
@@ -275,6 +276,9 @@ console.log('\n— the vocabulary —');
   check('known events and items go, unknown ones never leave the page', t.sent.map(mask).slice(1), [
     'e=section&s=<sid>&l=en&r=direct&i=howibuilt',
     'e=read&s=<sid>&l=en&r=direct&i=press-business',
+    'e=read&s=<sid>&l=en&r=direct&i=diplomas',
+    'e=read&s=<sid>&l=en&r=direct&i=degroof',
+    'e=read&s=<sid>&l=en&r=direct&i=ey',
     'e=cvdl&s=<sid>&l=en&r=direct',
     'e=linkedin&s=<sid>&l=en&r=direct',
     'e=read&s=<sid>&l=en&r=direct',

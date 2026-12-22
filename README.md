@@ -28,9 +28,22 @@ café · See the resume*. While he talks: *Skip*. A new action goes there, not i
 a fourth corner. *Show me around* (`tourNext()`) walks you to the next thing
 you have not opened — the frames about Simon first, then the rest, the
 employee-of-the-month gag last — on the same planned route as a tap on the
-floor, then turns the camera to it. Do not make the card promise that every
-object is a piece of his career until the diploma cabinet opens and the bank
-has an object of its own.
+floor, then turns the camera to it.
+
+**The career is on the walls** (2026-12-22, lot 2). Beside the diploma cabinet
+hangs a *Work experience* panel, one box for Degroof Petercam and one for EY;
+the cabinet itself opens, one card per diploma or certification (what it is,
+what he took from it), on the card of whatever was under the finger. Every
+readable takes its words from one table, `ABOUT`: `say` (what the bubble
+promises), `btn` (the gold button), `rank` (career 0, his own projects 1, the
+rest 2, the gag 3: order of the tour) and `ask` — the topic the card's **Ask
+Simon about this** starts, after seating him if he is standing (`askTopic()`,
+`askSimon()`). A gold dot marks what he has not opened yet (`DOTS`, one
+mesh for all of them) and the dock keeps the count, *4 of 12 discovered* (`FOUND`,
+kept with the visit). A new readable needs a line in `ABOUT`, a place in
+`DOT_AT`, and its key in the ping's `ITEMS` **and** in Jarvis's `store.ts`.
+The facts on the cards come from the CV and the recorded script: add none that
+is in neither.
 
 Why two buttons: the card used to have one, labelled "Take a seat", and it
 seated nobody — it dropped you standing in the doorway. A visitor who has just
@@ -199,9 +212,8 @@ article and the other is not a page). On the back wall, between the HENRY TV
 and the menu board, a poster in a snap frame advertises **La Goffinerie**, the
 studio that built the café ("Like this café? We built it."): hung where the
 guest chair looks, it opens full size like the papers, with a **Visit
-lagoffinerie.be** pill beside Back (`it.href` on a readable). Its opens are
-not counted yet — `goffinerie` is not in VCPing's `ITEMS`, which must change
-together with the server's `store.ts`. The welcome card's footer credits the
+lagoffinerie.be** pill under the card (`it.href` on a readable). Its opens are
+counted as `goffinerie`. The welcome card's footer credits the
 studio too (*Developed by La Goffinerie*). The preprocessor also squares up the eight wheels (the export
 mounts them sideways), copies the ICE CUBE lettering onto the van's rear doors,
 moves the plant off the one run of wall a toilet door fits on, and clones the
@@ -1062,7 +1074,7 @@ is the part of this feature most likely to be broken by a well-meaning edit.
 | Param | Values | What it is |
 |---|---|---|
 | `e` | `open` `enter` `section` `read` `cv` `cvdl` `linkedin` `hb` | what happened |
-| `i` | the ten section keys · `press-property` `press-sport` `press-business` · `plaque` `tv` `jukebox` | what it happened *to* |
+| `i` | the ten section keys · `press-property` `press-sport` `press-business` `press-housing` · `plaque` `tv` `jukebox` `menu` `goffinerie` · `diplomas` `degroof` `ey` · on `enter`, `sit` `look` | what it happened *to* |
 | `s` | eight lowercase alphanumerics | groups pings into one visit |
 | `d` | whole seconds, **cumulative**, capped at 21 600 (6 h) | how long, so far |
 | `l` | `en` `fr` | |
@@ -1524,7 +1536,9 @@ of a long line is the part a visitor has already stopped listening to, and the
 chair is the one sentence of it that matters. "Sit down with me" plays only
 `welcome_hi` on the walk-in (the rest is an invitation to wander, which that
 visitor has just declined) and lets it finish before `seated`; the nudge
-replays `welcome_chair`. The uncut take is kept in **`audio/en/source/`** —
+replays `welcome_chair`. `welcome_tour` lost its plumbing sentence on
+2026-12-22 (whole MPEG frames dropped between two silences, nothing re-encoded:
+14.4 s → 12.0 s). The uncut take is kept in **`audio/en/source/`** —
 re-record or re-cut from there, and keep the three texts in step with it.
 
 **Primed clips.** WebKit refuses a *cold* `play()` — one with no user gesture
