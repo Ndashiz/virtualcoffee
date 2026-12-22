@@ -309,7 +309,7 @@ mechanics that bite:
 - **`mergeGeos` keeps vertex colours** (white where a part has none), so
   baked-colour props (`croissantGeo`, `painAuChocGeo`) batch like anything else.
 - **The room's light is BAKED** (DA audit phase 2): floor, ceiling and four
-  walls carry Cycles light maps (`gi/*.jpg`, pipeline and weights in
+  walls (and the bar's front) carry Cycles light maps (`gi/*.jpg`, pipeline and weights in
   `gi/tools/README.md`). Mixed lighting: the bake is the sky, the
   non-three.js emitters and the bounce of the real-time lights; on those six
   receivers it REPLACES the indirect diffuse (`giPatch`), the lights' direct
@@ -321,8 +321,23 @@ mechanics that bite:
   comparisons. **The maps' outer texels hold the light OUTSIDE the room**
   (the receivers run on under the walls): `giPatch` stops the lookup just
   short of them (`GI_PLAN`, `GI_WALL`), or every corner gets a white line.
-  It also writes .5 in alpha, which halves SSAO on those six surfaces —
+  It also writes .5 in alpha, which halves SSAO on the baked surfaces —
   the bake already has the furniture's shade.
+- **Three more things are in the bake since the environment audit's lot 6**
+  (2026-12-22). (1) The counter's reeds are a seventh receiver
+  (`GI.recv.counter`, uv2 unrolled west end / front / east end; bake.py's
+  `sheet`s must match). (2) `SONDE`: 840 light probes in six directions, one
+  3D texture; `sondeRoom()` patches every opaque standard material standing in
+  the room to read it instead of the environment's diffuse. People, glass and
+  the street are left out; a material created after `sondeRoom()` keeps the
+  photograph. Its cache key is read BEFORE `onBeforeCompile` is replaced (the
+  default key is that function's text, and every patched material would share
+  one program). (3) `gi/nuit/`: the closed cafe's own set, fetched at closing
+  (`giNight`), swapped in once whole. Each map has its own range (`GI.max`,
+  `GI.maxN`, `SONDE.max`): **paste what `encode.py` prints, or the room
+  changes brightness.** `?nosondes` turns the probes off.
+- **The steel reads its own photograph** (`PROBE_BAR`, taken in front of the
+  machine), the floor and the glass the room's (`PROBE`).
 - **A half-size pass must snap its depth reads** (`uFull` in `aoMat` and
   `aoBlurMat`): its pixel centres land exactly between four depth texels,
   "nearest" then flips by rounding, and flat walls grew regular stripes.

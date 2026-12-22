@@ -982,6 +982,16 @@ Four reports from Simon, on the live café:
   people walk. Bronze reflects the room, the machine's steel is brushed
   without bands, the travertine runs on from top to edge and has a few open
   pores, and the bar's reeds keep their shade from across the room.
+- **Baked light, again.** (Environment audit, lot 6, 2026-12-22.) The room was
+  path-traced once more with the furniture as it now stands, denoised, half
+  as fine again on the floor. New: the counter's fluted front takes the bake;
+  840 light probes light the chairs, tables, raft and shelves from where they
+  stand; and the closed cafe has a light of its own (fridge, cabinet,
+  jukebox, street) in place of the day's maps turned down. The machine
+  mirrors a photograph taken in front of it. Weight: 272 KB of maps (169
+  before), and 199 KB more only once the bar has shut. Cost against lot 5,
+  four runs in both orders: about +.6 ms seated, nothing on the street side
+  (+/-2 ms; no difference in the two calmest). Draw calls: 210, unchanged.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

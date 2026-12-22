@@ -12,6 +12,8 @@ CAMS='{"tasse":[[.6,1.1,.6],[.4,.8,.2],35]}' node tools/vues/vues.mjs /tmp/x day
 EVAL='GRADES.atelier.contrast=1.2;applyGrade("atelier");1' node tools/vues/vues.mjs /tmp/x day
 ```
 
+`SCRIPT=file.js` runs a file inside the scene, and writes what it leaves in
+`window.__dump` to `DUMP` (that is how `gi/tools/export.js` gets the room out).
 `Q='&nogi'` adds to the page's query string. `albedo.js` is the grey chart:
 it lists the materials whose albedo is out of .03-.85 and stands six known
 greys on Simon's table (how to run it is at its head).

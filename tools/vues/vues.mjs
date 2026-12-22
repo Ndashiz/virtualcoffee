@@ -62,13 +62,19 @@ try{
   await cmd('Page.addScriptToEvaluateOnNewDocument',{source:'(()=>{let a=12345;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}})()'});
   await cmd('Page.navigate',{url:`http://127.0.0.1:${PORT}/?fullres${process.env.Q||""}`});
   let ok=false;
-  for(let i=0;i<120&&!ok;i++){await sleep(500);ok=await ev('!!(window.__ev&&__ev("CAFE.ready&&SCAN.done&&PROBE.taken>0&&REAL.ready"))');}
+  for(let i=0;i<120&&!ok;i++){await sleep(500);ok=await ev('!!(window.__ev&&__ev("CAFE.ready&&(SCAN.failed||!SCAN.files.length||CAFE.mats.chene_sol.userData.scanned||/noscan/.test(location.search))&&PROBE.taken>0&&REAL.ready"))');}
   if(!ok)throw new Error('the room never finished loading');
   await sleep(2500);
   /* a camera of our own: straight frustum, no depth of field */
   await E('window.__cam=null;const __u=updateCamera;updateCamera=function(dt,t){if(!window.__cam)return __u(dt,t);const c=window.__cam;camera.position.set(...c[0]);if(camera.view&&camera.view.enabled)camera.clearViewOffset();camera.fov=c[2];camera.lookAt(...c[1]);camera.updateProjectionMatrix();dofMat.uniforms.uRange.value=99;dofMat.uniforms.uBg.value.z=0;};0');
   if(MODE==='night'){await E('closeCafe();0');await sleep(1500);}
   if(process.env.EVAL)console.log(await E(process.env.EVAL));
+  if(process.env.SCRIPT){                    /* a file, run inside the scene; window.__dump goes to DUMP */
+    console.log(await E(fs.readFileSync(process.env.SCRIPT,'utf8')));
+    const D=process.env.DUMP,n=D?await ev('(window.__dump||[]).length'):0;if(n)fs.mkdirSync(D,{recursive:true});
+    for(let i=0;i<n;i++){const it=await ev(`window.__dump[${i}]`);
+      fs.writeFileSync(path.join(D,it.name),it.text!==undefined?it.text:Buffer.from(it.b64,'base64'));}
+  }
   fs.mkdirSync(OUT,{recursive:true});
   for(const k of Object.keys(VIEWS)){
     if(ONLY&&!ONLY.split(',').includes(k))continue;

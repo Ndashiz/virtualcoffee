@@ -5005,6 +5005,7 @@ function boxUV(geo,tile){
     /* the furniture, the lamps and the bar front — see THE ATELIER */
     try{buildAtelier(REB);}catch(e){console.warn("[vc] atelier build failed —",e);}
     tapGridBuild();                /* every blocker is in now: where a tap can send him */
+    sondeRoom();                   /* the furniture will read the light probes */
     giApply();                     /* the bake, over the painted maps, if it is in */
     applyScans();                  /* and the scanned surfaces, if they are */
     /* no bake (offline, ?nogi): reflect the painted room all the same */
@@ -5480,7 +5481,13 @@ function buildAtelier(REB){
     bar.add(reeds,flutedGeo(W,H,.03,.009,6),mtx(body.min[0],y0,body.max[2]));
     bar.add(reeds,flutedGeo(D,H,.03,.009,6),mtx(body.max[0],y0,body.max[2],0,Math.PI/2));
     bar.add(reeds,flutedGeo(D,H,.03,.009,6),mtx(body.min[0],y0,body.min[2],0,-Math.PI/2));
-    bar.build(scene);
+    const face=bar.build(scene)[0];
+    /* a face of the bake since lot 6: the west end, the front and the east
+       end unrolled into one strip, in metres (bake.py's sheets) */
+    const bx=body.min,bX=body.max,L=W+2*D;
+    setUV2(face.geometry,function(X,Y,Z){return (X<=bx[0]+1e-4&&Z<bX[2]-1e-4?Z-bx[2]:X>=bX[0]-1e-4&&Z<bX[2]-1e-4?D+W+bX[2]-Z:D+X-bx[0])/L;},
+      function(X,Y){return (Y-y0)/H;});
+    GI.recv.counter=face;
     /* the toe kick glows: a 2700 K strip in the shadow gap under the reeds
        (the pool it throws on the parquet is in the floor's light map) —
        the counter floats */
@@ -6897,18 +6904,26 @@ const LM={mats:[],base:[],k:1};
        disco gels, closing time.
    On a receiver the bake REPLACES the whole indirect diffuse (environment,
    hemisphere, the default light-map add) — never adds to it, or the room
-   would be lit twice. Specular stays live. Stored as sqrt(E/EMAX) in a JPG:
+   would be lit twice. Specular stays live. Stored as sqrt(E/max) in a JPG:
    smooth data, 8 bits, a hundredth of a PNG's weight. If a file is missing
-   the painted maps simply stay. */
-const GI={EMAX:6,gain:1.25,dir:"gi/",tex:{},recv:{},
-  names:["floor","ceiling","backWall","frontWall","leftWall","shopWall"]};
+   the painted maps simply stay.
+   Baked again on 2026-12-22 (environment audit, lot 6), once the furniture
+   of lots 3 and 4 had stopped moving: denoised, half as fine again on the
+   floor, one range PER MAP (`max`, printed by encode.py), and three more
+   things in it: the counter's fluted front, a grid of light probes for what
+   stands in the room (SONDE), and a second set for the closed cafe. */
+const GI={gain:1.25,dir:"gi/",tex:{},texN:{},recv:{},u:{},night:0,
+  max:{floor:1.9,ceiling:1.17,backWall:4.91,frontWall:1.74,leftWall:0.72,shopWall:0.61,counter:0.59},
+  maxN:{floor:0.34,ceiling:0.3,backWall:1.65,frontWall:0.36,leftWall:0.21,shopWall:0.23,counter:0.13},
+  names:["floor","ceiling","backWall","frontWall","leftWall","shopWall","counter"]};
+GI.names.forEach(function(n){GI.u[n]={value:GI.max[n]};});
 {const q=/[?&]gigain=([\d.]+)/.exec(location.search);if(q)GI.gain=+q[1];}   /* tuning only */
 /* The receivers run on under the walls that stand on them, so the outer
    ~14 texels of each map hold the light of the street, not of the room: read
    to the edge, they drew a white line along every corner. The lookup stops
    just inside the room (environment audit, lot 1). A wall's foot is a real
    edge: it keeps its last row. */
-const GI_PLAN=new THREE.Vector4(.022,.022,.978,.978),GI_WALL=new THREE.Vector4(.022,0,.978,.975);
+const GI_PLAN=new THREE.Vector4(.022,.022,.978,.978),GI_WALL=new THREE.Vector4(.022,0,.978,.975),GI_BAR=new THREE.Vector4(.002,.004,.998,.996);
 function giPatch(mat,name){
   if(mat.userData.giPatched)return;
   mat.userData.giPatched=true;
@@ -6926,11 +6941,12 @@ function giPatch(mat,name){
         "float giRel=clamp(1.+1.1*dot(normal-geometryNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),.6,1.4);\n#endif")
       .replace("#include <map_fragment>","#include <map_fragment>\n#ifdef USE_LIGHTMAP\n"+
         "{float ed=min(vUv2.x,1.-vUv2.x)*9.5;diffuseColor.rgb*=1.-vec3(.13,.15,.18)*exp(-vUv2.y*3.44/.16)-vec3(.05,.06,.075)*exp(-ed/.10);}\n#endif");
-    sh.uniforms.uGiIn={value:name==="floor"||name==="ceiling"?GI_PLAN:GI_WALL};
-    sh.fragmentShader="uniform vec4 uGiIn;\n"+sh.fragmentShader.replace("#include <aomap_fragment>",
+    sh.uniforms.uGiIn={value:name==="floor"||name==="ceiling"?GI_PLAN:name==="counter"?GI_BAR:GI_WALL};
+    sh.uniforms.uGiMax=GI.u[name];
+    sh.fragmentShader="uniform vec4 uGiIn;\nuniform float uGiMax;\n"+sh.fragmentShader.replace("#include <aomap_fragment>",
       "#include <aomap_fragment>\n#ifdef USE_LIGHTMAP\n"+
       "{vec3 giT=texture2D(lightMap,clamp(vUv2,uGiIn.xy,uGiIn.zw)).rgb;"+
-      "reflectedLight.indirectDiffuse=diffuseColor.rgb*giT*giT*"+GI.EMAX.toFixed(2)+"*lightMapIntensity"+(wall?"*giRel":"")+";}\n#endif")
+      "reflectedLight.indirectDiffuse=diffuseColor.rgb*giT*giT*uGiMax*lightMapIntensity"+(wall?"*giRel":"")+";}\n#endif")
       /* tells the ambient occlusion "this one is baked" (aoMat); opaque
          surfaces do not blend, so alpha is free */
       .replace("#include <dithering_fragment>","#include <dithering_fragment>\n#ifdef USE_LIGHTMAP\ngl_FragColor.a=.5;\n#endif");
@@ -6938,6 +6954,106 @@ function giPatch(mat,name){
   const key=mat.customProgramCacheKey;
   mat.customProgramCacheKey=function(){return (wall?"giWall|":"giBaked|")+(key?key.call(this):"");};
   mat.needsUpdate=true;
+}
+/* ---------------- LIGHT PROBES (environment audit, lot 6) ----------------
+   Six surfaces were baked and everything standing between them was not:
+   chairs, tables, the raft, the shelves took one even ambient, the same
+   under a table as on it, and looked laid over a photograph. bake.py now
+   also measures the light at 840 points of the room (14 x 5 x 12), each in
+   six directions: an ambient cube. Here they are one small 3D texture, and a
+   piece of furniture reads three of its faces where it stands, 12 cm off its
+   own surface. As on the baked surfaces this REPLACES the indirect diffuse;
+   reflections, direct light and shadows stay live. The people keep the
+   room's photograph (captureProbe): they were graded with it.
+   WebGL 1 has no 3D textures: there the furniture keeps the photograph. */
+const SONDE={n:[14,5,12],lo:new THREE.Vector3(-3.15,.10,-4.62),hi:new THREE.Vector3(6.92,3.00,3.70),
+  max:4.21,maxN:0.67,mats:0,tex:null,texN:null,u:{uSonde:{value:null},uSondeK:{value:new THREE.Vector2(0,0)}}};
+function sondeTex(img){
+  const N=SONDE.n,w=N[0]*N[2],h=N[1]*6,c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");x.drawImage(img,0,0);
+  const s=x.getImageData(0,0,w,h).data,d=new Uint8Array(w*h*4);
+  /* the picture is NZ blocks of NX columns, rows bottom-up: iy + face*NY */
+  for(let k=0;k<N[2];k++)for(let j=0;j<h;j++)for(let i=0;i<N[0];i++){
+    const a=((h-1-j)*w+k*N[0]+i)*4,b=((k*h+j)*N[0]+i)*4;
+    d[b]=s[a];d[b+1]=s[a+1];d[b+2]=s[a+2];d[b+3]=255;}
+  const t=new THREE.DataTexture3D(d,N[0],h,N[2]);
+  t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;
+  t.unpackAlignment=1;t.needsUpdate=true;return t;
+}
+const SONDE_GLSL=(function(){
+  const v=function(q){return "vec3("+q.toArray().map(function(n){return n.toFixed(3);}).join(",")+")";},N=SONDE.n;
+  return {pars:"uniform highp sampler3D uSonde;\nuniform vec2 uSondeK;\n"+
+    "vec3 sonde(vec3 g,float f){vec3 t=texture(uSonde,vec3(g.x,(clamp(g.y,.5,"+(N[1]-.5).toFixed(1)+")+f*"+N[1]+".)/"+(N[1]*6)+".,g.z)).rgb;return t*t;}\n",
+    main:"if(uSondeK.x>0.){vec3 sp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,sn=inverseTransformDirection(normal,viewMatrix);\n"+
+    "vec3 si=step(vec3(-3.4,-.1,-4.95),sp)*step(sp,vec3(7.12,3.5,4.02));\n"+
+    "vec3 sg=clamp((sp+sn*.12-"+v(SONDE.lo)+")/"+v(SONDE.hi.clone().sub(SONDE.lo))+",0.,1.)*vec3("+N.map(function(n){return (n-1)+".";}).join(",")+")+.5;\n"+
+    "sg.xz/=vec2("+N[0]+".,"+N[2]+".);vec3 s2=sn*sn;\n"+
+    "vec3 se=s2.x*sonde(sg,sn.x>0.?0.:1.)+s2.y*sonde(sg,sn.y>0.?2.:3.)+s2.z*sonde(sg,sn.z>0.?4.:5.);\n"+
+    "se*=1.-.4*smoothstep(3.1,3.35,sp.y);\n"+     /* against the ceiling, above the last probes: it shades what touches it */
+    "#ifdef USE_ENVMAP\nse*=.72+.28*min(1.,envMapIntensity);\n#endif\n"+   /* what was kept dull on purpose stays a little so */
+    "reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,material.diffuseColor*se*uSondeK.y*SONDE_G,si.x*si.y*si.z);}\n"};
+})();
+function sondePatch(mat){
+  if(mat.userData.sonde)return;
+  mat.userData.sonde=true;SONDE.mats++;
+  /* the old key is read NOW: by default it is the text of onBeforeCompile */
+  const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey(),gain="#define SONDE_G "+(mat.userData.sondeGain||1).toFixed(2)+"\n";
+  mat.onBeforeCompile=function(sh,r){
+    if(prev)prev.call(this,sh,r);
+    sh.uniforms.uSonde=SONDE.u.uSonde;sh.uniforms.uSondeK=SONDE.u.uSondeK;
+    sh.fragmentShader=gain+SONDE_GLSL.pars+sh.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+SONDE_GLSL.main);
+  };
+  mat.customProgramCacheKey=function(){return "sonde|"+gain+key;};
+  mat.needsUpdate=true;
+}
+/* everything lit that stands in the room, but the baked surfaces, what one
+   sees through, and the people with what they wear */
+function sondeRoom(){
+  if(!renderer||!renderer.capabilities.isWebGL2||/[?&](nogi|nosondes)\b/.test(location.search))return;
+  const no=new Set(),bb=new THREE.Box3();
+  GI.names.forEach(function(n){if(GI.recv[n])no.add(GI.recv[n].material);});
+  agents.map(function(a){return a.rig&&a.rig.root;}).concat([simon]).forEach(function(o){
+    if(o)o.traverse(function(c){if(c.material)no.add(c.material);});});
+  scene.traverse(function(o){
+    const m=o.material;
+    if(!o.isMesh||o.isSkinnedMesh||o.userData.outside||!m||!m.isMeshStandardMaterial||m.transparent||no.has(m)||m.userData.sonde)return;
+    bb.setFromObject(o);
+    if(bb.min.x>7.1||bb.max.x<-3.4||bb.min.z>4||bb.max.z<-4.95)return;
+    sondePatch(m);
+  });
+}
+function sondeOn(){
+  const t=GI.night===2?SONDE.texN:SONDE.tex;
+  if(!t)return;
+  SONDE.u.uSonde.value=t;
+  SONDE.u.uSondeK.value.set(1,GI.gain*(GI.night===2?SONDE.maxN:SONDE.max*LM.k));
+}
+/* ---- THE CLOSED CAFE HAS ITS OWN LIGHT (lot 6) ----
+   Closing used to keep the day's maps at 16 %: the bay's daylight on the
+   floor and the shade of a sun that had set. The second set is what is still
+   on (the fridge, the cabinet, the jukebox, the last lamp's bounce) and the
+   street's blue through the glass. Fetched only when the bar shuts; the
+   dimmed day stays up until all of it is in. */
+function giNight(){
+  if(GI.night||/[?&]nogi\b/.test(location.search))return;
+  GI.night=1;
+  let left=GI.names.length+1;
+  const one=function(){if(--left===0)giNightOn();};
+  GI.names.forEach(function(n){new THREE.TextureLoader().load(GI.dir+"nuit/"+n+".jpg",function(t){
+    t.encoding=THREE.LinearEncoding;t.anisotropy=1;GI.texN[n]=t;one();});});
+  const im=new Image();im.onload=function(){SONDE.texN=sondeTex(im);one();};im.src=GI.dir+"nuit/sondes.png";
+}
+function giNightOn(){
+  if(GI.night!==1||Object.keys(GI.texN).length<GI.names.length||!SONDE.texN||!CAFE.ready)return;
+  if(!GI.names.every(function(n){return !GI.recv[n]||GI.recv[n].userData.gi;}))return;   /* the day's are not on yet: giApply() calls back */
+  GI.night=2;
+  GI.names.forEach(function(n){
+    const m=GI.recv[n];if(!m)return;
+    m.material.lightMap=m.userData.gi=GI.texN[n];GI.u[n].value=GI.maxN[n];
+    if(GI.tex[n]){GI.tex[n].dispose();GI.tex[n]=GI.texN[n];}
+  });
+  dimLightMaps(1);sondeOn();
+  if(PROBE.mats.length)captureProbe();
 }
 /* ---------------- ROOM REFLECTIONS (DA audit, phase 2) ----------------
    The oiled floor and the glass reflected the environment "maquette" — a
@@ -6952,15 +7068,19 @@ function giPatch(mat,name){
    streak lands where the window is, seen from wherever you stand. */
 const PROBE={pos:new THREE.Vector3(1.85,1.45,-.47),min:new THREE.Vector3(-3.38,-.02,-4.88),
   max:new THREE.Vector3(7.09,3.44,3.94),tex:null,mats:[],sheen:null,taken:0};
+/* the steel stands two metres and a half from that point, and mirrored the
+   counter from the wrong side. It has its own photograph, taken in front of
+   the machine (lot 6). 256 is all PMREM keeps in r134: a finer one is lost. */
+const PROBE_BAR={pos:new THREE.Vector3(1.32,1.5,-2.75),tex:null,mats:[]};
 /* `brushed`: horizontal strokes smear a reflection ACROSS themselves, so the
    cube is read five times up and down the brush (lot 5). */
-function boxProject(mat,brushed){
+function boxProject(mat,brushed,from){
   if(mat.userData.boxProjected)return;
   mat.userData.boxProjected=true;
   const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey;
   mat.onBeforeCompile=function(sh,r){
     if(prev)prev.call(this,sh,r);
-    sh.uniforms.uBoxMin={value:PROBE.min};sh.uniforms.uBoxMax={value:PROBE.max};sh.uniforms.uProbePos={value:PROBE.pos};
+    sh.uniforms.uBoxMin={value:PROBE.min};sh.uniforms.uBoxMax={value:PROBE.max};sh.uniforms.uProbePos={value:(from||PROBE).pos};
     sh.vertexShader="varying vec3 vWorldBP;\n"+sh.vertexShader.replace("#include <worldpos_vertex>",
       "#include <worldpos_vertex>\nvWorldBP=(modelMatrix*vec4(transformed,1.0)).xyz;");
     sh.fragmentShader="varying vec3 vWorldBP;\nuniform vec3 uBoxMin,uBoxMax,uProbePos;\n"+
@@ -6982,8 +7102,6 @@ function boxProject(mat,brushed){
 function captureProbe(){
   if(!CAFE.ready||!renderer)return;
   const res=QUALITY.name==="low"?128:256;
-  const rt=new THREE.WebGLCubeRenderTarget(res,{type:THREE.HalfFloatType,generateMipmaps:false});
-  const cc=new THREE.CubeCamera(.05,60,rt);cc.position.copy(PROBE.pos);
   /* out of the picture: whatever moves (people), whatever is not a surface
      (glows, sprites, steam, the reflection layer itself), and the sky shader
      (NaN through PMREM, see the ENVIRONMENT notes) */
@@ -6998,11 +7116,19 @@ function captureProbe(){
   });
   const bg=scene.background;scene.background=new THREE.Color(cafeClosed?0x0d1119:0xc9d6e2);
   const keepRT=renderer.getRenderTarget();
-  cc.update(renderer,scene);
-  renderer.setRenderTarget(keepRT);
-  scene.background=bg;hidden.forEach(function(o){o.visible=true;});
   const pm=new THREE.PMREMGenerator(renderer);
-  const env=pm.fromCubemap(rt.texture).texture;pm.dispose();rt.dispose();
+  const shoot=function(P){
+    const rt=new THREE.WebGLCubeRenderTarget(res,{type:THREE.HalfFloatType,generateMipmaps:false});
+    const cc=new THREE.CubeCamera(.05,60,rt);cc.position.copy(P.pos);cc.update(renderer,scene);
+    const t=pm.fromCubemap(rt.texture).texture;rt.dispose();return t;
+  };
+  const env=shoot(PROBE),bar=PROBE_BAR.mats.length?shoot(PROBE_BAR):null;
+  pm.dispose();renderer.setRenderTarget(keepRT);
+  scene.background=bg;hidden.forEach(function(o){o.visible=true;});
+  if(bar){
+    PROBE_BAR.mats.forEach(function(m){m.envMap=bar;m.needsUpdate=true;});
+    if(PROBE_BAR.tex)PROBE_BAR.tex.dispose();PROBE_BAR.tex=bar;
+  }
   const old=PROBE.tex;
   PROBE.tex=env;PROBE.taken++;
   PROBE.mats.forEach(function(m){m.envMap=env;m.needsUpdate=true;});
@@ -7025,7 +7151,7 @@ function setupReflections(){
      environment was too even; the photographed room is not — the dark
      counter, the olive wall, the bright glazing — so it reflects the room */
   [CAFE.mats&&CAFE.mats.inox].concat(MACHINE.mats).forEach(function(m){
-    if(m){boxProject(m,m===CAFE.mats.inox);PROBE.mats.push(m);}});
+    if(m){boxProject(m,m===CAFE.mats.inox,PROBE_BAR);PROBE_BAR.mats.push(m);}});
   /* the glass: a reflection-only layer over every pane (dielectric: black,
      additive — a few per cent head on, much more at a grazing angle) */
   const glass=CAFE.meshes.get("m:verre");
@@ -7175,7 +7301,7 @@ function applyScans(){
     },
     function(){   /* limewash and tadelakt: the scan's grain, our strokes */
       const fine=scanFine(I.plaster_detail,512,1);
-      scanOverlay(limeTex,fine,1,.3,false);ceilTex.needsUpdate=true;
+      scanOverlay(limeTex,fine,1,.3,false);scanOverlay(ceilTex,fine,1,.2,false);
       scanOverlay(oliveTex,fine,1,.22,false);
       const T=plasterRelief(I.plaster_nor);
       [[M.platre,.9,1],[M.mur_avant_teinte,.9,1],[ceilMat,.6,1],[coveMat,.6,1],[M.platre_vert,.75,.8],[M.olive_panneau,.6,.8]].forEach(function(q){
@@ -7229,14 +7355,22 @@ function giApply(){
   /* photograph the room for the reflections once the whole bake is on */
   if(GI.names.every(function(n){return !GI.recv[n]||GI.tex[n];})){
     if(!PROBE.mats.length)setupReflections();else if(PROBE.taken<2)captureProbe();
+    giNightOn();                       /* closed before the model landed */
   }
 }
 if(!/[?&]nogi\b/.test(location.search))GI.names.forEach(function(n){
   new THREE.TextureLoader().load(GI.dir+n+".jpg",function(t){
+    if(GI.night===2)return;
+    if(TOUCH&&n==="floor"){       /* 1 500 texels across: a phone takes half */
+      const c=document.createElement("canvas"),i=t.image;c.width=i.width>>1;c.height=i.height>>1;
+      c.getContext("2d").drawImage(i,0,0,c.width,c.height);t.image=c;t.needsUpdate=true;}
     t.encoding=THREE.LinearEncoding;t.anisotropy=1;
     GI.tex[n]=t;giApply();
   },undefined,function(){/* not baked yet, or offline: the painted map stays */});
 });
+if(!/[?&]nogi\b/.test(location.search)){
+  const im=new Image();im.onload=function(){SONDE.tex=sondeTex(im);sondeOn();};im.src=GI.dir+"sondes.png";
+}
 /* The left wall and the storefront piers are faces of the model's one
    merged limewash mesh (m:platre), which also carries every other plaster
    face in the room, all orientations mixed — no single projection can map
@@ -7365,7 +7499,7 @@ function applyLightMaps(){
   LM.mats.push(ceil.material);LM.base.push(.7);
 }
 /* closing time turns the baked light down with the real ones */
-function dimLightMaps(k){LM.k=k;for(let i=0;i<LM.mats.length;i++)LM.mats[i].lightMapIntensity=LM.base[i]*k;}
+function dimLightMaps(k){LM.k=k;for(let i=0;i<LM.mats.length;i++)LM.mats[i].lightMapIntensity=LM.base[i]*k;sondeOn();}
 /* What closing does to the design pass's own lights. Called by closeCafe()
    AND at the end of buildAtelier(), because the order is not ours: the
    "is the bar open?" ping usually answers long before the 5 MB model has
@@ -7374,7 +7508,8 @@ function dimLightMaps(k){LM.k=k;for(let i=0;i<LM.mats.length;i++)LM.mats[i].ligh
    an empty room. (The bar's three globes follow their pendant records
    through applyPendant, which the loader re-runs on arrival.) */
 function atelierNight(){
-  dimLightMaps(.16);                           /* the cove, the pools, the halo: a night light */
+  if(GI.night<2)dimLightMaps(.16);             /* the cove, the pools, the halo: a night light */
+  giNight();                                   /* until the night's own bake is in */
   /* the steel mirrors a painted DAY panorama (STEEL_ENV): at night that
      lit the machine up like a lamp */
   if(CAFE.mats&&CAFE.mats.inox)CAFE.mats.inox.envMapIntensity=.12;
@@ -9764,7 +9899,9 @@ scene.add(sky);
    washes the olive plaster from the top (the light a bar is really lit
    by), an oak slat raft over the seating that warms the ceiling and says
    "acoustics" the way good rooms do, and one large canvas. */
-const ceilTex=limeTex.clone();ceilTex.needsUpdate=true;
+/* its own coat, nearly even (lot 6): nobody rubs a ceiling, and on the
+   walls' paint the clouds round the raft read as damp. The bake draws it. */
+const ceilTex=tileTex(TOUCH?256:512,TOUCH?256:512,function(x,w,h){paintPlaster(x,w,h,WALL_LOOK.lime,4303,{brush:.022,cloud:.008,grain:.014});});
 ceilTex.repeat.set(10.47/2.6,8.82/2.6);
 const ceilMat=new THREE.MeshStandardMaterial({map:ceilTex,color:0xf4efe7,roughness:.95,envMapIntensity:.6});
 const ceilGeo=new THREE.PlaneGeometry(10.47,8.82);
@@ -9821,6 +9958,7 @@ const RAFT={x0:1.05,x1:6.35,z0:-2.55,z1:2.65,y:3.02};
      identical tone read as extruded plastic; each takes its own ±5%, the
      spread a batch of real oak boards has. */
   const raftOak=CAFE.mats.chene.clone();raftOak.vertexColors=true;
+  raftOak.userData.sondeGain=.8;     /* 4 cm between slats: the probes, 70 cm apart, cannot know */
   /* And hung by hand (lot 3): a millimetre or two out of line, ends not
      quite flush, each from its own place in the board (a box's 0..1 uv drew
      one figure, five metres long, fifty-four times), and screwed: two heads

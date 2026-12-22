@@ -1,7 +1,8 @@
-// Runs in the page (PROBE=): exports the café's static interior for the Cycles bake.
-// Fills window.__dump = [{name,text}|{name,b64}] which cdp.js writes to DUMP_DIR.
+// Runs in the page (SCRIPT=): exports the café's static interior for the Cycles bake.
+// Fills window.__dump = [{name,text}|{name,b64}] which vues.mjs writes to DUMP (see README).
+// Ends by CLOSING the café, to read what is still lit at night.
 (async()=>{
-const V=__vc,T=V.THREE,GI=V.GI;
+const V={scene,CAFE},T=THREE;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 for(let i=0;i<100&&!(GI&&GI.recv&&GI.recv.floor);i++)await sleep(100);
 const recvOf=new Map();Object.keys(GI.recv).forEach(k=>{if(GI.recv[k])recvOf.set(GI.recv[k],k);});
@@ -19,6 +20,17 @@ function texAvg(t){
     if(n)r=[a[0]/n,a[1]/n,a[2]/n];}catch(e){}
   avgCache.set(t,r);return r;
 }
+/* not furniture: the people (hair and glasses are plain meshes), and what the courier leaves for ten seconds */
+const skip=new Set();
+agents.map(a=>a.rig&&a.rig.root).concat([typeof simon!=='undefined'?simon:null,typeof guest!=='undefined'?(guest.root||guest):null],ICE_FLOOR,courierBags)
+  .forEach(o=>{if(o&&o.traverse)o.traverse(c=>skip.add(c));});
+function emitOf(m){
+  if(m.isMeshBasicMaterial){const c=[m.color.r,m.color.g,m.color.b],a=texAvg(m.map);return a?c.map((v,i)=>v*a[i]):c;}
+  if(!m.emissive)return [0,0,0];
+  const k=m.emissiveIntensity,e=[m.emissive.r*k,m.emissive.g*k,m.emissive.b*k],a=texAvg(m.emissiveMap);
+  return a?e.map((v,i)=>v*a[i]):e;
+}
+const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
 const mats=new Map(),matList=[];
 function matKey(m,mesh){
   // vertex-coloured materials get one entry per mesh (their average differs)
@@ -37,11 +49,11 @@ function matKey(m,mesh){
     rough:m.roughness!==undefined?m.roughness:1,metal:m.metalness||0,name:m.name||''};
   matList.push(rec);mats.set(key,rec.id);return rec.id;
 }
-const meshes=[],bins=[];
+const meshes=[],bins=[],src=[];
 const _m=new T.Matrix4(),_n=new T.Matrix3(),v=new T.Vector3(),nn=new T.Vector3();
 V.scene.updateMatrixWorld(true);
 V.scene.traverse(o=>{
-  if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh)return;
+  if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||skip.has(o))return;
   let vis=true,p=o;while(p){if(!p.visible){vis=false;break;}p=p.parent;}
   if(!vis||o.userData.outside)return;
   const m=Array.isArray(o.material)?o.material[0]:o.material;
@@ -81,10 +93,10 @@ V.scene.traverse(o=>{
   const mid=matKey(m,o);
   const name=(recvOf.get(o)?'RECV_'+recvOf.get(o):(names.get(o)||o.name||'mesh'))+'_'+meshes.length;
   meshes.push({name,mat:mid,verts:nOut,recv:recvOf.get(o)||null,bbox:[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z]});
+  src.push([o,m]);
   bins.push(pos,nrm);if(uv)bins.push(uv);
 });
-const lights=[];
-V.scene.traverse(o=>{
+function readLights(){const lights=[];V.scene.traverse(o=>{
   if(!o.isLight||o.isAmbientLight||o.isHemisphereLight||o.isLightProbe)return;
   let vis=true,p=o;while(p){if(!p.visible){vis=false;break;}p=p.parent;}
   if(!vis||!(o.intensity>0))return;
@@ -95,17 +107,24 @@ V.scene.traverse(o=>{
   if(o.target){const t=new T.Vector3();o.target.getWorldPosition(t);L.target=[t.x,t.y,t.z];}
   if(o.isSpotLight){L.angle=o.angle;L.penumbra=o.penumbra;}
   lights.push(L);
-});
+});return lights;}
+const lights=readLights();
+/* the counter's fluted front and ends are baked on flat sheets 11 mm out (bake.py) */
+const cb=V.CAFE.boxes.get('comptoir_corps.0');
+const counter={x0:cb.min[0],x1:cb.max[0],z0:cb.min[2],z1:cb.max[2],y0:.1,y1:cb.max[1]};
+closeCafe();await sleep(1200);
+src.forEach(([o,m],i)=>{meshes[i].emitN=shown(o)?emitOf(m):[0,0,0];});
+const lightsN=readLights();
 // pack
 function b64(f32){const u=new Uint8Array(f32.buffer,f32.byteOffset,f32.byteLength);let s='';const C=0x8000;
   for(let i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));return btoa(s);}
 let total=0;bins.forEach(b=>total+=b.length);
 const all=new Float32Array(total);let o=0;bins.forEach(b=>{all.set(b,o);o+=b.length;});
-const out=[{name:'header.json',text:JSON.stringify({meshes,materials:matList,lights,room:{x0:-3.38,x1:7.09,z0:-4.88,z1:3.94,h:3.44},
+const out=[{name:'header.json',text:JSON.stringify({meshes,materials:matList,lights,lightsN,counter,room:{x0:-3.38,x1:7.09,z0:-4.88,z1:3.94,h:3.44},
   floats:total})}];
 const CH=4*1024*1024;   // floats per chunk
 for(let i=0,k=0;i<total;i+=CH,k++)out.push({name:'geo.'+String(k).padStart(3,'0')+'.bin',b64:b64(all.subarray(i,Math.min(total,i+CH)))});
 window.__dump=out;
-return 'meshes '+meshes.length+' verts '+meshes.reduce((a,m)=>a+m.verts,0)+' mats '+matList.length+' lights '+lights.length+
+return 'meshes '+meshes.length+' verts '+meshes.reduce((a,m)=>a+m.verts,0)+' mats '+matList.length+' lights '+lights.length+' night '+lightsN.length+
   ' recv '+meshes.filter(m=>m.recv).map(m=>m.recv).join(',')+' chunks '+(out.length-1);
 })()

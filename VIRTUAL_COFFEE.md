@@ -1312,6 +1312,30 @@ Douze points : les matières.
 
 La lumière cuite n'est pas refaite (lot 6). Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 6 (2026-12-22)
+
+Treize points : la lumière cuite, recalculée une seule fois, une fois le
+mobilier des lots 3 et 4 en place.
+
+- **Le calcul** : débruité, sol plus fin de moitié, une échelle par carte
+  pour que les zones sombres ne montrent plus de paliers. Deux erreurs
+  corrigées : les lampes étaient enfermées dans leurs globes opaques (leur
+  rebond manquait), et les télévisions éclairaient deux fois.
+- **Le mobilier** lit 840 sondes de lumière : une chaise sous la table est
+  sombre, la même près de la vitrine est claire.
+- **La façade du comptoir** reçoit le rebond du sol et l'ombre du plateau.
+- **La nuit** a son propre calcul : frigo, vitrine, juke-box et rue, au lieu
+  des cartes de jour baissées. Chargé seulement à la fermeture.
+- **L'inox** reflète une photo prise devant la machine.
+- **Le plafond** a sa propre peinture, presque unie.
+
+Poids : 272 Ko de cartes (169 avant), et 199 Ko de plus seulement si le bar
+est fermé. Temps d'image contre le lot 5 : environ +0,6 ms assis, rien côté
+rue (bruit de +/-2 ms). Appels de dessin inchangés (210).
+
+En partie : les reflets en 512 pixels (point 26), que three.js r134 ramène
+à 256 de toute façon. Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du
