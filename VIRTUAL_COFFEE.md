@@ -1266,6 +1266,34 @@ Coût : environ +0,2 ms assis, +0,3 ms côté rue (3200 × 1800, M4). Pas fait :
 la butée de la porte d'entrée (elle serait sur le trajet du livreur). La
 lumière cuite n'est pas refaite (lot 6). Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 4 (2026-12-22)
+
+Vingt-six points sur vingt-sept : le bar et les petits objets.
+
+- **La table de Simon** : tasse à lèvre fine, pied et anse raccordée,
+  soucoupe ronde, vraie cuillère, bâtonnet de sucre déchiré, croissant
+  feuilleté avec ses miettes, CV légèrement bombé avec son ombre de contact,
+  ménisque et croissant de lumière sous les verres, vapeur aux bords
+  irréguliers.
+- **Les autres tables** : fonds de café séché, serviette froissée, journal en
+  colonnes (titre inventé, « Le Petit Matin »), trois fleurs, un manteau avec
+  ses manches et son col.
+- **Le frigo** : canettes étiquetées, sandwichs, salades, jus, prix par
+  étagère, intérieur fermé, enseigne éclairée, grille d'aération. Aucune
+  lumière ajoutée : la matière porte son propre éclairage.
+- **Derrière le bar** : moulin avec ses grains et sa bague, dos de la machine
+  (ouïes, vis, câble, arrivée d'eau), plaque lisible, poste de la barista
+  (rince-pichet, pichets, tasseur, bac à marc, torchon), bocaux remplis à
+  bouchon de liège.
+- **La vitrine** : pièces toutes différentes, un vide par plateau, papier,
+  étiquettes, pince.
+
+Tout l'imprimé tient sur un seul atlas (`PRINTS`). Coût : 203 → 212 appels de dessin,
+509 000 → 573 000 triangles en vue assise ; en temps, moins que ce que la
+mesure sait distinguer (±1 ms ce jour-là, moyenne vers +0,3 ms). Fait en partie : la
+réfraction du fond dans l'eau (point 88), jugée imperceptible. Pas fait : la
+taille du CV (point 76), décision de Simon. Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

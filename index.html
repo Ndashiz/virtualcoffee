@@ -4825,8 +4825,8 @@ function boxUV(geo,tile){
        gone — they take the treeline's foliage and its street light */
     [/^feuillage\./,"feuillu_2","verdure"]
   ];
-  const HIDE=/^(machine_corps|machine_chapeau|machine_facade|comptoir_plateau|plateau_table_haute|chant_table_haute|meuble_arriere|meuble_arriere_plateau|moulin_base|moulin_couvercle|moulin_tremie|pile_tasses_\d|vitrine_socle|etagere|cable|assise|latte_dossier|pied_chaise|barreau|montant|plateau_table|bord_table|fut_table|socle_table|assise_tabouret|fut_tabouret|socle_tabouret|repose_pied|plinthe_fond|plinthe_avant|armoire_(flanc_gauche|flanc_droit|socle|corniche|fronton|montant_vitre|fond|led_\d|tablette_\d)|abat_jour|abat_jour_applique|bras_applique|ampoule_applique|cadre_carte|carte_prix|comptoir_panneau|tapis_rond|pot|pot_col|caisse_(socle|corps|tiroir|tiroir_poignee|plaque_clavier|cloche)|touche_\d+_\d+|ecran_boitier|ecran_afficheur)\.|^feuillage\.[0-6]$|^(sol_naturel|clairiere_sous_bois|etage_resineux|houppier|branche|touffe|glissiere_securite|poteau_glissiere|tronc|feuillage|chassis|caisse_haute|nez|pavillon|lunette|vitre_g|vitre_d|arriere|becquet|retroviseur)\.|^(capot|pare_brise|phare|pneu|jante|cabine|calandre|pare_choc|vitre_cabine_g|vitre_cabine_d)\.|^feu_arriere\.[01]$/;
-  const CAPTURE=/^(assise|latte_dossier|plateau_table|plateau_table_haute|chant_table_haute|assise_tabouret|abat_jour|pot|caisse_socle|cadre_carte|comptoir_corps|comptoir_plateau|meuble_arriere|meuble_arriere_plateau|vitrine_socle|etagere|armoire_\w+|(devanture|fenetre)_(meneau|appui|traverse|cadre_bas|cadre_haut)\w*)\./;
+  const HIDE=/^(machine_corps|machine_chapeau|machine_facade|comptoir_plateau|plateau_table_haute|chant_table_haute|meuble_arriere|meuble_arriere_plateau|moulin_base|moulin_couvercle|moulin_tremie|pile_tasses_\d|vitrine_socle|etagere|cable|assise|latte_dossier|pied_chaise|barreau|montant|plateau_table|bord_table|fut_table|socle_table|assise_tabouret|fut_tabouret|socle_tabouret|repose_pied|plinthe_fond|plinthe_avant|armoire_(flanc_gauche|flanc_droit|socle|corniche|fronton|montant_vitre|fond|led_\d|tablette_\d)|abat_jour|abat_jour_applique|bras_applique|ampoule_applique|cadre_carte|carte_prix|comptoir_panneau|tapis_rond|pot|pot_col|caisse_(socle|corps|tiroir|tiroir_poignee|plaque_clavier|cloche)|touche_\d+_\d+|ecran_boitier|ecran_afficheur)\.|^feuillage\.[0-6]$|^(sol_naturel|clairiere_sous_bois|etage_resineux|houppier|branche|touffe|glissiere_securite|poteau_glissiere|tronc|feuillage|chassis|caisse_haute|nez|pavillon|lunette|vitre_g|vitre_d|arriere|becquet|retroviseur)\.|^(capot|pare_brise|phare|pneu|jante|cabine|calandre|pare_choc|vitre_cabine_g|vitre_cabine_d)\.|^feu_arriere\.[01]$|^anse\.[0-2]$|^(soucoupe|tasse_client|soucoupe_bar|tasse_bar|canette_soda|sandwich_\w+|frigo_(fond|paroi_gauche|paroi_droite|plafond|plancher|clayette|enseigne)|bocal_couvercle)\./;
+  const CAPTURE=/^(assise|latte_dossier|plateau_table|plateau_table_haute|chant_table_haute|assise_tabouret|abat_jour|pot|caisse_socle|cadre_carte|comptoir_corps|comptoir_plateau|meuble_arriere|meuble_arriere_plateau|vitrine_socle|etagere|bocal|armoire_\w+|(devanture|fenetre)_(meneau|appui|traverse|cadre_bas|cadre_haut)\w*)\./;
   /* texel size, in metres per tile, for every material mapped by boxUV */
   const BOXUV={chene_sol:2.4,platre:2.6,mur_avant_teinte:2.6,platre_vert:2.6,
     olive_panneau:1.4,chene:1.3,travertin:1.9,noyer_fonce:.8,
@@ -5356,6 +5356,7 @@ function buildAtelier(REB){
     backs.forEach(function(p){const d=Math.hypot(p[0]-c[0],p[2]-c[2]);if(d<bd){bd=d;best=p;}});
     const yaw=best?Math.atan2(c[0]-best[0],c[2]-best[2]):0,L=CHAIR_LEFT[k]||[0,0,0];
     addChair(furn,mats,c[0]+L[1],c[2]+L[2],yaw+L[0]);
+    if(Math.hypot(c[0]-6,c[2]+.68)<.1)ATL.coat={x:c[0]+L[1],z:c[2]+L[2],yaw:yaw+L[0]};      /* somebody's jacket (dressLife) */
   });
   /* TABLES: centre and radius straight off the model's top; Simon's is the
      big one (x1.5, see preprocess_cafe_glb.py), and his gets the same
@@ -5451,6 +5452,7 @@ function buildAtelier(REB){
   const pot=REB.get("pot.0");
   if(pot){const c=boxCentre(pot);buildStrelitzia(c[0],c[2]);}
   dressBar(mats);
+  try{dressStation(REB);}catch(e){console.warn("[vc] station skipped —",e);}
   bevelSlabs(REB,mats);
   try{dressJoinery(REB,mats);buildCabinet(REB,mats);}catch(e){console.warn("[vc] joinery skipped —",e);}
   try{dressLife(mats);}catch(e){console.warn("[vc] traces of life skipped —",e);}
@@ -5482,6 +5484,194 @@ function batchMerge(b,list,shared){
     });
     b.bags.delete(m);
   });
+}
+/* ---- SMALL THINGS SEEN CLOSE (environment audit, lot 4, 2026-12-22) ----
+   One printed sheet for every label in the café (cans, sandwiches, price
+   tags, the sugar stick, the fridge's sign, coffee beans): one texture, two
+   materials, two draw calls, where the fridge alone took seven. `white` is a
+   blank cell: a part that needs no print maps there and carries its colour in
+   its vertices. Cells are [x, y, w, h] in 1024ths, y down. */
+const PC={can0:[0,0,256,160],can1:[256,0,256,160],can2:[512,0,256,160],can3:[768,0,256,160],
+  sandA:[0,160,256,192],sandB:[256,160,256,192],salad:[512,160,256,96],saladTop:[768,160,256,96],
+  tagC:[512,256,256,96],tagP:[768,256,256,96],sign:[0,352,768,128],beans:[768,352,256,128],
+  prices:[0,480,1024,48],pricesS:[0,592,1024,48],pricesL:[0,640,1024,48],sugar:[0,528,512,64],towel:[512,528,256,64],biscuit:[768,528,64,64],white:[960,960,32,32]};
+function paintPrints(x,W){
+  const R=rng(7741);x.setTransform(W/1024,0,0,W/1024,0,0);
+  x.fillStyle="#ffffff";x.fillRect(0,0,1024,1024);x.textAlign="center";x.textBaseline="alphabetic";
+  const F='"Space Grotesk", sans-serif';
+  function into(k,f){const c=PC[k];x.save();x.beginPath();x.rect(c[0],c[1],c[2],c[3]);x.clip();x.translate(c[0],c[1]);f(c[2],c[3]);x.restore();}
+  /* four drinks nobody sells */
+  [["#b8432e","#f6ead6","BULLES","cola de Bruxelles"],["#5f7d4a","#f3efd9","VERVEINE","infusion glacée"],
+   ["#24506e","#e9f1f2","TONIC 19","zuur · amer"],["#dfb44a","#3a2412","CITRON","gepureerd · pressé"]].forEach(function(q,i){
+    into("can"+i,function(w,h){
+      x.fillStyle=q[0];x.fillRect(0,0,w,h);x.fillStyle=q[1];
+      x.globalAlpha=.16;for(let k=0;k<26;k++){x.beginPath();x.arc(R()*w,R()*h,3+R()*11,0,7);x.fill();}x.globalAlpha=1;
+      for(const cx of[w*.25,w*.75]){x.save();x.translate(cx,h*.5);x.fillRect(-46,-34,92,3);x.fillRect(-46,34,92,3);
+        x.font="700 23px "+F;x.fillText(q[2],0,6,96);x.font="500 11px "+F;x.fillText(q[3],0,24,92);x.restore();}
+      x.fillRect(0,h-13,w,4);
+    });});
+  /* the cut face of a sandwich in its wedge: a card frame, a window */
+  function sand(k,name,fill,price){into(k,function(w,h){
+    x.fillStyle="#b48a5c";x.fillRect(0,0,w,h);
+    x.save();x.beginPath();x.rect(14,40,w-28,h-54);x.clip();x.fillStyle="#d8b883";x.fillRect(0,0,w,h);
+    for(let i=0;i<260;i++){x.fillStyle=R()<.5?"rgba(255,240,208,.5)":"rgba(140,92,44,.3)";x.fillRect(R()*w,40+R()*h,2+R()*4,2+R()*2);}
+    x.fillStyle="#8d5a2b";x.fillRect(0,40,w,7);x.fillRect(0,h-22,w,9);
+    fill.forEach(function(c,i){const y0=82+i*13;x.fillStyle=c;x.beginPath();x.moveTo(0,y0);
+      for(let a=0;a<=w;a+=8)x.lineTo(a,y0+Math.sin(a*.09+i*2)*3+R()*3);
+      for(let a=w;a>=0;a-=8)x.lineTo(a,y0+13+Math.sin(a*.07+i)*3+R()*4);x.fill();});
+    x.fillStyle="rgba(255,255,255,.13)";x.beginPath();x.moveTo(30,40);x.lineTo(80,40);x.lineTo(20,h);x.lineTo(-30,h);x.fill();x.restore();
+    x.fillStyle="#f4ecdc";x.fillRect(0,0,w,40);x.fillStyle="#2a2018";x.textAlign="left";x.font="700 20px "+F;x.fillText(name,12,27,w-80);
+    x.textAlign="right";x.fillStyle="#a4533a";x.fillText(price,w-12,27);x.textAlign="center";});}
+  sand("sandA","Jambon · Ham",["#6f9140","#e3938b","#e9cf7a","#f0dfb2"],"5,2 €");
+  sand("sandB","Tomate · Tomaat",["#c23f2c","#f6f1e4","#4f7f3a","#d8a53c"],"4,9 €");
+  into("salad",function(w,h){x.fillStyle="#3c5a2a";x.fillRect(0,0,w,h);
+    const c=["#6f9a3e","#8fb552","#4f7a30","#c8452f","#efe3bf","#a8c46a","#7a3a52"];
+    for(let i=0;i<240;i++){x.fillStyle=c[(R()*c.length)|0];x.beginPath();x.ellipse(R()*w,R()*h,4+R()*12,3+R()*6,R()*3,0,7);x.fill();}
+    x.fillStyle="#f4ecdc";x.fillRect(w*.5-52,20,104,54);x.fillStyle="#2a2018";x.font="700 17px "+F;x.fillText("Salade · Slaatje",w/2,42,96);
+    x.fillStyle="#a4533a";x.font="700 18px "+F;x.fillText("6,4 €",w/2,65);});
+  into("saladTop",function(w,h){x.fillStyle="#6b8f45";x.fillRect(0,0,w,h);
+    for(let i=0;i<160;i++){x.fillStyle=["#8fb552","#4f7a30","#c8452f","#efe3bf"][(R()*4)|0];x.beginPath();x.ellipse(R()*w,R()*h,5+R()*12,3+R()*7,R()*3,0,7);x.fill();}});
+  /* the case's tags: the menu's own prices */
+  [["tagC","Croissant","2,2 €"],["tagP","Pain au chocolat","2,4 €"]].forEach(function(q){into(q[0],function(w,h){
+    x.fillStyle="#1f201d";x.fillRect(0,0,w,h);x.strokeStyle="rgba(202,168,124,.7)";x.lineWidth=3;x.strokeRect(6,6,w-12,h-12);
+    x.fillStyle="#f2e6d2";x.font="700 27px "+F;x.fillText(q[1],w/2,44,w-30);x.fillStyle="#caa87c";x.font="700 27px "+F;x.fillText(q[2],w/2,78);});});
+  into("sign",function(w,h){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,"#e9dcc0");g.addColorStop(.5,"#fff4dc");g.addColorStop(1,"#e4d4b4");
+    x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle="#3f5236";x.font="700 66px "+F;spaced(x,"FRAIS · VERS",w/2,86,8);});
+  into("beans",function(w,h){x.fillStyle="#1c0e06";x.fillRect(0,0,w,h);
+    for(let i=0;i<620;i++){const a=R()*3.1,u=R()*w,v=R()*h,k=.7+R()*.6;x.save();x.translate(u,v);x.rotate(a);
+      x.fillStyle="rgb("+[82*k|0,46*k|0,24*k|0]+")";x.beginPath();x.ellipse(0,0,7,4.6,0,0,7);x.fill();
+      x.fillStyle="rgba(20,9,3,.8)";x.fillRect(-6,-.6,12,1.3);x.fillStyle="rgba(220,170,120,.28)";x.fillRect(-3,-3.2,5,1);x.restore();}});
+  [["prices",["2,8 €","2,8 €","3,1 €","2,6 €"]],["pricesS",["5,2 €","5,2 €","5,2 €","4,9 €"]],["pricesL",["6,4 €"]]].forEach(function(q){into(q[0],function(w,h){x.fillStyle="#c9cdcf";x.fillRect(0,0,w,h);
+    for(let i=0;i<8;i++){x.fillStyle="#fbf8f0";x.fillRect(18+i*128,6,86,36);x.fillStyle="#a4533a";x.font="700 26px "+F;
+      x.fillText(q[1][Math.min(q[1].length-1,q[0]==="prices"?i%4:i>4?3:0)],61+i*128,33);}});});
+  into("sugar",function(w,h){x.fillStyle="#f1ebdf";x.fillRect(0,0,w,h);x.fillStyle="#8a5634";x.fillRect(0,6,w,5);x.fillRect(0,h-11,w,5);
+    x.font="700 27px "+F;spaced(x,"SUCRE · SUIKER",w/2,42,3);});
+  into("towel",function(w,h){x.fillStyle="#e6dfd0";x.fillRect(0,0,w,h);x.fillStyle="#5f7050";for(const u of[24,40,w-46,w-30])x.fillRect(u,0,7,h);
+    for(let i=0;i<500;i++){x.fillStyle="rgba(90,80,60,.12)";x.fillRect(R()*w,R()*h,1,3);}});
+  into("biscuit",function(w,h){x.fillStyle="#a8713a";x.fillRect(0,0,w,h);for(let i=0;i<140;i++){x.fillStyle=R()<.5?"rgba(230,180,110,.4)":"rgba(80,40,14,.4)";x.fillRect(R()*w,R()*h,2,2);}});
+  x.setTransform(1,0,0,1,0,0);
+}
+const PRINTS=ctex(TEX_HI,TEX_HI,function(x,w){paintPrints(x,w);});
+VC.fontsReady.then(function(){paintPrints(PRINTS.userData.canvas.getContext("2d"),TEX_HI);PRINTS.needsUpdate=true;});
+const PRINT_MAT=new THREE.MeshStandardMaterial({map:PRINTS,vertexColors:true,roughness:.62,envMapIntensity:.4});
+/* a part's 0..1 uv laid into a cell, and its colour (linear, 0..1+) */
+function printed(g,cell,c){
+  const q=tinted(g,c||[1,1,1]),u=q.attributes.uv,k=PC[cell];
+  for(let i=0;i<u.count;i++){
+    const a=Math.min(1,Math.max(0,u.getX(i))),b=Math.min(1,Math.max(0,u.getY(i)));
+    if(cell==="white")u.setXY(i,(k[0]+16)/1024,1-(k[1]+16)/1024);
+    else u.setXY(i,(k[0]+a*k[2])/1024,1-(k[1]+(1-b)*k[3])/1024);
+  }
+  return q;
+}
+/* a sheet seen from both sides, in one single-sided material */
+function bothSides(g,front,back){
+  const a=tinted(g,front),b=tinted(g,back||front);
+  ["position","normal","uv","color"].forEach(function(k){const t=b.attributes[k];if(!t)return;const n=t.itemSize,v=t.array;
+    for(let i=0;i<t.count;i+=3)for(let j=0;j<n;j++){const x=v[(i+1)*n+j];v[(i+1)*n+j]=v[(i+2)*n+j];v[(i+2)*n+j]=x;}
+    if(k==="normal")for(let i=0;i<v.length;i++)v[i]=-v[i];});
+  return mergeGeos([{g:a},{g:b}]);
+}
+/* a grid of (nu+1)x(nv+1) points, f(u,v) -> [x,y,z]; hole(i,j) skips a cell */
+function sheetGeo(nu,nv,f,hole){
+  const pos=[],uv=[],idx=[];
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=f(i/nu,j/nv);pos.push(p[0],p[1],p[2]);uv.push(i/nu,j/nv);}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){if(hole&&hole(i,j))continue;const a=j*(nu+1)+i,b=a+nu+1;idx.push(a,a+1,b,a+1,b+1,b);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function uvAt(g,u,v){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,u,v);return g;}
+function swapUV(g){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getY(i),a.getX(i));return g;}
+/* the same sheet facing the other way */
+function flipped(g){
+  const q=g.index?g.toNonIndexed():g.clone();
+  ["position","normal","uv"].forEach(function(k){const t=q.attributes[k],n=t.itemSize,v=t.array;
+    for(let i=0;i<t.count;i+=3)for(let j=0;j<n;j++){const x=v[(i+1)*n+j];v[(i+1)*n+j]=v[(i+2)*n+j];v[(i+2)*n+j]=x;}
+    if(k==="normal")for(let i=0;i<v.length;i++)v[i]=-v[i];});
+  return q;
+}
+/* a sheet meant to be seen from above, whichever way its grid was wound */
+function flipped2(g){const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);return s>0?g:flipped(g);}
+/* CHINA: a foot ring, a wall that thins to a 2 mm lip, a real inside, and a
+   flat strap of a handle that grows out of the wall. They were cylinders
+   with a lid on, the handle a slice of doughnut floating beside them. Base at
+   y 0, handle toward +x. o.fill: how high the coffee stands (vertex colour,
+   for the cups that travel in one piece). */
+function chinaCup(R,r,H,o){
+  o=o||{};const seg=o.seg||28,P=[[0,.003],[r*.68,.003],[r*.72,0],[r*.86,0],[r*.9,.003]];
+  const wall=function(k){return r+(R-r)*Math.pow(k,.62);};
+  for(let i=1;i<=5;i++)P.push([wall(i/5*.97),.004+(H-.006)*i/5]);
+  P.push([R+.0002,H-.0006],[R-.0009,H],[R-.0021,H-.0009]);
+  for(let i=4;i>=1;i--)P.push([wall(i/5*.97)-.0032-.0014*(1-i/5),.004+(H-.006)*i/5]);
+  P.push([r*.6,.0085],[0,.0075]);
+  const parts=[{g:tinted(lathe(P,seg),[1,1,1])}];
+  if(o.handle!==0){
+    const w=(o.handle||.021),N=14,K=8,pos=[],idx=[];
+    const y0=H*.84,y1=H*.27,x0=wall(.8)-.002,x1=wall(.24)-.002;
+    for(let i=0;i<=N;i++){
+      const t=i/N,a=t*Math.PI,cx=x0+(x1-x0)*t+Math.pow(Math.sin(a),.8)*w,cy=y0+(y1-y0)*t+Math.sin(2*a)*.004*(1-t);
+      const e=.001,t2=Math.min(1,t+e),t1=Math.max(0,t-e),ax=function(q){return x0+(x1-x0)*q+Math.pow(Math.max(0,Math.sin(q*Math.PI)),.8)*w;},
+        ay=function(q){return y0+(y1-y0)*q+Math.sin(2*q*Math.PI)*.004*(1-q);};
+      let tx=ax(t2)-ax(t1),ty=ay(t2)-ay(t1);const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+      const flare=1+.7*Math.pow(Math.abs(2*t-1),6);
+      for(let j=0;j<K;j++){const b=j/K*Math.PI*2,q=Math.cos(b)*.0027*flare,z=Math.sin(b)*.0056*flare;pos.push(cx-ty*q,cy+tx*q,z);}
+    }
+    for(let i=0;i<N;i++)for(let j=0;j<K;j++){const a=i*K+j,b=i*K+(j+1)%K,c=a+K,d=b+K;idx.push(a,b,c,b,d,c);}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+    parts.push({g:tinted(g,[1,1,1])});
+  }
+  if(o.fill){const d=new THREE.CircleGeometry(wall(o.fill)-.0036,24);d.rotateX(-Math.PI/2);d.translate(0,.004+(H-.006)*o.fill,0);
+    parts.push({g:tinted(d,[.05,.017,.006])});}
+  return mergeGeos(parts);
+}
+function chinaSaucer(R,h){                       /* a well, a rounded lip */
+  return lathe([[0,.0015],[R*.5,.0015],[R*.53,0],[R*.62,0],[R*.68,h*.25],[R*.96,h*.82],[R,h*.94],[R*.992,h],[R*.96,h*.98],
+    [R*.66,h*.5],[R*.44,h*.38],[R*.42,h*.3],[0,h*.3]],40);
+}
+/* the cups that are carried: one geometry, one material, centred on the grip */
+const CARRY_CUP=(function(){const g=chinaCup(.0365,.026,.07,{seg:40,handle:.018,fill:.8});g.translate(0,-.035,0);return g;})();
+const CARRY_MAT=new THREE.MeshStandardMaterial({vertexColors:true,color:0xccc5ba,roughness:.3,envMapIntensity:.8});
+/* a teaspoon: an egg-shaped bowl, a neck, a handle that widens at the end.
+   Lies along x, bowl at -x; both faces, closed at the edge */
+function spoonGeo(L){
+  const S=[[0,.002],[.05,.0075],[.13,.0105],[.22,.0098],[.3,.005],[.36,.0024],[.6,.0024],[.85,.0042],[.96,.0046],[1,.0018]];
+  const wid=function(t){for(let i=1;i<S.length;i++)if(t<=S[i][0]){const k=(t-S[i-1][0])/(S[i][0]-S[i-1][0]);return S[i-1][1]+(S[i][1]-S[i-1][1])*k;}return .0018;};
+  const f=function(side){return function(v,u){
+    const c=2*v-1,w=wid(u),b=Math.max(0,1-Math.pow((u-.15)/.17,2)),lift=.0052*Math.exp(-Math.pow((u-.42)/.14,2))+.002*u;
+    return [(u-.5)*L,.0062+lift-.0056*b*(1-c*c)+side*.0011*(1-c*c),c*w];};};
+  const top=sheetGeo(6,26,f(1)),bot=sheetGeo(6,26,f(-1)),fix=function(g,up){
+    const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);
+    if((s>0)!==up){const q=g.index.array;for(let i=0;i<q.length;i+=3){const t=q[i+1];q[i+1]=q[i+2];q[i+2]=t;}g.computeVertexNormals();}return g;};
+  return mergeGeos([{g:fix(top,true)},{g:fix(bot,false)}]);
+}
+/* a jacket left on a chair (chair space): the body folded over the back
+   rail, the back panel outside, the two fronts inside with the gap between
+   them, a turned collar, two sleeves hanging. Folds deepen toward the hem. */
+function coatGeo(main,lining){
+  const A=1.02,R=.3,Q=[[-.044,.53],[-.04,.64],[-.033,.75],[-.021,.812],[0,.834],[.022,.822],[.037,.775],[.048,.66],[.056,.53],[.064,.37]],T=Q.length-1;
+  /* five soft folds that open out from the rail, not evenly */
+  const fold=function(a,d){return (Math.sin(a*8.3+1.2+.6*Math.sin(a*3))*.016+Math.sin(a*17+2)*.006*d)*d;};
+  const body=sheetGeo(34,18,function(u,v){
+    const a=(2*u-1)*A,t=v*T,i=Math.min(T-1,Math.floor(t)),k=t-i,off=Q[i][0]+(Q[i+1][0]-Q[i][0])*k,y0=Q[i][1]+(Q[i+1][1]-Q[i][1])*k;
+    const d=Math.max(0,Math.min(1,(.8-y0)/.34)),e=Math.abs(a)/A,o=off+fold(a,d)*(off>0?1:.45)+.01*d*e*e;
+    return [Math.sin(a)*(R+o),y0-.045*Math.pow(e,3)+(v>.95?Math.sin(a*7)*.009:0)+Math.sin(a*5+2)*.005*d,-Math.cos(a)*(R+o)+.05];
+  },function(i,j){const y=Q[Math.floor(j/18*T)][1];return j<7&&Math.abs((i+.5)/34*2-1)<.1+(.8-y)*.55;});
+  /* the valleys keep less light than the lamps can tell them */
+  const worn=function(g,f){const q=bothSides(g,main,lining),c=q.attributes.color,t=q.attributes.uv;
+    for(let i=0;i<c.count;i++){const k=f(t.getX(i),t.getY(i));c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);}return q;};
+  const list=[{g:worn(body,function(u,v){const a=(2*u-1)*A,d=Math.max(0,(v-.45)/.55);
+    return 1+fold(a,1)*22*d-(Math.abs(u-.5)<.006&&v>.5?.3:0)-(v>.965?.22:0);})}];
+  const C=[[-.02,.822],[-.018,.858],[.002,.878],[.027,.868],[.047,.812]];
+  list.push({g:worn(sheetGeo(14,8,function(u,v){
+    const e=2*u-1,a=e*.5,t=v*4,i=Math.min(3,Math.floor(t)),k=t-i,o=C[i][0]+(C[i+1][0]-C[i][0])*k,y=C[i][1]+(C[i+1][1]-C[i][1])*k-.026*Math.pow(Math.abs(e),3)-(v>.7?.022*Math.pow(Math.abs(e),2):0);
+    return [Math.sin(a)*(R+o),y,-Math.cos(a)*(R+o)+.05];}),function(u,v){return v>.93?.7:1.08;})});
+  for(const s of[-1,1])list.push({g:worn(sheetGeo(12,18,function(u,v){
+      /* from a closed shoulder down to a cuff, the elbow a little forward */
+      const b=u*Math.PI*2,cap=Math.pow(Math.min(1,v/.16),.5),rr=(.056-.02*v)*cap*(1+.06*Math.sin(v*27+b*2)*Math.min(1,v*4)),a=s*(.9-.04*v),rad=R+.05+.02*Math.sin(v*2.6);
+      return [Math.sin(a)*rad+s*Math.cos(b)*rr*.8,.81-.45*v,-Math.cos(a)*rad+.05+Math.sin(b)*rr+.045*v*v];}),
+      function(u,v){return (v>.955?.6:1)*(1+.16*Math.sin(v*27+u*12.6));})});
+  return mergeGeos(list);
 }
 /* ---- TRACES OF LIFE (DA audit phase 2) ----
    The café looked like the carpenter's catalogue photo: nothing out of
@@ -5536,13 +5726,18 @@ function dressLife(mats){
   const paperM=stdMat(0xe9e4da,.9,0,.3),kraftM=stdMat(0x8a6a48,.85,0,.3),blackM=stdMat(0x141517,.25,.2,1),
         steelM=mats.inox||stdMat(0xc4c7c9,.3,1,1),greenM=stdMat(0x3d5a36,.6,0,.4),terraM=stdMat(0x9a5a3c,.8,0,.3),
         fabricM=stdMat(0x2b3140,.85,0,.3),radM=stdMat(0x6b6a66,.55,.35,.6),redM=stdMat(0x9e2420,.45,.1,.6),
-        corkM=stdMat(0x9a7652,.95,0,.2),jacketM=stdMat(0x4a4f3c,.9,0,.25);
+        corkM=stdMat(0x9a7652,.95,0,.2);
+  const coatM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.3});     /* and every matte flat colour below */
   /* --- glassware: a tumbler and a carafe, lathed, with their water --- */
   const tumbler=lathe([[0,0],[.032,0],[.034,.004],[.037,.1],[.035,.1],[.032,.006],[0,.006]],18);
   const water=lathe([[0,.006],[.032,.006],[.035,.07],[0,.07]],18);
   const carafe=lathe([[0,0],[.055,0],[.058,.006],[.06,.13],[.04,.19],[.03,.24],[.033,.25],[.03,.25],[.027,.19],[.052,.13],[.05,.008],[0,.008]],22);
   const carafeW=lathe([[0,.008],[.05,.008],[.052,.12],[.03,.16],[0,.16]],22);
-  function glass(x,y,z,full){b.add(glassM,tumbler,mtx(x,y,z));if(full)b.add(waterM,water,mtx(x,y,z));caust(x,y,z,.037,.1);}
+  /* WHERE THE WATER STOPS: it climbs a millimetre up the glass all round, and
+     that rim is the bright line the eye reads as a level (lot 4) */
+  const meniscusM=new THREE.MeshBasicMaterial({color:0xa8b0ac,transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide});
+  const mRing=function(r){return lathe([[r-.0019,-.0001],[r-.0006,.0003],[r,.0015]],28);},mG=mRing(.0352),mTop=mRing(.0305);
+  function glass(x,y,z,full){b.add(glassM,tumbler,mtx(x,y,z));if(full){b.add(waterM,water,mtx(x,y,z));b.add(meniscusM,mG,mtx(x,y+.07,z));}caust(x,y,z,.037,.1);}
   /* GLASS DOES NOT CAST LIKE WOOD (lot 2): out of the shadow maps, and a
      faint shade with a bright core laid on the wood instead, stretched away
      from what lights it — his lamp on his table, the sun on the window bar,
@@ -5559,35 +5754,67 @@ function dressLife(mats){
   /* Simon's table: a carafe on the guest's side, a glass each. The top is a
      disc of .716 round (0,-.15): the guest's glass stood at .734, in the air,
      and the carafe half over the edge, until their shadows fell beside it */
-  b.add(glassM,carafe,mtx(-.5,TOP,.06));b.add(waterM,carafeW,mtx(-.5,TOP,.06));caust(-.5,TOP,.06,.06,.22);
+  b.add(glassM,carafe,mtx(-.5,TOP,.06));b.add(waterM,carafeW,mtx(-.5,TOP,.06));b.add(meniscusM,mTop,mtx(-.5,TOP+.16,.06));caust(-.5,TOP,.06,.06,.22);
   /* his glass right of his cup: at (.2,-.62) it stood under his right hand */
   glass(-.41,TOP,.25,true);glass(.52,TOP,-.40,true);
-  /* a teaspoon on his saucer, a sugar stick beside it, torn */
-  const spoon=new THREE.BoxGeometry(.1,.003,.012);
-  b.add(steelM,spoon,mtx(.44,.8195,-.54,0,.4));
-  b.add(paperM,new THREE.BoxGeometry(.075,.006,.012),mtx(.56,TOP+.003,-.5,0,1.1));
+  /* a teaspoon on his saucer, a sugar stick beside it, torn: a paper tube,
+     flat where it was sealed, open and ragged where it was not */
+  const spoon=spoonGeo(.115),prints=new Batch();
+  /* on the saucer, not in the batch: when the beers come out it leaves with it */
+  {const sp=new THREE.Mesh(spoon,steelM);sp.position.set(.003,.0108,.068);sp.rotation.y=.16;sp.castShadow=!TOUCH;saucer.add(sp);}
+  const stick=sheetGeo(12,14,function(u,v){
+    const a=u*Math.PI*2,e=Math.pow(Math.min(1,Math.min(v,1-v)*7),.6),x=(v-.5)*.088+(v>.99?Math.sin(a*3)*.004+Math.sin(a*7)*.002:0);
+    return [x,.0036*(.12+.88*e)*(1+Math.sin(a))+.0002,Math.cos(a)*(.0088-.0022*e)];});
+  prints.add(PRINT_MAT,printed(swapUV(bothSides(stick,[1,1,1],[.7,.68,.62])),"sugar"),mtx(.575,TOP,-.47,0,1.1));
   /* T2 — nobody's now, somebody's an hour ago: two cups, a plate of crumbs,
      a crumpled napkin, the paper folded open at the markets */
-  const cupG=lathe([[0,0],[.021,0],[.026,.004],[.031,.028],[.033,.05],[.03,.05],[.028,.03],[.022,.008],[0,.008]],18);
-  const saucerG=lathe([[0,0],[.05,0],[.07,.008],[.072,.012],[0,.006]],22);
-  const plateG=lathe([[0,0],[.075,0],[.1,.01],[.104,.014],[0,.006]],24);
-  b.add(mats.gres,saucerG,mtx(5.02,TOP,-2.2));b.add(mats.gres,cupG,mtx(5.02,TOP+.008,-2.2));
-  b.add(mats.gres,cupG,mtx(5.38,TOP,-2.5,0,0,0,1.15,1.3,1.15));
+  const cupG=chinaCup(.034,.022,.056,{handle:.016}),saucerG=chinaSaucer(.072,.013),bigS=chinaSaucer(.08,.014),bigG=chinaCup(.041,.03,.066,{});
+  const plateG=lathe([[0,.002],[.062,.002],[.065,0],[.073,0],[.078,.004],[.1,.0135],[.1045,.0155],[.1035,.0165],[.099,.0158],[.074,.008],[.068,.0065],[0,.0062]],44);
+  /* A CUP SOMEBODY LEFT: what stays at the bottom, the ring where it stood,
+     the line it dried to, and the drop that ran down outside. */
+  const cold=[];
+  function dregs(x,y,z,yaw,R,r,H,lvl,drip){
+    const d=new THREE.CircleGeometry(r*(.86+.12*lvl)-.002,24);d.rotateX(-Math.PI/2);cold.push({g:d,m:mtx(x,y+.0082+H*.2*lvl,z,0,yaw)});
+    const ring=lathe([[r+(R-r)*.62-.0034,H*.44],[r+(R-r)*.66-.0034,H*.5]],24);uvAt(ring,.985,.5);cold.push({g:flipped(ring),m:mtx(x,y,z)});
+    if(drip){const run=sheetGeo(2,6,function(u,v){const a=.9+(u-.5)*.055*(1-.5*v),yy=H*(.985-.45*v),rad=r+(R-r)*Math.pow(yy/H*.97,.62)+.0004;return [Math.sin(a)*rad,yy,Math.cos(a)*rad];});
+    uvAt(run,.995,.5);cold.push({g:run,m:mtx(x,y,z,0,yaw)},{g:flipped(run),m:mtx(x,y,z,0,yaw)});}
+  }
+  b.add(mats.gres,saucerG,mtx(5.02,TOP,-2.2));b.add(mats.gres,cupG,mtx(5.02,TOP+.004,-2.2,0,2.4));dregs(5.02,TOP+.004,-2.2,2.4,.034,.022,.056,.5);
+  b.add(mats.gres,bigG,mtx(5.38,TOP,-2.5,0,-.7));dregs(5.38,TOP,-2.5,-.7,.041,.03,.066,.2,1);
+  b.add(steelM,spoon,mtx(5.03,TOP+.009,-2.146,0,-.3));
+  /* the model's own cups, which were solid: same places, real china. His
+     guest's is full, the others were left */
+  b.add(mats.gres,bigS,mtx(.4275,TOP,.2435));b.add(mats.gres,bigG,mtx(.4275,TOP+.0045,.2435,0,-.35));
+  const hot=new THREE.CircleGeometry(.0345,28);hot.rotateX(-Math.PI/2);
+  b.add(coffee.material,hot,mtx(.4275,TOP+.0045+.052,.2435));
+  b.add(mats.gres,bigS,mtx(5.3185,TOP,-2.3115));b.add(mats.gres,bigG,mtx(5.3185,TOP+.0045,-2.3115,0,.5));dregs(5.3185,TOP+.0045,-2.3115,.5,.041,.03,.066,.9);
+  b.add(mats.gres,bigS,mtx(.339,TOP,2.5095));b.add(mats.gres,bigG,mtx(.339,TOP+.0045,2.5095,0,2.2));dregs(.339,TOP+.0045,2.5095,2.2,.041,.03,.066,.4);
+  [[-2.809,.4],[-.809,2.6],[1.191,-1.1]].forEach(function(q,i){
+    b.add(mats.gres,saucerG,mtx(-2.32,BAR-.001,q[0]));b.add(mats.gres,bigG,mtx(-2.32,BAR+.003,q[0],0,q[1]));dregs(-2.32,BAR+.003,q[0],q[1],.041,.03,.066,.3+i*.3);});
   /* clear of the model's own cup and saucer (5.32, -2.31): 13 cm away, the
      plate and that saucer shared the same place */
   const PX=5.22,PZ=-2.06;
   b.add(mats.gres,plateG,mtx(PX,TOP,PZ));
   /* PASTRY_MAT reads vertex colours: without them the crumbs were black */
-  const crumbs=new THREE.IcosahedronGeometry(.004,0);
+  const crumbs=new THREE.IcosahedronGeometry(.0027,0);
   {const n=crumbs.attributes.position.count,c=new Float32Array(n*3);
    for(let i=0;i<n;i++){c[i*3]=.42;c[i*3+1]=.2;c[i*3+2]=.065;}
    crumbs.setAttribute("color",new THREE.BufferAttribute(c,3));}
   const R=rng(9127);
   for(let i=0;i<14;i++)b.add(PASTRY_MAT,crumbs,mtx(PX+(R()-.5)*.12,TOP+.009,PZ+(R()-.5)*.1));
-  b.add(paperM,new THREE.DodecahedronGeometry(.03,0),mtx(5.12,TOP+.02,-2.46,0,0,0,1.2,.55,1));
-  const news=new THREE.PlaneGeometry(.29,.2);news.rotateX(-Math.PI/2);
-  LIFE.newsMat=new THREE.MeshStandardMaterial({map:ctex(290,200,paintNewspaper),roughness:.9,envMapIntensity:.3});
-  b.add(LIFE.newsMat,news,mtx(5.08,TOP+.004,-2.52,0,.5));
+  /* the napkin: thin paper closed in a fist and let go */
+  const nap=sheetGeo(15,15,function(u,v){
+    const x=u-.5,z=v-.5,d=Math.hypot(x,z),n=Math.abs(Math.sin(x*17+Math.sin(z*11)*1.7))*.5+Math.abs(Math.sin(z*21+x*9))*.3+Math.abs(Math.sin((x-z)*31))*.2;
+    const g=.095*(1-.42*d);return [x*g+Math.sin(z*23)*.004,.003+n*.017+d*d*.05,z*g+Math.sin(x*19)*.004];}).toNonIndexed();
+  nap.computeVertexNormals();
+  b.add(paperM,bothSides(nap,[1,1,1]),mtx(5.12,TOP,-2.44,0,.6));
+  /* the paper: two sheets that do not quite line up, the fold between them */
+  LIFE.newsMat=new THREE.MeshStandardMaterial({map:ctex(TOUCH?580:870,TOUCH?400:600,paintNewspaper),roughness:.9,envMapIntensity:.3});
+  VC.fontsReady.then(function(){const c=LIFE.newsMat.map.userData.canvas;paintNewspaper(c.getContext("2d"),c.width,c.height);LIFE.newsMat.map.needsUpdate=true;});
+  function leafN(k,y){return flipped2(sheetGeo(16,3,function(u,v){const c=Math.abs(u-.5)*2;
+    return [(u-.5)*.29,y+.0012+.0055*Math.exp(-c*c*30)*k+.004*Math.pow(c,4)*(u>.5?1:.4)*k,(.5-v)*.2];}));}
+  const news=mergeGeos([{g:leafN(.5,0),m:mtx(.004,0,.005,0,.025)},{g:leafN(1,.0012)}]);
+  b.add(LIFE.newsMat,news,mtx(5.08,TOP,-2.52,0,.5));
   /* T3: a takeaway cup, a closed notebook with its pen, sunglasses */
   const cupTA=lathe([[0,0],[.03,0],[.04,.13],[0,.13]],18),lid=lathe([[0,0],[.043,0],[.043,.008],[.036,.016],[0,.018]],18);
   b.add(paperM,cupTA,mtx(5.08,TOP,-.45));b.add(blackM,lid,mtx(5.08,TOP+.13,-.45));
@@ -5595,11 +5822,23 @@ function dressLife(mats){
   b.add(blackM,softSlab(.15,.21,.012,.008,.002),mtx(5.38,TOP,-.62,0,.3));
   b.add(steelM,rodGeo([5.3,TOP+.016,-.72],[5.45,TOP+.016,-.6],.004,.004,6));
   b.add(blackM,softSlab(.13,.045,.01,.02,.003),mtx(5.17,TOP,-.75,0,-.4));
-  /* the two tables the sitters use keep a flower, not clutter */
+  /* the two tables the sitters use keep flowers, not clutter */
+  const petal=function(L,W,up){return bothSides(sheetGeo(4,5,function(u,v){const c=2*u-1,w=W*Math.pow(Math.sin(Math.PI*Math.min(.93,.1+v*.86)),.7);
+    return [.003+v*L,up*Math.sin(v*2.2)*L-.12*L*c*c*v+.0006,c*w];}),[1,1,1]);};
+  const petalG=petal(.025,.0085,.22),leafG=petal(.075,.009,.3),roseM=stdMat(0xb0606c,.8,0,.3),creamM=stdMat(0xe6d8be,.8,0,.3),yolkM=stdMat(0xc08a2e,.9,0,.3);
   for(const t of[[3.07,1.81],[.21,2.45]]){
     b.add(glassM,lathe([[0,0],[.022,0],[.024,.12],[.014,.15],[.016,.16],[0,.16]],14),mtx(t[0],TOP,t[1]));caust(t[0],TOP,t[1],.024,.14);
-    b.add(greenM,rodGeo([t[0],TOP+.02,t[1]],[t[0]+.01,TOP+.3,t[1]+.005],.0025,.002,5));
-    b.add(terraM,new THREE.IcosahedronGeometry(.022,1),mtx(t[0]+.012,TOP+.31,t[1]+.005));
+    b.add(waterM,lathe([[0,.004],[.0205,.004],[.0215,.082],[0,.082]],14),mtx(t[0],TOP,t[1]));
+    /* three garden cosmos and their leaves: it was a ball on a wire */
+    [[.055,.262,.5,terraM],[-.042,.232,2.9,roseM],[.006,.3,4.7,creamM]].forEach(function(q,i){
+      const a=q[2]+t[0],hx=t[0]+Math.cos(a)*Math.abs(q[0]),hz=t[1]+Math.sin(a)*Math.abs(q[0]),hy=TOP+q[1],mx=t[0]+Math.cos(a)*.007,mz=t[1]+Math.sin(a)*.007;
+      b.add(greenM,rodGeo([t[0]-Math.cos(a)*.01,TOP+.008,t[1]-Math.sin(a)*.01],[mx,TOP+.16,mz],.0014,.0013,5));
+      b.add(greenM,rodGeo([mx,TOP+.16,mz],[hx,hy,hz],.0013,.0011,5));
+      const tip=mtx(hx,hy,hz,.35*Math.sin(a),0,-.35*Math.cos(a));
+      for(let k=0;k<8;k++)b.add(q[3],petalG,new THREE.Matrix4().multiplyMatrices(tip,mtx(0,0,0,0,k*Math.PI/4+i)));
+      b.add(yolkM,new THREE.IcosahedronGeometry(.0052,1),new THREE.Matrix4().multiplyMatrices(tip,mtx(0,.002,0,0,0,0,1,.6,1)));
+      if(i<2)b.add(greenM,leafG,mtx(mx,TOP+.17+i*.02,mz,0,-a+1.2,.45));
+    });
   }
   /* the window bar: a phone face down, today's paper, a glass of water */
   b.add(blackM,softSlab(.075,.155,.008,.01,.002),mtx(-2.22,BAR,.35,0,.2));
@@ -5607,8 +5846,8 @@ function dressLife(mats){
   glass(-2.28,BAR,2.1,true);
   /* a jacket over the back of T3's far chair, the one no route touches */
   {
-    const jk=new THREE.CylinderGeometry(.19,.21,.42,14,1,true,-Math.PI*.55,Math.PI*1.1);
-    b.add(jacketM,jk,mtx(6.08,.62,-.72,0,Math.PI/2+.2,0,1,1,.45));
+    const c=ATL.coat;
+    if(c)b.add(coatM,coatGeo([.2,.215,.15],[.1,.085,.06]),mtx(c.x,0,c.z,0,c.yaw));
   }
   /* --- by the door: an umbrella stand, two furled umbrellas --- */
   b.add(steelM,lathe([[0,0],[.11,0],[.11,.46],[.1,.46],[.1,.01],[0,.01]],20),mtx(6.75,0,1.85));
@@ -5671,9 +5910,14 @@ function dressLife(mats){
   const hp=new THREE.PlaneGeometry(.3,.3);hp.rotateY(Math.PI/2);
   const hm=new THREE.Mesh(hp,hoursM);hm.position.set(6.995,1.42,1.72);hm.renderOrder=4;scene.add(hm);
   /* one draw call for every matte flat colour here, not seven */
-  batchMerge(b,[paperM,kraftM,greenM,terraM,fabricM,corkM,jacketM],
-    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.3}));
-  b.build(scene,{cast:!TOUCH}).forEach(function(m){if(m.material===glassM||m.material===waterM)m.castShadow=false;});
+  batchMerge(b,[paperM,kraftM,greenM,terraM,fabricM,corkM,roseM,creamM,yolkM],coatM);
+  /* cold coffee: a skin gone matt in the middle, a dried rim */
+  const coldM=new THREE.MeshStandardMaterial({map:ctex(64,64,function(x){
+    const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"#1d0f07");g.addColorStop(.55,"#26140a");g.addColorStop(.8,"#4a2c17");g.addColorStop(.92,"#7d5a3a");g.addColorStop(1,"#94704c");
+    x.fillStyle=g;x.fillRect(0,0,64,64);}),roughness:.35,envMapIntensity:.5});
+  cold.forEach(function(q){b.add(coldM,q.g,q.m);});
+  prints.build(scene);
+  b.build(scene,{cast:!TOUCH}).forEach(function(m){if(m.material===glassM||m.material===waterM||m.material===meniscusM||m.material===coldM)m.castShadow=false;if(m.material===meniscusM){m.userData.noProbe=true;m.renderOrder=3;}});
   LIFE.caust=new THREE.Mesh(mergeGeos(causts),new THREE.MeshBasicMaterial({map:ctex(128,64,function(x,w,h){
     x.clearRect(0,0,w,h);x.save();x.scale(2,1);
     let g=x.createRadialGradient(32,32,0,32,32,31);
@@ -5681,8 +5925,14 @@ function dressLife(mats){
     x.fillStyle=g;x.fillRect(0,0,64,64);
     g=x.createRadialGradient(36,32,0,36,32,13);
     g.addColorStop(0,"rgba(255,226,180,.6)");g.addColorStop(.5,"rgba(255,214,160,.2)");g.addColorStop(1,"rgba(255,214,160,0)");
-    x.fillStyle=g;x.fillRect(0,0,64,64);x.restore();
+    x.fillStyle=g;x.fillRect(0,0,64,64);
+    /* and the crescent: the far wall of the glass bends the light it takes
+       into an arc on the side away from the lamp (lot 4) */
+    x.lineCap="round";for(const q of[[9,.05],[6,.09],[3.2,.16]]){x.strokeStyle="rgba(255,232,190,"+q[1]+")";x.lineWidth=q[0];
+      x.beginPath();x.arc(34,32,15,-.9,.9);x.stroke();}
+    x.restore();
   }),transparent:true,depthWrite:false}));
+  LIFE.meniscus=meniscusM;
   LIFE.caust.userData.noProbe=true;LIFE.caust.renderOrder=-1;scene.add(LIFE.caust);
   /* the floor, worn where everybody stands: in front of the till, in the
      door's arc, along the counter — the oil polished lighter and matte */
@@ -5740,13 +5990,30 @@ function paintHours(x,w,h){
     x.fillText(r[0],w/2,100+i*50);x.font='600 21px "Space Grotesk", sans-serif';x.fillText(r[1],w/2,124+i*50);
     x.font='500 19px "Inter", sans-serif';});
 }
+/* an invented title on purpose: real headlines under a real masthead would be
+   a forgery, and nobody can tell from a metre away */
 function paintNewspaper(x,w,h){
-  x.fillStyle="#ece6d8";x.fillRect(0,0,w,h);
-  x.fillStyle="#1d1d1d";x.font='700 22px Georgia, serif';x.fillText("Le Soir",10,28);
-  x.font='700 13px Georgia, serif';x.fillText("Bourse : Bruxelles clôture en hausse",10,50);
-  x.fillStyle="rgba(30,30,30,.55)";
-  for(let c=0;c<3;c++)for(let r=0;r<11;r++)x.fillRect(10+c*93,62+r*12,80-((r*7+c*3)%5)*6,4);
-  x.fillStyle="#9a9a9a";x.fillRect(196,62,84,58);
+  const R=rng(3310);x.save();x.scale(w/870,h/600);
+  x.fillStyle="#e9e3d4";x.fillRect(0,0,870,600);x.textAlign="left";
+  const T=("La file du matin avançait sans bruit, chacun tenant sa place comme une opinion. Au comptoir, on parle du tram, du temps "+
+    "et du prix de la gaufre, dans cet ordre. Le patron assure que rien ne change ; les habitués, que tout a changé. De stad wordt wakker, "+
+    "de koffie ook. Une enquête est ouverte sur la disparition du dernier spéculoos, vu pour la dernière fois sur une soucoupe. ").split(" ");
+  let k=0;
+  function col(X,Y,W,n){x.font='400 9.6px Georgia, serif';x.fillStyle="rgba(28,26,24,.86)";
+    for(let i=0;i<n;i++){let l="";while(x.measureText(l+T[k%T.length]).width<W){l+=T[k%T.length]+" ";k++;}x.fillText(l,X,Y+i*11.6,W);}}
+  function head(t,X,Y,px,W){x.fillStyle="#1a1918";x.font="700 "+px+"px Georgia, serif";x.fillText(t,X,Y,W);}
+  function photo(X,Y,W,H){const g=x.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,"#b9b6ae");g.addColorStop(1,"#5d5a55");x.fillStyle=g;x.fillRect(X,Y,W,H);
+    for(let i=0;i<9;i++){const b=W/9,t=H*(.3+R()*.4);x.fillStyle="rgba(40,38,36,"+(.45+R()*.3)+")";x.fillRect(X+i*b,Y+H-t,b-2,t);}}
+  /* left page: the front */
+  head("Le Petit Matin",24,56,46,390);x.fillStyle="#1a1918";x.fillRect(24,68,390,2);x.font='400 11px Georgia, serif';x.fillText("Quotidien des cafés de Bruxelles · Dagblad · 1,8 €",24,84);
+  head("Bourse : Bruxelles clôture en hausse",24,116,22,390);photo(24,130,252,150);col(24,298,120,25);col(156,298,120,25);col(290,140,124,38);
+  x.fillStyle="rgba(26,25,24,.4)";x.fillRect(283,132,1,450);
+  /* right page */
+  head("Tram 51 : le retour, dit-on",458,50,27,388);col(458,72,120,20);col(590,72,120,20);col(724,72,122,20);
+  x.fillStyle="#1a1918";x.fillRect(458,316,388,1.5);head("Averses, puis averses",458,346,20,250);col(458,366,120,18);col(590,366,120,18);photo(724,334,122,110);
+  x.strokeStyle="#1a1918";x.lineWidth=1.5;x.strokeRect(724,458,122,122);head("Café",748,500,26,90);x.font='400 12px Georgia, serif';x.fillText("toujours ouvert",744,524,90);x.fillText("altijd open",744,542,90);
+  const f=x.createLinearGradient(405,0,465,0);f.addColorStop(0,"rgba(60,50,40,0)");f.addColorStop(.5,"rgba(60,50,40,.35)");f.addColorStop(1,"rgba(60,50,40,0)");x.fillStyle=f;x.fillRect(405,0,60,600);
+  x.restore();
 }
 function paintExitSign(x,w,h){
   x.fillStyle="#1f8a4c";x.fillRect(0,0,w,h);
@@ -6070,6 +6337,20 @@ function buildMachine(mats){
     b.add(polished,rodGeo([X+sx*rx,Y1,Z+sz*rz],[X+sx*rx,ry,Z+sz*rz],.006,.006,8));
   /* the room side: a polished panel inside a 3 cm steel frame */
   b.add(polished,new THREE.BoxGeometry(W-.1,Y1-Y0-.1,.006),mtx(X,(Y0+Y1)/2+.01,Z+D/2+.001));
+  /* and what a back carries (lot 4): the panel's screws, two banks of
+     louvres over the boiler, the mains cable and the braided water line,
+     both going to ground under the machine */
+  const zb=Z+D/2+.004,screw=new THREE.CylinderGeometry(.0075,.0085,.004,14).rotateX(Math.PI/2),slot=new THREE.BoxGeometry(.0105,.0016,.0012);
+  for(const sx of[-1,0,1])for(const sy of[-1,1]){const x=X+sx*(W/2-.075),y=(Y0+Y1)/2+.01+sy*((Y1-Y0)/2-.075);
+    b.add(mats.inox,screw,mtx(x,y,zb+.002));b.add(rubber,slot,mtx(x,y,zb+.0042,0,0,.6+sx+sy));}
+  for(const sx of[-1,1])for(let i=0;i<6;i++){
+    b.add(rubber,new THREE.BoxGeometry(.17,.0055,.002),mtx(X+sx*.2,Y1-.085-i*.0135,zb+.0002));
+    b.add(mats.inox,new THREE.BoxGeometry(.17,.002,.006),mtx(X+sx*.2,Y1-.0815-i*.0135,zb+.002,.5));}
+  const line=function(pts,rad){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(function(q){return new THREE.Vector3(q[0],q[1],q[2]);})),20,rad,8);};
+  b.add(rubber,line([[X+.33,1.335,zb],[X+.33,1.332,zb+.028],[X+.325,1.27,zb+.04],[X+.3,1.227,zb+.03],[X+.22,1.226,zb-.03],[X+.15,1.226,zb-.1]],.0045));
+  b.add(mats.inox,line([[X+.38,1.345,zb],[X+.38,1.34,zb+.03],[X+.378,1.28,zb+.042],[X+.36,1.229,zb+.02],[X+.33,1.228,zb-.06]],.0068));
+  for(const q of[[.33,1.335,.011],[.38,1.345,.013]])b.add(rubber,new THREE.CylinderGeometry(q[2],q[2],.012,14).rotateX(Math.PI/2),mtx(X+q[0],q[1],zb+.005));
+  for(const sx of[-1,1])b.add(polished,new THREE.CylinderGeometry(.0235,.0235,.007,18),mtx(X+sx*(W/2-.07),1.2245,Z+D/2-.07));    /* levelling feet */
   /* steam knobs on the shoulders, barista side */
   for(const sx of[-1,1]){
     const kx=X+sx*(W/2+.012);
@@ -6103,13 +6384,15 @@ function dressBar(mats){
   cups.build(scene);
   const plate=new THREE.Mesh(new THREE.PlaneGeometry(.26,.052),
     new THREE.MeshStandardMaterial({map:ctex(256,52,function(x,w,h){
-      x.fillStyle="#b8966a";x.fillRect(0,0,w,h);
-      x.strokeStyle="rgba(60,40,20,.55)";x.lineWidth=2;x.strokeRect(4,4,w-8,h-8);
-      x.fillStyle="rgba(52,34,16,.85)";x.textAlign="center";x.textBaseline="middle";
-      x.font='600 20px "Space Grotesk", sans-serif';
+      /* engraved: bright brass, letters filled black. It mirrored the walnut
+         side of the room and went as brown as its own text (lot 4) */
+      const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#d9b878");g.addColorStop(.5,"#f0d59c");g.addColorStop(1,"#cfac6c");x.fillStyle=g;x.fillRect(0,0,w,h);
+      x.strokeStyle="rgba(40,24,10,.8)";x.lineWidth=2;x.strokeRect(4,4,w-8,h-8);
+      x.fillStyle="#1d1107";x.textAlign="center";x.textBaseline="middle";
+      x.font='700 21px "Space Grotesk", sans-serif';
       spaced(x,"VIRTUAL COFFEE · BXL",w/2,h/2+1,2);
-    }),metalness:1,roughness:.32,envMapIntensity:1.1}));
-  plate.position.set(1.27,1.49,-3.506);scene.add(plate);
+    }),metalness:.35,roughness:.42,envMapIntensity:.8}));
+  plate.position.set(1.27,1.49,-3.5045);scene.add(plate);
 
   /* THE VITRINE, which the model left empty: two slate trays of the
      menu's own viennoiserie — croissants on the left, pains au chocolat on
@@ -6117,13 +6400,23 @@ function dressBar(mats){
   const vit=new Batch();
   const slate=new THREE.MeshStandardMaterial({color:0x2a2b2c,roughness:.7,envMapIntensity:.4});
   for(const tx of[2.12,2.76])vit.add(slate,softSlab(.52,.3,.012,.02,.004),mtx(tx,1.272,-3.72));
-  let seed=11;
-  for(let row=0;row<2;row++)for(let k=0;k<3;k++){
-    vit.add(PASTRY_MAT,croissantGeo(.13,.03,seed++),
-      mtx(1.96+k*.16,1.284,-3.66-row*.14,0,(row?.2:-.15)+(k-1)*.12));
-    vit.add(PASTRY_MAT,painAuChocGeo(seed++),
-      mtx(2.6+k*.155,1.284,-3.66-row*.14,0,(k-1)*.08));
+  /* laid by hand (lot 4): no two alike, no grid, and a gap in each tray where
+     one has gone; paper under them, a tag each, the tongs */
+  const sheet=flipped2(sheetGeo(10,6,function(u,v){return [(u-.5)*.47,.0012+.0016*Math.sin(u*13+v*4)*Math.sin(v*7)+.004*Math.pow(Math.abs(2*u-1),8),(v-.5)*.26];}));
+  for(const tx of[2.12,2.76])vit.add(PRINT_MAT,printed(sheet,"white",[.74,.7,.62]),mtx(tx,1.284,-3.72,0,(tx-2.4)*.06));
+  [[1.945,-3.65,-.3,.128,.031,0],[2.1,-3.665,.22,.138,.029,0],[2.268,-3.645,-.08,.12,.032,0],[1.968,-3.8,.42,.134,.03,0],[2.262,-3.795,-.5,.126,.0305,0],[2.02,-3.735,1.2,.122,.03,.034]]
+    .forEach(function(q,i){vit.add(PASTRY_MAT,croissantGeo(q[3],q[4],11+i*3),mtx(q[0],1.2865+q[5],q[1],q[5]?.2:0,q[2]));});
+  [[2.6,-3.655,.1],[2.745,-3.65,-.14],[2.9,-3.665,.06],[2.615,-3.795,-.2],[2.77,-3.79,.32]]
+    .forEach(function(q,i){vit.add(PASTRY_MAT,painAuChocGeo(40+i),mtx(q[0],1.2865,q[1],0,q[2]));});
+  for(const q of[[2.12,"tagC",.1],[2.76,"tagP",-.08]]){
+    const t=new THREE.PlaneGeometry(.105,.04);t.rotateX(-.28);
+    vit.add(PRINT_MAT,printed(t,q[1],[1,1,1]),mtx(q[0],1.2935,-3.52,0,q[2]));
+    vit.add(PRINT_MAT,printed(new THREE.BoxGeometry(.107,.006,.03),"white",[.02,.02,.02]),mtx(q[0],1.2745,-3.53,0,q[2]));
+    const bk=plateGeo(.107,.042,.002,.003);bk.rotateX(-.28);vit.add(PRINT_MAT,printed(bk,"white",[.02,.02,.02]),mtx(q[0],1.2935,-3.5228,0,q[2]));
   }
+  const tong=stdMat(0xc4c7c9,.28,1,1);
+  for(const sd of[-1,1]){vit.add(tong,rodGeo([2.955,1.303,-3.84],[2.945+sd*.017,1.298,-3.7],.0045,.0055,8),mtx(0,0,0));
+    vit.add(tong,softSlab(.017,.045,.0035,.007,.001),mtx(2.945+sd*.018,1.295,-3.685,.06,0));}
   vit.build(scene);
 
   /* THE FRIDGE: LED strips down both jambs, across the top and under
@@ -6132,26 +6425,172 @@ function dressBar(mats){
      The door gets a reflection of the room laid over its glass (additive,
      dielectric: 4% head-on, more at an angle), which is what says
      "glass door" rather than "open hole". */
-  const led=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.62,1.8)});
-  const leds=new Batch();
-  for(const lx of[3.625,4.425])leds.add(led,new THREE.BoxGeometry(.008,1.62,.006),mtx(lx,1.1,-4.01));
-  leds.add(led,new THREE.BoxGeometry(.8,.008,.006),mtx(4.025,1.91,-4.01));
-  for(const sy of[.43,.86,1.28,1.71])leds.add(led,new THREE.BoxGeometry(.8,.004,.004),mtx(4.025,sy-.006,-4.015));
-  leds.build(scene,{cast:false,receive:false});
-  const bottleGeo=lathe([[0,0],[.024,0],[.027,.006],[.027,.095],[.02,.118],[.011,.13],[.011,.148],[0,.148]],14);
-  const bottles=new THREE.InstancedMesh(bottleGeo,
-    new THREE.MeshStandardMaterial({roughness:.12,envMapIntensity:1}),10);
-  const juice=[0xd9822b,0xc4412f,0x8ea447,0xe7c35a,0x6b2a3a];
-  const bm=new THREE.Matrix4(),bc=new THREE.Color();
-  for(let i=0;i<10;i++){
-    bm.makeTranslation(3.69+i*.083,.262,-4.28+(i%2)*.1);bottles.setMatrixAt(i,bm);
-    bottles.setColorAt(i,bc.setHex(juice[i%juice.length]).convertSRGBToLinear());
-  }
-  bottles.castShadow=false;scene.add(bottles);
+  buildFridge();
   const glassSheen=new THREE.Mesh(new THREE.PlaneGeometry(.85,1.68),
-    new THREE.MeshStandardMaterial({color:0x000000,roughness:.06,metalness:0,envMapIntensity:1,
+    new THREE.MeshStandardMaterial({color:0x000000,roughness:.06,metalness:0,envMapIntensity:.5,
       transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   glassSheen.position.set(4.025,1.09,-3.932);glassSheen.renderOrder=3;scene.add(glassSheen);
+}
+
+/* ---- THE FRIDGE (environment audit, lot 4) ----
+   It sold white boxes and plain cylinders under strip lights brighter than
+   anything on the shelves, in a black cave whose back wall was a grey sheet
+   (the door's own reflection, with nothing behind it to compete). Rebuilt
+   inside the model's case: a pale liner that catches the strips and falls
+   off away from them, one unbroken diffuser down each jamb, wire-thin
+   shelves with their price rails, and things one could buy. No light shines
+   in there: FRIDGE_MAT adds to each surface its own colour, cold, times its
+   vertex shade. One draw call for the lot, where the model took eight. */
+const FRIDGE_MAT=new THREE.MeshStandardMaterial({map:PRINTS,vertexColors:true,roughness:.42,envMapIntensity:.4});
+FRIDGE_MAT.onBeforeCompile=function(sh){
+  sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>",
+    "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.40,.44,.48);");
+};
+FRIDGE_MAT.customProgramCacheKey=function(){return "fridgeLit";};
+function buildFridge(){
+  const f=[],R=rng(3391),X0=3.613,X1=4.439,Z0=-4.637,Z1=-4.0,CX=(X0+X1)/2,LV=[.26,.456,.879,1.303,1.727,1.923];
+  const put=function(g,m){f.push({g:g,m:m});};
+  /* how much of the strips a point sees: near a jamb, near the door, not
+     right under a shelf */
+  const lit=function(x,y,z){
+    let up=9;for(let i=1;i<LV.length;i++)if(LV[i]>y-1e-4){up=LV[i]-y;break;}
+    const j=Math.exp(-(x-X0)/.2)+Math.exp(-(X1-x)/.2),d=(z-Z0)/(Z1-Z0);
+    return (.24+.44*j)*(.6+.5*d)*(.6+.4*Math.min(1,up/.1));};
+  const shade=function(g,c){const q=printed(g,"white",c),p=q.attributes.position,k=q.attributes.color;
+    for(let i=0;i<p.count;i++){const l=lit(p.getX(i),p.getY(i),p.getZ(i));k.setXYZ(i,k.getX(i)*l,k.getY(i)*l,k.getZ(i)*l);}return q;};
+  const wall=function(f3,nu,nv){put(shade(f3(nu,nv),[.62,.64,.64]));};
+  wall(function(){return sheetGeo(12,30,function(u,v){return [X0+u*(X1-X0),.26+v*1.663,Z0+.002];});});
+  wall(function(){return flipped(sheetGeo(5,30,function(u,v){return [X1,.26+v*1.663,Z1+(1-u)*0-u*(Z1-Z0)];}));});
+  wall(function(){return sheetGeo(5,30,function(u,v){return [X0,.26+v*1.663,Z1-u*(Z1-Z0)];});});
+  wall(function(){return flipped2(sheetGeo(12,4,function(u,v){return [X0+u*(X1-X0),.262,Z0+v*(Z1-Z0)];}));});
+  wall(function(){const g=flipped2(sheetGeo(12,4,function(u,v){return [X0+u*(X1-X0),1.921,Z0+v*(Z1-Z0)];}));return flipped(g);});
+  for(let i=1;i<5;i++){
+    const y=LV[i],b=new THREE.BoxGeometry(X1-X0-.012,.008,.575);b.translate(CX,y-.004,-4.335);put(shade(b,[.5,.52,.53]));
+    const rail=new THREE.PlaneGeometry(X1-X0-.012,.03);rail.translate(CX,y-.006,-4.045);put(printed(rail,["","prices","prices","pricesS","pricesL"][i],[.8,.8,.8]));
+  }
+  const at=function(g,cell,x,y,z,yaw,c){put(printed(g,cell,c),mtx(x,y,z,0,yaw||0));};
+  /* cans: necked under an aluminium lid let into the rim */
+  const can=lathe([[.031,0],[.033,.004],[.033,.101],[.0325,.104]],14);
+  const ends=lathe([[.0325,.104],[.0268,.1135],[.0264,.1155],[.0246,.1125],[0,.1125]],14);
+  const tab=new THREE.BoxGeometry(.011,.0012,.02);tab.translate(0,.1138,.003);
+  [1,2].forEach(function(lv){
+    for(let row=0;row<2;row++)for(let k=0;k<9;k++){
+      if(row&&(k===(lv===1?3:6)||R()<.1))continue;                 /* somebody was thirsty */
+      const kind=lv===1?[0,0,0,3,3,3,1,1,1][k]:[2,2,2,1,1,0,0,3,3][k];
+      const x=X0+.057+k*.089+(R()-.5)*.008,z=(row?-4.105:-4.215)+(R()-.5)*.01,y=LV[lv],yaw=(R()-.5)*.7-Math.PI/2+(R()<.5?Math.PI:0),l=(row?1.05:.6)*(.8+.35*lit(x,y+.05,-4.1));
+      /* the labels' middles are at u .25 and .75, along x: a quarter turn */
+      at(can,"can"+kind,x,y,z,yaw,[l,l,l]);at(ends,"white",x,y,z,yaw,[.5*l,.52*l,.54*l]);if(row)at(tab,"white",x,y,z,yaw,[.35*l,.36*l,.38*l]);
+    }});
+  /* sandwiches in card wedges, the cut face to the door */
+  function wedge(cell,x,y,z,yaw,l){
+    const W=.15,H=.125,D=.082,g=new THREE.BufferGeometry();
+    const p=[[-W/2,0,D/2],[W/2,0,D/2],[W/2,H,D/2],[-W/2,H,D/2],[-W/2,0,-D/2],[W/2,0,-D/2],[W/2,H*.98,D*.42],[-W/2,H*.98,D*.42]],pos=[],uv=[];
+    [[0,1,2],[0,2,3]].forEach(function(t){t.forEach(function(i){pos.push.apply(pos,p[i]);uv.push(i===1||i===2?1:0,i>1?1:0);});});
+    g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+    at(g,cell,x,y,z,yaw,[l,l,l]);
+    const c=new THREE.BufferGeometry(),q=[];[[1,5,2],[0,3,4],[5,4,3],[5,3,2]].forEach(function(t){t.forEach(function(i){q.push.apply(q,p[i]);});});
+    c.setAttribute("position",new THREE.Float32BufferAttribute(q,3));c.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(q.length/3*2),2));c.computeVertexNormals();
+    at(c,"white",x,y,z,yaw,[.5*l,.36*l,.22*l]);
+  }
+  for(let row=0;row<2;row++)for(let k=0;k<5;k++){
+    if(row&&k===3)continue;
+    wedge(k<3?"sandA":"sandB",X0+.092+k*.161+(R()-.5)*.01,LV[3],row?-4.11:-4.225,(R()-.5)*.16,row?1.02:.55);}
+  /* salads: a bowl, a clear lid with the light on it */
+  const bowl=lathe([[.046,0],[.05,.002],[.066,.05],[.068,.054]],22),lid=lathe([[.0695,.053],[.0695,.058],[.05,.071],[0,.074]],22);
+  for(let row=0;row<2;row++)for(let k=0;k<5;k++){
+    if(row&&k===1)continue;
+    const n=row&&k===4?1:2;
+    for(let i=0;i<(row?n:2);i++){const x=X0+.09+k*.16+(R()-.5)*.012,z=(row?-4.12:-4.28)+(R()-.5)*.012,y=LV[4]+i*.0735,l=(row?.98:.55)*(1-.08*i),a=(R()-.5)*.3+Math.PI/2;
+      at(bowl,"salad",x,y,z,a+Math.PI/2,[l,l,l]);at(lid,"saladTop",x,y,z,a,[.8*l,.82*l,.82*l]);}
+  }
+  /* juice on the floor of it */
+  const bottle=lathe([[0,0],[.024,0],[.027,.006],[.027,.088],[.02,.11],[.0125,.12]],14),cap=lathe([[.0125,.12],[.0138,.121],[.0138,.138],[0,.138]],12);
+  const juice=[[.62,.2,.02],[.5,.045,.02],[.24,.34,.05],[.7,.46,.08],[.16,.02,.05]];
+  for(let i=0;i<18;i++){const row=i%2,x=X0+.05+i*.0432,z=row?-4.13:-4.23,l=row?1:.62,c=juice[(i/4|0)%5];
+    if(i===9)continue;
+    at(bottle,"white",x,.262,z,0,[c[0]*l,c[1]*l,c[2]*l]);at(cap,"white",x,.262,z,0,[.6*l,.6*l,.58*l]);}
+  /* the sign, lit from behind, and the grille the compressor breathes by */
+  const sign=new THREE.PlaneGeometry(.741,.138);at(sign,"sign",4.0255,2.172,-3.9285,0,[1.05,1.0,.92]);
+  for(let i=0;i<6;i++){const s=new THREE.BoxGeometry(.7,.008,.006);at(s,"white",4.025,.075+i*.022,-3.951,0,[.012,.012,.013]);}
+  const box=new THREE.Mesh(mergeGeos(f),FRIDGE_MAT);box.receiveShadow=false;scene.add(box);
+  /* the diffusers: one profile each side, floor to ceiling, in front of the
+     shelves so nothing cuts them; bright, not blinding */
+  const L=[];for(const x of[X0+.006,X1-.006]){const g=new THREE.CylinderGeometry(.0055,.0055,1.64,8);L.push({g:g,m:mtx(x,1.092,-4.008)});}
+  const g=new THREE.CylinderGeometry(.0055,.0055,X1-X0-.02,8);g.rotateZ(Math.PI/2);L.push({g:g,m:mtx(CX,1.914,-4.008)});
+  scene.add(new THREE.Mesh(mergeGeos(L),new THREE.MeshBasicMaterial({color:new THREE.Color(.92,.99,1.08)})));
+}
+
+/* ---- THE GRINDER (lot 4): an upturned funnel on a tube stood in for it, next
+   to the one machine the room had taken trouble over. On-demand grinder, 38
+   cm: cast foot and column, the burr chamber with its dial, a hopper with
+   beans in it, the chute and the fork on her side, the switch on ours.
+   Lives in the `grinder` group (closing time puts it away). Base at y 0,
+   working face toward -z. */
+function buildGrinder(parent){
+  const b=new Batch(),dark=[.03,.03,.033],steel=stdMat(0xc4c7c9,.28,1,1),P=function(g,c,x,y,z,cell){b.add(PRINT_MAT,printed(g,cell||"white",c),mtx(x,y,z));};
+  P(softSlab(.15,.23,.022,.03,.006),dark,0,.004,-.01);P(softSlab(.118,.125,.2,.024,.006),dark,0,.024,.036);
+  for(const x of[-.055,.055])for(const z of[-.1,.085])P(new THREE.CylinderGeometry(.011,.011,.006,10),[.01,.01,.01],x,.002,z);
+  P(lathe([[0,0],[.066,0],[.07,.006],[.07,.046],[.062,.056],[0,.056]],32),dark,0,.222,.012);
+  b.add(steel,lathe([[.0705,.002],[.0735,.004],[.0735,.017],[.0705,.019]],36),mtx(0,.258,.012));            /* the dial, and its marks */
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;P(new THREE.BoxGeometry(.0012,i%4?.005:.009,.001).rotateY(a),[.02,.02,.02],Math.sin(a)*.0737,.268,.012+Math.cos(a)*.0737);}
+  const beans=lathe([[.03,0],[.036,.008],[.064,.062],[.066,.072],[.05,.083],[.02,.079],[0,.084]],24);
+  P(beans,[1.25,1.2,1.15],0,.282,.012,"beans");
+  b.add(CLEAR_MAT,lathe([[.034,0],[.04,.008],[.07,.066],[.074,.075],[.074,.112]],30),mtx(0,.278,.012));
+  P(lathe([[0,0],[.077,0],[.077,.008],[.07,.013],[.012,.013],[.012,.022],[0,.022]],30),dark,0,.39,.012);
+  b.add(steel,rodGeo([0,.232,-.045],[0,.176,-.082],.021,.013,14),mtx(0,0,0));                              /* chute, fork, tray */
+  for(const x of[-.024,.024])b.add(steel,rodGeo([x,.128,-.02],[x,.128,-.1],.004,.004,8),mtx(0,0,0));
+  b.add(steel,softSlab(.11,.075,.005,.01,.0015),mtx(0,.026,-.08));
+  P(new THREE.CylinderGeometry(.0125,.0125,.006,18).rotateX(Math.PI/2),[.02,.02,.02],.03,.07,.101);        /* switch */
+  P(new THREE.BoxGeometry(.004,.011,.004),[.7,.03,.02],.03,.07,.1045);
+  b.add(steel,plateGeo(.05,.016,.002,.003),mtx(-.014,.185,.0985));
+  b.build(parent).forEach(function(m){if(m.material===CLEAR_MAT)m.castShadow=false;});
+}
+const CLEAR_MAT=glassLook(new THREE.MeshStandardMaterial({color:0x1b2223,roughness:.05,transparent:true,opacity:.2,
+  envMapIntensity:1.2,depthWrite:false}),.05,.4,.4);
+
+/* ---- HER STATION (lot 4) ---- what a barista has at hand, between the till
+   and the grinder, on her side of the stone: a rinser let into it with its
+   tap, two steel pitchers, the tamper on its mat, the knock box, a cloth.
+   Nothing past z -3.72: the customers' half of the counter stays clear, and so
+   does the collection point. And the jars over the big set get something in
+   them, and cork. */
+function dressStation(REB){
+  const b=new Batch(),T=1.2185,steel=stdMat(0xc4c7c9,.28,1,1),P=function(g,c,x,y,z,yaw,cell){b.add(PRINT_MAT,printed(g,cell||"white",c),mtx(x,y,z,0,yaw||0));};
+  /* rinser and tap */
+  b.add(steel,softSlab(.2,.15,.006,.014,.002),mtx(-.42,T,-3.96));P(softSlab(.17,.12,.0012,.01,.0004),[.012,.012,.013],-.42,T+.0056,-3.96);
+  for(let i=0;i<9;i++)b.add(steel,new THREE.BoxGeometry(.004,.002,.118),mtx(-.42-.072+i*.018,T+.0075,-3.96));
+  b.add(steel,new THREE.CylinderGeometry(.012,.016,.012,16),mtx(-.42,T+.012,-3.96));
+  b.add(steel,lathe([[0,0],[.02,0],[.02,.006],[.0125,.012],[.0125,.05],[0,.052]],20),mtx(-.56,T,-4.07));
+  const tap=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,.05,0],[0,.19,0],[.018,.232,.012],[.06,.243,.04],[.098,.225,.066],[.108,.185,.073]].map(function(q){return new THREE.Vector3(q[0],q[1],q[2]);})),22,.0075,10);
+  b.add(steel,tap,mtx(-.56,T,-4.07));b.add(steel,rodGeo([-.575,T+.045,-4.07],[-.62,T+.062,-4.07],.0045,.0055,8),mtx(0,0,0));
+  /* pitchers: a belly, a waist, a lip drawn out into a beak */
+  function pitcher(x,z,k,yaw){
+    const g=lathe([[0,0],[.043,0],[.046,.004],[.047,.03],[.04,.07],[.036,.09],[.0385,.105],[.0372,.105],[.0345,.09],[.0385,.07],[.0452,.03],[.043,.006],[0,.006]],32),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const y=p.getY(i),X=p.getX(i),Z=p.getZ(i),a=Math.atan2(Z,X);if(y>.075){const e=Math.pow((y-.075)/.03,1.5)*Math.exp(-a*a/.12);p.setX(i,X+.02*e);p.setY(i,y+.007*e);}}
+    g.computeVertexNormals();b.add(steel,g,mtx(x,T,z,0,yaw,0,k,k,k));
+    const h=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-.037,.09,0],[-.066,.088,0],[-.073,.06,0],[-.062,.028,0],[-.045,.03,0]].map(function(q){return new THREE.Vector3(q[0],q[1],q[2]);})),16,.0045,8);
+    b.add(steel,h,mtx(x,T,z,0,yaw,0,k,k*1,k));
+  }
+  pitcher(-.27,-3.93,1.05,.5);pitcher(-.24,-4.04,.8,2.2);
+  /* mat, tamper, knock box */
+  P(softSlab(.17,.15,.006,.012,.002),[.014,.014,.015],0,T,-3.95);
+  b.add(steel,lathe([[0,0],[.029,0],[.029,.012],[.012,.02],[.009,.034],[0,.034]],28),mtx(.03,T+.006,-3.93));
+  P(lathe([[.009,.03],[.0125,.036],[.0165,.058],[.0165,.072],[.012,.082],[0,.085]],24),[.13,.045,.018],.03,T+.006,-3.93);
+  b.add(steel,lathe([[.05,0],[.054,.003],[.056,.092],[.054,.094],[.052,.09],[.05,.006],[0,.006]],28),mtx(.15,T,-4.045));
+  P(new THREE.CylinderGeometry(.0085,.0085,.1,10).rotateZ(Math.PI/2),[.02,.02,.02],.15,T+.083,-4.045,.5);
+  /* the cloth, folded in three and dropped */
+  const cloth=flipped2(sheetGeo(14,8,function(u,v){return [(u-.5)*.2,.011+.006*Math.sin(u*9+v*3)*Math.sin(v*5)+(Math.abs(u-.5)>.49||Math.abs(v-.5)>.49?-.0105:0),(v-.5)*.12];}));
+  P(cloth,[1,1,1],-.1,T,-3.79,.35,"towel");P(softSlab(.196,.116,.009,.012,.004),[.72,.7,.64],-.1,T,-3.79,.35);
+
+  /* the jars: beans, speculoos, beans again, sugar */
+  for(let i=0;i<4;i++){
+    const q=REB.get("bocal."+i);if(!q)continue;const x=(q.min[0]+q.max[0])/2,z=(q.min[2]+q.max[2])/2,y=q.min[1]+.005,rr=(q.max[0]-q.min[0])/2-.006;
+    if(i===1){const c=new THREE.CylinderGeometry(.028,.028,.0085,14);const R=rng(77);
+      for(let k=0;k<30;k++){const a=(k%3)/3*Math.PI*2+(k/3|0)*.5;P(c,[.95,.9,.85],x+Math.cos(a)*.034,y+.005+(k/3|0)*.0125+R()*.002,z+Math.sin(a)*.034,R()*3,"biscuit");}}
+    else P(lathe([[0,0],[rr,0],[rr,[.15,0,.1,.12][i]],[rr*.6,[.165,0,.112,.13][i]],[0,[.158,0,.118,.126][i]]],22),i===3?[.82,.8,.74]:[1.2,1.15,1.1],x,y,z,0,i===3?"white":"beans");
+    P(lathe([[0,-.012],[rr*.93,-.012],[rr*.97,0],[rr*1.03,.002],[rr*1.03,.02],[rr*.98,.024],[0,.024]],26),[.42,.27,.14],x,q.max[1],z);
+  }
+  b.build(scene);
 }
 
 /* ---- the atelier's own small materials and maps ---- */
@@ -6800,6 +7239,7 @@ function atelierNight(){
   if(ATL.keyGlobe)ATL.keyGlobe.mat.emissiveIntensity=.02;
   if(ATL.kick)ATL.kick.visible=false;
   if(LIFE.caust)LIFE.caust.visible=false;        /* nothing left to focus */
+  if(LIFE.meniscus)LIFE.meniscus.opacity=.03;    /* unlit: it would glow in the dark */
   PICTURE_GLOW.color.setHex(0x4a3824);          /* their pools are at 20% */
 }
 
@@ -13728,17 +14168,11 @@ barista.pos.set(.42,0,-4.3);barista.yaw=.35;
 /* barista props: grinder + the cup he slides across */
 const grinder=new THREE.Group();
 {
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.22,12),
-    stdMat(0x2a2a30,.35,.7,1.2));
-  body.position.y=.11;grinder.add(body);
-  const hopper=new THREE.Mesh(new THREE.ConeGeometry(.055,.09,12),
-    stdMat(0x6a6f76,.25,.8,1.3));
-  hopper.rotation.x=Math.PI;hopper.position.y=.26;grinder.add(hopper);
-  grinder.position.set(.3,1.218,-3.75);   /* on the marble, left of the machine */
+  buildGrinder(grinder);
+  grinder.position.set(.36,1.218,-3.82);grinder.rotation.y=.12;   /* on the marble, left of the machine */
   scene.add(grinder);
 }
-const serveCup=new THREE.Mesh(new THREE.CylinderGeometry(.035,.03,.07,14),
-  stdMat(0xccc5ba,.46,0,.7));
+const serveCup=new THREE.Mesh(CARRY_CUP,CARRY_MAT);
 serveCup.castShadow=true;serveCup.position.set(1.62,1.253,-3.3);scene.add(serveCup);
 const BAR={GRIND:0,TAMP:1,PULL:2,SERVE:3,IDLE:4};
 
@@ -13838,11 +14272,10 @@ drinker.pos.set(-1.706,0,-1.809);drinker.yaw=-Math.PI/2;drinker.rootY=-.01;
   scarf.position.y=.28;scarf.rotation.x=Math.PI/2;scarf.userData.acc="scarf";
   drinker.rig.J.chest.add(scarf);
 }
-const sitCup=new THREE.Mesh(new THREE.CylinderGeometry(.035,.03,.08,12),
-  stdMat(0xf0e8dc,.18,0,1.2));
-sitCup.castShadow=true;sitCup.position.set(-2.3,1.158,-1.809);scene.add(sitCup);
+const sitCup=new THREE.Mesh(CARRY_CUP,CARRY_MAT);
+sitCup.castShadow=true;sitCup.position.set(-2.3,1.153,-1.809);scene.add(sitCup);
 drinker.cup=sitCup;
-drinker.cupRest=new THREE.Vector3(-2.3,1.158,-1.809);
+drinker.cupRest=new THREE.Vector3(-2.3,1.153,-1.809);
 drinker.prop=sitCup;
 
 /* Reader one stool over, backlit by the window, page turn every 30-55 s
@@ -14192,8 +14625,7 @@ waiter.job=null;waiter.leg=0;waiter.plan=null;waiter.phase=0;
    while the café is running. Hidden is a real state here, not a trick:
    "in the back" means the customer cannot see it. */
 const tableCups=[0,1].map(function(_,i){
-  const c=new THREE.Mesh(new THREE.CylinderGeometry(.035,.03,.07,14),
-    stdMat(0xf0e8dc,.18,0,1.2));
+  const c=new THREE.Mesh(CARRY_CUP,CARRY_MAT);
   c.castShadow=true;c.position.set(CUP_STORE[0]+i*.11,CUP_STORE[1],CUP_STORE[2]);
   c.visible=false;c.userData.where="back";     /* "back" | "held" | "table" */
   scene.add(c);return c;
@@ -18207,7 +18639,8 @@ function mapSimon(fo){
    croissant in the café is ONE material and the vitrine one draw call. */
 function croissantGeo(len,r,seed){
   const R=rng(seed||1),NU=40,NV=18,ARC=2.25+R()*.3,Rs=len/(2*Math.sin(ARC/2)),K=5+(R()<.5?1:0);
-  const pos=[],col=[],idx=[];
+  const pos=[],col=[],idx=[],uvs=[];
+  const cUnder=new THREE.Color(0x8f5a28).convertSRGBToLinear();
   const cBake=new THREE.Color(0x8a4a17).convertSRGBToLinear(),
         cGold=new THREE.Color(0xc98a3e).convertSRGBToLinear(),
         cPale=new THREE.Color(0xe3bd7e).convertSRGBToLinear(),c=new THREE.Color();
@@ -18227,6 +18660,8 @@ function croissantGeo(len,r,seed){
       const top=Math.max(0,Math.sin(v));
       c.copy(cPale).lerp(cGold,Math.min(1,.35+top*.9)).lerp(cBake,top*top*.55*(1-groove));
       c.lerp(cPale,groove*.55);
+      if(cy<=floor+1e-6)c.lerp(cUnder,.75);          /* it was baked on a tray */
+      uvs.push(u*1.6+(seed||0)*.13,j/NV*2+u*.4);
       col.push(c.r,c.g,c.b);
     }
   }
@@ -18237,6 +18672,7 @@ function croissantGeo(len,r,seed){
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   g.setIndex(idx);g.computeVertexNormals();
   g.translate(0,0,Rs*(1-Math.cos(ARC/2))*.5);      /* centred on its footprint */
   return g.toNonIndexed();
@@ -18253,6 +18689,7 @@ function painAuChocGeo(seed){
   for(let i=0;i<n;i++){
     const y=p.getY(i)/h,x=Math.abs(p.getX(i))/(w/2);
     c.copy(cPale).lerp(cBake,Math.max(0,Math.min(1,y*1.1-.1)));
+    g.attributes.uv.setXY(i,(y>.93?p.getX(i)*9:y*.55)+(seed||0)*.17,p.getX(i)*3+p.getZ(i)*7);   /* leaves across the top, layers along the sides */
     /* the chocolate: a dark band low on each end face */
     if(x>.93&&y>.25&&y<.6)c.copy(cChoc);
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
@@ -18260,15 +18697,24 @@ function painAuChocGeo(seed){
   g.setAttribute("color",new THREE.BufferAttribute(col,3));
   return g;
 }
-const PASTRY_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,envMapIntensity:.5});
+/* flaky, not varnished (lot 4): fine leaves of dough across the roll, in the
+   colour and in the relief. u runs along the pastry, v round it */
+const FLAKE_TEX=tileTex(256,128,function(x,w,h){
+  x.fillStyle="#d8d8d8";x.fillRect(0,0,w,h);const R=rng(909);
+  for(let i=0;i<210;i++){const u=R()*w,l=h*(.2+R()*.7),v=R()*h,d=R()<.55;x.strokeStyle=d?"rgba(96,70,44,"+(.12+R()*.3)+")":"rgba(255,252,240,"+(.15+R()*.4)+")";
+    x.lineWidth=.6+R()*2.4;for(const o of[0,-h])for(const q of[0,-w]){x.beginPath();x.moveTo(u+q,v+o);x.quadraticCurveTo(u+q+(R()-.5)*8,v+o+l*.5,u+q+(R()-.5)*6,v+o+l);x.stroke();}}
+});
+const PASTRY_MAT=new THREE.MeshStandardMaterial({vertexColors:true,map:FLAKE_TEX,bumpMap:FLAKE_TEX,bumpScale:.0016,roughness:.58,envMapIntensity:.45});
 
 /* Simon's cup + saucer + steam + pen + croissant */
-const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.085,.07,.014,20),
-  new THREE.MeshStandardMaterial({color:0xc8c0b4,roughness:.5}));
-saucer.position.set(.44,.81,-.62);saucer.castShadow=true;scene.add(saucer);
+const saucer=new THREE.Mesh(chinaSaucer(.085,.0155),
+  new THREE.MeshStandardMaterial({color:0xc8c0b4,roughness:.36}));
+saucer.position.set(.44,.8027,-.62);saucer.castShadow=true;scene.add(saucer);
 const cup=new THREE.Group();
-const cupBody=new THREE.Mesh(new THREE.CylinderGeometry(.05,.042,.095,24),
+/* same size, same place, handle where his fingers go (lot 4) */
+const cupBody=new THREE.Mesh(chinaCup(.0502,.036,.097,{seg:44,handle:.028}),
   new THREE.MeshStandardMaterial({color:0xccc5ba,roughness:.3}));
+cupBody.position.y=-.0575;
 cupBody.castShadow=true;cup.add(cupBody);
 /* a coffee is not a brown disc: black in the middle, a paler ring of crema
    where it meets the china (materials batch, 2026-12-20). Glazed stoneware
@@ -18279,12 +18725,9 @@ const coffeeTex=ctex(64,64,function(x){
   g.addColorStop(.95,"#a8744a");g.addColorStop(1,"#6b4226");
   x.fillStyle=g;x.fillRect(0,0,64,64);
 });
-const coffee=new THREE.Mesh(new THREE.CircleGeometry(.045,24),
+const coffee=new THREE.Mesh(new THREE.CircleGeometry(.0445,32),
   new THREE.MeshStandardMaterial({map:coffeeTex,roughness:.22,envMapIntensity:.8}));
-coffee.rotation.x=-Math.PI/2;coffee.position.y=.049;cup.add(coffee);
-const handle=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,8,18),
-  new THREE.MeshStandardMaterial({color:0xccc5ba,roughness:.48}));
-handle.position.x=.055;cup.add(handle);
+coffee.rotation.x=-Math.PI/2;coffee.position.y=.0245;cup.add(coffee);
 cup.position.set(.44,.865,-.62);scene.add(cup);
 /* Steam is a ribbon, not beads. Five translucent spheres climbing out of
    the cup read as soap bubbles from the chair — the DA audit's #4 tell,
@@ -18310,15 +18753,19 @@ const steamMat=new THREE.ShaderMaterial({
       float y=vUv.y;
       /* the column wanders more the higher it gets, and so does its width */
       float cx=.5+(fb(vec2(y*2.2-uT*.35,uT*.11))-.5)*.55*y+sin(y*7.-uT*1.4)*.06*y;
-      float w=.06+.34*y;
+      float w=.075+.3*y*(.7+.6*fb(vec2(uT*.2,y*1.7)));
       float core=exp(-pow((vUv.x-cx)/w,2.)*2.2);
       float wisp=fb(vec2(vUv.x*5.+y*1.5,y*4.-uT*.9));
       float d=core*smoothstep(.28,.75,wisp+.18*(1.-y));
       d*=smoothstep(0.,.1,y)*(1.-smoothstep(.45,1.,y));
-      gl_FragColor=vec4(uCol,d*.24);
+      /* torn, not cut: holes that drift up with it, and nothing left by the
+         time it reaches the edge of the quad (lot 4) */
+      d*=.35+.9*smoothstep(.3,.7,fb(vec2(vUv.x*9.-uT*.2,y*7.-uT*1.2)));
+      d*=smoothstep(0.,.22,vUv.x)*smoothstep(0.,.22,1.-vUv.x);
+      gl_FragColor=vec4(uCol,d*.27);
     }`});
-const steamRibbon=new THREE.Mesh(new THREE.PlaneGeometry(.12,.3),steamMat);
-steamRibbon.position.set(.44,.912+.15,-.62);   /* its foot on the coffee */
+const steamRibbon=new THREE.Mesh(new THREE.PlaneGeometry(.17,.3),steamMat);
+steamRibbon.position.set(.44,.889+.15,-.62);   /* its foot on the coffee */
 steamRibbon.renderOrder=2;scene.add(steamRibbon);
 const steam=[steamRibbon];    /* the beer and closing code hide "steam" */
 /* beers for the off-record moment (hidden until "about") */
@@ -18351,13 +18798,17 @@ const penTip=new THREE.Mesh(new THREE.ConeGeometry(.008,.025,10),
   new THREE.MeshStandardMaterial({color:0xb8966a,metalness:1,roughness:.3}));
 penTip.position.y=-.09;penTip.rotation.x=Math.PI;pen.add(penTip);
 pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(-.5,.816,-.35);scene.add(pen);
-const plate=new THREE.Mesh(new THREE.CylinderGeometry(.11,.095,.014,20),
+const plate=new THREE.Mesh(lathe([[0,.002],[.068,.002],[.071,0],[.08,0],[.085,.004],[.106,.0125],[.1105,.0145],[.1095,.0156],[.105,.015],[.08,.0085],[.073,.007],[0,.0067]],48),
   new THREE.MeshStandardMaterial({color:0xe2d9c9,roughness:.52}));
-plate.position.set(-.45,.81,-.62);plate.castShadow=true;scene.add(plate);
+plate.position.set(-.45,.8027,-.62);plate.castShadow=true;scene.add(plate);
 const croissant=[];
 {
-  const c=new THREE.Mesh(croissantGeo(.15,.034,77),PASTRY_MAT);
-  c.position.set(-.45,.817,-.625);c.rotation.y=.5;c.castShadow=true;
+  /* and what it shed on the plate */
+  const R=rng(515),bits=[{g:croissantGeo(.15,.034,77)}],fl=new THREE.CircleGeometry(.0042,5);fl.rotateX(-Math.PI/2);
+  for(let i=0;i<13;i++){const a=R()*6.28,d=.05+R()*.028,k=.5+R();
+    bits.push({g:tinted(fl,i%3?[.5,.24,.07]:[.72,.45,.18]),m:mtx(Math.cos(a)*d,.0006+R()*.0012,Math.sin(a)*d,(R()-.5)*.5,R()*3,0,k,1,k*.6)});}
+  const c=new THREE.Mesh(mergeGeos(bits),PASTRY_MAT);
+  c.position.set(-.45,.8102,-.625);c.rotation.y=.5;c.castShadow=true;
   scene.add(c);croissant.push(c);
 }
 
@@ -18639,7 +19090,19 @@ drawResume();
    once the real webfonts are in — see VC.fontsReady for why this matters. */
 VC.fontsReady.then(()=>{drawResume();drawMenu();});
 
-const paper=new THREE.Mesh(new THREE.PlaneGeometry(.62,.877),
+/* A SHEET, NOT A PLANE (lot 4): it was carried folded in a bag once, and one
+   corner has kept the memory. 3 mm at the corner, under a millimetre along
+   the edges: enough for the light to run on, too little to bend a line. */
+const paperGeo=new THREE.PlaneGeometry(.62,.877,14,20);
+{
+  const p=paperGeo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)/.31,v=p.getY(i)/.4385,c=Math.max(0,(u-v)/2-.72)/.28,d=Math.max(0,(v-u)/2-.8)/.2;
+    p.setZ(i,.0034*c*c+.0014*d*d+.0007*Math.pow(Math.abs(u),6)+.0003*(1+Math.sin(v*5.3+u*1.7)));
+  }
+  paperGeo.computeVertexNormals();
+}
+const paper=new THREE.Mesh(paperGeo,
   new THREE.MeshStandardMaterial({map:tex,roughness:.85}));
 /* A mip bias on the page, for reading only. Held up on a 1440x900 Retina
    frame the sheet is 1440 px tall for 1754 texels: LOD .28, so trilinear
@@ -18659,6 +19122,11 @@ paper.material.onBeforeCompile=function(s){
 paper.material.customProgramCacheKey=function(){return "paperBias";};
 paper.castShadow=true;paper.receiveShadow=true;
 scene.add(paper);
+/* what it does to the wood at its edge: a soft line, darker away from the
+   lamp. Gone as soon as the sheet leaves the table (updated with paperT) */
+const paperShade=new THREE.Mesh(new THREE.PlaneGeometry(.662,.919),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.5,
+  map:ctex(166,230,function(x,w,h){x.clearRect(0,0,w,h);x.shadowColor="rgba(18,9,4,1)";x.shadowBlur=9;x.shadowOffsetX=1000;x.fillStyle="#000";x.fillRect(-1000+7,8,w-14,h-14);})}));
+paperShade.rotation.x=-Math.PI/2;paperShade.position.set(0,.8032,.002);paperShade.renderOrder=-1;paperShade.userData.noProbe=true;scene.add(paperShade);
 /* z=0, not .24: the sheet used to sit 24 cm toward the visitor, which
    hung its near corners 16 cm off a tabletop that is round and only
    .715 m in radius. Centred on the wood it clears the edge by 6 cm and
@@ -21564,6 +22032,8 @@ function animate(){
   paper.position.lerpVectors(paperRest.pos,paperGoal.pos,paperT);
   paper.rotation.x=paperRest.rot+(paperGoal.rot-paperRest.rot)*paperT;
   paper.rotation.y=(paperGoal.yaw||0)*paperT;
+  paperShade.position.z=paperRest.pos.z+.002;
+  paperShade.visible=paper.visible&&paperT<.2;paperShade.material.opacity=.5*Math.max(0,1-paperT*6);
   readK=paperGoal===paperRead?paperT:0;
   resPin(reading&&paperGoal===paperRead);
   compMat.uniforms.uLens.value=1-readK;

@@ -504,6 +504,19 @@ mechanics that bite:
   `chant_table_haute` are in `HIDE`, read through `CAPTURE`. The LED mesh is
   re-registered as `CAFE.meshes "m:ampoule"` because the disco tints it by
   that name; the glow on the back reads the same material's emissive.
+- **Every small printed thing shares one atlas** (`PRINTS`, cells in `PC`,
+  environment audit lot 4, 2026-12-22): can labels, sandwiches, salads,
+  prices, tags, beans, the sugar stick, the cloth. New small object: build
+  it, pass it through `printed(geo, cell, colour)` and put it in a batch on
+  `PRINT_MAT`; do not give it a texture or a material of its own. The atlas
+  is repainted on `VC.fontsReady`.
+- **The fridge is lit by its own material, not by a light** (`buildFridge`,
+  `FRIDGE_MAT`): each surface adds its own colour times its vertex shade.
+  The model's `frigo_*` interior, cans and sandwiches are in `HIDE`.
+- **Crockery comes from `chinaCup`/`chinaSaucer`**, base at y 0, handle
+  toward +x. Simon's spoon is a child of `saucer`, so that it leaves with it
+  when the beers come out. The meniscus rings are unlit: closing time turns
+  them down (`LIFE.meniscus`), or they glow in the dark.
 - **Timing pages in a pair has an order bias** (up to .6 ms): measure A/B
   and B/A and take the mean before believing a tenth.
 - **The sun only enters by the bay** (`SUN_MASK`, environment audit lot 2,

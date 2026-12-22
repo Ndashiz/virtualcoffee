@@ -965,6 +965,17 @@ Four reports from Simon, on the live café:
   a brass threshold, hinges, locks, a door closer, sockets, a smoke
   detector, vents and a ceiling hatch. Cost: about +0.2 ms seated, +0.3
   facing the street, at 3200 x 1800.
+- **The bar and the small things.** (Environment audit, lot 4, 2026-12-22.)
+  Cups have a thin lip, a foot and a joined handle; the abandoned ones keep
+  their dregs. Real spoon, torn sugar stick, crumpled napkin, a two-sheet
+  paper with columns, three flowers in water, a coat with sleeves over the
+  chair. The fridge sells cans with labels, sandwiches, salads and juice,
+  priced, under a lit sign. The grinder has a hopper of beans and a dial,
+  the machine a back with louvres, screws, cable and water line, and the
+  barista a rinser, pitchers, a tamper and a knock box. Pastries are laid by
+  hand, with a gap where one was sold. All the print sits on one atlas.
+  Cost, seated: 203 to 212 draw calls, 509k to 573k triangles; in time,
+  below what that day's measurements could tell apart (+/-1 ms).
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
