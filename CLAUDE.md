@@ -489,6 +489,23 @@ mechanics that bite:
   every shadow edge crawl); it stops under `RM` and at night. Anything
   that moves `winDir` must go through `SUN0`/`SUNT0`, or the sway
   overwrites it on the next frame.
+- **Wood is laid with `woodUV`, seats with `cushionGeo`** (environment audit
+  lot 3, 2026-12-22). The grain is drawn along v and three's own uv put it
+  across every rail and edge: any new board goes through
+  `woodUV(geo, longAxis, tilesPerMetre, ou, ov)`. `MATS.cuir` and
+  `GUEST_PAD` are `vertexColors`: a mesh on them WITHOUT a colour attribute
+  renders black. Cushions keep their crown at the old seat height, which is
+  what `seatPelvisY` was measured on. There are some thirty of them, drawn
+  three times a frame: their first, finer cut cost .6 ms.
+- **`CHAIR_LEFT` turns only the chairs nobody sits on.** Seats 0, 2, 3, 8, 9
+  are `SIT_SEATS`/Simon's, 7 wears the jacket. A push goes toward the table.
+- **The cabinet and the fittings are built, not parsed** (`buildCabinet`,
+  `dressJoinery`): the model's `armoire_*` structure, skirtings and
+  `chant_table_haute` are in `HIDE`, read through `CAPTURE`. The LED mesh is
+  re-registered as `CAFE.meshes "m:ampoule"` because the disco tints it by
+  that name; the glow on the back reads the same material's emissive.
+- **Timing pages in a pair has an order bias** (up to .6 ms): measure A/B
+  and B/A and take the mean before believing a tenth.
 - **The sun only enters by the bay** (`SUN_MASK`, environment audit lot 2,
   2026-12-22). The plaster is `NO_CAST`, so the sun used to cross the walls
   and light two thirds of the room; the room was tuned on that false fill.

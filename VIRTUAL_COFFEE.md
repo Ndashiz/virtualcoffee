@@ -1242,6 +1242,30 @@ Onze points : la lumière directe et les ombres.
 Coût : +0,4 ms assis, +0,5 ms côté rue (3200 × 1800, M4). Pas vérifié : un
 vrai téléphone, le balancement du feuillage en mouvement.
 
+### Audit de l'environnement, lot 3 (2026-12-22)
+
+Vingt-deux points : l'architecture et le mobilier.
+
+- **Le fil du bois suit la planche** : dossiers, chants de table, bar de la
+  fenêtre, lattes du plafond. La table est tournée d'une pièce, la ligne noire
+  sous le plateau a disparu ; les montants des chaises ne dépassent plus.
+- **Des assises qui ont servi** : creux de 4 à 7 mm, cuir lustré au centre,
+  passepoil et couture, trois variantes. Patins noirs sous tous les pieds.
+  Quatre chaises sont légèrement de travers, comme on les laisse.
+- **L'armoire aux diplômes** : fond en planches de chêne, tablettes de verre à
+  tranche verte, LED cachées dont on ne voit que la lumière. Elle suit
+  toujours la fermeture et le disco.
+- **Le jukebox** : le dôme est ouvert, le disque tourne au fond, les ampoules
+  ont leur douille.
+- **Le second œuvre** : plinthe profilée sur les quatre murs, parcloses et
+  joints aux vitres, seuil en laiton, cadre du paillasson, charnières,
+  serrure et ferme-porte, prises et interrupteurs, détecteur de fumée,
+  bouches d'extraction, trappe.
+
+Coût : environ +0,2 ms assis, +0,3 ms côté rue (3200 × 1800, M4). Pas fait :
+la butée de la porte d'entrée (elle serait sur le trajet du livreur). La
+lumière cuite n'est pas refaite (lot 6). Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

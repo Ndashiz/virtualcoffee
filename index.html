@@ -4648,7 +4648,8 @@ function boxUV(geo,tile){
     platre_vert:std({map:oliveTex,roughness:.8,envMapIntensity:.42}),
     /* skirting: a dark, slightly metallic line, the shadow-gap detail —
        a cream skirting board was the one "domestic" note on the walls */
-    plinthe:    std({color:0x2e2823,roughness:.5,metalness:.45,envMapIntensity:.6}),
+    /* painted wood, not metal: at .45 metal it had no body colour and read as a black ribbon */
+    plinthe:    std({color:0x3c342d,roughness:.46,metalness:0,envMapIntensity:.7}),
     /* --- built in: light oak, travertine --- */
     chene:      std({map:oakTex,roughness:.58,envMapIntensity:.55}),
     travertin:  std({map:travTex,roughness:.42,envMapIntensity:.7}),
@@ -4669,7 +4670,7 @@ function boxUV(geo,tile){
     noyer_fonce:std({map:walnutTex,roughness:.5,envMapIntensity:.6}),
     /* grain + seat wear in the roughness (.5 was one flat sheen) */
     cuir:       std({color:0x6b3c20,roughness:1,envMapIntensity:.55,
-                     roughnessMap:LEATHER_TEX,bumpMap:LEATHER_TEX,bumpScale:.004}),
+                     roughnessMap:LEATHER_TEX,bumpMap:LEATHER_TEX,bumpScale:.004,vertexColors:true}),
     /* --- table and service: stoneware, not glossy white china --- */
     /* .80 and not .92: hex is linear here, and no glaze sends back 92% of
        the light — cups and saucers burnt to one flat white under the globe,
@@ -4753,6 +4754,13 @@ function boxUV(geo,tile){
     resineux:   std({color:0x1f3322,roughness:.92}),
     fougere:    std({color:0x35512a,roughness:.95})
   };
+  /* where a seat is worn (dark in the vertex colour, cushionGeo) it is also
+     polished: twenty years of trousers. Every cuir mesh carries colours. */
+  MATS.cuir.onBeforeCompile=function(sh){
+    sh.fragmentShader=sh.fragmentShader.replace("#include <roughnessmap_fragment>",
+      "#include <roughnessmap_fragment>\nroughnessFactor*=mix(.66,1.,smoothstep(.7,.98,vColor.r));");
+  };
+  MATS.cuir.customProgramCacheKey=function(){return "wornLeather";};
   CAFE.mats=MATS;       /* the design pass builds its furniture from these */
   /* Everything the glass separates us from. The shadow camera is a box
      around the room, so these cast into nothing at full price. */
@@ -4817,8 +4825,8 @@ function boxUV(geo,tile){
        gone — they take the treeline's foliage and its street light */
     [/^feuillage\./,"feuillu_2","verdure"]
   ];
-  const HIDE=/^(machine_corps|machine_chapeau|machine_facade|comptoir_plateau|plateau_table_haute|meuble_arriere|meuble_arriere_plateau|moulin_base|moulin_couvercle|moulin_tremie|pile_tasses_\d|vitrine_socle|etagere|cable|assise|latte_dossier|pied_chaise|barreau|montant|plateau_table|bord_table|fut_table|socle_table|assise_tabouret|fut_tabouret|socle_tabouret|repose_pied|abat_jour|abat_jour_applique|bras_applique|ampoule_applique|cadre_carte|carte_prix|comptoir_panneau|tapis_rond|pot|pot_col|caisse_(socle|corps|tiroir|tiroir_poignee|plaque_clavier|cloche)|touche_\d+_\d+|ecran_boitier|ecran_afficheur)\.|^feuillage\.[0-6]$|^(sol_naturel|clairiere_sous_bois|etage_resineux|houppier|branche|touffe|glissiere_securite|poteau_glissiere|tronc|feuillage|chassis|caisse_haute|nez|pavillon|lunette|vitre_g|vitre_d|arriere|becquet|retroviseur)\.|^(capot|pare_brise|phare|pneu|jante|cabine|calandre|pare_choc|vitre_cabine_g|vitre_cabine_d)\.|^feu_arriere\.[01]$/;
-  const CAPTURE=/^(assise|latte_dossier|plateau_table|plateau_table_haute|assise_tabouret|abat_jour|pot|caisse_socle|cadre_carte|comptoir_corps|comptoir_plateau|meuble_arriere|meuble_arriere_plateau|vitrine_socle|etagere|armoire_socle)\./;
+  const HIDE=/^(machine_corps|machine_chapeau|machine_facade|comptoir_plateau|plateau_table_haute|chant_table_haute|meuble_arriere|meuble_arriere_plateau|moulin_base|moulin_couvercle|moulin_tremie|pile_tasses_\d|vitrine_socle|etagere|cable|assise|latte_dossier|pied_chaise|barreau|montant|plateau_table|bord_table|fut_table|socle_table|assise_tabouret|fut_tabouret|socle_tabouret|repose_pied|plinthe_fond|plinthe_avant|armoire_(flanc_gauche|flanc_droit|socle|corniche|fronton|montant_vitre|fond|led_\d|tablette_\d)|abat_jour|abat_jour_applique|bras_applique|ampoule_applique|cadre_carte|carte_prix|comptoir_panneau|tapis_rond|pot|pot_col|caisse_(socle|corps|tiroir|tiroir_poignee|plaque_clavier|cloche)|touche_\d+_\d+|ecran_boitier|ecran_afficheur)\.|^feuillage\.[0-6]$|^(sol_naturel|clairiere_sous_bois|etage_resineux|houppier|branche|touffe|glissiere_securite|poteau_glissiere|tronc|feuillage|chassis|caisse_haute|nez|pavillon|lunette|vitre_g|vitre_d|arriere|becquet|retroviseur)\.|^(capot|pare_brise|phare|pneu|jante|cabine|calandre|pare_choc|vitre_cabine_g|vitre_cabine_d)\.|^feu_arriere\.[01]$/;
+  const CAPTURE=/^(assise|latte_dossier|plateau_table|plateau_table_haute|chant_table_haute|assise_tabouret|abat_jour|pot|caisse_socle|cadre_carte|comptoir_corps|comptoir_plateau|meuble_arriere|meuble_arriere_plateau|vitrine_socle|etagere|armoire_\w+|(devanture|fenetre)_(meneau|appui|traverse|cadre_bas|cadre_haut)\w*)\./;
   /* texel size, in metres per tile, for every material mapped by boxUV */
   const BOXUV={chene_sol:2.4,platre:2.6,mur_avant_teinte:2.6,platre_vert:2.6,
     olive_panneau:1.4,chene:1.3,travertin:1.9,noyer_fonce:.8,
@@ -5090,21 +5098,122 @@ function rodGeo(p0,p1,r0,r1,seg){
   g.translate((p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2);
   return g;
 }
-/* a curved band — the bentwood back rail: an annular sector of radius R
-   round the origin, spanning ±A behind it (toward -z), h tall */
-function arcBand(R,t,A,h,bevel){
-  const s=new THREE.Shape(),N=12,r0=R-t/2,r1=R+t/2;
-  for(let i=0;i<=N;i++){
-    const a=-A+2*A*i/N;
-    if(i)s.lineTo(Math.sin(a)*r1,Math.cos(a)*r1);else s.moveTo(Math.sin(a)*r1,Math.cos(a)*r1);
+/* WOOD RUNS ALONG THE BOARD (environment audit, lot 3). The grain is drawn
+   along v; ExtrudeGeometry and BoxGeometry lay v wherever their own axes
+   fall, so rails, slab edges and slats were striped ACROSS. Here v follows
+   the long axis on every face but the two ends; k is tiles per metre, and
+   ou/ov move the cut so that two boards are never the same one. */
+function woodUV(g,axis,k,ou,ov){
+  const q=g.index?g.toNonIndexed():g,p=q.attributes.position.array,n=p.length/3,uv=new Float32Array(n*2);
+  const A=axis==="x"?0:axis==="y"?1:2;
+  for(let i=0;i+2<n;i+=3){
+    const o=i*3,bx=p[o+3]-p[o],by=p[o+4]-p[o+1],bz=p[o+5]-p[o+2],
+      cx=p[o+6]-p[o],cy=p[o+7]-p[o+1],cz=p[o+8]-p[o+2];
+    const N=[Math.abs(by*cz-bz*cy),Math.abs(bz*cx-bx*cz),Math.abs(bx*cy-by*cx)];
+    const m=N[0]>=N[1]&&N[0]>=N[2]?0:N[1]>=N[2]?1:2,V=m===A?(A+1)%3:A,U=3-m-V;
+    for(let j=0;j<3;j++){const t=(i+j)*3;uv[(i+j)*2]=p[t+U]*k+(ou||0);uv[(i+j)*2+1]=p[t+V]*k+(ov||0);}
   }
-  for(let i=N;i>=0;i--){const a=-A+2*A*i/N;s.lineTo(Math.sin(a)*r0,Math.cos(a)*r0);}
-  s.closePath();
-  const g=new THREE.ExtrudeGeometry(s,{depth:h-2*bevel,bevelEnabled:true,
-    bevelThickness:bevel,bevelSize:bevel*.8,bevelSegments:2,curveSegments:4});
-  g.rotateX(-Math.PI/2);g.translate(0,bevel,0);
+  q.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  return q;
+}
+const WALNUT_K=1/1.1;              /* tiles a metre, every loose piece of walnut */
+/* the same for a round part (u goes round, v along: only the scale is off) */
+function rodUV(g,r,len){
+  const uv=g.attributes.uv.array;
+  for(let i=0;i<uv.length;i+=2){uv[i]*=6.2832*r*WALNUT_K;uv[i+1]*=len*WALNUT_K;}
   return g;
 }
+/* a curved band — the bentwood back rail: a rounded section swept round the
+   origin at radius R, spanning ±A behind it (toward -z), h tall in the
+   middle and a sixth less at the tips. Swept, not extruded: the grain has
+   to follow the bend, because that is what bending a board does. */
+function arcBand(R,t,A,h,bevel){
+  const N=18,sec=[],pos=[],nrm=[],uv=[],k=WALNUT_K;
+  for(let c=0;c<4;c++)for(let i=0;i<3;i++){
+    const a=(c+i/2)*Math.PI/2,sx=c===0||c===3?1:-1,sy=c<2?1:-1;
+    sec.push([sx*(t/2-bevel)+Math.cos(a)*bevel,sy*(h/2-bevel)+Math.sin(a)*bevel,Math.cos(a),Math.sin(a)]);
+  }
+  let L=0;const per=[0];
+  for(let i=0;i<sec.length;i++){const q=sec[(i+1)%sec.length];L+=Math.hypot(q[0]-sec[i][0],q[1]-sec[i][1]);per.push(L);}
+  function pt(i,j){
+    const q=sec[i%sec.length],a=-A+2*A*j/N,e=1-.17*Math.pow(Math.abs(a)/A,2.2),s=Math.sin(a),c=Math.cos(a);
+    return {p:[s*(R+q[0]),h/2+q[1]*e,-c*(R+q[0])],n:[s*q[2],q[3],-c*q[2]],u:[per[i]*k,a*R*k]};
+  }
+  function tri(a,b,c){[a,b,c].forEach(function(v){pos.push.apply(pos,v.p);nrm.push.apply(nrm,v.n);uv.push.apply(uv,v.u);});}
+  for(let j=0;j<N;j++)for(let i=0;i<sec.length;i++){
+    const a=pt(i,j),b=pt(i+1,j),c=pt(i+1,j+1),d=pt(i,j+1);tri(a,b,c);tri(a,c,d);
+  }
+  [0,N].forEach(function(j){              /* the two cut ends */
+    const a=-A+2*A*j/N,sg=j?1:-1,n=[sg*Math.cos(a),0,sg*Math.sin(a)];
+    const P=sec.map(function(q,i){const v=pt(i,j);return {p:v.p,n:n,u:[q[0]*k,q[1]*k]};});
+    for(let i=1;i<P.length-1;i++)if(j)tri(P[0],P[i],P[i+1]);else tri(P[0],P[i+1],P[i]);
+  });
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute("normal",new THREE.Float32BufferAttribute(nrm,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  return g;
+}
+/* A SEAT SOMEBODY SITS ON (lot 3). The pads were pebbles: extruded slabs on
+   the chairs, a lathe on the stools whose 0..1 uv gathered the leather into
+   a star at the centre. One builder for both, square or round: concentric
+   contours; the hide laid flat over the top and turned down the sides (uv in
+   metres); a hollow of a few millimetres with its own place on each variant;
+   a stitched line round the side; a piping on the edge. The crown stays at
+   y = h, the height every sitter was measured against. Wear rides the vertex
+   colour, and the leather's roughness reads it (MATS.cuir). */
+function cushionGeo(w,d,h,r,o){
+  const round=r>=w/2-1e-4,C=round?6:3,M=round?0:1;     /* 24 round, 20 square: there are thirty of them, drawn three times a frame */
+  function contour(e){
+    const out=[],q=[[1,1],[-1,1],[-1,-1],[1,-1]];
+    for(let c=0;c<4;c++){
+      const cx=q[c][0]*(w/2-r),cz=q[c][1]*(d/2-r);
+      for(let i=0;i<=C;i++){if(round&&i===C)continue;
+        const a=(c+i/C)*Math.PI/2;out.push([cx+Math.cos(a)*(r-e),cz+Math.sin(a)*(r-e),Math.cos(a),Math.sin(a)]);}
+      if(M){const n=(c+1)%4,a0=(c+1)*Math.PI/2,l=out[out.length-1],
+        nx=q[n][0]*(w/2-r)+Math.cos(a0)*(r-e),nz=q[n][1]*(d/2-r)+Math.sin(a0)*(r-e);
+        for(let i=1;i<=M;i++){const k=i/(M+1);out.push([l[0]+(nx-l[0])*k,l[1]+(nz-l[1])*k,l[2],l[3]]);}}
+    }
+    return out;
+  }
+  const seam=h*.42,rings=[];                      /* [scale, inset, y, tone] */
+  [.3,.6,.86].forEach(function(k){rings.push([k,.012,k>.8?h-.0012:h,1]);});
+  rings.push([1,.012,h-.0035,1.05],[1,.004,h-.0075,.98],[1,0,h-.015,.9],
+    [1,0,seam+.0022,.82],[1,.0016,seam,.4],[1,0,seam-.0022,.8],[1,.002,.005,.7],[1,.008,0,.5]);
+  const pos=[],uv=[],col=[],idx=[],s2=o.span*o.span;
+  function put(x,y,z,nx,nz,tone){
+    const f=Math.exp(-((x-o.ox)*(x-o.ox)+(z-o.oz)*(z-o.oz))/s2),drop=Math.max(0,h-.003-y);
+    const top=y>h-.004?1:0,yy=y-o.dip*f*top,t=tone*(1-o.wear*f*top);
+    pos.push(x,yy,z);uv.push(x+nx*drop,z+nz*drop);col.push(t,t*(1-.03*f*top),t*(1-.06*f*top));
+  }
+  put(0,h,0,0,0,1);
+  let n=0;
+  rings.forEach(function(R){const c=contour(R[1]);n=c.length;c.forEach(function(p){put(p[0]*R[0],R[2],p[1]*R[0],p[2],p[3],R[3]);});});
+  for(let i=0;i<n;i++)idx.push(0,1+(i+1)%n,1+i);
+  for(let k=0;k<rings.length-1;k++)for(let i=0;i<n;i++){
+    const a=1+k*n+i,b=1+k*n+(i+1)%n,c=a+n,e=b+n;idx.push(a,b,c,b,e,c);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  /* the piping: a 5 mm cord on the edge */
+  const P=contour(.0032),K=4,rr=.0027,pp=[],pn=[],pu=[],pc=[],pi=[];
+  P.forEach(function(q,i){for(let j=0;j<K;j++){const a=j/K*6.2832,c=Math.cos(a),y=Math.sin(a);
+    pp.push(q[0]+q[2]*c*rr,h-.0075+y*rr,q[1]+q[3]*c*rr);pn.push(q[2]*c,y,q[3]*c);pu.push(i*.012,j*.003);pc.push(.72,.7,.68);
+    const a0=i*K+j,a1=i*K+(j+1)%K,b0=((i+1)%P.length)*K+j,b1=((i+1)%P.length)*K+(j+1)%K;pi.push(a0,a1,b0,a1,b1,b0);}});
+  const t=new THREE.BufferGeometry();
+  t.setAttribute("position",new THREE.Float32BufferAttribute(pp,3));t.setAttribute("normal",new THREE.Float32BufferAttribute(pn,3));
+  t.setAttribute("uv",new THREE.Float32BufferAttribute(pu,2));t.setAttribute("color",new THREE.Float32BufferAttribute(pc,3));t.setIndex(pi);
+  return mergeGeos([{g:g},{g:t}]);
+}
+const SEAT_WEAR=[{dip:.007,wear:.2,ox:.012,oz:-.02,span:.115},{dip:.005,wear:.11,ox:-.02,oz:.01,span:.1},
+  {dip:.006,wear:.26,ox:-.008,oz:-.035,span:.13}];
+/* which of the three a seat gets: fixed by where it stands */
+function seatVariant(x,z){return Math.abs(Math.round(x*7.3+z*11.9))%SEAT_WEAR.length;}
+/* a black glide under every leg: 5 mm of nylon between wood and floor */
+function glide(r){const g=new THREE.CylinderGeometry(r,r*1.06,.006,10);g.translate(0,.003,0);return g;}
 /* LatheGeometry gives every segment its own copy of a vertex on the axis,
    and computeVertexNormals then tilts each copy toward its own wedge — a
    domed cushion or a table foot shades as a pinwheel. Axis vertices are
@@ -5125,19 +5234,23 @@ const CHAIR={seatTop:.503};
 const CHAIR_GEO=(function(){
   const T=CHAIR.seatTop;
   const g={};
-  g.shell=softSlab(.44,.42,.03,.06,.006);g.shell.translate(0,T-.03-.028,0);
-  g.pad=softSlab(.41,.385,.032,.055,.013);g.pad.translate(0,T-.032,.008);
+  g.shell=woodUV(softSlab(.44,.42,.03,.06,.006),"x",WALNUT_K,.21,.1);g.shell.translate(0,T-.03-.028,0);
+  g.pads=SEAT_WEAR.map(function(o){const p=cushionGeo(.41,.385,.032,.055,o);p.translate(0,T-.032,.008);return p;});
   const legs=[];
   for(const s of[-1,1]){
     /* front legs splay out a touch; the rear legs run on up into the back
-       posts and rake back two centimetres — one piece of bent wood */
-    legs.push(rodGeo([s*.2,0,.2],[s*.185,T-.055,.175],.012,.017,10));
-    legs.push(rodGeo([s*.2,0,-.175],[s*.19,.8,-.19],.013,.016,10));
-    legs.push(rodGeo([s*.192,.2,.182],[s*.197,.2,-.176],.008,.008,8));
+       posts and rake back two centimetres — one piece of bent wood. They
+       stop INSIDE the back rail, thinned to its 22 mm: they used to run on
+       through it and stand a centimetre proud (lot 3) */
+    legs.push(rodUV(rodGeo([s*.2,.004,.2],[s*.185,T-.055,.175],.012,.017,10),.014,.45));
+    legs.push(rodUV(rodGeo([s*.2,.004,-.175],[s*.19,.46,-.184],.013,.0155,10),.014,.46));
+    legs.push(rodUV(rodGeo([s*.19,.46,-.184],[s*.187,.745,-.1845],.0155,.0098,10),.014,.29));
+    legs.push(rodUV(rodGeo([s*.192,.2,.182],[s*.197,.2,-.176],.008,.008,8),.008,.36));
   }
-  legs.push(rodGeo([-.185,.26,.18],[.185,.26,.18],.008,.008,8));
+  legs.push(rodUV(rodGeo([-.185,.26,.18],[.185,.26,.18],.008,.008,8),.008,.37));
   g.frame=mergeGeos(legs.map(function(x){return{g:x};}));
   g.back=arcBand(.3,.022,52*Math.PI/180,.085,.006);g.back.translate(0,.705,.05);
+  g.feet=mergeGeos([[.2,.2],[-.2,.2],[.2,-.175],[-.2,-.175]].map(function(q){return{g:glide(.0145),m:mtx(q[0],0,q[1])};}));
   return g;
 })();
 function addChair(batch,mats,x,z,yaw,padMat){
@@ -5145,18 +5258,27 @@ function addChair(batch,mats,x,z,yaw,padMat){
   batch.add(mats.noyer_fonce,CHAIR_GEO.shell,M);
   batch.add(mats.noyer_fonce,CHAIR_GEO.frame,M);
   batch.add(mats.noyer_fonce,CHAIR_GEO.back,M);
-  batch.add(padMat||mats.cuir,CHAIR_GEO.pad,M);
+  batch.add(padMat||mats.cuir,CHAIR_GEO.pads[seatVariant(x,z)],M);
+  batch.add(mats.bronze,CHAIR_GEO.feet,M);
 }
-/* ---- the table: walnut top with a pencil-round edge, bronze tulip foot ----
-   The top is a cylinder (planar cap UVs, so the grain runs straight across
-   instead of in the rings the old painter was fired for) closed by a torus
-   whose tube is half the thickness: a fully rounded nosing. */
+/* ---- the table: walnut top with a rounded edge, bronze tulip foot ----
+   One turned profile. It was a cylinder closed by a torus: two shadings met
+   in a black line round every top, and the torus wound the grain round the
+   edge like a rope. The uv is the top's own plane, carried on over the edge
+   by the length of the curve: the boards run out to the rim and turn down
+   it (lot 3). Each table is cut from its own place in the wood; Simon's
+   keeps its grain along the room, where the camera was set on it. */
 function addTable(batch,mats,x,z,R,top){
-  const t=.034;
-  const slab=new THREE.CylinderGeometry(R-t/2,R-t/2,t,56,1);
-  batch.add(mats.noyer_fonce,slab,mtx(x,top-t/2,z));
-  const edge=new THREE.TorusGeometry(R-t/2,t/2,6,56);
-  batch.add(mats.noyer_fonce,edge,mtx(x,top-t/2,z,Math.PI/2));
+  const t=.034,e=R-t/2,pts=[[0,-t],[e-.004,-t]],run=[0,e-.004];
+  for(let i=0;i<=8;i++){const a=-Math.PI/2+Math.PI*i/8;pts.push([e+Math.cos(a)*t/2,-t/2+Math.sin(a)*t/2]);run.push(e+(8-i)/8*Math.PI*t/2);}
+  pts.push([e-.004,0],[0,0]);run.push(e-.004,0);
+  const slab=lathe(pts,64),P=slab.attributes.position,U=slab.attributes.uv,n=pts.length;
+  const w=R>.6?0:(x*5.1+z*3.7)%3.1,cw=Math.cos(w),sw=Math.sin(w),off=(x*.37+z*.61)%1;
+  for(let i=0;i<P.count;i++){
+    const a=Math.floor(i/n)/64*Math.PI*2,q=run[i%n],X=Math.sin(a)*q,Z=Math.cos(a)*q;
+    U.setXY(i,(Z*cw-X*sw)*WALNUT_K*.8+off,(X*cw+Z*sw)*WALNUT_K*.8+off*.5);
+  }
+  batch.add(mats.noyer_fonce,slab,mtx(x,top,z));
   /* the foot never outgrows the cast-iron disc it replaces (.275-.28): the
      routes keep every body .55 off a table centre, so a body's edge sits
      at .29 — a wider tulip would put feet on its rim */
@@ -5166,21 +5288,23 @@ function addTable(batch,mats,x,z,R,top){
     [.11+R*.05,top-t-.002],[0,top-t-.002]],32);
   batch.add(mats.bronze,foot,mtx(x,0,z));
 }
+const STOOL_PADS=SEAT_WEAR.map(function(o){
+  return cushionGeo(.368,.368,.052,.184,{dip:o.dip*.8,wear:o.wear,ox:o.ox,oz:o.oz,span:.1});});
 /* ---- the stool: cognac leather drum on a walnut ring, four bronze legs ----
    Seat top straight off the model's own stool, so the three sitters that
    ride rootY -.01 on them land where they always have. */
 function addStool(batch,mats,x,z,top){
-  /* profiles run counter-clockwise in (r,y) — out along the bottom, up the
-     side, in across the top — or LatheGeometry winds the faces inward */
-  const cush=lathe([[0,top-.054],[.178,top-.054],[.184,top-.04],[.18,top-.024],
-    [.162,top-.01],[.12,top-.002],[0,top]],24);
-  batch.add(mats.cuir,cush,mtx(x,0,z));
-  batch.add(mats.noyer_fonce,new THREE.CylinderGeometry(.172,.166,.024,24),mtx(x,top-.066,z));
+  const v=seatVariant(x,z);
+  batch.add(mats.cuir,STOOL_PADS[v],mtx(x,top-.052,z,0,v*2.1+x,0));
+  const ring=new THREE.CylinderGeometry(.172,.166,.024,28),ru=ring.attributes.uv.array;
+  for(let i=0;i<ru.length;i+=2){const u=ru[i];ru[i]=ru[i+1]*.024;ru[i+1]=u*1.06;}   /* grain round the hoop */
+  batch.add(mats.noyer_fonce,ring,mtx(x,top-.066,z));
   const y0=top-.078,rTop=.12,rBot=.215,ringY=.3;
   const rRing=rBot+(rTop-rBot)*(ringY/y0);
   for(let i=0;i<4;i++){
     const a=Math.PI/4+i*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
-    batch.add(mats.bronze,rodGeo([x+c*rBot,0,z+s*rBot],[x+c*rTop,y0,z+s*rTop],.009,.012,8));
+    batch.add(mats.bronze,rodGeo([x+c*rBot,.004,z+s*rBot],[x+c*rTop,y0,z+s*rTop],.009,.012,8));
+    batch.add(mats.bronze,glide(.0125),mtx(x+c*rBot,0,z+s*rBot));
   }
   batch.add(mats.bronze,new THREE.TorusGeometry(rRing,.008,5,28),mtx(x,ringY,z,Math.PI/2));
 }
@@ -5211,6 +5335,12 @@ function flutedGeo(width,height,pitch,depth,seg){
 }
 function boxCentre(b){return[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];}
 
+/* As people leave them (lot 3): yaw, and a push of 4 cm at most TOWARD the
+   table or along it, so that every clearance measured from the model's seat
+   centres (tableBlockers) only grows. Not the four seats of SIT_SEATS, whose
+   sitters land on the model's own centre and yaw, nor Simon's, nor chair 7,
+   which wears the jacket. */
+const CHAIR_LEFT={"assise.1":[.12,0,0],"assise.4":[-.1,.035,.01],"assise.5":[.14,-.02,.03],"assise.6":[.19,.04,-.015]};
 function buildAtelier(REB){
   const mats=CAFE.mats;
   const furn=new Batch();
@@ -5224,8 +5354,8 @@ function buildAtelier(REB){
     const c=boxCentre(b);
     let best=null,bd=1e9;
     backs.forEach(function(p){const d=Math.hypot(p[0]-c[0],p[2]-c[2]);if(d<bd){bd=d;best=p;}});
-    const yaw=best?Math.atan2(c[0]-best[0],c[2]-best[2]):0;
-    addChair(furn,mats,c[0],c[2],yaw);
+    const yaw=best?Math.atan2(c[0]-best[0],c[2]-best[2]):0,L=CHAIR_LEFT[k]||[0,0,0];
+    addChair(furn,mats,c[0]+L[1],c[2]+L[2],yaw+L[0]);
   });
   /* TABLES: centre and radius straight off the model's top; Simon's is the
      big one (x1.5, see preprocess_cafe_glb.py), and his gets the same
@@ -5322,6 +5452,7 @@ function buildAtelier(REB){
   if(pot){const c=boxCentre(pot);buildStrelitzia(c[0],c[2]);}
   dressBar(mats);
   bevelSlabs(REB,mats);
+  try{dressJoinery(REB,mats);buildCabinet(REB,mats);}catch(e){console.warn("[vc] joinery skipped —",e);}
   try{dressLife(mats);}catch(e){console.warn("[vc] traces of life skipped —",e);}
   /* a phone draws every shadow caster twice more (two shadow maps): the
      small things — cups, cutlery, a pen — go, their contact is baked or
@@ -5672,14 +5803,239 @@ function bevelSlabs(REB,mats){
     const w=bx.max[0]-bx.min[0],d=bx.max[2]-bx.min[2],h=bx.max[1]-bx.min[1];
     const g=softSlab(w,d,h,Math.min(.012,edge*2),edge);
     const uv=g.attributes.uv.array;for(let i=0;i<uv.length;i++)uv[i]/=tile;
-    b.add(mat,g,mtx((bx.min[0]+bx.max[0])/2,bx.min[1],(bx.min[2]+bx.max[2])/2));
+    /* oak: along the board, edge included. The window bar's front was
+       striped upright under a top that runs lengthwise (lot 3) */
+    b.add(mat,mat===mats.chene?woodUV(g,w>d?"x":"z",1/tile):g,mtx((bx.min[0]+bx.max[0])/2,bx.min[1],(bx.min[2]+bx.max[2])/2));
     return bx;
   }
   slab("comptoir_plateau.0",mats.travertin,1.9,.005);
   slab("vitrine_socle.0",mats.travertin,1.9,.004);
   slab("plateau_table_haute.0",mats.chene,1.3,.005);
+  slab("chant_table_haute.0",mats.chene,1.3,.003);
   slab("etagere.0",mats.chene,1.3,.004);
   b.build(scene).forEach(function(m){ATL.colliders.push(m);});
+}
+
+/* ---- JOINERY AND FITTINGS (environment audit, lot 3, 2026-12-22) ----
+   What a carpenter, a glazier and an electrician leave behind, and what a
+   room without them lacks: a skirting with a profile, beads and a black
+   gasket round every pane, a brass sill under the door, hinges, a lock, a
+   closer, sockets where things are plugged in, and on the ceiling the
+   detector, the vents and the hatch the law asks for. Placed from the
+   model's boxes where it has them. Three draw calls: bronze, brass, and one
+   vertex-coloured material for everything else (FIT). */
+function tinted(g,c){
+  const q=g.index?g.toNonIndexed():g,n=q.attributes.position.count,a=new Float32Array(n*3);
+  for(let i=0;i<n;i++){a[i*3]=c[0];a[i*3+1]=c[1];a[i*3+2]=c[2];}
+  q.setAttribute("color",new THREE.BufferAttribute(a,3));return q;
+}
+/* a plate standing on a wall: w x h, t proud of it along +z */
+function plateGeo(w,h,t,r){const g=softSlab(w,h,t,r===undefined?.007:r,Math.min(.002,t*.4));g.rotateX(Math.PI/2);return g;}
+const FIT={black:[.010,.010,.011],plug:[.50,.47,.41],well:[.24,.22,.19],plaster:[.60,.56,.49],slot:[.05,.045,.04],
+  red:[.5,.02,.01],brush:[.03,.026,.022]};
+const WALLS={back:function(a,y){return mtx(a,y,-4.748);},front:function(a,y){return mtx(a,y,3.812,0,Math.PI);},
+  left:function(a,y){return mtx(-3.252,y,a,0,Math.PI/2);},shop:function(a,y){return mtx(6.95,y,a,0,-Math.PI/2);}};
+function dressJoinery(REB,mats){
+  const b=new Batch(),fit=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,envMapIntensity:.4});
+  const add=function(g,c,m){b.add(fit,tinted(g,c),m);};
+  const box=function(x0,y0,z0,x1,y1,z1){const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return g;};
+
+  /* THE SKIRTING: 18 mm of board with a chamfer, off the floor by a 4 mm
+     joint. It keeps the old band's height: the walls' bake was made with it,
+     and what is behind is not lit. The bay's wall and the shopfront's dado
+     had none at all. */
+  const ps=new THREE.Shape();ps.moveTo(0,.004);ps.lineTo(.018,.004);ps.lineTo(.018,.133);ps.lineTo(.010,.148);ps.lineTo(0,.148);ps.closePath();
+  function skirt(wall,a0,a1){          /* profile in (depth, y), extruded along the wall */
+    const g=new THREE.ExtrudeGeometry(ps,{depth:a1-a0,bevelEnabled:false});
+    g.rotateY(-Math.PI/2);g.translate((a1-a0)/2,0,0);            /* depth -> +z, length -> x */
+    b.add(mats.plinthe,g,WALLS[wall]((a0+a1)/2,0));
+    add(box(-(a1-a0)/2,0,0,(a1-a0)/2,.004,.012),FIT.black,WALLS[wall]((a0+a1)/2,0));
+  }
+  const cab=REB.get("armoire_socle.0");
+  skirt("back",-3.252,6.95);
+  skirt("front",-3.252,cab?cab.min[0]:-1.843);skirt("front",cab?cab.max[0]:.89,6.95);
+  skirt("left",-4.748,2.68);skirt("left",3.618,3.812);
+  skirt("shop",-4.748,.115);skirt("shop",1.386,3.812);
+
+  /* THE GLAZING: a bronze bead against the frame, a 5 mm black gasket
+     against the glass. face: where the room's side of the pane is; s: which
+     way the room lies. */
+  function pane(face,s,y0,y1,z0,z1){
+    const B=.014,D=.013,G=.005;
+    function bar(mat,o,w,d){          /* a rectangle of four bars, o in from the frame */
+      const q=[box(0,y0+o,z0+o,d,y0+o+w,z1-o),box(0,y1-o-w,z0+o,d,y1-o,z1-o),
+        box(0,y0+o,z0+o,d,y1-o,z0+o+w),box(0,y0+o,z1-o-w,d,y1-o,z1-o)];
+      q.forEach(function(g){g.translate(s>0?face:face-d,0,0);if(mat)b.add(mat,g);else add(g,FIT.black);});
+    }
+    bar(mats.bronze,0,B,D);bar(null,B,G,D*.5);
+  }
+  const get=function(n){return REB.get(n);};
+  const mn=[];for(let i=0;i<7;i++){const q=get("devanture_meneau_"+i+".0");if(q)mn.push([q.min[2],q.max[2]]);}
+  const sill=get("devanture_appui_0.0"),head=get("devanture_traverse_0.0");
+  if(mn.length===7&&sill&&head)for(let i=0;i<6;i++){
+    if(i===3)continue;                                             /* the door's */
+    pane(7.008,-1,sill.max[1],head.min[1],mn[i][1],Math.min(mn[i+1][0],3.812));
+  }
+  const bl=get("fenetre_cadre_bas.0"),bh=get("fenetre_cadre_haut.0"),b0=get("fenetre_meneau.0"),b1=get("fenetre_meneau.1");
+  if(bl&&bh&&b0&&b1)[[-3.286,b0.min[2]],[b0.max[2],b1.min[2]],[b1.max[2],2.35]].forEach(function(z){pane(-3.3,1,bl.max[1],bh.min[1],z[0],z[1]);});
+
+  /* THE THRESHOLD: a brass bar over the joint between oak and stone, the
+     door's brush behind it, and a frame that holds the mat */
+  const sg=softSlab(.15,1.271,.007,.004,.003);
+  b.add(mats.laiton,sg,mtx(7.02,0,.7505));
+  for(const dx of[-.045,-.015,.015])add(new THREE.BoxGeometry(.004,.0006,1.25),FIT.slot,mtx(7.0+dx,.0072,.7505));
+  add(new THREE.BoxGeometry(.012,.011,1.2),FIT.brush,mtx(7.075,.0055,.7505));
+  {const x0=5.872,x1=6.862,z0=.044,z1=1.457,w=.024,h=.0165;
+   b.add(mats.laiton,softSlab(x1-x0,w,h,.003,.004),mtx((x0+x1)/2,0,z0));b.add(mats.laiton,softSlab(x1-x0,w,h,.003,.004),mtx((x0+x1)/2,0,z1));
+   b.add(mats.laiton,softSlab(w,z1-z0+w,h,.003,.004),mtx(x0,0,(z0+z1)/2));b.add(mats.laiton,softSlab(w,z1-z0+w,h,.003,.004),mtx(x1,0,(z0+z1)/2));}
+
+  /* PLUGGED IN: Belgian sockets (a round well, an earth pin), rockers by the
+     two doors, and a slim duct from each set down to its socket. Bronze
+     plates on the olive, cream on the lime. */
+  function socket(wall,a,y,n,dark){
+    const c=dark?FIT.slot:FIT.plug;
+    for(let i=0;i<n;i++){
+      const m=WALLS[wall](a+i*.071,y);
+      add(plateGeo(.081,.081,.009),c,m);
+      const well=new THREE.CircleGeometry(.0205,20);well.translate(0,0,.0094);add(well,dark?FIT.black:FIT.well,m);
+      for(const s of[-.0095,.0095]){const h=new THREE.CircleGeometry(.0026,8);h.translate(s,-.001,.0097);add(h,FIT.black,m);}
+      const pin=new THREE.CylinderGeometry(.0024,.0024,.009,8);pin.rotateX(Math.PI/2);pin.translate(0,.0105,.012);add(pin,FIT.well,m);
+    }
+  }
+  function rocker(wall,a,y,n){
+    for(let i=0;i<n;i++){const m=WALLS[wall](a+i*.071,y);
+      add(plateGeo(.081,.081,.009),FIT.plug,m);
+      const k=plateGeo(.052,.052,.005,.003);k.rotateX(.06);k.translate(0,0,.009);add(k,FIT.plaster,m);}
+  }
+  socket("left",-1.35,.32,2);socket("left",1.55,.32,2);             /* under the window bar: laptops */
+  socket("front",1.5,.32,2);socket("front",5.35,.32,1);
+  socket("back",5.45,.34,2,true);socket("back",-.62,1.36,2,true);   /* the big set; the till and the grinder */
+  rocker("left",2.545,1.12,2);rocker("shop",1.62,.33,1);
+  function duct(a,y0,y1){add(plateGeo(.022,y1-y0,.013,.003),FIT.slot,WALLS.back(a,(y0+y1)/2));}
+  duct(5.486,.385,1.12);duct(-.585,1.405,2.3);
+
+  /* OVERHEAD, on the lime between the bay and the raft */
+  const OVER=[1.55,1.44,1.24];       /* white, facing a dark floor with no bake of its own: as bright as the lime round it */
+  const Y=3.42,down=function(x,z,ry){return mtx(x,Y,z,Math.PI,ry||0);};      /* local +y points at the floor */
+  add(lathe([[0,0],[.058,0],[.058,.010],[.050,.026],[.030,.036],[0,.036]],28),OVER,down(-1.05,-1.75));
+  add(new THREE.CylinderGeometry(.0035,.0035,.003,8),FIT.red,mtx(-1.02,Y-.0335,-1.75));
+  for(const z of[-2.45,1.35]){                                       /* extract vents: three rings and a dish */
+    add(lathe([[.092,0],[.125,0],[.122,.008],[.098,.014],[.092,.008],[.092,0]],36),OVER,down(-2.55,z));
+    add(new THREE.CircleGeometry(.093,28).rotateX(-Math.PI/2),FIT.black,down(-2.55,z));
+    add(lathe([[0,.006],[.066,.010],[.070,.016],[.040,.022],[0,.024]],32),OVER,down(-2.55,z));
+  }
+  {const x=-.35,z=3.05,W=.5;                                         /* the hatch: a panel in a thin frame */
+   for(const q of[[0,-W/2,W+.03,.03],[0,W/2,W+.03,.03],[-W/2,0,.03,W+.03],[W/2,0,.03,W+.03]])
+     add(softSlab(q[2],q[3],.006,.002,.002),OVER,down(x+q[0],z+q[1]));
+   for(const q of[[0,-1,W-.03,.004],[0,1,W-.03,.004],[-1,0,.004,W-.03],[1,0,.004,W-.03]])
+     add(new THREE.BoxGeometry(q[2],.001,q[3]),FIT.slot,down(x+q[0]*(W/2-.018),z+q[1]*(W/2-.018)));
+   add(new THREE.CylinderGeometry(.011,.011,.004,14),FIT.well,down(x,z+W/2-.05));}
+
+  b.build(scene).forEach(function(m){m.castShadow=false;});
+
+  /* THE DOOR'S IRONWORK, on the leaf so that it swings with it. The model's
+     door is ajar: its leaf runs from the hinge along (.334, .943), 1.165 long
+     and 94 mm thick, centred on (7.218, .717). Local x is along the leaf,
+     z toward the room. A floor stop would sit on the courier's lane. */
+  if(DOOR.pivot){
+    const d=new Batch(),M=mtx(7.218-DOOR_HINGE[0],0,.717-DOOR_HINGE[1],0,-Math.atan2(.943,.334),0),F=.047;
+    const at=function(g,x,y,z){g.translate(x,y,z);return g.applyMatrix4(M);};
+    for(const y of[.28,1.3,2.28]){                                  /* barrel hinges */
+      d.add(mats.laiton,at(new THREE.CylinderGeometry(.0115,.0115,.105,12),-.5,y,F+.008));
+      d.add(mats.laiton,at(plateGeo(.05,.1,.003,.003),-.47,y,F));
+    }
+    const rose=new THREE.CylinderGeometry(.027,.027,.009,24);rose.rotateX(Math.PI/2);
+    d.add(mats.laiton,at(rose,.525,1.02,F+.0045));
+    const cyl=new THREE.CylinderGeometry(.0085,.0085,.006,14);cyl.rotateX(Math.PI/2);
+    d.add(mats.laiton,at(cyl,.525,1.024,F+.011));
+    d.add(fit,tinted(at(new THREE.BoxGeometry(.0024,.010,.001),.525,1.022,F+.0143),FIT.black));
+    d.add(mats.bronze,at(plateGeo(.26,.058,.046,.006),-.3,2.475,F));                    /* the closer and its arm */
+    d.add(mats.bronze,rodGeo([-.24,2.508,F+.03],[-.02,2.535,F+.05],.007,.006,8).applyMatrix4(M));
+    d.add(mats.bronze,rodGeo([-.02,2.535,F+.05],[-.4,2.55,F+.012],.006,.006,8).applyMatrix4(M));
+    d.build(DOOR.pivot).forEach(function(m){m.castShadow=false;});
+  }
+}
+/* ---- THE DIPLOMA CABINET (lot 3) ----
+   It held Simon's diplomas in the dark: a near-black back, and in front of
+   it the four LED strips themselves, bare, which read as three white bars
+   ruled across the glass. Rebuilt on its own boxes: oak whose grain follows
+   each board, a boarded oak back, glass shelves 12 mm thick with a green
+   edge, and the strips up under the shelves behind a bronze lip. What is
+   seen is the light they lay on the back (aGlow), which takes the strips'
+   colour, so closing time and the disco still reach it. The glass, handles,
+   diplomas and trophies are the model's. */
+function buildCabinet(REB,mats){
+  const B=function(n){return REB.get("armoire_"+n+".0");};
+  const base=B("socle"),L=B("flanc_droit"),R=B("flanc_gauche"),cor=B("corniche"),fro=B("fronton"),mid=B("montant_vitre"),back=B("fond");
+  if(!base||!L||!R||!cor||!fro||!mid||!back)return;
+  const b=new Batch(),k=1/1.3;let cut=.13;
+  function board(q,axis,e,pad){          /* a model box as a planed board */
+    const p=pad||[0,0,0,0,0,0],w=q.max[0]-q.min[0]+p[0]+p[3],h=q.max[1]-q.min[1]+p[1]+p[4],d=q.max[2]-q.min[2]+p[2]+p[5];
+    cut+=.217;b.add(mats.chene,woodUV(softSlab(w,d,h,Math.min(.006,e*1.5),e),axis,k,cut,cut*1.7),
+      mtx((q.min[0]-p[0]+q.max[0]+p[3])/2,q.min[1]-p[1],(q.min[2]-p[2]+q.max[2]+p[5])/2));
+  }
+  board(L,"y",.003);board(R,"y",.003);board(mid,"y",.003);board(fro,"x",.003);
+  board({min:[base.min[0],.07,base.min[2]],max:[base.max[0],base.max[1],base.max[2]]},"x",.004);
+  board({min:[cor.min[0]+.03,cor.min[1],cor.min[2]+.022],max:[cor.max[0]-.03,cor.max[1]-.05,cor.max[2]]},"x",.004);
+  board({min:[cor.min[0],cor.max[1]-.05,cor.min[2]],max:cor.max},"x",.006);
+  const kick=new THREE.BoxGeometry(base.max[0]-base.min[0]-.06,.07,base.max[2]-base.min[2]-.04);
+  b.add(mats.socle_ombre,kick,mtx((base.min[0]+base.max[0])/2,.035,(base.min[2]+base.max[2])/2+.02));
+  /* shelves and their lights */
+  const x0=L.max[0],x1=R.min[0],W=x1-x0,cx=(x0+x1)/2,lit=[],leds=[],glass=[],edge=[];
+  for(let i=0;i<4;i++){
+    const t=B("tablette_"+i);if(!t)continue;
+    const top=t.max[1],z0=t.min[2],z1=t.max[2];
+    const s=new THREE.BoxGeometry(W,.012,z1-z0);s.translate(cx,top-.006,(z0+z1)/2);glass.push({g:s});
+    const e=new THREE.BoxGeometry(W,.012,.003);e.translate(cx,top-.006,z0-.0012);edge.push({g:e});
+    if(!i)continue;                                             /* nothing under the lowest */
+    const y=top-.012;lit.push(y);
+    b.add(mats.bronze,new THREE.BoxGeometry(W,.024,.004),mtx(cx,y-.012,z1-.034));
+    b.add(mats.bronze,new THREE.BoxGeometry(W,.003,.034),mtx(cx,y-.0016,z1-.017));     /* seen through the shelf, a lid */
+    const l=new THREE.BoxGeometry(W-.03,.006,.012);l.translate(cx,y-.0075,z1-.018);leds.push({g:l});
+  }
+  lit.push(cor.min[1]);
+  b.build(scene).forEach(function(m){if(m.material===mats.chene)ATL.colliders.push(m);});
+  const lamp=new THREE.Mesh(mergeGeos(leds),mats.ampoule);scene.add(lamp);
+  CAFE.meshes.set("m:ampoule",lamp);                            /* the disco tints it by that name */
+  const gm=new THREE.Mesh(mergeGeos(glass),mats.verre);gm.renderOrder=2;scene.add(gm);
+  /* float glass is green through its length: the edge is where you see it */
+  scene.add(new THREE.Mesh(mergeGeos(edge),new THREE.MeshStandardMaterial({color:0x14392b,roughness:.2,envMapIntensity:.7,
+    emissive:0x0b2219,emissiveIntensity:.5})));
+  /* the back: 11 cm boards, a dark joint between two, lit from the strips */
+  const n=Math.round(W/.11),bw=W/n,y0=back.min[1],y1=cor.min[1],NY=34,pos=[],uv=[],col=[],glo=[],z=back.min[2]-.002,rnd=rng(6612);
+  function glow(y){let g=0;lit.forEach(function(q){const d=q-y;if(d>-.004)g+=Math.exp(-d/.2)*(1-.35*Math.exp(-d/.012));});return g;}
+  for(let i=0;i<n;i++){
+    const t=.9+rnd()*.16,ou=rnd(),ov=rnd(),c=[0,.0016,.0045,bw-.0045,bw-.0016,bw],s=[.12,.12,1,1,.12,.12];
+    for(let q=0;q<5;q++)for(let j=0;j<NY;j++){
+      const a=x0+i*bw+c[q],e=x0+i*bw+c[q+1],u=y0+(y1-y0)*j/NY,v=y0+(y1-y0)*(j+1)/NY;
+      [[e,u,q+1],[a,u,q],[a,v,q],[e,u,q+1],[a,v,q],[e,v,q+1]].forEach(function(p){
+        const side=1-.45*Math.exp(-Math.min(p[0]-x0,x1-p[0])/.07),h=t*s[p[2]]*side;
+        pos.push(p[0],p[1],z);uv.push(p[0]*k+ou,p[1]*k+ov);col.push(h,h,h);glo.push(glow(p[1])*side);});
+    }
+  }
+  const pg=new THREE.BufferGeometry();
+  pg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));pg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  pg.setAttribute("color",new THREE.Float32BufferAttribute(col,3));pg.setAttribute("aGlow",new THREE.Float32BufferAttribute(glo,1));
+  pg.setAttribute("normal",new THREE.Float32BufferAttribute(new Float32Array(pos.length).map(function(_,i){return i%3===2?-1:0;}),3));
+  const pm=new THREE.MeshStandardMaterial({map:mats.chene.map,vertexColors:true,color:0xb9b0a4,roughness:.62,envMapIntensity:.35}),uL={value:new THREE.Color()};
+  pm.onBeforeCompile=function(sh){
+    sh.uniforms.uLed=uL;
+    sh.vertexShader="attribute float aGlow;varying float vGlow;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvGlow=aGlow;");
+    sh.fragmentShader="uniform vec3 uLed;varying float vGlow;\n"+sh.fragmentShader.replace("#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uLed*vGlow;");
+  };
+  pm.customProgramCacheKey=function(){return "ledBack";};
+  const pan=new THREE.Mesh(pg,pm);pan.receiveShadow=true;
+  pan.onBeforeRender=function(){uL.value.copy(mats.ampoule.emissive).multiplyScalar(mats.ampoule.emissiveIntensity*.62);};
+  scene.add(pan);
+  /* what stands on the shelves shades the back and the glass under it */
+  const sh=[],cell=function(w,h,x,y,zz,flat){const g=new THREE.PlaneGeometry(w,h);if(flat)g.rotateX(-Math.PI/2);else g.rotateY(Math.PI);g.translate(x,y,zz);sh.push({g:g});};
+  [[.18,.464,.20,.49],[-1.134,.464,.20,.49],[.18,1.036,.27,.37],[-1.134,1.036,.27,.37],[.18,1.608,.45,.37],[-1.134,1.608,.45,.37],[-.477,2.159,.2,.15]]
+    .forEach(function(q){cell(q[2]*1.7,q[3]*1.35,q[0],q[1]+q[3]*.42,z-.002);cell(q[2]*1.7,.2,q[0],q[1]+.0012,3.545,true);});
+  const sm=new THREE.Mesh(mergeGeos(sh),new THREE.MeshBasicMaterial({color:0x0b0704,transparent:true,depthWrite:false,opacity:.62,
+    map:ctex(64,64,function(x,w,h){x.clearRect(0,0,w,h);const g=x.createRadialGradient(32,32,4,32,32,32);
+      g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(.5,"rgba(255,255,255,.5)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,w,h);})}));
+  sm.renderOrder=1;sm.userData.noProbe=true;scene.add(sm);
 }
 
 /* ---- THE MACHINE (DA audit phase 3) ----
@@ -6307,6 +6663,20 @@ if(!/[?&]nogi\b/.test(location.search))GI.names.forEach(function(n){
    each with its own material instance (a light map on a SHARED material is
    read as one constant texel by the meshes without uv2) and a uv2 in world
    metres along the wall. */
+/* two walls never meet on a line: a 14 mm plaster cove in the two corners
+   that are open to view, part of the bay wall's mesh and of its bake */
+function cornerFillet(xw,zc,sx,sz){
+  const r=.014,N=5,pos=[],nrm=[],uv=[];
+  const at=function(i){const a=i/N*Math.PI/2;return [xw+sx*(r-r*Math.cos(a)),zc+sz*(r-r*Math.sin(a)),sx*Math.cos(a),sz*Math.sin(a)];};
+  for(let i=0;i<N;i++){
+    const a=at(i),b=at(i+1),v=[[a,0],[b,0],[b,3.42],[a,0],[b,3.42],[a,3.42]];
+    if(sx*sz>0)v.reverse();
+    v.forEach(function(q){pos.push(q[0][0],q[1],q[0][1]);nrm.push(q[0][2],0,q[0][3]);uv.push(q[0][1]/2.6,q[1]/2.6);});
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nrm,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));return g;
+}
 function splitForGI(){
   const src=CAFE.meshes.get("m:platre");
   GI.recv.floor=CAFE.floor;GI.recv.backWall=CAFE.backWall;
@@ -6337,7 +6707,8 @@ function splitForGI(){
   const base=src.material;base.userData.clones=base.userData.clones||[];
   ["leftWall","shopWall"].forEach(function(k){
     if(!parts[k].length)return;
-    const geo=build(parts[k]);
+    let geo=build(parts[k]);
+    if(k==="leftWall")geo=mergeGeos([{g:geo},{g:cornerFillet(-3.252,-4.748,1,1)},{g:cornerFillet(-3.252,3.812,1,-1)}]);
     /* along the wall: z across the room's depth, y up — the same metres
        the painted maps use, so the bake and this agree to the texel */
     setUV2(geo,function(X,Y,Z){return (Z-ROOM_Z0)/(ROOM_Z1-ROOM_Z0);},function(X,Y){return Y/ROOM_H;});
@@ -8508,7 +8879,7 @@ const SUN_MASK=(function(){
     "\n#define SUN_N "+SUN_BOX.n.toFixed(3)+"\n#define SUN_D "+(SUN_BOX.f-SUN_BOX.n).toFixed(3)+"\n"+
     "float sunBay(vec3 c,float sway){\n"+
     "\tvec3 P="+v3(SUN0)+"+"+v3(SUN_RIGHT)+"*(SUN_L+c.x*SUN_W+sway)+"+v3(u)+"*(SUN_B+c.y*SUN_H)+"+v3(d)+"*(SUN_N+c.z*SUN_D);\n"+
-    "\tif(P.x<-3.25||P.x>7.1)return SUN_BODY;\n"+
+    "\tif(P.x<-3.25||P.x>(P.y>.2&&P.y<2.68?7.55:7.1))return SUN_BODY;\n"+   /* 7.55: the door stands ajar */
     "\tfloat t=(P.x+3.28)*"+(1/d.x).toFixed(5)+",w=.012+.02*t;\n"+
     "\tvec2 q=(P-"+v3(d)+"*t).yz;\n"+
     "\tvec2 e=smoothstep(vec2(-w),vec2(w),q-vec2(1.1,-3.24))*smoothstep(vec2(-w),vec2(w),vec2(2.4,2.3)-q);\n"+
@@ -8828,8 +9199,23 @@ const cove=new THREE.Group();
   /* its own material: on the ceiling's it carried the ceiling's light map
      with no uv2, i.e. one corner texel for the whole band. And its own uv,
      in metres — a box's 0..1 stretched the plaster into long streaks. */
-  const sg=new THREE.BoxGeometry(10.33,.2,.4).toNonIndexed();
-  sg.translate(1.855,3.32,-4.55);boxUV(sg,2.6);
+  /* Lot 3 (2026-12-22): one plaster skin, down the face, round a 16 mm
+     arris and under. The box took a 20 cm slice of the limewash along its
+     strokes and drew them as rules, ten metres long; the skin's uv is
+     turned a third of a right angle, so the brush crosses the band. */
+  const prof=[[-4.35,3.42],[-4.35,3.236]],X0=-3.31,X1=7.02,NX=24;
+  for(let i=1;i<=6;i++){const a=i/6*Math.PI/2;prof.push([-4.366+Math.cos(a)*.016,3.236-Math.sin(a)*.016]);}
+  prof.push([-4.75,3.22]);
+  const sp=[],su=[],si=[];let run=0;
+  prof.forEach(function(q,j){
+    if(j)run+=Math.hypot(q[0]-prof[j-1][0],q[1]-prof[j-1][1]);
+    for(let i=0;i<=NX;i++){const x=X0+(X1-X0)*i/NX;sp.push(x,q[1],q[0]);
+      su.push((x*.5+run*.866)/2.1,(run*.5-x*.866)/2.1);}
+  });
+  for(let j=0;j<prof.length-1;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;si.push(a,b,a+1,a+1,b,b+1);}
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute("position",new THREE.Float32BufferAttribute(sp,3));
+  sg.setAttribute("uv",new THREE.Float32BufferAttribute(su,2));sg.setIndex(si);sg.computeVertexNormals();
   const soffit=new THREE.Mesh(sg,coveMat);
   soffit.receiveShadow=true;cove.add(soffit);
   const strip=new THREE.Mesh(new THREE.BoxGeometry(10.2,.012,.024),
@@ -8853,10 +9239,18 @@ const RAFT={x0:1.05,x1:6.35,z0:-2.55,z1:2.65,y:3.02};
      identical tone read as extruded plastic; each takes its own ±5%, the
      spread a batch of real oak boards has. */
   const raftOak=CAFE.mats.chene.clone();raftOak.vertexColors=true;
-  const b=new Batch(),len=RAFT.z1-RAFT.z0,slat=new THREE.BoxGeometry(.045,.07,len);
+  /* And hung by hand (lot 3): a millimetre or two out of line, ends not
+     quite flush, each from its own place in the board (a box's 0..1 uv drew
+     one figure, five metres long, fifty-four times), and screwed: two heads
+     under every slat, on the battens that carry them. */
+  const b=new Batch(),len=RAFT.z1-RAFT.z0,H=rng(5207);
+  const screw=new THREE.CircleGeometry(.0042,8);screw.rotateX(Math.PI/2);
   let nSlat=0;
   for(let x=RAFT.x0;x<=RAFT.x1+1e-6;x+=.1){
-    b.add(raftOak,slat,mtx(x,RAFT.y+.035,(RAFT.z0+RAFT.z1)/2));nSlat++;
+    const l=len-.004-H()*.012,dx=(H()-.5)*.003,dy=(H()-.5)*.0024;
+    const slat=woodUV(new THREE.BoxGeometry(.045,.07,l),"z",1/1.3,H(),H());
+    b.add(raftOak,slat,mtx(x+dx,RAFT.y+.035+dy,(RAFT.z0+RAFT.z1)/2,0,(H()-.5)*.0008,0));nSlat++;
+    for(const z of[RAFT.z0+.42,RAFT.z1-.42])b.add(CAFE.mats.bronze,screw,mtx(x+dx,RAFT.y+dy-.0006,z+(H()-.5)*.006));
   }
   const felt=new THREE.PlaneGeometry(RAFT.x1-RAFT.x0+.12,len);
   felt.rotateX(Math.PI/2);
@@ -8868,7 +9262,7 @@ const RAFT={x0:1.05,x1:6.35,z0:-2.55,z1:2.65,y:3.02};
     const n=m.geometry.attributes.position.count,per=n/nSlat,col=new Float32Array(n*3);
     const R=rng(6071),N=m.geometry.attributes.normal,Y=m.geometry.attributes.position;
     for(let k=0;k<nSlat;k++){
-      const t=.95+R()*.1,w=(R()-.5)*.04;           /* tone, and a hair warm/cool */
+      const t=.88+R()*.2,w=(R()-.5)*.07;           /* tone, and a hair warm/cool */
       for(let i=k*per;i<(k+1)*per;i++){
         /* the underside catches the floor, the flanks darken into the gap.
            The sun that came through the wall used to tell them apart (lot 2) */
@@ -10509,6 +10903,16 @@ function paintGofPoster(x){
     new THREE.MeshStandardMaterial({map:wcTex,transparent:true,metalness:.4,roughness:.45,envMapIntensity:.8}));
   plate.position.set(0,1.6,.0425);g.add(plate);
   /* window wall, face at x=-3.25, clear of the bar's front end (z=2.72) */
+  /* three hinges, a turn with its red-or-white eye, the stop on the floor
+     (environment audit, lot 3) */
+  const iron=new Batch();
+  for(const y of[.25,1.05,1.85])iron.add(bronze,new THREE.CylinderGeometry(.009,.009,.09,10),mtx(W/2+.002,y,.052));
+  const ros=new THREE.CylinderGeometry(.024,.024,.007,22);ros.rotateX(Math.PI/2);iron.add(bronze,ros,mtx(-.33,.72,.0455));
+  iron.add(bronze,new THREE.BoxGeometry(.034,.009,.014),mtx(-.33,.727,.055));
+  iron.add(bronze,lathe([[0,0],[.021,0],[.021,.022],[.014,.034],[0,.036]],16),mtx(-.52,0,.16));
+  iron.build(g);
+  const eye=new THREE.Mesh(new THREE.CircleGeometry(.0065,14),new THREE.MeshStandardMaterial({color:0xc9c2b4,roughness:.5}));
+  eye.position.set(-.33,.711,.0495);g.add(eye);
   g.position.set(-3.248,0,3.15);
   g.rotation.y=Math.PI/2;
   scene.add(g);
@@ -14616,7 +15020,7 @@ function pilotFloor(x,z){
    yours"), so it is the one seat in the room upholstered in green bouclé
    instead of cognac leather — the only green at floor level, visible from
    the door. */
-const GUEST_PAD=new THREE.MeshStandardMaterial({color:0x4f7a53,roughness:.96,envMapIntensity:.35});
+const GUEST_PAD=new THREE.MeshStandardMaterial({vertexColors:true,color:0x4f7a53,roughness:.96,envMapIntensity:.35});
 {
   const b=new Batch();
   addChair(b,CAFE.mats,GUEST_SEAT.x,GUEST_SEAT.z,GUEST_SEAT.yaw,GUEST_PAD);
@@ -16684,24 +17088,41 @@ const jbRack=[];
 let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs,jbTmpC;
 {
   const wood=CAFE.mats.noyer_fonce,dark=CAFE.mats.bronze,gold=CAFE.mats.laiton;
-  const body=new THREE.Mesh(new THREE.BoxGeometry(.78,.96,.40),wood);
-  body.position.y=.53;body.castShadow=true;jbGroup.add(body);
+  const body=new THREE.Mesh(woodUV(softSlab(.78,.40,.96,.022,.004),"y",WALNUT_K,.3,.1),wood);
+  body.position.y=.05;body.castShadow=true;jbGroup.add(body);
   const plinth=new THREE.Mesh(new THREE.BoxGeometry(.84,.10,.44),dark);
   plinth.position.y=.05;jbGroup.add(plinth);
-  const archGeo=new THREE.CylinderGeometry(.39,.39,.40,24,1,false,0,Math.PI);
-  archGeo.rotateX(Math.PI/2);archGeo.rotateZ(Math.PI/2);
+  /* THE DOME IS OPEN (environment audit, lot 3). It was a solid half-drum,
+     and the dark glass and the CD sat 5 and 1 mm behind its front: nobody
+     had ever seen them. It is a hoop now, 8 cm of walnut round a well, with
+     the record turning at the bottom of it under a blown glass. */
+  const hoop=new THREE.Shape();hoop.absarc(0,0,.39,0,Math.PI,false);hoop.lineTo(-.3,0);hoop.absarc(0,0,.3,Math.PI,0,true);hoop.closePath();
+  const archGeo=new THREE.ExtrudeGeometry(hoop,{depth:.392,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:1,curveSegments:36});
+  archGeo.translate(0,0,-.196);
   const arch=new THREE.Mesh(archGeo,wood);
-  arch.position.y=1.01;arch.castShadow=true;jbGroup.add(arch);
-  /* neon arcs + the dark glass they frame */
-  jbNeonA=new THREE.MeshBasicMaterial({color:0xf2c27a,transparent:true,opacity:.4});
-  jbNeonB=new THREE.MeshBasicMaterial({color:0xf6e6c8,transparent:true,opacity:.35});
-  const arcA=new THREE.Mesh(new THREE.TorusGeometry(.335,.018,8,20,Math.PI),jbNeonA);
-  arcA.position.set(0,1.01,.195);jbGroup.add(arcA);
-  const arcB=new THREE.Mesh(new THREE.TorusGeometry(.27,.014,8,18,Math.PI),jbNeonB);
-  arcB.position.set(0,1.01,.198);jbGroup.add(arcB);
-  const glass=new THREE.Mesh(new THREE.CircleGeometry(.30,24,0,Math.PI),
+  arch.position.y=1.01;arch.castShadow=true;arch.receiveShadow=true;jbGroup.add(arch);
+  /* neon tubes: lit gas in a glass tube is bright through the middle and
+     falls off at the sides — in the vertex colour, the material is unlit */
+  function tube(R,r){
+    const g=new THREE.TorusGeometry(R,r,12,40,Math.PI),N=g.attributes.normal,c=new Float32Array(N.count*3);
+    for(let i=0;i<N.count;i++){const k=.34+.92*Math.pow(Math.max(0,N.getZ(i)),1.6);c[i*3]=k;c[i*3+1]=k*(.86+.14*k);c[i*3+2]=k*(.7+.3*k);}
+    g.setAttribute("color",new THREE.BufferAttribute(c,3));return g;
+  }
+  jbNeonA=new THREE.MeshBasicMaterial({color:0xf2c27a,transparent:true,opacity:.4,vertexColors:true});
+  jbNeonB=new THREE.MeshBasicMaterial({color:0xf6e6c8,transparent:true,opacity:.35,vertexColors:true});
+  const arcA=new THREE.Mesh(tube(.33,.017),jbNeonA);
+  arcA.position.set(0,1.01,.206);jbGroup.add(arcA);
+  const arcB=new THREE.Mesh(tube(.268,.014),jbNeonB);
+  arcB.position.set(0,1.01,.085);jbGroup.add(arcB);
+  const glass=new THREE.Mesh(new THREE.CircleGeometry(.302,32,0,Math.PI),
     new THREE.MeshBasicMaterial({color:0x10151c}));
-  glass.position.set(0,1.01,.185);jbGroup.add(glass);
+  glass.position.set(0,1.01,.05);jbGroup.add(glass);
+  const blown=new THREE.Mesh(new THREE.SphereGeometry(.298,28,12,0,Math.PI,0,Math.PI/2),
+    glassLook(new THREE.MeshStandardMaterial({color:0x05070a,transparent:true,opacity:.3,roughness:.06,envMapIntensity:1,depthWrite:false}),.03,.3,.3));
+  blown.scale.z=.3;blown.position.set(0,1.01,.165);blown.renderOrder=3;jbGroup.add(blown);
+  const brass=new Batch();
+  brass.add(gold,new THREE.TorusGeometry(.3,.006,8,40,Math.PI),mtx(0,1.01,.202));
+  brass.add(gold,new THREE.TorusGeometry(.3525,.0035,6,40,Math.PI),mtx(0,1.01,.202));
   /* the CD in the dome — the moving part that says "playing" from across
      the room. The glints are deliberately asymmetric: a perfectly radial
      texture would rotate invisibly. It spins in the frame tick below,
@@ -16724,7 +17145,7 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
       x.fillStyle="#c9973c";x.beginPath();x.arc(c,c,w*.14,0,7);x.fill();
       x.fillStyle="#10151c";x.beginPath();x.arc(c,c,w*.05,0,7);x.fill();
     }),transparent:true}));
-  jbCd.position.set(0,1.01,.190);jbGroup.add(jbCd);
+  jbCd.position.set(0,1.075,.07);jbGroup.add(jbCd);
   /* the marquee — painted, like every sign in this café */
   function drawJbFace(x,w,h){
     x.fillStyle="#1d201b";x.fillRect(0,0,w,h);
@@ -16780,9 +17201,12 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
      Under reduced motion they burn steady. */
   {
     const pts=[];
-    for(let i=0;i<13;i++){const a=i/12*Math.PI;pts.push([Math.cos(a)*.372,1.01+Math.sin(a)*.372,.212]);}
-    for(const sx of[-1,1])for(let k=0;k<7;k++)pts.push([sx*.365,.9-k*.12,.218]);
-    jbBulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.024,10,7),
+    for(let i=0;i<13;i++){const a=i/12*Math.PI;pts.push([Math.cos(a)*.372,1.01+Math.sin(a)*.372,.226]);}
+    for(const sx of[-1,1])for(let k=0;k<7;k++)pts.push([sx*.365,.9-k*.12,.236]);
+    /* each in its brass socket: they were balls stuck to the front */
+    const cup=new THREE.CylinderGeometry(.0165,.0195,.022,12);cup.rotateX(Math.PI/2);
+    pts.forEach(function(q){brass.add(gold,cup,mtx(q[0],q[1],q[2]-.021));});
+    jbBulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.0215,14,10),
       new THREE.MeshBasicMaterial({color:0xffffff}),pts.length);
     const mm=new THREE.Matrix4(),c=new THREE.Color(1,.7,.3);
     pts.forEach(function(q,i){mm.makeTranslation(q[0],q[1],q[2]);jbBulbs.setMatrixAt(i,mm);jbBulbs.setColorAt(i,c);});
@@ -16807,6 +17231,7 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
     const trim=new THREE.Mesh(new THREE.BoxGeometry(.025,.9,.02),gold);
     trim.position.set(.365*s,.55,.2);jbGroup.add(trim);
   }
+  brass.build(jbGroup,{cast:false});
   /* the headset rail — six minis, one per wearer, guest's first */
   const rail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.74,8),gold);
   rail.rotation.z=Math.PI/2;rail.position.set(0,.93,.24);jbGroup.add(rail);

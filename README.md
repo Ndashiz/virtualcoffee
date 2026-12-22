@@ -956,6 +956,15 @@ Four reports from Simon, on the live café:
   light the wall next to them. The room's bounce light was raised to make up
   for the sun it lost. Cost: +0.4 ms seated, +0.5 facing the street, at
   3200 x 1800.
+- **Joinery and furniture.** (Environment audit, lot 3, 2026-12-22.) Wood
+  grain now follows every board: chair rails, table edges, the window bar.
+  Seats are hollowed, piped, stitched and worn, three ways. The diploma
+  cabinet has a boarded oak back, green-edged glass shelves and hidden LED
+  strips; the jukebox has an open dome with its record turning inside. The
+  room gained what builders leave behind: a real skirting, glazing beads,
+  a brass threshold, hinges, locks, a door closer, sockets, a smoke
+  detector, vents and a ceiling hatch. Cost: about +0.2 ms seated, +0.3
+  facing the street, at 3200 x 1800.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no
