@@ -188,6 +188,7 @@
   .cvsheet .role{color:var(--gold);font-size:15px;letter-spacing:2.2px;text-transform:uppercase;
     font-family:"Space Grotesk",sans-serif;margin:0 0 14px;}
   .cvsheet .lede{color:#b9c9d8;margin:0;max-width:56ch;}
+  .cvsheet .cvget{margin:14px 0 0;}
   .cvsheet h2{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:13px;
     letter-spacing:2.4px;text-transform:uppercase;color:var(--gold);
     margin:32px 0 12px;padding-bottom:7px;border-bottom:1px dashed rgba(159,180,188,.24);}
@@ -366,13 +367,14 @@
     color:#f0b64a;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));}
   .seathud svg{display:block;}
 
-  .prompt{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;
-    font-family:"Caveat",cursive;font-weight:700;font-size:22px;color:#f5e6c4;
-    /* a plate under the handwriting (interface batch, 2026-12-21): Caveat
-       straight on the picture was lost on the pale floor and the paper */
-    background:rgba(19,25,31,.78);border-radius:999px;padding:3px 18px 5px;line-height:1.2;
-    pointer-events:none;animation:floaty 3s ease-in-out infinite;white-space:nowrap;}
-  @keyframes floaty{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
+  /* the dock's line: instructions, so in the reading face and not in Caveat */
+  .prompt{max-width:100%;color:#f3e9d4;font:500 14px/1.35 "Space Grotesk",sans-serif;
+    background:rgba(15,21,27,.84);border-radius:999px;padding:5px 15px 6px;text-align:center;
+    pointer-events:none;}
+  .prompt:empty{display:none;}
+  .prompt kbd{display:inline-block;min-width:21px;margin-right:3px;padding:1px 4px 2px;border-radius:5px;
+    font:600 12px/1.35 "Space Grotesk",sans-serif;text-align:center;color:#1b2630;
+    background:#f3e9d4;box-shadow:0 2px 0 #a99f8a;}
 
   /* ── Dialogue box ──────────────────────────────────────────────
      A quest menu, not a modal: it sits down the left so the subtitle
@@ -445,14 +447,9 @@
   .tlink.ghost:hover{background:var(--gold);color:#1b2630;}
   .tlink:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 
-  .skip{position:fixed;z-index:25;right:calc(18px + env(safe-area-inset-right));
-    bottom:calc(11vh + 16px);border:1px solid #3a4d56;border-radius:999px;
-    background:rgba(19,25,31,.92);color:#9fb4bc;
-    padding:8px 15px;cursor:pointer;font-family:"Space Grotesk",sans-serif;font-size:13px;
-    opacity:0;transition:opacity .3s;pointer-events:none;}
-  .skip[hidden]{display:none;}
-  body.talking .skip{opacity:1;pointer-events:auto;}
-  .skip:hover{color:var(--gold);border-color:var(--gold);}
+  /* the last button of the dock's row, and only while he talks */
+  .skip{display:none;}
+  body.talking .skip:not([hidden]){display:block;}
 
   /* The ✕ on the raised sheet. "Click beside it" is taught by the prompt,
      but a close button is the one gesture nobody has to be taught — so it
@@ -484,10 +481,10 @@
   @media(max-width:640px),(max-height:560px) and (max-width:1024px){
     /* The strip the CV row keeps at the floor of the sheet, so the
        caption track can be parked on top of it instead of through it.
-       88 px is two rows of pills — 79.5 measured, plus the 8 px the fade
-       needs — which is what four pills wrap to below ~570 px of usable
-       width. Add a fifth link and this number moves with it. */
-    :root{--cvrow:88px;}
+       48 px is one row of pills plus the 8 px the fade needs: two links
+       since the resume and the way out moved to the dock (it was 88 for
+       four). Add a third link and this number moves with it. */
+    :root{--cvrow:48px;}
     /* a phone has no room for a side panel: the box becomes a sheet
        across the bottom, and the subtitles move above it (see .subs) */
     .talk{left:0;right:0;width:auto;bottom:calc(11vh + 10px);
@@ -507,7 +504,11 @@
        way in as well, and until you sit down there is no CV row to dodge
        — the caption belongs on the letterbox then. */
     body:has(.talk:not([hidden])) .subs{bottom:calc(11vh + 10px + var(--cvrow,88px) + 10px);}
-    .skip{bottom:auto;top:calc(60px + env(safe-area-inset-top));}
+    /* four buttons do not fit a phone's row: this one keeps its own corner */
+    .skip{position:fixed;z-index:25;right:calc(16px + env(safe-area-inset-right));
+      top:calc(60px + env(safe-area-inset-top));}
+    /* except under the raised sheet: the ✕ has that corner, the row has room */
+    .dock.sheet .skip{position:static;}
   }
   /* Short but wide: the phone on its side. Width to spend and no height,
      so the menu goes three across, the CV row is one line of pills instead
@@ -669,6 +670,33 @@
   .hsteps{list-style:none;margin:0 0 20px;padding:0;text-align:left;color:#dfe8f2;font-size:14.5px;line-height:1.5;}
   .hsteps li{padding:7px 4px;border-bottom:1px dashed rgba(159,180,188,.22);}
   .hsteps li:last-child{border-bottom:0;}
+  .hsteps:empty{display:none;}
+  /* THE FRONT DOOR (clarity batch, 2026-12-22: "les utilisateurs ne savent
+     pas quoi faire et ne comprennent pas à quoi sert virtual coffee"). The
+     card said how to walk and never whose café this is or what it is for.
+     It now answers three things in that order — who, what, which way in —
+     and the two ways in are two cards that say what you get and how long
+     it takes, not two verbs under a paragraph. .welcome is that face only:
+     the manual and the closed card keep the narrow card and the pills. */
+  .hpitch{margin:0 0 18px;color:#dfe8f2;font-size:15.5px;line-height:1.5;text-wrap:balance;}
+  .hpitch b{color:#fff;font-weight:600;}
+  .hsound{margin:16px 0 0;color:#b9c8d0;font-size:13.5px;line-height:1.45;}
+  .hlinks{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;margin-top:10px;}
+  .hpitch[hidden],.hsound[hidden],.hcv[hidden]{display:none;}
+  .hcard.welcome{max-width:600px;}
+  .hcard.welcome h2{font-size:42px;margin-bottom:8px;}
+  .hcard.welcome .hbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .hcard.welcome .hbtns.solo{grid-template-columns:1fr;}
+  .hcard.welcome #enterBtn,.hcard.welcome #altBtn{border-radius:14px;padding:15px 16px 16px;
+    text-align:left;display:flex;flex-direction:column;gap:5px;}
+  .hcard.welcome #altBtn[hidden]{display:none;}
+  .hcard.welcome #enterBtn{border:1.5px solid var(--gold);}
+  .hcard.welcome #enterBtn:hover,.hcard.welcome #altBtn:hover{transform:translateY(-2px);}
+  .hcard.welcome #enterBtn:active,.hcard.welcome #altBtn:active{transform:scale(.985);}
+  .hbtns .cttl{font-size:17px;line-height:1.2;}
+  .hbtns .ctxt{font:500 13.5px/1.42 "Inter",system-ui,sans-serif;}
+  #enterBtn .ctxt{color:#33424c;}
+  #altBtn .ctxt{color:#c9d6dd;}
   #enterBtn{background:var(--gold);color:#20303a;border:0;border-radius:999px;padding:12px 32px;
     font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;cursor:pointer;transition:transform .12s;}
   #enterBtn:hover{transform:scale(1.05);}
@@ -694,11 +722,11 @@
     .howto:not(.hide) .hcard>:nth-child(2){animation-delay:.07s;}
     .howto:not(.hide) .hcard>:nth-child(3){animation-delay:.14s;}
     .howto:not(.hide) .hcard>:nth-child(4){animation-delay:.2s;}
-    .howto:not(.hide) .hcard>:nth-child(5){animation-delay:.26s;}
+    .howto:not(.hide) .hcard>:nth-child(n+5){animation-delay:.26s;}
   }
   @keyframes hcardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-  #enterBtn:focus-visible,#altBtn:focus-visible,.hmore:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
-  .hmore{display:block;margin:14px auto 0;background:none;border:0;padding:4px 6px;cursor:pointer;
+  #enterBtn:focus-visible,#altBtn:focus-visible,.hmore:focus-visible,.dbtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
+  .hmore{display:block;background:none;border:0;padding:4px 6px;cursor:pointer;
     color:#9fb4bc;font-family:"Space Grotesk",sans-serif;font-size:13px;
     text-decoration:underline;text-underline-offset:3px;}
   .hmore:hover{color:var(--gold);}
@@ -712,32 +740,69 @@
   .hcredit:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
   #helpBtn{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:14px;
     min-width:34px;justify-content:center;line-height:1;}
-  /* The nudge. It takes the prompt's place rather than sitting over it:
-     the prompt says "head for the arrow", and forty seconds in, that line
-     has visibly not worked. Clickable, so it cannot share the prompt's
-     pointer-events:none. */
-  .seatchip{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));
-    transform:translateX(-50%);z-index:22;border:0;border-radius:999px;cursor:pointer;
-    background:var(--gold);color:#20303a;padding:11px 24px;white-space:nowrap;
-    font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;
-    box-shadow:0 8px 26px rgba(0,0,0,.45);animation:chipIn .5s ease-out both;}
-  .seatchip[hidden]{display:none;}
-  /* The nudge speaks as it appears, and on a short window the subtitle
-     track came down over the chip (6 px at 568x320). It steps up while the
-     chip is there; 76 px clears the chip's 12 + 47 with a breath. */
-  .chipup .subs{bottom:calc(max(var(--bar) + 22px,76px) + env(safe-area-inset-bottom));}
-  .seatchip:focus-visible{outline:2px solid #fff;outline-offset:3px;}
-  @keyframes chipIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  /* THE DOCK (clarity batch, 2026-12-22, Simon: "avoir en bas un petit écran
+     disant ce que le gars peut faire"). One place, bottom centre, for every
+     thing the visitor can do right now, as buttons that do it. A line above
+     them for what is not a button: the keys, on the first steps.
+     It took in the pieces that used to say this from four corners: the
+     prompt, the forty-second chair chip, the skip pill, and "see the
+     resume" / "leave the table" out of the dialogue box. renderDock()
+     decides what shows, from the state of the visit.
+     No transform on the box: on a phone the skip pill inside it is
+     position:fixed against the WINDOW, and a transformed parent would
+     capture it. Over the letterbox (22), under the subtitles (24). */
+  .dock{position:fixed;left:0;right:0;bottom:calc(11px + env(safe-area-inset-bottom));z-index:23;
+    display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;
+    padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));}
+  .dock[hidden]{display:none;}
+  .drow{display:flex;gap:7px;justify-content:center;max-width:100%;}
+  .drow:empty{display:none;}
+  .dbtn{pointer-events:auto;border:1px solid #4a5f6a;border-radius:999px;cursor:pointer;
+    background:rgba(19,25,31,.94);color:#f3e9d4;padding:9px 16px;white-space:nowrap;
+    font:600 13.5px/1.2 "Space Grotesk",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.42);
+    transition:background .15s,color .15s,border-color .15s;}
+  .dbtn[hidden]{display:none;}
+  .dbtn:hover{border-color:var(--gold);color:var(--gold);}
+  .dbtn:active{filter:brightness(.88);}
+  .dbtn.lead{background:var(--gold);border-color:var(--gold);color:#1b2630;font-weight:700;}
+  .dbtn.lead:hover{background:#ffd07a;border-color:#ffd07a;color:#141c24;}
+  /* what you are standing in front of: the one thing to do here, so the
+     row under it steps back to outlines while it shows */
+  .dopen{max-width:min(92vw,460px);overflow:hidden;text-overflow:ellipsis;animation:tpop .22s ease-out both;}
+  .dock.near .prompt{display:none;}
+  .dock.near .drow .dbtn.lead{background:rgba(19,25,31,.94);border-color:#4a5f6a;color:#f3e9d4;font-weight:600;}
+  /* forty seconds on your feet: the way to the table asks to be seen */
+  .dbtn.nudge{animation:dpulse 1.5s ease-in-out infinite;}
+  @keyframes dpulse{0%,100%{box-shadow:0 0 0 0 rgba(244,183,64,.65),0 4px 16px rgba(0,0,0,.42);}
+    60%{box-shadow:0 0 0 11px rgba(244,183,64,0),0 4px 16px rgba(0,0,0,.42);}}
+  /* the track rides over the dock, never through it */
+  @media(max-width:374px){.drow{gap:4px;} .drow .dbtn{padding:9px 8px;font-size:11.5px;}}
+  .docked .subs{bottom:calc(max(var(--bar) + 22px,96px) + env(safe-area-inset-bottom));}
+  /* Simon's own devices only (see the badge in the counter): on a narrow
+     screen its corner is where the dock's first button is */
+  @media(max-width:900px){.docked .crewtag{bottom:auto !important;top:calc(68px + env(safe-area-inset-top)) !important;}}
+  /* WHO IS SIMON. Eleven people in the room and nothing told them apart. */
+  .nametag{position:fixed;left:0;top:0;z-index:19;pointer-events:none;white-space:nowrap;
+    background:rgba(15,21,27,.9);color:#fff;border-radius:7px;padding:4px 10px 5px;
+    font:600 13px/1.2 "Space Grotesk",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);
+    opacity:0;transition:opacity .25s;}
+  .nametag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;
+    border:5px solid transparent;border-bottom:0;border-top-color:rgba(15,21,27,.9);}
+  .nametag.on{opacity:1;}
 
   @media(max-width:640px){
     .sign{left:12px;transform:rotate(-1.6deg);font-size:21px;padding:5px 14px 7px;}
     .sign small{font-size:8.5px;letter-spacing:1.8px;}
     .tools{gap:6px;}
     .pill{padding:7px 12px;font-size:12px;}
-    .prompt{font-size:16px;white-space:normal;width:min(92vw,340px);text-align:center;line-height:1.3;
-      border-radius:14px;padding:5px 14px 6px;}
+    .prompt{font-size:13.5px;border-radius:14px;padding:5px 12px 6px;}
+    .dbtn{padding:9px 12px;font-size:12.5px;}
     .hcard{padding:20px 18px 18px;}
-    .hcard h2{font-size:30px;}
+    .hcard h2,.hcard.welcome h2{font-size:32px;}
+    .hcard.welcome .hbtns{grid-template-columns:1fr;gap:9px;}
+    .hcard.welcome #enterBtn,.hcard.welcome #altBtn{padding:12px 15px 13px;gap:3px;}
+    .hpitch{font-size:14.5px;margin-bottom:14px;}
+    .hsound{margin-top:12px;font-size:13px;}
     .hsteps{font-size:13.5px;}
     /* keep the env() from the desktop rule: this is the phone, where the
        inset is not zero and the ✕ is the thing it protects */
@@ -759,12 +824,19 @@
        so that a 1280x600 desktop window keeps the card it already fitted */
     .howto{padding-block:14px;}
     .hcard{padding:14px 16px 14px;}
-    .hcard h2{font-size:23px;margin:0 0 8px;}
+    .hcard h2,.hcard.welcome h2{font-size:23px;margin:0 0 6px;}
+    .hpitch{font-size:13px;line-height:1.35;margin-bottom:9px;}
+    .hsound{font-size:12px;margin-top:8px;}
+    .hlinks{margin-top:4px;}
+    .hcard.welcome #enterBtn,.hcard.welcome #altBtn{padding:8px 12px 9px;gap:2px;}
+    .hbtns .cttl{font-size:14.5px;}
+    .hbtns .ctxt{font-size:12px;line-height:1.32;}
+    .dock{bottom:calc(5px + env(safe-area-inset-bottom));gap:4px;}
+    .dbtn{padding:6px 12px;font-size:12.5px;}
     .hsteps{font-size:12.5px;line-height:1.38;margin:0 0 12px;}
     .hsteps li{padding:4px 4px;}
     #enterBtn{padding:10px 26px;font-size:14px;}
     #altBtn{padding:9px 22px;font-size:14px;}
-    .hmore{margin-top:8px;}
     .hfoot{margin-top:8px;padding-top:6px;}
   }
   /* Width the card can use once it no longer has to fit a phone: at
@@ -777,8 +849,7 @@
     .hcard{max-width:560px;}
   }
   @media(prefers-reduced-motion:reduce){
-    .prompt{animation:none;}
-    .seatchip{animation:none;}
+    .dbtn.nudge,.dopen{animation:none;}
   }
 
   /* ── Jukebox / silent disco ────────────────────────────────────
@@ -897,21 +968,23 @@
     <div class="bbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="bfill"><span class="bdrift"></span></span></div>
   </div>
   <div class="bmsgs">
+    <!-- Four and a half seconds each, in the order somebody leaves: who and
+         what first (many see only that one), then what there is to do. -->
     <div class="bmsg">
-      <p>Your café is loading</p>
-      <span>To serve you the best experience, the server is waking up and preloading every component.</span>
+      <p>This café is a resume</p>
+      <span>It belongs to Simon Goffin, Product Manager in private banking in Brussels. You are about to walk in.</span>
     </div>
     <div class="bmsg" aria-hidden="true">
-      <p>Why the wait?</p>
-      <span>Virtual Coffee runs partly on-prem and partly in the cloud, so everything is preloaded before you walk in.</span>
+      <p>Two ways to visit</p>
+      <span>Sit down with Simon and he tells you his resume out loud, or explore the room at your own pace.</span>
     </div>
     <div class="bmsg" aria-hidden="true">
       <p>It's not stuck</p>
       <span>The page may pause for a second while the 3D scene is being built. That's normal: keep an eye on the counter.</span>
     </div>
     <div class="bmsg" aria-hidden="true">
-      <p>Worth the wait</p>
-      <span>A full 3D café, rendered live in your browser. Take a seat at Simon's table and ask him about his career.</span>
+      <p>Turn your sound on</p>
+      <span>Simon talks to you in here. Everything he says is subtitled too.</span>
     </div>
   </div>
   <ul class="bstat" aria-hidden="true">
@@ -1090,9 +1163,15 @@ window.VCBoot=(function(){
 <div class="bars t"></div><div class="bars b"></div>
 <div class="subs" id="subs"></div>
 <div class="howto" id="howto">
-  <div class="hcard"><h2></h2><ul class="hsteps"></ul>
+  <div class="hcard"><h2></h2>
+    <p class="hpitch" id="hPitch" hidden></p>
+    <ul class="hsteps"></ul>
     <div class="hbtns"><button id="enterBtn" type="button"></button><button id="altBtn" type="button"></button></div>
-    <button class="hmore" id="howMore" type="button"></button>
+    <p class="hsound" id="hSound" hidden></p>
+    <!-- the third way in, for whoever has thirty seconds: the PDF used to
+         exist only once you were in the chair -->
+    <div class="hlinks"><a class="hmore hcv" id="hCv" href="#" download hidden></a>
+      <button class="hmore" id="howMore" type="button"></button></div>
     <!-- The maker's credit (Simon, 2026-10-11). The mark is La Goffinerie's
          own three shapes, painted opaque in their logo order: the site
          blends them with multiply, which on this navy card would turn
@@ -1153,10 +1232,27 @@ window.VCBoot=(function(){
     <path d="M17 3 L27 21 L17 16.5 L7 21 Z"/>
   </svg>
 </div>
-<!-- Forty seconds on your feet without finding the chair: the room has
-     made its point, this is the shortcut. One tap walks you there. -->
-<button class="seatchip" id="seatChip" hidden type="button">☕ Take me to the chair</button>
-<div class="prompt" id="prompt">Hover the resume on the table &amp; tap a section&nbsp;☕</div>
+<div class="nametag" id="simonTag" aria-hidden="true">Simon Goffin</div>
+<!-- THE DOCK: everything the visitor can do right now, in one place (see
+     .dock in the stylesheet and renderDock() in the scene). Hidden until
+     they are inside; a no-WebGL visitor never sees it. -->
+<div class="dock" id="dock" hidden role="group" aria-label="What you can do here">
+  <button class="dbtn lead dopen" id="dockOpen" hidden type="button"></button>
+  <div class="prompt" id="prompt"></div>
+  <div class="drow">
+    <button class="dbtn lead" id="dockTalk" hidden type="button">☕ Talk to Simon</button>
+    <button class="dbtn" id="dockTour" hidden type="button"
+            title="Walk to something you can open">🔎 Show me around</button>
+    <button class="dbtn lead" id="dockStop" hidden type="button">✋ Let me walk</button>
+    <button class="dbtn" id="standUp" hidden type="button"
+            title="Get up and have a wander — your progress stays">🚶 Explore the café</button>
+    <button class="dbtn" id="cvPeek" hidden type="button">📄 Resume</button>
+    <!-- Hushing him mid-sentence is a keyboard trick (space) on a desktop
+         and nothing at all on a phone: this is the button for it, there
+         only while he is actually talking. -->
+    <button class="dbtn skip" id="skipBtn" hidden type="button">⏭ Skip</button>
+  </div>
+</div>
 
 <!-- ════════════════════════════════════════════════════════════════
      THE DIALOGUE BOX
@@ -1170,17 +1266,12 @@ window.VCBoot=(function(){
   <p class="tlead" id="talkLead"></p>
   <div class="topts" id="talkOpts" role="group" aria-label="What Simon can tell you about"></div>
   <div class="tlinks" id="talkLinks" hidden>
-    <button class="tlink" id="cvPeek" type="button">📄 See the resume</button>
-    <a class="tlink" id="cvDl" href="#" download>⬇ Download it</a>
+    <!-- seeing the sheet and leaving the table live in the dock, under this
+         box, where they are at every other moment of the visit -->
+    <a class="tlink" id="cvDl" href="#" download>⬇ Download the resume</a>
     <a class="tlink ghost" id="liLink" href="#" target="_blank" rel="noopener">in — LinkedIn</a>
-    <button class="tlink ghost" id="standUp" type="button"
-            title="Get up and have a wander — your progress stays">🚶 Leave the table</button>
   </div>
 </div>
-<!-- Hushing him mid-sentence is a keyboard trick (space) on a desktop and
-     nothing at all on a phone: this is the phone's version, and it only
-     exists while he is actually talking. -->
-<button class="skip" id="skipBtn" hidden type="button">⏭ Skip</button>
 <!-- The close button on the raised CV sheet — shown by the frame loop
      whenever the sheet is up, for the visitor who never reads prompts. -->
 <button class="sheetx" id="sheetX" hidden type="button"
@@ -1319,6 +1410,7 @@ window.VCBoot=(function(){
         <h1>Simon Goffin</h1>
         <p class="role">Product Manager · Digital</p>
         <p class="lede">The person who speaks both business and IT without needing a translator in the room. I take heavy, messy processes and turn them into digital journeys people actually enjoy using.</p>
+        <p class="cvget"><a id="cvPdf" href="CV_Simon_Goffin_2026.pdf" download>⬇ Download it as a PDF</a></p>
       </header>
 
       <h2>Work experience</h2>
@@ -1370,7 +1462,7 @@ window.VCBoot=(function(){
         <li>Brussels, Belgium</li>
       </ul>
       <p class="cvnote">This is the flat reading of the café. In the 3D version I talk you through all of this out loud, section by section — grab a coffee and come back.</p>
-      <p class="cvnote"><strong>Privacy.</strong> This page keeps a small audience log on my own server, and nothing else: when a visit started, roughly how long it lasted, which sections and which things on the walls were opened, whether you arrived from LinkedIn, GitHub, a search engine or straight here, and — if you followed a link I tagged for a particular post — that tag. Clicks are grouped into one visit by a random number this page invents when it loads: it stays in the tab's memory, is never written to your device, is gone the moment you close it, and is tied to nothing. No cookie, no third party, no analytics service, no access log, so no IP address is written down anywhere and nothing kept here can identify you. Per-visit lines are deleted after 30 days, daily totals after 90. Your sound and volume choices stay in your own browser and are never sent. If your browser sends Global Privacy Control or Do Not Track, none of that happens: the visit is counted once, and no grouping, language, referrer, timing or tag is sent at all.</p>
+      <p class="cvnote"><strong>Privacy.</strong> This page keeps a small audience log on my own server, and nothing else: when a visit started, roughly how long it lasted, whether you sat down or looked around first, which sections and which things on the walls were opened, whether you arrived from LinkedIn, GitHub, a search engine or straight here, and — if you followed a link I tagged for a particular post — that tag. Clicks are grouped into one visit by a random number this page invents when it loads: it stays in the tab's memory, is never written to your device, is gone the moment you close it, and is tied to nothing. No cookie, no third party, no analytics service, no access log, so no IP address is written down anywhere and nothing kept here can identify you. Per-visit lines are deleted after 30 days, daily totals after 90. Your sound and volume choices stay in your own browser and are never sent. If your browser sends Global Privacy Control or Do Not Track, none of that happens: the visit is counted once, and no grouping, language, referrer, timing or tag is sent at all.</p>
     </div>
 
   </div>
@@ -1586,7 +1678,11 @@ window.VCPing = (function(){
   var EVENTS = ['open','enter','section','read','cv','cvdl','linkedin','hb'];
   var ITEMS  = ['experience','education','skills','certifications','languages',
                 'personal','ai','banking','howibuilt','outro',
-                'press-property','press-sport','press-business','plaque','tv','jukebox'];
+                'press-property','press-sport','press-business','press-housing',
+                'plaque','tv','jukebox','menu','goffinerie',
+                /* which welcome button, riding on "enter". A server that does not
+                   know them yet drops the item and still counts the "enter". */
+                'sit','look'];
 
   /* Arm a device with ?crew=<this>. Public by nature (see the header): it guards against
      an accidental arming from a shared link, nothing more. */
@@ -1838,6 +1934,13 @@ window.VCPing = (function(){
     }
   } catch (_) {}
 
+  /* the PDF from the text resume: same count as the button at the table,
+     wired here because this panel exists without the scene */
+  try {
+    var pdf = document.getElementById('cvPdf');
+    if (pdf) pdf.addEventListener('click', function(){ send('cvdl'); });
+  } catch (_) {}
+
   /* Say so, on the owner's own devices only. Without this, arming is invisible and the
      failure mode — storage silently evicted, flag never set — looks exactly like it
      working. A visitor never sees this element because it is never created for them. */
@@ -1845,6 +1948,7 @@ window.VCPing = (function(){
     var badge = document.createElement('div');
     badge.textContent = 'crew · not counted';
     badge.setAttribute('aria-hidden','true');
+    badge.className = 'crewtag';      /* the stylesheet moves it off the dock on a narrow screen */
     badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;' +
       'font:600 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;' +
       'color:#20303a;background:#e8b661;padding:6px 11px;border-radius:999px;opacity:.8;' +
@@ -1961,8 +2065,6 @@ const DATA={
   promptRead:"Read along — click beside the sheet to put it down",
   promptReadTouch:"Read along — tap beside the sheet to put it down",
   promptUp:"Have a wander — the chair stays yours, nothing is lost ☕",
-  prompt:"Pick a section — I'll fill in the gaps\u00A0☕",
-  promptTouch:"Pick a section — I'll fill in the gaps\u00A0☕",
   labels:{intro:"ABOUT ME",experience:"WORK EXPERIENCE",education:"EDUCATION",
           skills:"SKILLS",certifications:"CERTIFICATIONS",languages:"LANGUAGES",contact:"CONTACT"},
   body:{
@@ -2070,8 +2172,9 @@ const TALK={
 /* Where the outro sends you. There IS a PDF now, at the repo root: one
    page, real selectable text, the same document the sheet on the table
    renders at 1240×1754. So the two have to be kept in step by hand —
-   change the sheet, re-export the PDF. CV_FILE is the only place the
-   filename lives; empty it and the button falls back to the canvas PNG
+   change the sheet, re-export the PDF. CV_FILE is where the filename
+   lives (and once more in the text resume's markup, #cvPdf, which has to
+   work when this script never runs); empty it and the button falls back to the canvas PNG
    (see the cvDl handler, and read why that is a fallback and not the
    shipping path). */
 const LINKEDIN_URL="https://www.linkedin.com/in/ndashiz/";
@@ -16395,7 +16498,7 @@ window.__ice=function(skip){
 const GUEST_PATH=[[4.0,-1.15],[3.0,-.7],[3.0,-.6],[2.2,-.28],[1.4,.55],[0,.95],[-.64,.62]];
 /* WHERE HE APPEARS — one point for every screen. A good two metres inside
    the door: at 5.5 the shopfront was close enough behind him that the
-   chase camera craned up his back, and on "Look around first" he stands
+   chase camera craned up his back, and on "Explore the café" he stands
    there until you move him, so that frame IS the opening shot.
    Portrait had its own spawn, GUEST_PATH[2] — chosen when the walk was
    watched from the fixed table shot, whose narrow portrait frame lost the
@@ -16403,7 +16506,7 @@ const GUEST_PATH=[[4.0,-1.15],[3.0,-.7],[3.0,-.6],[2.2,-.28],[1.4,.55],[0,.95],[
    INSIDE the waiter. GUEST_PATH[0] is a metre off his lane but .62 off the
    stroller's, and a stroller swerving round the courier came to .38 of it.
    This is the clearest point of the entrance, and it is a STATION (on
-   "Look around first" he stands here for as long as you let him): the
+   "Explore the café" he stands here for as long as you let him): the
    lanes of the waiter, the stroller, the courier and the window customers
    pass .90, .92, 1.07 and 1.87 away, chair 6 is .65. Closing time's walk
    to the door crosses nearer, but it starts after the outro, when he has
@@ -16720,7 +16823,7 @@ let simonLook=0,simonEyeY=0,simonEyeP=0;   /* Simon's head + eye aim, eased in a
 /* --- the walk is PLAYABLE: arrows (or physical WASD, which lands on
    ZQSD for an AZERTY keyboard) steer him, screen-relative — the camera
    is axis-aligned, so up walks into the room. The pilot (tickGuest) only
-   drives when asked — "Sit down with Simon", the nudge chip, the manual's
+   drives when asked — "Sit down with me", the dock, the manual's
    "Take me to the chair" — and the first arrow or tap takes it back. */
 const GUEST_KEYMAP={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
   KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
@@ -17499,11 +17602,12 @@ function tickGuest(a,dtT){
   if(a.state==="walk"){
     /* the chair claims him: this ring is the ONLY way the dialogue
        starts, and SEAT_TRIGGER is the radius drawn on the floor */
-    if(Math.hypot(GUEST_SEAT.x-a.pos.x,GUEST_SEAT.z-a.pos.z)<SEAT_TRIGGER){startSit(a);return;}
+    if(Math.hypot(GUEST_SEAT.x-a.pos.x,GUEST_SEAT.z-a.pos.z)<SEAT_TRIGGER&&
+       !(TOUR.to&&a.moveTo===TOUR.to)){startSit(a);return;}   /* "Show me around" may cross the ring; it asked for a picture, not for the chair */
     /* He moves only when somebody says so. The visitor: the arrows
        (a.ctl, read at frame rate) or a tap on the floor (a.moveTo, the
        only control a phone has). Or the PILOT, and only on request —
-       "Sit down with Simon", the nudge chip, the manual's "Take me to the
+       "Sit down with me", the dock, the manual's "Take me to the
        chair". The automatic version of it went in August for a reason that
        still holds: a character who strolls off on his own answers the
        invitation for the visitor. Asked for, it is the answer they chose.
@@ -20310,7 +20414,7 @@ addEventListener("pointerdown",e=>{
      land on Simon and starts a section. It only became load-bearing when
      the bar rose above the zoom: the pills now sit over a full-screen
      layer, so every tap on them bubbles out here with the café listening. */
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.skip,.zoom,.jbx,.howto"))return;
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto"))return;
   /* The reading beat: the sheet is up across the whole frame. Clicking
      the sheet itself does nothing — you are reading it — but a click or
      tap BESIDE it puts it down, hushes the line and brings the options
@@ -21308,6 +21412,9 @@ const RESUME_DOC={key:"resume",title:"Simon Goffin — resume",
    you sit down on every device. This is only what the button does. */
 document.getElementById("cvPeek").addEventListener("click",()=>{
   if(cafeClosed)return;
+  /* on your feet there is no sheet within reach: the text resume, which is
+     the readable one anyway and carries the PDF */
+  if(guest.state==="walk"){VC.openCV();return;}
   if(TOUCH){openZoom(RESUME_DOC);return;}
   if(reading){endReading();return;}
   reading=true;
@@ -21345,14 +21452,14 @@ function leaveTable(){
   showSeatMarker(true);
   promptEl.style.display="";
   promptEl.textContent=DATA[lang].promptUp;
+  DOCK.hold=clock.elapsedTime+7;       /* the line about the chair, before the dock speaks again */
   saveVisit();
 }
 {
   const standBtn=document.getElementById("standUp");
   /* reduced motion never walks (lookActive gates the camera and the
      taps), so a visitor who stood up could never come back: hide it */
-  if(RM)standBtn.hidden=true;
-  else standBtn.addEventListener("click",leaveTable);
+  if(!RM)standBtn.addEventListener("click",leaveTable);   /* and renderDock() never shows it */
 }
 /* the ✕ on the raised sheet: the same move as a click beside it — hush
    the line if one is running, put the sheet down, bring the box up.
@@ -21570,17 +21677,19 @@ if("speechSynthesis"in window){speechSynthesis.getVoices();speechSynthesis.onvoi
 
    CLOSED is untouched: the card that says there is no café tonight. */
 const HOWTO={
- en:{title:"Welcome to my virtual coffee\u00A0☕",
-     /* the keyboard line names its keys and the touch line its tap, same
-        split as the manual below — each machine is told only what it can do.
+ en:{title:"Hi, I'm Simon Goffin",
+     /* Who, what, which way in — in the order a stranger asks (2026-12-22).
         "An AI voice" stays on this face and not only in the manual: it is
-        the disclosure, and a disclosure behind a "?" is not one. */
-     lead:["☕ Sit across the table and I'll walk you through my resume, section by section — my words, an AI voice: sound on if you can",
-           "🚶 Or look around first: walk with the arrow keys or WASD, and take the green chair whenever you like"],
-     leadTouch:["☕ Sit across the table and I'll walk you through my resume, section by section — my words, an AI voice: sound on if you can",
-                "🚶 Or look around first: tap the floor to walk, and take the green chair whenever you like"],
-     btn:"Sit down with Simon",
-     look:"Look around first",
+        the disclosure, and a disclosure behind a "?" is not one.
+        The second choice promises what the walls hold TODAY: stories, the
+        news, a jukebox. Not "every object is a piece of my career": the
+        diploma cabinet does not open yet and nothing in the room stands for
+        the bank. Change the line the day they do. */
+     pitch:"<b>Product Manager in private banking, Brussels.</b><br>This café is my resume. How would you like to visit it?",
+     sit:["☕ Sit down with me","I tell you my resume out loud, topic by topic. About 7 minutes, and you can skip."],
+     look:["🚶 Explore the café","Walk around at your own pace. Open the stories on the walls, play a record, join me later."],
+     sound:"🔊 Best with the sound on. My words, an AI voice, always subtitled.",
+     pdf:"Just the resume (PDF)",
      more:"How the café works",
      help:{title:"How the café works",
            /* Two cards for two machines (matchMedia pointer:coarse decides):
@@ -21591,16 +21700,16 @@ const HOWTO={
               wheel on a phone. */
            steps:["⌨️ Walk with the arrow keys or WASD (ZQSD works too) — have a wander, the place is mine",
             "🖱️ Drag to look around · scroll to zoom · hold Shift to run",
-            "🟡 To talk about my experience, step into the yellow circle and take the chair — the resume comes up and I fill in the gaps",
-            "🔎 The café hides its details: more actions are tucked away — walk up to things and a bubble tells you what they can do",
+            "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up and I fill in the gaps",
+            "🔎 The frames, the TV and the jukebox open: walk up to one, or press “Show me around”",
             "🔊 My words, an AI voice — turn your sound on (space hushes me)",
-            "📄 In a hurry? “Download it” hands you the CV to keep"],
+            "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            stepsTouch:["👆 Tap the floor and he walks there — have a wander, the place is mine",
             "🤳 Drag a finger to look around the room",
-            "🟡 To talk about my experience, step into the yellow circle — the resume comes up",
-            "🔎 The café hides its details: walk up to things and a bubble tells you",
+            "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up",
+            "🔎 The frames, the TV and the jukebox open: walk up to one, or press “Show me around”",
             "🔊 My words, an AI voice — turn your sound on",
-            "📄 In a hurry? “Download it” hands you the CV to keep"],
+            "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            go:"Take me to the chair",
            back:"Back to the café",
            backWelcome:"Back"},
@@ -21620,8 +21729,14 @@ function renderHowto(mode){
   const el=document.getElementById("howto");
   const go=document.getElementById("enterBtn"),alt=document.getElementById("altBtn");
   const more=document.getElementById("howMore");
+  const pitch=document.getElementById("hPitch"),sound=document.getElementById("hSound"),
+        pdf=document.getElementById("hCv");
   const H=HOWTO[lang];
   let title,lines;
+  const front=mode!=="closed"&&mode!=="help";
+  el.querySelector(".hcard").classList.toggle("welcome",front);
+  pitch.hidden=sound.hidden=!front;
+  pdf.hidden=!front||!CV_FILE;
   if(mode==="closed"){
     title=H.closed.title;lines=H.closed.steps;
     go.textContent=H.closed.btn;go.hidden=false;
@@ -21634,13 +21749,15 @@ function renderHowto(mode){
     alt.textContent=entering?h.back:h.backWelcome;alt.hidden=false;
     more.hidden=true;
   }else{
-    title=H.title;
-    lines=(TOUCH&&H.leadTouch)?H.leadTouch:H.lead;
-    /* reduced motion never walks, so "look around" has nothing to offer:
-       one line, one button, and the button seats you as it always has */
-    if(RM)lines=lines.slice(0,1);
-    go.textContent=H.btn;go.hidden=false;
-    alt.textContent=H.look;alt.hidden=RM;
+    title=H.title;lines=[];
+    const card=c=>'<span class="cttl">'+c[0]+'</span><span class="ctxt">'+c[1]+'</span>';
+    pitch.innerHTML=H.pitch;sound.textContent=H.sound;
+    pdf.textContent=H.pdf;if(CV_FILE)pdf.href=CV_FILE;
+    go.innerHTML=card(H.sit);go.hidden=false;
+    /* reduced motion never walks, so "explore" has nothing to offer: one
+       card, and it seats you as it always has */
+    alt.innerHTML=card(H.look);alt.hidden=RM;
+    go.parentNode.classList.toggle("solo",RM);
     more.textContent=H.more;more.hidden=false;
   }
   /* the credit sits on the front door (welcome, closed), not in the manual */
@@ -21649,7 +21766,6 @@ function renderHowto(mode){
   el.querySelector(".hsteps").innerHTML=lines.map(x=>"<li>"+x+"</li>").join("");
 }
 renderHowto();
-promptEl.textContent=TOUCH?DATA[lang].promptTouch:DATA[lang].prompt;
 /* The fade-out's display:none lands 450 ms after the click. Before the
    card could be reopened that timer was harmless; now a "?" pressed inside
    that window would show the card and have the old timer hide it again,
@@ -21695,8 +21811,8 @@ function closeHelp(){
 }
 /* ---------------- THE ENTRANCE ----------------
    Two ways in, one per welcome button, both starting at the door.
-   "Sit down with Simon" walks you to the table on the pilot (you can take
-   the wheel back with any arrow or tap). "Look around first" hands you the
+   "Sit down with me" walks you to the table on the pilot (you can take
+   the wheel back with any arrow or tap). "Explore the café" hands you the
    arrows and the room. The first line is spoken from the moment you step
    in, so it starts INSIDE this click, the last user gesture available: a
    cold play() seconds later is refused by Safari — which is why everything
@@ -21765,13 +21881,12 @@ function startEntrance(how){
     playChain(["welcome_hi"]);
     return;
   }
-  /* Look around first: you drive, the prompt says how — and on a phone
+  /* Explore: you drive, the prompt says how — and on a phone
      that is a different instruction, not none. Simon calls the welcome
      across the room, in a new order: hello, then where the chair is, and
      only then the wander. The tour is the long part, and the end of a
      long line is the part a visitor has already stopped listening to. */
   guest.mode="manual";
-  promptEl.textContent=walkPrompt();
   primeClips(["welcome_chair","welcome_tour","welcome_chair"]);   /* the last is the nudge's */
   nudgeT=0;nudged=false;
   playChain(["welcome_hi","welcome_chair","welcome_tour"]);
@@ -21779,18 +21894,24 @@ function startEntrance(how){
 
 /* ---------------- THE PILOT, AND THE NUDGE ----------------
    Two ways the room now walks you to the table on request — the welcome's
-   "Sit down with Simon" and, for whoever chose to look around and then
+   "Sit down with me" and, for whoever chose to look around and then
    could not find the chair, a chip forty seconds in. The manual's "Take
    me to the chair" is the third door to the same function. */
-function walkPrompt(){
-  return TOUCH?"Tap the floor to walk · drag to look — head for the arrow ☕"
-              :"Arrows to walk · drag to look · Shift to run — head for the arrow ☕";
-}
+/* What the dock's line says to somebody on their feet, by how far they have
+   got: the keys until they have used them, then what there is to find, then
+   nothing — the buttons are enough, and an instruction that never leaves
+   stops being read. It used to end on "head for the arrow", in a sentence
+   that opened on "arrows": the keys and the beacon under one word. */
+const HINTS=TOUCH
+  ?{keys:"👆 Tap the floor to walk · drag to look around",
+    look:"Walk up to a frame, the TV or the jukebox to open it"}
+  :{keys:"<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or click the floor to walk · drag to look around",
+    look:"Walk up to a frame, the TV or the jukebox to open it"};
 function pilotPrompt(){
-  /* say how to get the wheel back: being walked somewhere you did not mean
-     to go, with no way to stop it, is worse than never being walked */
-  return TOUCH?"Walking you to the table — tap the floor to take over"
-              :"Walking you to the table — press an arrow key to take over";
+  /* being walked somewhere you did not mean to go, with no way to stop it,
+     is worse than never being walked: "Let me walk", right under this line,
+     is that way — and an arrow key or a tap on the floor still is too */
+  return "Walking you to Simon's table";
 }
 function startPilot(){
   guest.mode="auto";
@@ -21801,20 +21922,20 @@ function startPilot(){
      .08 m out of the window niche, from where no route was left */
   guest.route=null;guest.floorDiscs=null;guest.rReplans=0;
 }
-/* The visitor took the wheel back. Whoever had been nudged gets the chip
-   again — it is still the shortcut they will want in a minute. */
+/* The visitor took the wheel back. Whoever had been nudged is nudged again
+   — it is still the shortcut they will want in a minute. */
 function stopPilot(){
   if(guest.mode!=="auto")return;
   guest.mode="manual";guest.walkTarget=null;guest.route=null;guest.floorDiscs=null;
-  if(nudged&&!everSat){showSeatChip(true);return;}
-  promptEl.style.display="";promptEl.textContent=walkPrompt();
+  if(nudged&&!everSat)nudgeTalk(true);
+  promptEl.style.display="";
 }
-/* From anywhere in the room: the chip, the manual. Both are clicks, and the
+/* From anywhere in the room: the dock, the manual. Both are clicks, and the
    click is the last gesture before the table — so the seated line is
    primed here, the same as on the walk-in. */
 function goToChair(){
   if(guest.state!=="walk"||cafeClosed||RM)return;
-  showSeatChip(false);
+  nudgeTalk(false);
   primeUpTo("seated",1);
   startPilot();
   promptEl.style.display="";promptEl.textContent=pilotPrompt();
@@ -21829,22 +21950,17 @@ function goToChair(){
    busy, not lost. Never over him: it waits for the end of a line. */
 const NUDGE_AT=40;
 let nudgeT=0,nudged=false;
-const seatChip=document.getElementById("seatChip");
-function showSeatChip(on){
-  if(!seatChip)return;
-  seatChip.hidden=!on;
-  document.body.classList.toggle("chipup",!!on);   /* the subtitle track steps up over it */
-  if(on)promptEl.style.display="none";   /* it takes the prompt's place */
-}
-if(seatChip)seatChip.addEventListener("click",goToChair);
+/* it was a chip of its own over the prompt; the way to the table is in the
+   dock from the first second now, so the nudge is that button asking */
+function nudgeTalk(on){document.getElementById("dockTalk").classList.toggle("nudge",!!on);}
 function tickNudge(raw){
   if(nudged||everSat||RM||cafeClosed)return;
   if(guest.state!=="walk"||guest.mode==="auto")return;
-  if(!lookActive()||JB.playing)return;
+  if(!lookActive()||JB.playing||TOUR.item)return;   /* being shown around is busy too */
   nudgeT+=Math.min(raw,.25);       /* a backgrounded tab returns one huge frame — not lost time */
   if(nudgeT<NUDGE_AT||speaking)return;
   nudged=true;
-  showSeatChip(true);
+  nudgeTalk(true);
   playChain(["welcome_chair"]);
 }
 /* ---------------- SITTING DOWN ----------------
@@ -21863,7 +21979,7 @@ function arriveAtTable(){
   readerMakeRoom(!!(guest.sit&&guest.sit.k>=1));
   if(entered)return;
   entered=true;
-  showSeatChip(false);
+  nudgeTalk(false);
   if(helpOpen())dismissHowto();    /* the manual was up while the pilot walked him in */
   /* Walked in on "…that coffee together." (the pilot from the doorway,
      4.2 s, is about as long as the greeting, 3.9): cutting it
@@ -21905,8 +22021,8 @@ function endReading(){
 }
 /* The primary button on every face: sit (welcome), the way to the table
    (help, on your feet), the resume (closed). Both welcome buttons count as
-   the same "enter" — the counter's enum is closed server-side, and the
-   funnel that matters (enter → section) reads the same either way. */
+   the same "enter", so the funnel (enter → section) reads as it always
+   has; which of the two it was travels as the item, "sit" or "look". */
 document.getElementById("enterBtn").addEventListener("click",()=>{
   if(cafeClosed){VC.openCV();return;}   /* closed: the button is the way to the CV, not a seat */
   if(howtoMode==="help"){
@@ -21915,7 +22031,7 @@ document.getElementById("enterBtn").addEventListener("click",()=>{
   }
   if(entering)return;
   dismissHowto();
-  PING.tap("enter");
+  PING.tap("enter","sit");
   startEntrance("sit");
 });
 document.getElementById("altBtn").addEventListener("click",()=>{
@@ -21923,9 +22039,10 @@ document.getElementById("altBtn").addEventListener("click",()=>{
   if(howtoMode==="help"){closeHelp();return;}
   if(entering)return;
   dismissHowto();
-  PING.tap("enter");
+  PING.tap("enter","look");
   startEntrance("look");
 });
+document.getElementById("hCv").addEventListener("click",()=>PING.tap("cvdl"));
 document.getElementById("howMore").addEventListener("click",openHelp);
 {
   const helpBtn=document.getElementById("helpBtn");
@@ -22476,6 +22593,13 @@ function updateReadHint(dt){
     const d=Math.hypot(_rdV.x-guest.pos.x,_rdV.z-guest.pos.z);
     if(d<bd){bd=d;best=JB_HINT;}
   }
+  /* brought here by "Show me around": what he came for, not whatever hangs
+     nearest — two frames on that wall are 40 cm apart */
+  if(TOUR.item&&!guest.moveTo){
+    TOUR.item.mesh.getWorldPosition(_rdV);
+    const d=Math.hypot(_rdV.x-guest.pos.x,_rdV.z-guest.pos.z);
+    if(d<TOUR_REACH){bd=0;best=TOUR.item.jb?JB_HINT:TOUR.item;}
+  }
   if(!best||bd>3.4){readHint.classList.remove("on");hintItem=null;return;}
   best.mesh.getWorldPosition(_rdV);
   const gh=best.mesh.geometry.parameters;
@@ -22524,6 +22648,7 @@ function openZoom(it){
      the tap-to-walk order, the keyboard — so this one line counts the newspapers, the
      plaque, the television and the jukebox, and there is nowhere else to forget. */
   PING.tap("read",it.key);
+  TOUR.seen.add(it.key);
   /* the jukebox rides the readable system for its hint and its click,
      but what opens is a player, not a picture */
   if(it.jb){openJukebox();return;}
@@ -22619,6 +22744,140 @@ addEventListener("keydown",e=>{
   }
 });
 
+/* ---------------- THE DOCK ----------------
+   What the visitor can do right now, bottom centre, as buttons (clarity
+   batch, 2026-12-22). Nothing in the scene has to tell it anything: ten
+   times a second it reads the state of the visit — on his feet, being
+   walked, reading the sheet, at the table, closed — and shows the buttons
+   that do something there. The DOM is written only when that changes. */
+const DOCK={el:document.getElementById("dock"),open:document.getElementById("dockOpen"),
+  talk:document.getElementById("dockTalk"),tour:document.getElementById("dockTour"),
+  stop:document.getElementById("dockStop"),stand:document.getElementById("standUp"),
+  cv:document.getElementById("cvPeek"),t:0,key:"",hold:0,walked:0,x:NaN,z:0};
+/* "Show me around": to = the walk order it posted (compared by reference: a
+   tap or a key replaces it and the tour is over), item = what he was taken
+   to, shown = offered since the last round, seen = opened, by any door. */
+const TOUR={item:null,to:null,shown:new Set(),seen:new Set(),turn:false};
+/* what tells something about Simon comes before what is only fun, and the
+   employee-of-the-month gag closes the round; inside a rank, the nearest */
+const tourRank=r=>r.key.indexOf("press-")===0?0:r.key==="plaque"?2:1;
+const TOUR_REACH=5.2;        /* the menu and the bar's TV hang behind a counter he cannot cross */
+const _dkV=new THREE.Vector3(),_dkN=new THREE.Vector3(),_dkQ=new THREE.Quaternion();
+function tourNext(){
+  if(guest.state!=="walk"||cafeClosed||RM||!READABLES.length)return;
+  if(guest.mode==="auto")stopPilot();
+  const free=r=>!TOUR.shown.has(r.key)&&!TOUR.seen.has(r.key)&&r!==TOUR.item;
+  let pool=READABLES.filter(free);
+  if(!pool.length){                    /* been everywhere: go round again */
+    TOUR.shown.clear();TOUR.seen.clear();
+    pool=READABLES.filter(r=>r!==TOUR.item);
+  }
+  let best=null,bd=1e9;
+  pool.forEach(r=>{
+    r.mesh.getWorldPosition(_dkV);
+    const d=tourRank(r)*100+Math.hypot(_dkV.x-guest.pos.x,_dkV.z-guest.pos.z);
+    if(d<bd){bd=d;best=r;}
+  });
+  if(!best)return;
+  TOUR.item=best;TOUR.shown.add(best.key);
+  /* a metre and a half in front of it, on the room's side of the wall, then
+     the nearest point he can stand on — the same order as a tap there */
+  best.mesh.getWorldPosition(_dkV);
+  _dkN.set(0,0,1).applyQuaternion(best.mesh.getWorldQuaternion(_dkQ));
+  if(_dkN.x*(1.6-_dkV.x)+_dkN.z*(.3-_dkV.z)<0)_dkN.multiplyScalar(-1);
+  const tt=tapTarget(_dkV.x+_dkN.x*1.5,_dkV.z+_dkN.z*1.5);
+  guestKeys.clear();
+  guest.moveTo=TOUR.to=[tt[0],tt[1]];TOUR.turn=true;
+  showWalkMarker(tt[0],tt[1]);
+}
+function tourEnd(){TOUR.item=null;TOUR.to=null;TOUR.turn=false;}
+/* the thing the gold button opens: what the bubble names, or what the tour
+   came for even while the camera is still turning to it */
+function dockItem(){
+  if(guest.state!=="walk"||guest.mode==="auto"||zoomItem)return null;
+  if(TOUR.item&&!guest.moveTo)return TOUR.item;
+  if(!hintItem||!readHint.classList.contains("on"))return null;
+  return hintItem===JB_HINT?READABLES.find(r=>r.jb)||null:hintItem;
+}
+function renderDock(){
+  const st=guest.state,walk=st==="walk",auto=walk&&guest.mode==="auto";
+  const inside=entering&&st!=="off"&&!cafeClosed;
+  const table=inside&&entered&&!closing;
+  const it=inside?dockItem():null;
+  const jbUp=it&&it.jb&&JB.on;
+  const hint=!inside||!walk||clock.elapsedTime<DOCK.hold?"":
+    auto?"auto":DOCK.walked<2.2?"keys":TOUR.seen.size||everSat?"none":"look";
+  const key=[inside,cafeClosed,st,auto,entered,closing,reading,speaking,it&&!jbUp?it.key:"",hint,TOUR.shown.size>0].join();
+  if(key===DOCK.key)return;
+  DOCK.key=key;
+  DOCK.el.hidden=!(inside||cafeClosed);
+  document.body.classList.toggle("docked",inside);
+  DOCK.open.hidden=!it||jbUp;
+  DOCK.el.classList.toggle("near",!DOCK.open.hidden);
+  DOCK.el.classList.toggle("sheet",reading);
+  if(it)DOCK.open.textContent=it.jb?"🎵 Play a record":"🔎 Open: "+it.title;
+  DOCK.talk.hidden=!walk||auto||!inside;
+  DOCK.tour.hidden=!walk||auto||!inside;
+  DOCK.tour.textContent=TOUR.shown.size?"🔎 Next stop":"🔎 Show me around";
+  DOCK.stop.hidden=!auto||!inside;
+  DOCK.stand.hidden=RM||!table||(st!=="seated"&&st!=="sit");
+  /* not between two states (getting up, sitting down: no sheet to raise yet),
+     and not while the first line runs over the raised sheet: Skip and the ✕
+     are the two ways on there, a button that only dropped it would be a third */
+  DOCK.cv.hidden=!inside||!(walk||table)||(reading&&speaking);
+  DOCK.cv.textContent=walk?"📄 Resume":reading?"📄 Put the resume down":"📄 See the resume";
+  if(skipBtn)skipBtn.textContent=reading?"⏭ Skip to the topics":"⏭ Skip";
+  if(hint==="keys"||hint==="look")promptEl.innerHTML=HINTS[hint];
+  else if(hint==="none")promptEl.textContent="";
+}
+DOCK.talk.addEventListener("click",()=>{tourEnd();goToChair();});
+DOCK.tour.addEventListener("click",tourNext);
+DOCK.stop.addEventListener("click",stopPilot);
+DOCK.open.addEventListener("click",()=>{const it=dockItem();if(it)openZoom(it);});
+/* a button clicked with the mouse keeps the focus, and the space bar — which
+   hushes Simon — would press it again. A keyboard's click has detail 0. */
+DOCK.el.addEventListener("click",e=>{
+  if(e.detail&&document.activeElement&&DOCK.el.contains(document.activeElement))document.activeElement.blur();
+});
+const simonTag=document.getElementById("simonTag");
+function tickDock(dt,t){
+  const walk=guest.state==="walk"&&entering&&!cafeClosed;
+  if(walk){
+    if(DOCK.x===DOCK.x&&guest.mode!=="auto")DOCK.walked+=Math.min(.2,Math.hypot(guest.pos.x-DOCK.x,guest.pos.z-DOCK.z));
+    DOCK.x=guest.pos.x;DOCK.z=guest.pos.z;
+    if(TOUR.item){
+      if(guest.ctl||guest.mode==="auto"||(guest.moveTo&&guest.moveTo!==TOUR.to))tourEnd();
+      else if(!guest.moveTo&&TOUR.turn){
+        /* arrived: he turns to it and the camera comes round behind him, unless
+           a hand is on the camera */
+        TOUR.item.mesh.getWorldPosition(_dkV);
+        const y=Math.atan2(_dkV.x-guest.pos.x,_dkV.z-guest.pos.z);
+        guest.yaw=angleDamp(guest.yaw,y,.09,dt);
+        CAM.yaw=angleDamp(CAM.yaw,y+Math.PI,.06,dt);
+        const off=Math.atan2(Math.sin(CAM.yaw-y-Math.PI),Math.cos(CAM.yaw-y-Math.PI));
+        if(Math.abs(off)<.03||dragId!==null)TOUR.turn=false;
+      }
+    }
+  }else{DOCK.x=NaN;if(TOUR.item)tourEnd();}
+  /* his name over his head, for as long as you are looking for him */
+  let on=walk&&!zoomItem;
+  if(on){
+    simonHead.getWorldPosition(_dkV);_dkV.y+=.17;
+    const far=camera.position.distanceTo(_dkV);
+    _dkV.project(camera);
+    on=far>1.3&&_dkV.z<1&&Math.abs(_dkV.x)<.97&&Math.abs(_dkV.y)<.9;
+    if(on){
+      const r=renderer.domElement.getBoundingClientRect();
+      const sx=Math.max(r.left+58,Math.min(r.right-58,r.left+(_dkV.x*.5+.5)*r.width));   /* half its width: never cut by the edge */
+      simonTag.style.transform="translate("+sx.toFixed(1)+"px,"+
+        (r.top+(-_dkV.y*.5+.5)*r.height).toFixed(1)+"px) translate(-50%,-100%)";
+    }
+  }
+  simonTag.classList.toggle("on",on);
+  DOCK.t-=dt;
+  if(DOCK.t<=0){DOCK.t=.1;renderDock();}
+}
+
 function walkOrder(cx,cy){
   /* a tap on something you can read is not a walk order */
   const rd=pickReadable(cx,cy);
@@ -22711,7 +22970,7 @@ function lookActive(){
 }
 addEventListener("pointerdown",e=>{
   if(!lookActive()||e.button!==0)return;
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.howto,.cv,.zoom,.jbx,.seatchip"))return;
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.howto,.cv,.zoom,.jbx,.dock"))return;
   touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   /* THE SECOND FINGER IS A PINCH, and a pinch is neither a look nor a
      walk. The first finger keeps its drag state, so lifting the second
@@ -23031,6 +23290,7 @@ function animate(){
     updateClock();          /* the wall clock keeps the visitor's time */
   }
   updateChase(dt);           /* outside the block: the street keeps its chases after closing */
+  tickDock(dt,t);            /* outside too: closed, it holds the one line that says so */
 
   /* Simon */
   simonHead.position.y=SIMON_HEAD_Y+Math.sin(t*1.2)*.008;

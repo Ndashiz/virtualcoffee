@@ -24,15 +24,18 @@ lui-même dans « How I built this », au second palier.
 
 **Anglais uniquement** : les scripts n'existent qu'en anglais. La narration est
 rendue hors ligne par Kokoro (voix `bm_george`) à partir de ces mêmes textes —
-les mots sont de Simon, la voix non, et la carte d'accueil le dit dès sa première ligne.
+les mots sont de Simon, la voix non, et la carte d'accueil le dit sur sa face avant.
 
 ## 2. Ce qu'on peut y faire
 
-**La carte d'accueil pose une seule question, avec deux boutons.**
-« **Sit down with Simon** » : le personnage entre côté porte et **marche
-seul jusqu'à la chaise** — une flèche ou un tap sur le sol reprend la main
-à tout moment. « **Look around first** » : la salle est à vous et **rien ne
-bouge tant que vous ne bougez pas** ; deux façons de le déplacer, **les
+**La carte d'accueil dit qui, quoi, et par où entrer** (lot « clarté »,
+2026-12-22) : Simon Goffin, Product Manager en banque privée ; ce café est
+son CV ; deux cartes qui annoncent ce qu'on y gagne et combien de temps ça
+prend. « **Sit down with me** » : le personnage entre côté porte et **marche
+seul jusqu'à la chaise** — une flèche, un tap sur le sol ou « Let me walk »
+reprend la main à tout moment. « **Explore the café** » : la salle est à
+vous et **rien ne bouge tant que vous ne bougez pas**. Dessous, « **Just the
+resume (PDF)** » pour qui n'a que trente secondes. Debout, deux façons de le déplacer, **les
 flèches** ou **un tap sur le sol** — la seule dont dispose un téléphone.
 En pied de carte, « *Developed by La Goffinerie* » renvoie vers
 lagoffinerie.be, le studio qui a construit le café ; dans la salle, une
@@ -56,11 +59,18 @@ cushion is yours »), et seulement ensuite la visite — la plomberie,
 l'électricité, faites-en le tour. La fin d'une longue réplique est la
 partie qu'on n'écoute déjà plus. Sur le chemin assis, il ne dit que
 bonjour. Si **quarante secondes** passent debout sans trouver la chaise,
-une pastille « **☕ Take me to the chair** » apparaît et il redit la phrase
+le bouton « **☕ Talk to Simon** » se met à battre et il redit la phrase
 de la chaise. La pastille **?** en haut à droite est le mode d'emploi
 complet, à tout moment — et, debout, une porte de plus vers la table.
 
-Sur le chemin « regarder d'abord », **les flèches sont à vous** (WASD physique aussi — ZQSD sur un AZERTY,
+**La barre du bas** (`#dock`) montre à tout moment ce qu'on peut faire, sous
+forme de boutons qui le font : debout, *Talk to Simon · Show me around ·
+Resume*, et un bouton doré *Open: …* devant ce qui s'ouvre ; à table,
+*Explore the café · See the resume* ; pendant qu'il parle, *Skip*. *Show me
+around* vous emmène d'un objet à l'autre, les cadres qui parlent de Simon
+d'abord. Son **nom flotte au-dessus de sa tête** tant que vous êtes debout.
+
+Sur le chemin « explorer », **les flèches sont à vous** (WASD physique aussi — ZQSD sur un AZERTY,
 déplacement relatif à l'écran), **caméra à la troisième personne** dans son
 dos. La chaise libre porte une **balise** : anneau au sol, flèche qui flotte
 au-dessus, colonne de lumière visible d'un bout à l'autre de la salle — et si
@@ -114,10 +124,13 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 
 | Action | Résultat |
 |---|---|
-| « Sit down with Simon » (carte d'accueil) | Il entre et marche seul jusqu'à la chaise ; une flèche ou un tap reprend la main |
-| « Look around first » (carte d'accueil) | La salle est à vous ; Simon dit d'abord où est la chaise, puis vous invite à flâner |
+| « Sit down with me » (carte d'accueil) | Il entre et marche seul jusqu'à la chaise ; une flèche, un tap ou « Let me walk » reprend la main |
+| « Explore the café » (carte d'accueil) | La salle est à vous ; Simon dit d'abord où est la chaise, puis vous invite à flâner |
 | Pastille **?** (en haut à droite) · `Échap` pour la refermer | Le mode d'emploi complet, à tout moment — et debout, « Take me to the chair » |
-| « ☕ Take me to the chair » (40 s debout sans s'être assis) | Il vous emmène à la chaise, d'où que vous soyez, et Simon redit où elle est |
+| « Just the resume (PDF) » (carte d'accueil) | Le PDF, sans entrer |
+| « 🔎 Show me around », puis « Next stop » (barre du bas, debout) | Il vous emmène devant le prochain objet à ouvrir et la caméra se tourne vers lui |
+| « 📄 Resume » (barre du bas, debout) | Le CV en texte, avec le lien vers le PDF |
+| « ☕ Talk to Simon » (barre du bas, debout) | Il vous emmène à la chaise, d'où que vous soyez ; après 40 s debout sans s'être assis, le bouton bat et Simon redit où elle est |
 | Flèches / WASD (pendant la marche) | Vous pilotez votre personnage jusqu'à la chaise |
 | Clic / tap sur le sol | Il marche jusqu'au point visé (la seule commande d'un mobile) |
 | Glisser à la souris · molette · `Maj` | Tourner la caméra · reculer · sprinter |
@@ -130,9 +143,9 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 | Les cinq entendues | Second palier : off the clock, l'IA, pourquoi la banque, comment j'ai construit ça — plus l'outro |
 | Cliquer Simon | La section « off the clock » (deux bières sur la table), une fois le palier ouvert |
 | L'outro (ou touche `0`) | Il conclut, puis le café ferme (le lien LinkedIn, lui, est là depuis la première option) |
-| Pastille ⏭ Skip ou `espace` | Le fait taire — la section reste alors non entendue |
-| « 📄 See the resume » / « ⬇ Download it » / « in — LinkedIn » | Sous la boîte dès la première option, même pendant qu'il parle : la feuille remonte (au doigt, c'est la visionneuse plein écran qui s'ouvre — voir plus bas), le CV se télécharge (le **PDF**, `CV_Simon_Goffin_2026.pdf`), ou le profil s'ouvre |
-| « 🚶 Leave the table » | Il se lève (même animation qu'à l'assise, jouée à l'envers) et la salle est à vous ; l'anneau se rallume, et en revenant s'asseoir la boîte rouvre telle quelle — sections validées, palier, outro compris |
+| Bouton ⏭ Skip (barre du bas) ou `espace` | Le fait taire — la section reste alors non entendue |
+| « 📄 See the resume » (barre du bas) / « ⬇ Download the resume » / « in — LinkedIn » (sous la boîte) | Dès la première option, même pendant qu'il parle : la feuille remonte (au doigt, c'est la visionneuse plein écran qui s'ouvre — voir plus bas), le CV se télécharge (le **PDF**, `CV_Simon_Goffin_2026.pdf`), ou le profil s'ouvre |
+| « 🚶 Explore the café » (barre du bas, à table) | Il se lève (même animation qu'à l'assise, jouée à l'envers) et la salle est à vous ; l'anneau se rallume, et en revenant s'asseoir la boîte rouvre telle quelle — sections validées, palier, outro compris |
 | Les tables de la vitrine | Deux clients épisodiques entrent par la porte, s'installent aux tables du devant et repartent — les chaises de la vitrine ne sont plus jamais toutes vides bien longtemps |
 | Le serveur | Plateau en main, il porte un café à qui vient de s'asseoir — posé **devant** le client, pas au milieu de la table — et revient débarrasser la tasse quand la place se libère |
 | Le jukebox du mur avant | Silent disco : casques sans fil, cinq habitués qui viennent danser sur l'audio réel ; la voix de Simon garde toujours la priorité (ducking), s'asseoir renvoie la foule, le son suit la distance à l'émetteur |

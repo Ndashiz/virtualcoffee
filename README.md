@@ -1,20 +1,36 @@
 # Virtual Coffee
 
-An interactive 3D resume. The welcome card asks one question with two
-buttons. **"Sit down with Simon"** walks your character in from the door and
-across the room to the chair facing him — any arrow key or a tap on the floor
-takes the wheel back. **"Look around first"** hands you the room: **the arrow
-keys are yours** (physical WASD works too, which lands on ZQSD for AZERTY, or a
-tap on the floor — the only control a phone has), and nothing moves until you
-move it. A third-person camera follows you — drag to look, wheel to pull back,
-Shift to run — and the chair across the table is marked by a ring on the
-floor, an arrow and a sign above it: the **green cushion**. Simon greets you
-the moment you step in; on the look-around path he says where the chair is
-*before* he tells you to have a wander, and if forty seconds go by without you
-finding it, a **"☕ Take me to the chair"** chip appears and he says it again.
-The **?** pill in the corner is the full manual, any time — and, while you are
-on your feet, one more way to the table. The conversation itself waits until
-you are actually in the chair.
+An interactive 3D resume. The welcome card answers, in the order a stranger
+asks: who (Simon Goffin, Product Manager in private banking), what (this café
+is my resume), and which way in, as two cards that say what you get and how
+long it takes. **"Sit down with me"** walks your character in from the door
+and across the room to the chair facing him — any arrow key, a tap on the
+floor or **"Let me walk"** takes the wheel back. **"Explore the café"** hands
+you the room: **the arrow keys are yours** (physical WASD works too, which
+lands on ZQSD for AZERTY, or a tap on the floor — the only control a phone
+has), and nothing moves until you move it. Under them, **"Just the resume
+(PDF)"** for whoever has thirty seconds. A third-person camera follows you —
+drag to look, wheel to pull back, Shift to run — and the chair across the
+table is marked by a ring on the floor, an arrow and a sign above it: the
+**green cushion**. Simon greets you the moment you step in, with his **name
+over his head** for as long as you are on your feet; on the exploring path he
+says where the chair is *before* he tells you to have a wander, and if forty
+seconds go by without you finding it, **"Talk to Simon"** starts to pulse and
+he says it again. The **?** pill in the corner is the full manual, any time.
+The conversation itself waits until you are actually in the chair.
+
+**The dock** (`#dock`, bottom centre) holds everything the visitor can do right
+now, as buttons that do it; `renderDock()` reads the state of the visit ten
+times a second and writes the DOM only when the answer changes. On your feet:
+*Talk to Simon · Show me around · Resume*, plus a gold *Open: …* in front of
+something that opens. Being walked: *Let me walk*. At the table: *Explore the
+café · See the resume*. While he talks: *Skip*. A new action goes there, not in
+a fourth corner. *Show me around* (`tourNext()`) walks you to the next thing
+you have not opened — the frames about Simon first, then the rest, the
+employee-of-the-month gag last — on the same planned route as a tap on the
+floor, then turns the camera to it. Do not make the card promise that every
+object is a piece of his career until the diploma cabinet opens and the bank
+has an object of its own.
 
 Why two buttons: the card used to have one, labelled "Take a seat", and it
 seated nobody — it dropped you standing in the doorway. A visitor who has just
@@ -34,7 +50,7 @@ marker; ask for it again and he says so before repeating himself. Work
 experience has two openings and picks the one that fits what you have already
 heard. Once all five are done a **second tier** opens — off the clock, AI long
 term, why banking, how I built this — along with the wrap-up. The box carries
-a permanent **See the resume / Download it / Leave the table** row from its
+a permanent **Download the resume / LinkedIn** row from its
 first option: seeing the sheet again or keeping it must never be more than one
 tap away. On a touchscreen that tap opens the sheet full-screen in the readers'
 overlay instead of lifting it into the room — a whole A4 framed on a phone is
@@ -1387,7 +1403,7 @@ The cost is two copies of the content. **When the CV changes, update both** —
 
 ### Stacking order
 
-`overlays 12 · sign 20 · prompt 20 · dialogue box 23 · subtitles 24 · skip 25 ·
+`overlays 12 · sign 20 · prompt 20 · dialogue box 23 · dock 23 · subtitles 24 · skip 25 (phones) ·
 how-to 50 · text resume 60 · tools 70`
 
 The tools cluster is on top of everything on purpose: the resume pill has to be
@@ -1505,7 +1521,7 @@ The **welcome is one take cut in three** at its own pauses — 3.91 s and
 112 kb/s · 24 kHz · mono — so that its parts can play in a different order
 than they were spoken: hello, then where the chair is, then the tour. The end
 of a long line is the part a visitor has already stopped listening to, and the
-chair is the one sentence of it that matters. "Sit down with Simon" plays only
+chair is the one sentence of it that matters. "Sit down with me" plays only
 `welcome_hi` on the walk-in (the rest is an invitation to wander, which that
 visitor has just declined) and lets it finish before `seated`; the nudge
 replays `welcome_chair`. The uncut take is kept in **`audio/en/source/`** —

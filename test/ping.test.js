@@ -271,12 +271,14 @@ console.log('\n— the vocabulary —');
   t.ping.tap('linkedin');
   t.ping.tap('nonsense');
   t.ping.tap('read', 'nonsense-item');
+  t.ping.tap('enter', 'look');
   check('known events and items go, unknown ones never leave the page', t.sent.map(mask).slice(1), [
     'e=section&s=<sid>&l=en&r=direct&i=howibuilt',
     'e=read&s=<sid>&l=en&r=direct&i=press-business',
     'e=cvdl&s=<sid>&l=en&r=direct',
     'e=linkedin&s=<sid>&l=en&r=direct',
     'e=read&s=<sid>&l=en&r=direct',
+    'e=enter&s=<sid>&l=en&r=direct&i=look',
   ]);
 }
 
