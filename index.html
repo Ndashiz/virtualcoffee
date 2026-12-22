@@ -2171,15 +2171,16 @@ const HDR_TYPE=CAN_HALF?THREE.HalfFloatType:THREE.UnsignedByteType;
                   cafe model per frame, 4x less VRAM.
      shadowType   PCF, NOT Basic. Basic is a single tap — hard, stair-
                   stepped edges under a warm spot on a parquet floor, and
-                  that soft pool of light IS the room's look. PCF costs 17
-                  taps against PCFSoft's 16, so it is not cheaper per
-                  fragment; we take it because it is the only 2D shadow
-                  path in r134 that reads shadow.radius, and the radius is
-                  what buys back the softness the halved map just lost.
+                  that soft pool of light IS the room's look. We take it
+                  because it is the only 2D shadow path in r134 that reads
+                  shadow.radius, and the radius is what buys back the
+                  softness the halved map just lost. The desktop's PCFSoft
+                  is no longer r134's: its branch is replaced by a penumbra
+                  that widens with distance (lot 2, below winDir).
      shadowRadius under PCF the 17 taps sit at 0, +/-r/2 and +/-r texels:
                   r=2 keeps them on adjacent texels, r=3 leaves 1.5-texel
-                  holes and rings the penumbra. Inert on "high" — PCFSoft
-                  hardcodes its kernel and never reads the field.
+                  holes and rings the penumbra. On "high" only its SIGN is
+                  read: negative is the sun.
      aniso        16x on a six-inch screen is bandwidth spent on detail
                   nobody can resolve. The floor and the window bar are the
                   surfaces grazing enough to care, and 2x carries them. */
@@ -5410,11 +5411,26 @@ function dressLife(mats){
   const water=lathe([[0,.006],[.032,.006],[.035,.07],[0,.07]],18);
   const carafe=lathe([[0,0],[.055,0],[.058,.006],[.06,.13],[.04,.19],[.03,.24],[.033,.25],[.03,.25],[.027,.19],[.052,.13],[.05,.008],[0,.008]],22);
   const carafeW=lathe([[0,.008],[.05,.008],[.052,.12],[.03,.16],[0,.16]],22);
-  function glass(x,y,z,full){b.add(glassM,tumbler,mtx(x,y,z));if(full)b.add(waterM,water,mtx(x,y,z));}
-  /* Simon's table: a carafe on the guest's side, a glass each */
-  b.add(glassM,carafe,mtx(-.58,TOP,.18));b.add(waterM,carafeW,mtx(-.58,TOP,.18));
+  function glass(x,y,z,full){b.add(glassM,tumbler,mtx(x,y,z));if(full)b.add(waterM,water,mtx(x,y,z));caust(x,y,z,.037,.1);}
+  /* GLASS DOES NOT CAST LIKE WOOD (lot 2): out of the shadow maps, and a
+     faint shade with a bright core laid on the wood instead, stretched away
+     from what lights it — his lamp on his table, the sun on the window bar,
+     nothing in particular elsewhere. */
+  const causts=[];
+  function caust(x,y,z,r,h){
+    let dx=0,dz=0;
+    if(x<-1.6){dx=h*1.92;dz=-h*.15;}
+    else if(Math.hypot(x,z+.15)<.75){const k=h/(2.7-y-h);dx=x*k;dz=(z+.3)*k;}
+    const l=Math.hypot(dx,dz),g=new THREE.PlaneGeometry(2*r+l+.03,2*r+.03);
+    g.rotateX(-Math.PI/2);g.rotateY(-Math.atan2(dz,dx||1e-6));g.translate(x+dx/2,y+.0014,z+dz/2);
+    causts.push({g:g,m:new THREE.Matrix4()});
+  }
+  /* Simon's table: a carafe on the guest's side, a glass each. The top is a
+     disc of .716 round (0,-.15): the guest's glass stood at .734, in the air,
+     and the carafe half over the edge, until their shadows fell beside it */
+  b.add(glassM,carafe,mtx(-.5,TOP,.06));b.add(waterM,carafeW,mtx(-.5,TOP,.06));caust(-.5,TOP,.06,.06,.22);
   /* his glass right of his cup: at (.2,-.62) it stood under his right hand */
-  glass(-.45,TOP,.43,true);glass(.52,TOP,-.40,true);
+  glass(-.41,TOP,.25,true);glass(.52,TOP,-.40,true);
   /* a teaspoon on his saucer, a sugar stick beside it, torn */
   const spoon=new THREE.BoxGeometry(.1,.003,.012);
   b.add(steelM,spoon,mtx(.44,.8195,-.54,0,.4));
@@ -5450,7 +5466,7 @@ function dressLife(mats){
   b.add(blackM,softSlab(.13,.045,.01,.02,.003),mtx(5.17,TOP,-.75,0,-.4));
   /* the two tables the sitters use keep a flower, not clutter */
   for(const t of[[3.07,1.81],[.21,2.45]]){
-    b.add(glassM,lathe([[0,0],[.022,0],[.024,.12],[.014,.15],[.016,.16],[0,.16]],14),mtx(t[0],TOP,t[1]));
+    b.add(glassM,lathe([[0,0],[.022,0],[.024,.12],[.014,.15],[.016,.16],[0,.16]],14),mtx(t[0],TOP,t[1]));caust(t[0],TOP,t[1],.024,.14);
     b.add(greenM,rodGeo([t[0],TOP+.02,t[1]],[t[0]+.01,TOP+.3,t[1]+.005],.0025,.002,5));
     b.add(terraM,new THREE.IcosahedronGeometry(.022,1),mtx(t[0]+.012,TOP+.31,t[1]+.005));
   }
@@ -5526,7 +5542,17 @@ function dressLife(mats){
   /* one draw call for every matte flat colour here, not seven */
   batchMerge(b,[paperM,kraftM,greenM,terraM,fabricM,corkM,jacketM],
     new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.3}));
-  b.build(scene,{cast:!TOUCH});
+  b.build(scene,{cast:!TOUCH}).forEach(function(m){if(m.material===glassM||m.material===waterM)m.castShadow=false;});
+  LIFE.caust=new THREE.Mesh(mergeGeos(causts),new THREE.MeshBasicMaterial({map:ctex(128,64,function(x,w,h){
+    x.clearRect(0,0,w,h);x.save();x.scale(2,1);
+    let g=x.createRadialGradient(32,32,0,32,32,31);
+    g.addColorStop(0,"rgba(22,14,8,.2)");g.addColorStop(.55,"rgba(22,14,8,.6)");g.addColorStop(.8,"rgba(22,14,8,.32)");g.addColorStop(1,"rgba(22,14,8,0)");
+    x.fillStyle=g;x.fillRect(0,0,64,64);
+    g=x.createRadialGradient(36,32,0,36,32,13);
+    g.addColorStop(0,"rgba(255,226,180,.6)");g.addColorStop(.5,"rgba(255,214,160,.2)");g.addColorStop(1,"rgba(255,214,160,0)");
+    x.fillStyle=g;x.fillRect(0,0,64,64);x.restore();
+  }),transparent:true,depthWrite:false}));
+  LIFE.caust.userData.noProbe=true;LIFE.caust.renderOrder=-1;scene.add(LIFE.caust);
   /* the floor, worn where everybody stands: in front of the till, in the
      door's arc, along the counter — the oil polished lighter and matte */
   const wearM=new THREE.MeshBasicMaterial({map:ctex(256,256,paintWear),transparent:true,depthWrite:false,
@@ -5828,18 +5854,24 @@ const ATL_MAT={
 /* an opal globe on a bronze gallery and stem, hung from `topY` */
 function makeGlobe(r,c,topY){
   const mats=CAFE.mats;
-  const mat=new THREE.MeshStandardMaterial({color:0xf3eee6,emissive:0xffd4a0,
-    emissiveIntensity:1.15,roughness:.3,envMapIntensity:.45});
+  const mat=new THREE.MeshStandardMaterial({color:0xb4ada2,emissive:0xffd4a0,
+    emissiveIntensity:GLOBE_E,roughness:.3,envMapIntensity:.45});
   /* Opal glass lit from inside is not a flat disc: the light crosses more
      glass toward the rim, so the limb darkens, and the lamp itself shows
      through as a soft hot centre. A uniform emissive read as a paper circle
      stuck on the wall (DA audit, 2026-09-29). View-dependent, so it holds
-     from any seat; the hot centre is HDR and the bloom takes it. */
+     from any seat; the hot centre is HDR and the bloom takes it.
+     It was all there and all burnt: 1.15 on a white body put the whole ball
+     over the film curve's shoulder. Lower, on a greyer body, the shading
+     shows; and the gallery now shades the top through the glass (vOpY, the
+     sphere's own height; lot 2, 2026-12-22). */
   mat.onBeforeCompile=function(sh){
-    sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>",
+    sh.vertexShader="varying float vOpY;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvOpY=normal.y;");
+    sh.fragmentShader="varying float vOpY;\n"+sh.fragmentShader.replace("#include <emissivemap_fragment>",
       "#include <emissivemap_fragment>\n"+
       "float opalNdv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);\n"+
-      "totalEmissiveRadiance*=mix(.3,1.,pow(opalNdv,1.4))+.8*pow(opalNdv,16.);");
+      "totalEmissiveRadiance*=mix(vec3(.34,.25,.17),vec3(1.),pow(opalNdv,1.2))+.7*pow(opalNdv,12.);\n"+
+      "totalEmissiveRadiance*=1.-.6*smoothstep(.62,.97,vOpY);");
   };
   mat.customProgramCacheKey=function(){return "opalGlobe";};
   const g=new THREE.Mesh(new THREE.SphereGeometry(r,28,18),mat);
@@ -5980,7 +6012,7 @@ const LM={mats:[],base:[],k:1};
    would be lit twice. Specular stays live. Stored as sqrt(E/EMAX) in a JPG:
    smooth data, 8 bits, a hundredth of a PNG's weight. If a file is missing
    the painted maps simply stay. */
-const GI={EMAX:6,gain:1,dir:"gi/",tex:{},recv:{},
+const GI={EMAX:6,gain:1.25,dir:"gi/",tex:{},recv:{},
   names:["floor","ceiling","backWall","frontWall","leftWall","shopWall"]};
 {const q=/[?&]gigain=([\d.]+)/.exec(location.search);if(q)GI.gain=+q[1];}   /* tuning only */
 /* The receivers run on under the walls that stand on them, so the outer
@@ -6390,12 +6422,13 @@ function dimLightMaps(k){LM.k=k;for(let i=0;i<LM.mats.length;i++)LM.mats[i].ligh
    an empty room. (The bar's three globes follow their pendant records
    through applyPendant, which the loader re-runs on arrival.) */
 function atelierNight(){
-  dimLightMaps(.2);                            /* the cove, the pools, the halo: a night light */
+  dimLightMaps(.16);                           /* the cove, the pools, the halo: a night light */
   /* the steel mirrors a painted DAY panorama (STEEL_ENV): at night that
      lit the machine up like a lamp */
   if(CAFE.mats&&CAFE.mats.inox)CAFE.mats.inox.envMapIntensity=.12;
   if(ATL.keyGlobe)ATL.keyGlobe.mat.emissiveIntensity=.02;
   if(ATL.kick)ATL.kick.visible=false;
+  if(LIFE.caust)LIFE.caust.visible=false;        /* nothing left to focus */
   PICTURE_GLOW.color.setHex(0x4a3824);          /* their pools are at 20% */
 }
 
@@ -8371,7 +8404,7 @@ if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
    hemisphere is only a floor to stand on, not the fill it used to be, and
    the old ochre key (0xffb867) is a softer 2900 K: warm-on-warm was what
    turned the parquet orange. */
-const hemi=new THREE.HemisphereLight(0xdfe7ee,0x6a5644,.3);
+const hemi=new THREE.HemisphereLight(0xdfe7ee,0x6a5644,.38);
 scene.add(hemi);
 /* the key now has a SOURCE: it hangs inside the big opal globe over
    Simon's table (ATL.keyGlobe) */
@@ -8385,25 +8418,31 @@ keySpot.shadow.camera.near=.5;
 keySpot.shadow.camera.far=6;
 keySpot.shadow.normalBias=.02;
 keySpot.shadow.bias=-.0002;
-/* Dead on "high", and always has been: r134's PCFSoft branch hardcodes a
-   one-texel kernel and never reads shadowRadius — only the PCF branch and
-   the point-light path (we have no shadow-casting point) do. Kept and
-   driven by the profile because on "low" the type IS PCF, and this is the
-   knob that hides the 1024 map. */
+/* On "high" the value is not read, only its sign (positive: a lamp, see
+   SHADOWS THAT SOFTEN below). On "low" the type is PCF, and this is the knob
+   that hides the 1024 map. */
 keySpot.shadow.radius=QUALITY.shadowRadius;
 scene.add(keySpot,keySpot.target);
 /* warm, now that it is the late sun the street shows (was 0xd4e3f2) */
-const winDir=new THREE.DirectionalLight(0xf4e4cc,.72);
+/* 1.9, from .72 (lot 2): it lit two thirds of the room through the walls and
+   was kept low for it. Held to the bay it can be the sun. What the room lost
+   comes back as bounce: GI.gain and the hemisphere. */
+const winDir=new THREE.DirectionalLight(0xf4e4cc,1.9);
 winDir.position.set(-5,3.2,-.8);
 winDir.target.position.set(0,.6,-1.2);
 winDir.castShadow=true;
 winDir.shadow.mapSize.set(QUALITY.shadowSize,QUALITY.shadowSize);
-/* The playable area fits in ~3x3 m: a tight shadow camera buys ~3x
-   sharper shadows for the same GPU cost. */
-winDir.shadow.camera.left=-3.5;winDir.shadow.camera.right=3.5;
-winDir.shadow.camera.top=3;winDir.shadow.camera.bottom=-.5;
-winDir.shadow.camera.near=.5;
-winDir.shadow.camera.far=14;
+/* CUT TO THE BAY (environment audit, lot 2, 2026-12-22). The box was 7 m by
+   3.5 m and stopped at -.5 up the light's frame, while the beam that comes
+   through the bay runs from -1.19 (the sill) to .17 (the lintel): the lower
+   half of the sun reached the floor with no shadow in it at all. This one is
+   the opening plus a margin, so its texels are finer too. Outside of it
+   there is no sun to shadow: see SUN_MASK. */
+const SUN_BOX={l:-2.75,r:3.6,b:-1.4,t:.4,n:.5,f:14};
+winDir.shadow.camera.left=SUN_BOX.l;winDir.shadow.camera.right=SUN_BOX.r;
+winDir.shadow.camera.top=SUN_BOX.t;winDir.shadow.camera.bottom=SUN_BOX.b;
+winDir.shadow.camera.near=SUN_BOX.n;
+winDir.shadow.camera.far=SUN_BOX.f;
 winDir.shadow.normalBias=.02;
 winDir.shadow.bias=-.0002;
 scene.add(winDir,winDir.target);
@@ -8413,23 +8452,20 @@ scene.add(winDir,winDir.target);
    shadow of a crown — and it sways, which is the one thing in a room that
    says there is weather outside.
      · It is drawn in the light's own space: three already hands every lit
-       fragment its position seen from the sun (vDirectionalShadowCoord, 7 m
-       by 3.5 m), so the foliage is a few sines of that — no texture, no
+       fragment its position seen from the sun (vDirectionalShadowCoord, back
+       to metres through SUN_BOX), so the foliage is a few sines of that — no texture, no
        uniform, no new varying, and it lands on people, tables and floor
        alike. The crown hides the upper rays only (LEAF_Y0..Y1, metres up
        the light's frame: the floor's pool runs from -.5 at the bay to 1.0
        four metres in, Simon's table top is at .63), so the light that lands
        deep in the room is dappled and the foot of the bay keeps a clear sun.
-       And it STOPS at the bay's lintel (LEAF_Y2..Y3, the opening ends at
-       .97): the plaster does not cast (NO_CAST), so as far as the shadow
-       map knows the sun goes straight through the wall above the bay and
-       lands on the shopfront wall, the jukebox, the top of the back wall.
-       That light was always there and always plain; with foliage in it the
-       shopfront wall came out spotted like a leopard (in production for an
-       hour on 2026-12-20, no view of the bench looked that way).
+       And it STOPS at the bay's lintel (LEAF_Y2..Y3): until lot 2 the sun
+       went through the plaster above it (NO_CAST) and the shopfront wall
+       came out spotted like a leopard (an hour in production, 2026-12-20).
+       SUN_MASK now stops the sun itself there; the street still reads this.
      · The flag is the SIGN of shadow.radius. r134's PCF kernel is
-       symmetric and PCFSoft never reads the radius, so -1 filters exactly
-       like 1; no other directional light in the page casts a shadow, but
+       symmetric, so on a phone -1 filters exactly like 1, and our own
+       PCFSoft reads the sign as "this is the sun"; no other directional light in the page casts a shadow, but
        one that did would not get leaves by accident.
      · The sway costs nothing either: sunSway() slides the light AND its
        target sideways together, so the sun's direction — and every real
@@ -8438,26 +8474,116 @@ scene.add(winDir,winDir.target);
        texel of drift made every hard shadow edge in the room crawl.
        Nothing moves under prefers-reduced-motion, or once the café is
        closed (no sun, no shadow map). */
-winDir.shadow.radius=-1;
+winDir.shadow.radius=-1;       /* minus one minus the sway: see sunSway() */
 THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(
   "vDirectionalShadowCoord[ i ] ) : 1.0;",
   "vDirectionalShadowCoord[ i ] ) : 1.0;\n"+
   "\t\tif(directionalLightShadow.shadowRadius<0.){\n"+
-  "\t\t\tvec2 lf=vec2(vDirectionalShadowCoord[ i ].x*7.,vDirectionalShadowCoord[ i ].y*3.5);\n"+
+  "\t\t\tvec2 lf=vec2(SUN_L+3.5+vDirectionalShadowCoord[ i ].x*SUN_W,SUN_B+.5+vDirectionalShadowCoord[ i ].y*SUN_H);\n"+
   "\t\t\tfloat lc=smoothstep(LEAF_Y0,LEAF_Y1,lf.y+.25*sin(lf.x*1.4+.6))*(1.-smoothstep(LEAF_Y2,LEAF_Y3,lf.y));\n"+
   "\t\t\tfloat ln=sin(lf.x*12.1+sin(lf.y*7.3)*1.9)*sin(lf.y*14.3+sin(lf.x*6.1)*2.1)+.6*sin(lf.x*29.+lf.y*7.)*sin(lf.y*25.-lf.x*6.);\n"+
   "\t\t\tdirectLight.color*=1.-lc*LEAF_K*(1.-smoothstep(-.75,-.05,ln));\n"+
   "\t\t}");
-THREE.ShaderChunk.lights_pars_begin="#define LEAF_Y0 .2\n#define LEAF_Y1 .6\n#define LEAF_Y2 .95\n#define LEAF_Y3 1.2\n#define LEAF_K .6\n"+THREE.ShaderChunk.lights_pars_begin;
 const SUN0=winDir.position.clone(),SUNT0=winDir.target.position.clone();
 /* the shadow camera's own right-hand axis: across the light, level */
 const SUN_RIGHT=new THREE.Vector3().subVectors(SUNT0,SUN0).cross(new THREE.Vector3(0,1,0)).normalize();
+/* ---- THE SUN ONLY COMES IN THROUGH THE BAY (lot 2, 2026-12-22) ----
+   The plaster is NO_CAST, so the sun went through it: over the lintel, under
+   the sill, and onto the shopfront wall ten metres in. No blocker mesh: the
+   opening is a rectangle, so the fragment is walked back along the ray to
+   the wall's plane (x -3.28) and tested against it. The edge softens with
+   the distance travelled, as a penumbra does. Out of the bay's beam the
+   light is switched off before its shadow is looked up — most of the room,
+   and cheaper than what it replaces. Only x -3.25..7.1 is masked: the street
+   keeps this light at SUN_BODY, .38 of 1.9, i.e. the .72 it was tuned with.
+   PEOPLE keep the same .72 out of the beam (they take no shadow and were
+   graded with the window's side lit:
+   `getShadow` is a macro in their program, which is how they are told). */
+const SUN_MASK=(function(){
+  const d=new THREE.Vector3().subVectors(SUNT0,SUN0).normalize(),u=new THREE.Vector3().crossVectors(SUN_RIGHT,d);
+  const v3=function(v){return "vec3("+v.toArray().map(function(n){return n.toFixed(5);}).join(",")+")";};
+  THREE.ShaderChunk.lights_pars_begin=
+    "#define SUN_L "+SUN_BOX.l.toFixed(3)+"\n#define SUN_B "+SUN_BOX.b.toFixed(3)+
+    "\n#define SUN_W "+(SUN_BOX.r-SUN_BOX.l).toFixed(3)+"\n#define SUN_H "+(SUN_BOX.t-SUN_BOX.b).toFixed(3)+
+    "\n#define SUN_N "+SUN_BOX.n.toFixed(3)+"\n#define SUN_D "+(SUN_BOX.f-SUN_BOX.n).toFixed(3)+"\n"+
+    "float sunBay(vec3 c,float sway){\n"+
+    "\tvec3 P="+v3(SUN0)+"+"+v3(SUN_RIGHT)+"*(SUN_L+c.x*SUN_W+sway)+"+v3(u)+"*(SUN_B+c.y*SUN_H)+"+v3(d)+"*(SUN_N+c.z*SUN_D);\n"+
+    "\tif(P.x<-3.25||P.x>7.1)return SUN_BODY;\n"+
+    "\tfloat t=(P.x+3.28)*"+(1/d.x).toFixed(5)+",w=.012+.02*t;\n"+
+    "\tvec2 q=(P-"+v3(d)+"*t).yz;\n"+
+    "\tvec2 e=smoothstep(vec2(-w),vec2(w),q-vec2(1.1,-3.24))*smoothstep(vec2(-w),vec2(w),vec2(2.4,2.3)-q);\n"+
+    "\treturn e.x*e.y;\n}\n"+THREE.ShaderChunk.lights_pars_begin;
+  const call="directLight.color *= all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap[ i ]";
+  const c=THREE.ShaderChunk.lights_fragment_begin;
+  if(c.indexOf(call)<0){console.warn("[vc] sun mask: chunk not found");return false;}
+  THREE.ShaderChunk.lights_fragment_begin=c.replace(call,
+    "if(directionalLightShadow.shadowRadius<0.){\n"+
+    "\t\t\tfloat sb=sunBay(vDirectionalShadowCoord[ i ].xyz,-1.-directionalLightShadow.shadowRadius);\n"+
+    "\t\t\t#ifdef getShadow\n\t\t\tsb=mix(SUN_BODY,1.,sb);\n\t\t\t#endif\n"+
+    "\t\t\tdirectLight.color*=sb;if(sb<.002)directLight.visible=false;\n\t\t}\n\t\t"+call);
+  return true;
+})();
+/* ---- SHADOWS THAT SOFTEN AS THEY LEAVE THE OBJECT (lot 2) ----
+   r134's PCFSoft filters one texel whatever the distance, so a chair back
+   was as sharp on the floor 80 cm below as its foot was at contact, and
+   loose arcs lay about the parquet. This is PCSS cut down: six taps find how
+   far above the surface the blockers are, twelve filter over the penumbra
+   that distance gives. Both kernels are the same spiral turned per pixel.
+     · the key is a 17 cm lamp (its globe is 22): penumbra = size x gap /
+       distance to the blocker; the sun is a .02 slope, softer than the real
+       one (.005) because this one shines through a crown.
+     · the bias grows with the tap's offset: a wide kernel on a surface that
+       is not square to the light finds the surface itself.
+     · nothing in the search: lit; six out of six: full shade. The twelve
+       are only read in between.
+   Phones keep PCF (SHADOWMAP_TYPE_PCF): this branch is not in their code. */
+(function(){
+  const k="shadowmap_pars_fragment",c=THREE.ShaderChunk[k],
+    g=c.indexOf("float getShadow("),a=c.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )",g),
+    b=c.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )",a);
+  if(g<0||a<0||b<0){console.warn("[vc] soft shadows: chunk not found");return;}
+  THREE.ShaderChunk[k]=c.slice(0,a)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      bool sun=shadowRadius<0.;
+      float zr=sun?shadowCoord.z*SUN_D:KEY_NF/(KEY_F-shadowCoord.z*KEY_FN);
+      vec2 perM=sun?vec2(1./SUN_W,1./SUN_H):vec2(.5/(zr*KEY_TAN));
+      float a0=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      vec2 o=vec2(cos(a0),sin(a0));
+      const mat2 GA=mat2(-.737369,.675490,-.675490,-.737369);
+      float sum=0.,cnt=0.;
+      for(int j=0;j<6;j++){
+        float rr=sqrt((float(j)+.5)*.16667)*.11;
+        float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o*rr*perM));
+        d=sun?d*SUN_D:KEY_NF/(KEY_F-d*KEY_FN);
+        if(d<zr-.004-rr){sum+=d;cnt+=1.;}
+        o=GA*o;
+      }
+      if(cnt>5.5)shadow=0.;
+      else if(cnt>0.){
+        float av=sum/cnt;
+        float pen=clamp(sun?.02*(zr-av):.17*(zr-av)/av,.003,.13);
+        shadow=0.;
+        for(int j=0;j<12;j++){
+          float rr=sqrt((float(j)+.5)*.08333)*pen;
+          float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+o*rr*perM));
+          d=sun?d*SUN_D:KEY_NF/(KEY_F-d*KEY_FN);
+          shadow+=step(zr-.004-rr,d);
+          o=GA*o;
+        }
+        shadow*=.08333;
+      }
+    `+c.slice(b);
+  const n=keySpot.shadow.camera.near,f=keySpot.distance;   /* three takes the light's distance as far */
+  THREE.ShaderChunk[k]="#define KEY_F "+f.toFixed(4)+"\n#define KEY_FN "+(f-n).toFixed(4)+"\n#define KEY_NF "+(n*f).toFixed(4)+
+    "\n#define KEY_TAN "+Math.tan(keySpot.angle).toFixed(5)+"\n"+THREE.ShaderChunk[k];
+})();
+THREE.ShaderChunk.lights_pars_begin="#define LEAF_Y0 .2\n#define LEAF_Y1 .6\n#define LEAF_Y2 .95\n#define LEAF_Y3 1.2\n#define LEAF_K .6\n#define SUN_BODY .38\n"+THREE.ShaderChunk.lights_pars_begin;
 function sunSway(t){
   if(RM||cafeClosed)return;
-  const texel=7/QUALITY.shadowSize;
+  const texel=(SUN_BOX.r-SUN_BOX.l)/QUALITY.shadowSize;
   const d=Math.round((Math.sin(t*.47)*.05+Math.sin(t*1.13+1.3)*.018)/texel)*texel;
   winDir.position.copy(SUN0).addScaledVector(SUN_RIGHT,d);
   winDir.target.position.copy(SUNT0).addScaledVector(SUN_RIGHT,d);
+  winDir.shadow.radius=-1-d;     /* the bay does not sway with the tree: the mask takes it back off */
 }
 const lampPts=[];
 /* Where the bar's globes hang is measured, not inherited. The model hung
@@ -8479,20 +8605,21 @@ const BAR_GLOBE_X0=[-.90,.371,1.642];   /* the model's own, for its bulbs */
    a point per fixture, built eagerly so closeCafe() works even while
    cafe.obj.txt is in flight. Each record's bulb mesh joins it when the
    model lands. */
+const GLOBE_E=.62,HALO=0xff9a48;   /* the opal's rest intensity; the painted halo's colour (LINEAR) */
 const pendants=[];
 function applyPendant(p){
   if(p.bulb)p.bulb.visible=p.lit;
   p.glow.visible=p.lit;
-  if(p.point)p.point.intensity=p.lit?(p.dim?.34:.85):0;
-  if(p.shade)p.shade.mat.emissiveIntensity=p.lit?(p.dim?.5:1.15):.02;
+  if(p.point)p.point.intensity=p.lit?(p.dim?.34:1.05):0;
+  if(p.shade)p.shade.mat.emissiveIntensity=p.lit?(p.dim?.5:GLOBE_E):.02;
 }
 function pendant(x,y,z,withPoint){
-  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffca5f,
-    blending:THREE.AdditiveBlending,depthWrite:false,opacity:.32}));
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:HALO,
+    blending:THREE.AdditiveBlending,depthWrite:false,opacity:.2}));
   spr.scale.set(.46,.46,1);spr.position.set(x,y,z);scene.add(spr);
   let p=null;
   if(withPoint){
-    p=new THREE.PointLight(0xffc68c,.85,6.5,2);
+    p=new THREE.PointLight(0xffc68c,1.05,6.5,2);
     p.position.set(x,y-.05,z);scene.add(p);lampPts.push(p);
   }
   pendants.push({bulb:null,glow:spr,point:p,lit:true,dim:false});
@@ -8733,16 +8860,21 @@ const RAFT={x0:1.05,x1:6.35,z0:-2.55,z1:2.65,y:3.02};
   }
   const felt=new THREE.PlaneGeometry(RAFT.x1-RAFT.x0+.12,len);
   felt.rotateX(Math.PI/2);
-  b.add(new THREE.MeshStandardMaterial({color:0x4b453f,roughness:1,envMapIntensity:.8,
+  b.add(new THREE.MeshStandardMaterial({color:0x393430,roughness:1,envMapIntensity:.8,
     emissive:0x0e0c0a,emissiveIntensity:1}),
     felt,mtx((RAFT.x0+RAFT.x1)/2,RAFT.y+.085,(RAFT.z0+RAFT.z1)/2));
   b.build(scene,{cast:false}).forEach(function(m){
     if(m.material!==raftOak)return;
     const n=m.geometry.attributes.position.count,per=n/nSlat,col=new Float32Array(n*3);
-    const R=rng(6071);
+    const R=rng(6071),N=m.geometry.attributes.normal,Y=m.geometry.attributes.position;
     for(let k=0;k<nSlat;k++){
       const t=.95+R()*.1,w=(R()-.5)*.04;           /* tone, and a hair warm/cool */
-      for(let i=k*per;i<(k+1)*per;i++){col[i*3]=t*(1+w);col[i*3+1]=t;col[i*3+2]=t*(1-w);}
+      for(let i=k*per;i<(k+1)*per;i++){
+        /* the underside catches the floor, the flanks darken into the gap.
+           The sun that came through the wall used to tell them apart (lot 2) */
+        const s=t*(N.getY(i)<-.5?1.32:Y.getY(i)>RAFT.y+.035?.3:.55);
+        col[i*3]=s*(1+w);col[i*3+1]=s;col[i*3+2]=s*(1-w);
+      }
     }
     m.geometry.setAttribute("color",new THREE.BufferAttribute(col,3));
   });
@@ -10193,6 +10325,18 @@ const menuBoard=new THREE.Group();
   const board=new THREE.Mesh(new THREE.PlaneGeometry(W,H),
     new THREE.MeshStandardMaterial({map:menuTex,roughness:.72,envMapIntensity:.35,
       emissive:0xffffff,emissiveMap:menuTex,emissiveIntensity:.11}));
+  /* the picture light's own fall-off: the spot below lights the slate evenly
+     (it is 22 cm out and the slate is near black), so the pool a brass bar
+     leaves under itself is written here: 24 cm down, 75 either side */
+  const lampK={value:1};         /* the pool follows the real lamp: dimmed at closing with it */
+  board.onBeforeRender=function(){lampK.value=menuBoard.userData.light.intensity/1.1;};
+  board.material.onBeforeCompile=function(sh){
+    sh.uniforms.uLampK=lampK;
+    sh.fragmentShader="uniform float uLampK;\n"+sh.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n"+
+      "float mgx=(vUv.x-.5)*"+(W/.75).toFixed(3)+";\n"+
+      "totalEmissiveRadiance+=uLampK*(diffuseColor.rgb*.8+vec3(.15,.1,.052))*exp(-(1.-vUv.y)*"+(H/.24).toFixed(3)+"-mgx*mgx);");
+  };
+  board.material.customProgramCacheKey=function(){return "menuLamp";};
   board.position.z=D-.004;menuBoard.add(board);
   const fb=new Batch();
   fb.add(CAFE.mats.bronze,new THREE.BoxGeometry(W+2*T,T,D),mtx(0,H/2+T/2,D/2));
@@ -11642,8 +11786,8 @@ function drawTV(t){
      looks like. 15 cm off the wall clears the worst corner of both sets
      with room to spare, and a bracket that deep is what a tilted screen
      hangs on anyway. */
-  [{w:1.30,pos:[-1.24,2.46,-4.60],rot:[.06,.13,0],glow:.32},
-   {w:1.70,pos:[5.85,1.56,-4.60],rot:[0,-.10,0],glow:.5}]
+  [{w:1.30,pos:[-1.24,2.46,-4.60],rot:[.06,.13,0],glow:.8},
+   {w:1.70,pos:[5.85,1.56,-4.60],rot:[0,-.10,0],glow:1.05}]
   .forEach(function(d){
     const g=new THREE.Group();
     const sw=d.w-FRAME*2,sh=sw*9/16;           /* 16:9, always */
@@ -11690,8 +11834,8 @@ function drawTV(t){
     const arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.13),armMat);
     arm.position.z=-.09;g.add(arm);
     /* the wash a screen throws on the wall either side of it */
-    const glow=new THREE.PointLight(0x8fb6ff,d.glow,2.4+d.w,2);
-    glow.position.set(0,0,.42);g.add(glow);
+    const glow=new THREE.PointLight(0x8fb6ff,d.glow,1.3+d.w*.7,2);
+    glow.position.set(0,0,.22);g.add(glow);   /* close: the wall beside the set has to answer first */
     glow.userData.base=d.glow;TV.glows.push(glow);
     /* back wall, face z=-4.75 — turned into the room, and the small one
        tipped down at the tables the way every one of these is hung */
@@ -17150,7 +17294,7 @@ function jbFrame(dt){
     const pd=pendants[gi];
     if(pd&&pd.glow){
       if(JB.gelW>.02)pd.glow.material.color.copy(l.color).multiplyScalar(.75+.6*JB.levelSlow);
-      else pd.glow.material.color.setHex(0xffca5f);
+      else pd.glow.material.color.setHex(HALO);
     }
     /* the opal globe itself takes the gel — a white ball throwing pink
        light reads as a lamp next to a coloured bulb, not as a gelled lamp */

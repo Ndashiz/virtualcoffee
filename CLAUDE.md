@@ -478,20 +478,40 @@ mechanics that bite:
 - **The sun comes through a tree, and the tree is in the shader**
   (`winDir`, light batch 2026-12-20): a second patch on
   `lights_fragment_begin` multiplies the directional light by a foliage
-  pattern drawn in the light's own space (`vDirectionalShadowCoord`, 7 m by
-  3.5 m; `LEAF_Y0/Y1/K`). No texture, no uniform. **It stops at the
-  bay's lintel (`LEAF_Y2/Y3`)**: the plaster is `NO_CAST`, so the sun
-  also lands, plain, on everything past the wall above the bay — with
-  foliage in it the shopfront wall was spotted (live for an hour). After
-  touching the pattern, look at all four walls, not only the floor. **The flag is the sign
-  of `winDir.shadow.radius` (-1)**: PCF is symmetric and PCFSoft ignores
-  the radius, so it filters like 1 — do not "fix" it to a positive value,
-  and do not give another shadow-casting directional light a negative
-  radius unless it should have leaves. `sunSway()` slides the light and
+  pattern drawn in the light's own space (`vDirectionalShadowCoord`, back to
+  metres through `SUN_BOX`; `LEAF_Y0/Y1/K`). No texture, no uniform. After
+  touching the pattern, look at all four walls, not only the floor. **The
+  flag is the sign of `winDir.shadow.radius`, and its value is the sway**
+  (`-1-d`): PCF is symmetric so it filters like 1, our PCFSoft reads the
+  sign as "the sun" — do not "fix" it to a positive value, and do not give
+  another shadow-casting directional light a negative radius. `sunSway()` slides the light and
   its target together, by whole shadow texels (a fractional slide makes
   every shadow edge crawl); it stops under `RM` and at night. Anything
   that moves `winDir` must go through `SUN0`/`SUNT0`, or the sway
   overwrites it on the next frame.
+- **The sun only enters by the bay** (`SUN_MASK`, environment audit lot 2,
+  2026-12-22). The plaster is `NO_CAST`, so the sun used to cross the walls
+  and light two thirds of the room; the room was tuned on that false fill.
+  `sunBay()` walks each fragment back to the bay's plane and tests it
+  against the opening (y 1.1..2.4, z -3.24..2.3, x -3.28): move or resize
+  the bay, change those numbers, and `SUN_BOX` (the shadow camera, cut to
+  the same beam) with them. `winDir` is 1.9 inside the beam; the street and
+  people out of it get `SUN_BODY` (.38) of that, i.e. the old .72: change
+  one, change the other. What the room lost comes back through `GI.gain`
+  (1.25) and `hemi` (.38), so a new bake needs its gain judged again.
+  The ceiling raft's relief is in its vertex colours for the same reason
+  (underside 1.32, flanks .55 to .3).
+- **Desktop shadows are our own PCSS**, in place of r134's `PCF_SOFT`
+  branch: 6 taps look for the blocker, 12 filter (read only in the
+  penumbra). The key is a 17 cm lamp, the sun a .02 slope. Its constants
+  (`KEY_*`, `SUN_*`) are baked in the shader from `keySpot` and `SUN_BOX`
+  at load: do not animate the key's angle, distance or near plane. Exactly
+  two lights may cast (the key, the sun); a third would be read as the key.
+  Phones keep plain PCF.
+- **Glass casts no shadow**: `glassM`/`waterM` are out of the maps, and
+  `caust()` lays a faint shade with a bright core on the wood
+  (`LIFE.caust`, one mesh, hidden at closing). It must fall ON something:
+  Simon's table is a disc of .716 round (0,-.15).
 - **People and the window** (`BAY_EDGE`, appended to `realShader`): an
   edge of light toward the bay (`uBay` = the shared `BAY`, 0 at closing
   time and for the television's people; `vWx` gates it to the room) and,
@@ -508,7 +528,8 @@ mechanics that bite:
   — measure it, never `readPixels` in the page.
   What the light batch looked at and left alone: the light maps (smooth
   already — doubling them would sharpen nothing), the opal globes and the
-  jukebox bulbs (limb darkening, hot centre and chaser were already in),
+  jukebox bulbs (limb darkening, hot centre and chaser were already in; the
+  globes were burnt flat all the same, `GLOBE_E` .62 since lot 2),
   the key's shadow map (1.6 mm a texel on Simon's table). Floating dust
   stays out: Simon removed it.
 - **Glass has no body** (materials batch, 2026-12-20). `glassLook(mat,

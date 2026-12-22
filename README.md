@@ -945,6 +945,17 @@ Four reports from Simon, on the live café:
   resume lies flat on the table instead of through it, the guest's cup
   stands beside it, and the trees no longer turn cream. Reference views to
   judge any later change: [`tools/vues/README.md`](tools/vues/README.md).
+- **Direct light and shadows.** (Environment audit, lot 2, 2026-12-22.) The
+  sun went through the walls and lit two thirds of the room; it now enters by
+  the bay only, brighter, and its patches soften with distance. Shadows are
+  sharp where an object touches and dissolve as they leave it, so the loose
+  arcs under chairs and stools are gone. Glasses cast a pale shade with a
+  bright core instead of a solid one (the guest's glass and the carafe were
+  hanging off the table: they stand on it). The opal globes have a shape
+  again and a warm halo, the menu's lamp has a beam, and the televisions
+  light the wall next to them. The room's bounce light was raised to make up
+  for the sun it lost. Cost: +0.4 ms seated, +0.5 facing the street, at
+  3200 x 1800.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

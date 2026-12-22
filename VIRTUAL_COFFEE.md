@@ -1220,6 +1220,28 @@ Dix-sept points sur cent cinquante : l'image finale et les défauts visibles.
 Coût : 26,0 → 26,3 ms assis, rien ailleurs. Restent à Simon : la taille du
 CV (88 cm) et la couleur de la nuit.
 
+### Audit de l'environnement, lot 2 (2026-12-22)
+
+Onze points : la lumière directe et les ombres.
+
+- **Le soleil n'entre que par la baie.** Il traversait les murs et éclairait
+  les deux tiers de la salle. Il est maintenant plus fort (0,72 → 1,9) mais
+  tenu à l'ouverture ; la lumière de rebond est relevée pour compenser
+  (lumière cuite × 1,25, ambiance 0,30 → 0,38). La rue ne change pas.
+- **Des ombres qui s'adoucissent en s'éloignant de l'objet**, au bureau.
+  Nettes au contact, dissoutes plus loin : les arcs isolés sous les chaises
+  et les tabourets ont disparu. Le téléphone garde l'ancien filtre.
+- **Le verre ne projette plus une ombre de bois** : une ombre pâle avec un
+  point clair au centre. Au passage, le verre du visiteur et la carafe
+  dépassaient du plateau ; ils sont posés dessus.
+- **Globes opalins** : le volume se lit, le haut est plus sombre, le halo est
+  chaud et non plus jaune-vert.
+- **Lampe de la carte** : un faisceau, plus fort en haut ; il baisse à la
+  fermeture. **Télés** : leur lueur touche le mur et l'étagère voisins.
+
+Coût : +0,4 ms assis, +0,5 ms côté rue (3200 × 1800, M4). Pas vérifié : un
+vrai téléphone, le balancement du feuillage en mouvement.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du
