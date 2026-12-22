@@ -64,8 +64,9 @@ Simon vous accueille de l'autre bout de la salle, et l'accueil est un seul
 enregistrement **découpé en trois** à ses propres silences (`welcome_hi`,
 `welcome_chair`, `welcome_tour`) pour pouvoir le rejouer dans un autre
 ordre : bonjour, **puis où est la chaise** (« the chair with the green
-cushion is yours »), et seulement ensuite la visite, sans la phrase sur la
-plomberie et l'électricité, coupée le 2026-12-22. La fin d'une longue réplique est la
+cushion is yours »), et seulement ensuite la visite, réenregistrée à part le
+2026-12-22 avec la même voix : elle dit que le café est son CV, que la vitrine
+porte ses diplômes, le panneau d'à côté ses postes et les journaux ses soirées. La fin d'une longue réplique est la
 partie qu'on n'écoute déjà plus. Sur le chemin assis, il ne dit que
 bonjour. Si **quarante secondes** passent debout sans trouver la chaise,
 le bouton « **☕ Talk to Simon** » se met à battre et il redit la phrase
@@ -1682,9 +1683,7 @@ lourd. Prévoir tout de même dif en 768 px et ~12 k triangles.
 - **la fenêtre côté rue est faite** (parking, van, lisière d'arbres derrière la
   devanture), **la fenêtre du mur gauche non** : elle garde le dégradé de ville
   peint. La carte livrait bien une forêt de ce côté-là, élaguée à la demande —
-  seuls les arbres côté parking sont embarqués ;
-- l'accueil parlé dit encore « visite la salle » sans annoncer le parcours sur
-  les murs : il faut réenregistrer `welcome_tour` avec la même voix.
+  seuls les arbres côté parking sont embarqués.
 
 **Documents de travail** (non publiés, dans le dossier du projet) :
 - `ART_DIRECTION_GTA5.md` — la revue de direction artistique complète ;

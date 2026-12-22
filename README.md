@@ -1536,10 +1536,17 @@ of a long line is the part a visitor has already stopped listening to, and the
 chair is the one sentence of it that matters. "Sit down with me" plays only
 `welcome_hi` on the walk-in (the rest is an invitation to wander, which that
 visitor has just declined) and lets it finish before `seated`; the nudge
-replays `welcome_chair`. `welcome_tour` lost its plumbing sentence on
-2026-12-22 (whole MPEG frames dropped between two silences, nothing re-encoded:
-14.4 s → 12.0 s). The uncut take is kept in **`audio/en/source/`** —
-re-record or re-cut from there, and keep the three texts in step with it.
+replays `welcome_chair`. The uncut take is kept in **`audio/en/source/`** for
+the first two. `welcome_tour` left it on 2026-12-22: re-recorded on its own
+(14.9 s) to say what the walls are.
+
+**Recording a line again.** Kokoro-82M v1.0, voice `bm_george`, British
+(`lang_code="b"`), speed 1.0 — that reproduces the clips here pause for pause.
+Then: silence trimmed to about 0.1 s at each end, peak at 0.85, mp3 112 kb/s ·
+24 kHz · mono. "Resume" has to be forced to the noun,
+`[resume](/ɹˈɛzjʊmˌA/)`, or it is read as the verb. A clip that changes under
+the same name needs a new `?v=` on its URL in `AUDIO`, or a returning browser
+plays the old words under the new subtitles.
 
 **Primed clips.** WebKit refuses a *cold* `play()` — one with no user gesture
 in the call stack — and `speak()` then falls back to the browser voice. The

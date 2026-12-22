@@ -2113,12 +2113,12 @@ const DATA={
       can be played in a different order than they were spoken — the chair
       FIRST, because the end of a long line is the part a visitor has
       already stopped listening to. The uncut take is audio/en/source/.
-      The tour lost one sentence on 2026-12-22 ("I did the plumbing, the
-      wiring, all of it"), cut mid-silence on whole frames: the first thing a
-      visitor heard about him was his trade as an electrician. */
+      The tour is no longer part of it: re-recorded on its own on 2026-12-22,
+      same voice, to say what the walls are (his diplomas, his jobs, his
+      evenings) instead of who did the plumbing. */
    welcome_hi:`Hey — there you are. Good to finally have the time for that coffee together.`,
    welcome_chair:`When you're ready, the chair with the green cushion is yours, and we'll talk properly.`,
-   welcome_tour:`Look, before we sit down, have a wander. This place is mine — and I don't just mean I rent it. Every detail in here I put there myself, which explains both the good bits and the odd bits. So take a look around.`,
+   welcome_tour:`Look, before we sit down, have a wander. This café is my resume. The cabinet holds my diplomas, the panel beside it my jobs, and the newspapers are what I do with my evenings. Open whatever catches your eye, I'll be right here.`,
    seated:`There it is. Take a proper look — it's all there in black and white. But a resume only tells you what I did, not how, or why, or whether I was any good at it. So pick a section and I'll fill in the gaps. Wherever you want to start.`,
    reclick:`Ah, you weren't listening. No worries, happens to the best of us — here it is again.`,
    education:`So, economics at Solvay — bachelor then master. I went there because I'm genuinely a fan of macro, of geopolitics, of the way political decisions land in an economy. And I liked that it runs on mathematics. Not always a fun game, that part, but a real one. After my studies I had this nagging feeling I needed to do something about coding. I'd taken a few courses on the side, basic SQL, a bit of Python. But I also wanted to go abroad before starting work. So I went to Amsterdam for Le Wagon — a full-stack bootcamp, backend and frontend. Nine weeks doesn't make you a developer. It makes you someone engineers can't bluff, and that's exactly what I wanted. Then COVID happened, I started my first job remotely from Amsterdam, and stayed a few extra months. No regrets there.`,
@@ -2166,7 +2166,7 @@ const AUDIO={
  en:{
   welcome_hi:"audio/en/welcome_hi.mp3",
   welcome_chair:"audio/en/welcome_chair.mp3",
-  welcome_tour:"audio/en/welcome_tour.mp3",
+  welcome_tour:"audio/en/welcome_tour.mp3?v=2",   /* same name, new words: without the version a returning browser plays the old take under the new subtitles */
   seated:"audio/en/seated.mp3",
   reclick:"audio/en/reclick.mp3",
   experience_open_a:"audio/en/experience_open_a.mp3",
