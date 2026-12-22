@@ -976,6 +976,12 @@ Four reports from Simon, on the live café:
   hand, with a gap where one was sold. All the print sits on one atlas.
   Cost, seated: 203 to 212 draw calls, 509k to 573k triangles; in time,
   below what that day's measurements could tell apart (+/-1 ms).
+- **Surfaces.** (Environment audit, lot 5, 2026-12-22.) Walls show brush
+  strokes and a trowelled relief instead of stains; each oak plank has its
+  own tone and polish, with fine broken seams, and the floor is worn where
+  people walk. Bronze reflects the room, the machine's steel is brushed
+  without bands, the travertine runs on from top to edge and has a few open
+  pores, and the bar's reeds keep their shade from across the room.
 - **The break.** (2026-12-18.) Once a loop HENRY TV cuts to a commercial:
   eight seconds of La Goffinerie — the three-shape mark, the name, what
   the studio does and `lagoffinerie.be` — full frame, no presenter, no

@@ -2416,6 +2416,9 @@ const aoMat=new THREE.ShaderMaterial({
          already holds the furniture's shade, so they take half of this one —
          enough for the people, who are not in the bake */
       float k=texture2D(tMark,vUv).a<.75?.5:1.;
+      /* the normal is read off the depth, so it is the facet's: a cup held to
+         the lens showed its polygons. Within arm's reach, less of it (lot 5) */
+      k*=smoothstep(.1,.9,-P.z);
       gl_FragColor=vec4(vec3(clamp(1.-occ*k*uIntensity/12.,0.,1.)),1.);
     }`,
   depthTest:false,depthWrite:false});
@@ -3231,40 +3234,71 @@ function rng(seed){
   return function(){s=s*16807%2147483647;return (s-1)/2147483646;};
 }
 function wrap9(w,h,fn){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)fn(i*w,j*h);}
-/* Limewash is laid in crossing strokes and dries cloudy: two scales of
-   variation (clouds, then strokes) over a mineral grain. Flat colour is
-   what made every wall here read as vinyl. */
-function paintLime(x,w,h,base,seed,amp){
-  const R=rng(seed);
-  x.fillStyle=base;x.fillRect(0,0,w,h);
-  for(let i=0;i<46;i++){
-    const cx=R()*w,cy=R()*h,r=w*(.09+R()*.22),light=R()<.5,a=(.02+R()*.035)*amp;
-    wrap9(w,h,function(dx,dy){
-      const g=x.createRadialGradient(cx+dx,cy+dy,0,cx+dx,cy+dy,r);
-      g.addColorStop(0,light?"rgba(255,251,242,"+a+")":"rgba(58,44,30,"+a+")");
-      g.addColorStop(1,"rgba(0,0,0,0)");
-      x.fillStyle=g;x.fillRect(cx+dx-r,cy+dy-r,r*2,r*2);
-    });
-  }
-  x.lineCap="round";
-  for(let i=0;i<260;i++){
-    const cx=R()*w,cy=R()*h,len=w*(.04+R()*.1),ang=(R()<.5?-1:1)*(.35+R()*.7);
-    const a=(.012+R()*.022)*amp,light=R()<.55,lw=w*(.012+R()*.03);
-    const ex=Math.cos(ang)*len,ey=Math.sin(ang)*len,bend=(R()-.5)*len*.5;
-    x.strokeStyle=light?"rgba(255,252,246,"+a+")":"rgba(66,52,38,"+a+")";
-    x.lineWidth=lw;
-    wrap9(w,h,function(dx,dy){
-      x.beginPath();x.moveTo(cx+dx,cy+dy);
-      x.quadraticCurveTo(cx+dx+ex*.5-ey*.3+bend,cy+dy+ey*.5+ex*.3,cx+dx+ex,cy+dy+ey);
-      x.stroke();
-    });
-  }
-  const n=(w*h/70)|0;
-  for(let i=0;i<n;i++){
-    x.fillStyle=R()<.5?"rgba(255,255,255,"+(.035*amp)+")":"rgba(0,0,0,"+(.04*amp)+")";
-    x.fillRect(R()*w,R()*h,1,1);
-  }
+/* PLASTER (environment audit, lot 5). It was soft round clouds over a scan
+   whose own stains were 40 cm wide and nearly black: the limewash read as
+   damp and the olive wall as mossy stone. What a wall keeps of the hand is
+   the BRUSH — long broad strokes, crossing, a few per cent apart — so one
+   field of strokes now drives all three: the colour, the relief and the
+   sheen, and they agree. Every noise below is a lattice read through whole
+   numbers of turns, so it tiles whatever way the strokes lean. */
+function strokeNoise(P,Q,a,b,c,d,seed){          /* P x Q cells, x along (a,b), y along (c,d): integers */
+  const R=rng(seed),G=new Float32Array(P*Q);for(let i=0;i<P*Q;i++)G[i]=R();
+  return function(u,v){
+    let x=P*(a*u+b*v),y=Q*(c*u+d*v),xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi;
+    fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);xi=((xi%P)+P)%P;yi=((yi%Q)+Q)%Q;
+    const x1=xi+1===P?0:xi+1,y1=(yi+1===Q?0:yi+1)*P;yi*=P;
+    return (G[yi+xi]*(1-fx)+G[yi+x1]*fx)*(1-fy)+(G[y1+xi]*(1-fx)+G[y1+x1]*fx)*fy;
+  };
 }
+const PLASTER=(function(){
+  const N=TOUCH?256:512,brush=new Float32Array(N*N),cloud=new Float32Array(N*N);
+  const A=strokeNoise(3,17,1,2,2,-1,51),A2=strokeNoise(5,43,1,2,2,-1,52),
+        B=strokeNoise(3,17,1,-2,2,1,53),B2=strokeNoise(5,43,1,-2,2,1,54),
+        M=strokeNoise(5,5,1,0,0,1,55),D=strokeNoise(2,13,1,0,0,1,58),X1=strokeNoise(4,4,1,0,0,1,61),X2=strokeNoise(4,4,1,0,0,1,62),
+        S=strokeNoise(6,6,1,0,0,1,63),C=strokeNoise(4,4,1,0,0,1,56),U=strokeNoise(9,9,1,0,0,1,57);
+  for(let j=0,i=0;j<N;j++)for(let k=0;k<N;k++,i++){
+    /* an arm swings: the strokes are bent by a slow warp, and they fade in
+       and out — ruled straight and even, they drew a herringbone */
+    const u0=k/N,v0=1-(j+.5)/N,u=u0+(X1(u0,v0)-.5)*.16,v=v0+(X2(u0,v0)-.5)*.16;
+    let m=(M(u0,v0)-.3)/.4;m=m<0?0:m>1?1:m;const f=.25+.75*S(u0,v0);
+    brush[i]=((A(u,v)*.6+A2(u,v)*.4-.5)*(1-m)+(B(u,v)*.6+B2(u,v)*.4-.5)*m)*f+(D(u,v)-.5)*.35*(1.2-f);
+    cloud[i]=C(u,v)*.5+U(u,v)*.5-.5;
+  }
+  return {N:N,brush:brush,cloud:cloud};
+})();
+function paintPlaster(x,w,h,base,seed,o){
+  const c=new THREE.Color(base),R=rng(seed),im=x.createImageData(w,h),d=im.data,N=PLASTER.N;
+  const r=c.r*255,g=c.g*255,b=c.b*255;
+  for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i+=4){
+    const q=(j*N/h|0)*N+(k*N/w|0),t=1+o.brush*PLASTER.brush[q]+o.cloud*PLASTER.cloud[q]+o.grain*(R()-.5);
+    d[i]=r*t;d[i+1]=g*t;d[i+2]=b*(1+(t-1)*.9);d[i+3]=255;
+  }
+  x.putImageData(im,0,0);
+}
+/* the relief: the wall's own waviness (30 cm, about a millimetre), the
+   ridges a float leaves between strokes, and the scan's grain on top */
+function plasterRelief(scan){
+  const N=PLASTER.N,H=new Float32Array(N*N),c=document.createElement("canvas");c.width=c.height=N;
+  const x=c.getContext("2d");let sd=null;
+  if(scan){x.drawImage(scan,0,0,N,N);sd=x.getImageData(0,0,N,N).data;}
+  const im=x.createImageData(N,N),d=im.data,rc=document.createElement("canvas");rc.width=rc.height=N;
+  const rx=rc.getContext("2d"),rm=rx.createImageData(N,N),e=rm.data;
+  for(let i=0;i<N*N;i++)H[i]=PLASTER.cloud[i]*4.4+PLASTER.brush[i]*.85;
+  for(let j=0;j<N;j++)for(let k=0;k<N;k++){
+    const i=j*N+k,l=j*N+(k+N-1)%N,t=j*N+(k+1)%N,up=((j+N-1)%N)*N+k,dn=((j+1)%N)*N+k,f=N/512;
+    let nx=(H[l]-H[t])*f,ny=(H[dn]-H[up])*f;
+    if(sd){nx+=(sd[i*4]-128)/127*1.5;ny+=(sd[i*4+1]-128)/127*1.5;}
+    const q=1/Math.sqrt(nx*nx+ny*ny+1);
+    d[i*4]=(nx*q*.5+.5)*255;d[i*4+1]=(ny*q*.5+.5)*255;d[i*4+2]=(q*.5+.5)*255;d[i*4+3]=255;
+    const g=(.9-PLASTER.brush[i]*.22-PLASTER.cloud[i]*.1)*255;e[i*4]=e[i*4+1]=e[i*4+2]=g;e[i*4+3]=255;
+  }
+  x.putImageData(im,0,0);rx.putImageData(rm,0,0);
+  return [c,rc].map(function(q){const t=new THREE.CanvasTexture(q);t.encoding=THREE.LinearEncoding;
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t;});
+}
+/* THE TWO WALLS: the hues of the 2026 design pass, cleaned. Simon's choice
+   (2026-12-22), over a lighter and warmer pair. */
+const WALL_LOOK={lime:"#e9e2d6",olive:"#4a5140"};
 /* Point de Hongrie in smoked oak — the parquet of every Brussels maison de
    maître, and the strongest single "premium" signal a floor can give. It
    replaces a strip parquet whose planks were each dealt a random tone
@@ -3325,11 +3359,23 @@ function paintChevron(x,w,h,seed,grain){
         x.beginPath();x.ellipse(R()*Lp,Wp*(.25+R()*.5),2.5+R()*3,1.2+R()*1.2,0,0,7);x.fill();
       }
       x.restore();
-      /* the seam: a hair of shadow round every plank */
-      x.strokeStyle="rgba(24,15,8,.6)";x.lineWidth=1.3;
-      x.beginPath();
-      x.moveTo(x0,y0);x.lineTo(x0+S,y0+dy);x.lineTo(x0+S,y0+dy+P);x.lineTo(x0,y0+P);
-      x.closePath();x.stroke();
+    }
+  }
+  /* the seams, once every plank is down: a hair, and not all the way. Drawn
+     round each plank they were laid twice, and the grid was stronger than
+     the wood (environment audit, lot 5). A tight joint disappears; one in
+     three does, over part of its length. */
+  x.lineCap="butt";x.lineWidth=w/1024;
+  for(let c=0;c<COLS;c++){
+    const up=c%2===0,x0=c*S;
+    for(let k=-3;k<ROWS+3;k++){
+      const R=rng(seed+c*613+(((k%ROWS)+ROWS)%ROWS)*89+31),y0=k*P+(up?0:S),dy=up?S:-S;
+      const seg=function(ax,ay,bx,by,a){
+        const gap=R()<.34,g0=R()*.7,g1=g0+.15+R()*.3;x.strokeStyle="rgba(30,19,11,"+a*(.7+R()*.6)+")";
+        [[0,gap?g0:1],[gap?Math.min(1,g1):1,1]].forEach(function(q){if(q[1]-q[0]<.01)return;
+          x.beginPath();x.moveTo(ax+(bx-ax)*q[0],ay+(by-ay)*q[0]);x.lineTo(ax+(bx-ax)*q[1],ay+(by-ay)*q[1]);x.stroke();});};
+      seg(x0,y0,x0+S,y0+dy,.42);
+      seg(x0,y0,x0,y0+P,.34);if(c===0)seg(w,y0,w,y0+P,.34);
     }
   }
 }
@@ -3413,10 +3459,10 @@ function tileTex(w,h,paint){
    six-inch screen cannot resolve the difference */
 const TEX_HI=TOUCH?512:1024;
 const floorTex=tileTex(TEX_HI,TEX_HI,(x,w,h)=>paintChevron(x,w,h,20260));
-const limeTex =tileTex(512,512,(x,w,h)=>paintLime(x,w,h,"#e4ddd1",4101,1));
-/* the olive is a tadelakt, burnished: the same cloud as the limewash at a
-   third of the stroke — at full strength the strokes read as camouflage */
-const oliveTex=tileTex(512,512,(x,w,h)=>paintLime(x,w,h,"#4a5140",4202,.32));
+const limeTex =tileTex(512,512,(x,w,h)=>paintPlaster(x,w,h,WALL_LOOK.lime,4101,{brush:.075,cloud:.05,grain:.02}));
+/* the olive is a tadelakt, burnished: the same strokes, a little stronger,
+   because a dark wall shows them less */
+const oliveTex=tileTex(512,512,(x,w,h)=>paintPlaster(x,w,h,WALL_LOOK.olive,4202,{brush:.17,cloud:.12,grain:.04}));
 const OAK_PAINT={staves:7,var:.07,r:198,g:163,b:121,lines:26,ink:"120,84,48",a0:.1,a1:.18,rays:24,joint:.18};
 const WALNUT_PAINT={staves:5,var:.1,r:98,g:66,b:47,lines:30,ink:"40,24,14",a0:.14,a1:.24,figure:.6,joint:.3};
 const oakTex  =tileTex(TEX_HI,TEX_HI,(x,w,h)=>paintWood(x,w,h,3301,OAK_PAINT));
@@ -4640,9 +4686,40 @@ function boxUV(geo,tile){
     x.strokeStyle="rgba(40,30,20,.9)";x.lineWidth=10;x.strokeRect(0,0,w,h);
   });
   const lime=std({map:limeTex,roughness:.93,envMapIntensity:.55});
+  /* THE FLOOR, plank by plank (lot 5). The texture is eight columns wide and
+     repeats, so a tone painted in it repeats too: here the shader finds which
+     plank of the ROOM it is on (the geometry of paintChevron, in metres) and
+     deals it its own tone, warmth and polish. Then the traffic (FLOOR_WEAR):
+     where people walk the oil is gone, paler and duller. */
+  function plankFloor(m){
+    m.onBeforeCompile=function(sh){
+      sh.uniforms.tWear=FLOOR_WEAR;sh.uniforms.uRoom={value:new THREE.Vector4(ROOM_X0,ROOM_Z0,1/(ROOM_X1-ROOM_X0),1/(ROOM_Z1-ROOM_Z0))};
+      sh.vertexShader="varying vec2 vFlr;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvFlr=position.xz;");
+      sh.fragmentShader="varying vec2 vFlr;\nuniform sampler2D tWear;\nuniform vec4 uRoom;\n"+sh.fragmentShader
+        .replace("#include <map_fragment>","#include <map_fragment>\n"+
+          "vec2 fq=vec2(vFlr.x,-vFlr.y)/.3;float fc=floor(fq.x),fs=fq.x-fc;"+
+          "float fk=mod(fc,2.)<.5?floor((fq.y-fs)*2.):floor((fq.y-1.+fs)*2.);"+
+          "vec3 fh=fract(sin(vec3(dot(vec2(fc,fk),vec2(12.99,78.23)),dot(vec2(fc,fk),vec2(39.35,11.14)),dot(vec2(fc,fk),vec2(73.16,52.24))))*4375.85)-.5;"+
+          "float fw=texture2D(tWear,(vFlr-uRoom.xy)*uRoom.zw).r;"+
+          "diffuseColor.rgb*=(1.+.2*fh.x)*vec3(1.+.05*fh.y,1.,1.-.09*fh.y);"+
+          "diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.75,1.5,1.24)+.02,fw*.6);")
+        .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.18*fh.z+fw*.16,.2,1.);");
+    };
+    m.customProgramCacheKey=function(){return "plankFloor";};
+    return m;
+  }
+  /* the edge of a stone top is sawn, not honed: duller than the top (lot 5) */
+  function sawnEdge(m){
+    m.onBeforeCompile=function(sh){
+      sh.fragmentShader=sh.fragmentShader.replace("#include <lights_physical_fragment>",
+        "roughnessFactor=min(1.,roughnessFactor+.22*(1.-smoothstep(.5,.95,abs(inverseTransformDirection(normal,viewMatrix).y))));\n#include <lights_physical_fragment>");
+    };
+    m.customProgramCacheKey=function(){return "sawnEdge";};
+    return m;
+  }
   const MATS={
     /* --- the envelope: limewash, and one olive wall --- */
-    chene_sol:  std({map:floorTex,roughness:.55,envMapIntensity:.5}),
+    chene_sol:  plankFloor(std({map:floorTex,roughness:.55,envMapIntensity:.5})),
     platre:     lime,
     mur_avant_teinte:std({map:limeTex,roughness:.93,envMapIntensity:.55}),
     platre_vert:std({map:oliveTex,roughness:.8,envMapIntensity:.42}),
@@ -4652,7 +4729,7 @@ function boxUV(geo,tile){
     plinthe:    std({color:0x3c342d,roughness:.46,metalness:0,envMapIntensity:.7}),
     /* --- built in: light oak, travertine --- */
     chene:      std({map:oakTex,roughness:.58,envMapIntensity:.55}),
-    travertin:  std({map:travTex,roughness:.42,envMapIntensity:.7}),
+    travertin:  sawnEdge(std({map:travTex,roughness:.42,envMapIntensity:.7})),
     olive_panneau:std({map:oliveTex,roughness:.8,envMapIntensity:.4}),
     socle_ombre:std({color:0x15120f,roughness:.85,envMapIntensity:.2}),
     /* --- three metals, each with one job: bronze for every frame and leg,
@@ -4661,11 +4738,14 @@ function boxUV(geo,tile){
        the lamps, the register and the sconces, and read as yellow paint. */
     /* blackened, not polished: at full metalness the bronze mirrored the
        bright floor and ceiling and every table foot read as aluminium */
-    bronze:     std({color:0x28221d,metalness:.5,roughness:.46,envMapIntensity:.6}),
+    /* ... but at half metal and .16 of colour it had nothing to reflect with
+       and every leg read as black plastic (lot 5): the room is photographed
+       now, so a browner, smoother bronze shows its windows and stays dark */
+    bronze:     std({color:0x3b3127,metalness:.78,roughness:.36,envMapIntensity:.85}),
     /* brushed, not a uniform .24: at one roughness everywhere the machine
        read as a white box (DA audit). boxUV runs its strokes horizontal. */
     inox:       std({color:0xc4c7c9,metalness:1,roughness:1,envMap:STEEL_ENV,envMapIntensity:1,
-                     roughnessMap:BRUSH_TEX,bumpMap:BRUSH_TEX,bumpScale:.001}),
+                     roughnessMap:BRUSH_TEX}),       /* no bump: a stroke is under a pixel, and it beat into wide bands (lot 5) */
     laiton:     std({color:0xb8966a,metalness:1,roughness:.3,envMapIntensity:1.15}),
     noyer_fonce:std({map:walnutTex,roughness:.5,envMapIntensity:.6}),
     /* grain + seat wear in the roughness (.5 was one flat sheen) */
@@ -4676,7 +4756,7 @@ function boxUV(geo,tile){
        the light — cups and saucers burnt to one flat white under the globe,
        with no shade left to turn them (environment audit, lot 1) */
     gres:       std({color:0xccc5ba,roughness:.48,envMapIntensity:.7}),
-    creme:      std({color:0xe6dccb,roughness:.55,envMapIntensity:.5}),
+    creme:      std({color:0xdcd2c2,roughness:.55,envMapIntensity:.5}),
     /* the drinks fridge was a white box glowing all over, clipped to pure
        white from the chair, its cans floating in it (DA audit). A real one
        is dark steel inside, lit by LED strips in the frame (dressBar), so
@@ -4730,9 +4810,9 @@ function boxUV(geo,tile){
     bordure:    std({color:0x8e8b85,roughness:.8,envMapIntensity:.35}),
     bitume:     std({map:asphaltTex,roughness:.93,envMapIntensity:.25}),
     bitume_rue: std({map:asphaltTex,color:0xcfcfcf,roughness:.93,envMapIntensity:.25}),
-    marquage:   std({color:0xe8e5dc,roughness:.75}),
+    marquage:   std({color:0xd6d3ca,roughness:.75}),
     carrosserie:std({color:0x2a4436,metalness:.25,roughness:.3,envMapIntensity:1}),
-    van_blanc:  std({color:0xeceae4,metalness:.12,roughness:.36,envMapIntensity:.9}),
+    van_blanc:  std({color:0xd9d7d1,metalness:.12,roughness:.36,envMapIntensity:.9}),
     van_bleu:   std({color:0x0b2c55,metalness:.2,roughness:.4}),
     lettrage_ice_cube:std({map:labelTex("lettrage_ice_cube"),roughness:.5,side:THREE.DoubleSide}),
     lettrage_bravoreno:std({map:bravoTex,roughness:.5,side:THREE.DoubleSide}),
@@ -5313,8 +5393,12 @@ function addStool(batch,mats,x,z,top){
    reeds is the whole effect. width along +x, height +y, reeds bulge +z. */
 function flutedGeo(width,height,pitch,depth,seg){
   const n=Math.max(1,Math.round(width/pitch)),p=width/n;
-  const pos=[],nrm=[],uv=[],k=1/1.3;
-  function vtx(x,y,z,nx,nz){pos.push(x,y,z);nrm.push(nx,0,nz);uv.push(x*k,y*k);}
+  const pos=[],nrm=[],uv=[],col=[],k=1/1.3;
+  /* a groove 9 mm deep and as good as closed holds its shade whatever the
+     light: in the vertices, so it is still there from across the room, when a
+     reed is three pixels wide and the ambient occlusion has lost it (lot 5) */
+  function vtx(x,y,z,nx,nz){const c=.34+.66*Math.pow(Math.min(1,z/depth),.55);
+    pos.push(x,y,z);nrm.push(nx,0,nz);uv.push(x*k,y*k);col.push(c,c*(.96+.04*c),c*(.9+.1*c));}
   for(let i=0;i<n;i++){
     for(let s=0;s<seg;s++){
       const a0=Math.PI*s/seg,a1=Math.PI*(s+1)/seg;
@@ -5331,6 +5415,7 @@ function flutedGeo(width,height,pitch,depth,seg){
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute("normal",new THREE.Float32BufferAttribute(nrm,3));
   g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
   return g;
 }
 function boxCentre(b){return[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];}
@@ -5389,11 +5474,12 @@ function buildAtelier(REB){
      east end is the side the whole room walks past. */
   const body=REB.get("comptoir_corps.0");
   if(body){
+    const reeds=mats.chene.clone();reeds.vertexColors=true;(mats.chene.userData.clones=mats.chene.userData.clones||[]).push(reeds);
     const bar=new Batch(),y0=.1,y1=body.max[1],H=y1-y0;
     const W=body.max[0]-body.min[0],D=body.max[2]-body.min[2];
-    bar.add(mats.chene,flutedGeo(W,H,.03,.009,6),mtx(body.min[0],y0,body.max[2]));
-    bar.add(mats.chene,flutedGeo(D,H,.03,.009,6),mtx(body.max[0],y0,body.max[2],0,Math.PI/2));
-    bar.add(mats.chene,flutedGeo(D,H,.03,.009,6),mtx(body.min[0],y0,body.min[2],0,-Math.PI/2));
+    bar.add(reeds,flutedGeo(W,H,.03,.009,6),mtx(body.min[0],y0,body.max[2]));
+    bar.add(reeds,flutedGeo(D,H,.03,.009,6),mtx(body.max[0],y0,body.max[2],0,Math.PI/2));
+    bar.add(reeds,flutedGeo(D,H,.03,.009,6),mtx(body.min[0],y0,body.min[2],0,-Math.PI/2));
     bar.build(scene);
     /* the toe kick glows: a 2700 K strip in the shadow gap under the reeds
        (the pool it throws on the parquet is in the floor's light map) —
@@ -5934,14 +6020,6 @@ function dressLife(mats){
   }),transparent:true,depthWrite:false}));
   LIFE.meniscus=meniscusM;
   LIFE.caust.userData.noProbe=true;LIFE.caust.renderOrder=-1;scene.add(LIFE.caust);
-  /* the floor, worn where everybody stands: in front of the till, in the
-     door's arc, along the counter — the oil polished lighter and matte */
-  const wearM=new THREE.MeshBasicMaterial({map:ctex(256,256,paintWear),transparent:true,depthWrite:false,
-    opacity:.5,polygonOffset:true,polygonOffsetFactor:-2});
-  for(const w of[[-1.1,-2.75,1.3,.9],[6.3,.75,1.4,1.3],[1.2,-2.9,3.4,.7]]){
-    const g=new THREE.PlaneGeometry(w[2],w[3]);g.rotateX(-Math.PI/2);
-    const m=new THREE.Mesh(g,wearM);m.position.set(w[0],.002,w[1]);m.renderOrder=1;scene.add(m);
-  }
   GUEST_BLOCKERS.push([6.75,1.85,.32],[6.3,3.72,.42],[6.82,-4.63,.25]);
 }
 /* The guest's collision for every café table but Simon's, read off the
@@ -6043,19 +6121,27 @@ function paintFlyers(x,w,h){
     x.restore();
   });
 }
-function paintWear(x,w,h){
-  x.clearRect(0,0,w,h);
-  const g=x.createRadialGradient(w/2,h/2,w*.05,w/2,h/2,w*.5);
-  g.addColorStop(0,"rgba(214,196,170,.16)");g.addColorStop(1,"rgba(214,196,170,0)");
-  x.fillStyle=g;x.fillRect(0,0,w,h);
-  const R=rng(3131);
-  for(let i=0;i<180;i++){                   /* scuffs, along the traffic */
-    const a=R()*6.28,r=R()*w*.38,px=w/2+Math.cos(a)*r,py=h/2+Math.sin(a)*r*.8;
-    x.strokeStyle="rgba(40,28,18,"+(.05+R()*.07)+")";x.lineWidth=.6+R();
-    x.beginPath();x.moveTo(px,py);x.lineTo(px+(R()-.5)*14,py+(R()-.5)*4);x.stroke();
-  }
+/* Where people really walk, on the room's own metres: the lanes the cast is
+   authored on, and the places it stands. Read by plankFloor(). */
+const FLOOR_WEAR={value:(function(){const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t;})()};
+function paintTraffic(){
+  const c=document.createElement("canvas"),K=36,w=c.width=Math.round((ROOM_X1-ROOM_X0)*K),h=c.height=Math.round((ROOM_Z1-ROOM_Z0)*K),x=c.getContext("2d");
+  x.fillStyle="#000";x.fillRect(0,0,w,h);x.lineCap=x.lineJoin="round";
+  const X=function(v){return (v-ROOM_X0)*K;},Z=function(v){return (v-ROOM_Z0)*K;};
+  const bar=[[6.52,.75],[6.3,-.9],[4.5,-1.62],[2.85,-2.35],[.2,-2.5],[-1.1,-2.55]];
+  [[VISIT_PATH,1],[bar,1],[SIT_LANE,.7],[WAITER_LANE.concat([[2.9,-2.3]]),.8],[GUEST_PATH,.6]].forEach(function(q){
+    for(const l of[[.95,.10],[.7,.12],[.45,.14],[.24,.12]]){
+      x.strokeStyle="rgba(255,255,255,"+l[1]*q[1]+")";x.lineWidth=l[0]*K;x.beginPath();
+      q[0].forEach(function(p,i){x[i?"lineTo":"moveTo"](X(p[0]),Z(p[1]));});x.stroke();}
+  });
+  for(const p of[[6.35,.75,.8,.5],[-1.1,-2.75,.6,.5],[.12,-2.75,.5,.35],[2.45,-2.7,.7,.4]]){
+    const g=x.createRadialGradient(X(p[0]),Z(p[1]),0,X(p[0]),Z(p[1]),p[2]*K);
+    g.addColorStop(0,"rgba(255,255,255,"+p[3]+")");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,w,h);}
+  /* feet do not walk a line: break it up */
+  const R=rng(818);for(let i=0;i<900;i++){x.fillStyle="rgba(0,0,0,"+R()*.16+")";x.beginPath();x.arc(R()*w,R()*h,(.03+R()*.11)*K,0,7);x.fill();}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.LinearEncoding;t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;
+  FLOOR_WEAR.value=t;
 }
-
 /* ---- EDGES (DA audit phase 2) ----
    Nothing real has a knife edge: the few millimetres of round on a stone
    top or an oak board are what catch a line of light along it, and
@@ -6070,6 +6156,13 @@ function bevelSlabs(REB,mats){
     const w=bx.max[0]-bx.min[0],d=bx.max[2]-bx.min[2],h=bx.max[1]-bx.min[1];
     const g=softSlab(w,d,h,Math.min(.012,edge*2),edge);
     const uv=g.attributes.uv.array;for(let i=0;i<uv.length;i++)uv[i]/=tile;
+    /* stone: one block. The veins run along x; the front edge goes on from
+       the top as if the slab were folded down, and so do the ends (lot 5):
+       top and edge had two drawings and two tones */
+    if(mat===mats.travertin){const P=g.attributes.position,n=g.attributes.normal;
+      for(let i=0;i<P.count;i++){const X=P.getX(i),Y=h-P.getY(i),Z=P.getZ(i),nx=n.getX(i),nz=n.getZ(i);
+        const f=n.getY(i)>.9?0:Y;
+        uv[i*2]=(X+(Math.abs(nx)>Math.abs(nz)?Math.sign(nx)*f:0))/tile;uv[i*2+1]=-(Z+(Math.abs(nx)>Math.abs(nz)?0:Math.sign(nz)*f))/tile;}}
     /* oak: along the board, edge included. The window bar's front was
        striped upright under a top that runs lengthwise (lot 3) */
     b.add(mat,mat===mats.chene?woodUV(g,w>d?"x":"z",1/tile):g,mtx((bx.min[0]+bx.max[0])/2,bx.min[1],(bx.min[2]+bx.max[2])/2));
@@ -6820,19 +6913,30 @@ function giPatch(mat,name){
   if(mat.userData.giPatched)return;
   mat.userData.giPatched=true;
   const prev=mat.onBeforeCompile;
+  /* A baked wall is lit from every side at once and showed no relief at all
+     (lot 5). The room's light comes down it, from the cove and the ceiling:
+     what leans up takes a little more of the bake, what leans down less. And
+     hands, bags and mops leave their mark at the foot and in the corners,
+     nowhere else. */
+  const wall=/Wall$/.test(name);
   mat.onBeforeCompile=function(sh,r){
     if(prev)prev.call(this,sh,r);
+    if(wall)sh.fragmentShader=sh.fragmentShader
+      .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n#ifdef USE_LIGHTMAP\n"+
+        "float giRel=clamp(1.+1.1*dot(normal-geometryNormal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),.6,1.4);\n#endif")
+      .replace("#include <map_fragment>","#include <map_fragment>\n#ifdef USE_LIGHTMAP\n"+
+        "{float ed=min(vUv2.x,1.-vUv2.x)*9.5;diffuseColor.rgb*=1.-vec3(.13,.15,.18)*exp(-vUv2.y*3.44/.16)-vec3(.05,.06,.075)*exp(-ed/.10);}\n#endif");
     sh.uniforms.uGiIn={value:name==="floor"||name==="ceiling"?GI_PLAN:GI_WALL};
     sh.fragmentShader="uniform vec4 uGiIn;\n"+sh.fragmentShader.replace("#include <aomap_fragment>",
       "#include <aomap_fragment>\n#ifdef USE_LIGHTMAP\n"+
       "{vec3 giT=texture2D(lightMap,clamp(vUv2,uGiIn.xy,uGiIn.zw)).rgb;"+
-      "reflectedLight.indirectDiffuse=diffuseColor.rgb*giT*giT*"+GI.EMAX.toFixed(2)+"*lightMapIntensity;}\n#endif")
+      "reflectedLight.indirectDiffuse=diffuseColor.rgb*giT*giT*"+GI.EMAX.toFixed(2)+"*lightMapIntensity"+(wall?"*giRel":"")+";}\n#endif")
       /* tells the ambient occlusion "this one is baked" (aoMat); opaque
          surfaces do not blend, so alpha is free */
       .replace("#include <dithering_fragment>","#include <dithering_fragment>\n#ifdef USE_LIGHTMAP\ngl_FragColor.a=.5;\n#endif");
   };
   const key=mat.customProgramCacheKey;
-  mat.customProgramCacheKey=function(){return "giBaked|"+(key?key.call(this):"");};
+  mat.customProgramCacheKey=function(){return (wall?"giWall|":"giBaked|")+(key?key.call(this):"");};
   mat.needsUpdate=true;
 }
 /* ---------------- ROOM REFLECTIONS (DA audit, phase 2) ----------------
@@ -6848,7 +6952,9 @@ function giPatch(mat,name){
    streak lands where the window is, seen from wherever you stand. */
 const PROBE={pos:new THREE.Vector3(1.85,1.45,-.47),min:new THREE.Vector3(-3.38,-.02,-4.88),
   max:new THREE.Vector3(7.09,3.44,3.94),tex:null,mats:[],sheen:null,taken:0};
-function boxProject(mat){
+/* `brushed`: horizontal strokes smear a reflection ACROSS themselves, so the
+   cube is read five times up and down the brush (lot 5). */
+function boxProject(mat,brushed){
   if(mat.userData.boxProjected)return;
   mat.userData.boxProjected=true;
   const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey;
@@ -6864,9 +6970,13 @@ function boxProject(mat){
           "reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n"+
           "{vec3 rmax=(uBoxMax-vWorldBP)/reflectVec,rmin=(uBoxMin-vWorldBP)/reflectVec;"+
           "vec3 rr=vec3(reflectVec.x>0.?rmax.x:rmin.x,reflectVec.y>0.?rmax.y:rmin.y,reflectVec.z>0.?rmax.z:rmin.z);"+
-          "float t=min(min(rr.x,rr.y),rr.z);reflectVec=normalize(vWorldBP+reflectVec*t-uProbePos);}"));
+          "float t=min(min(rr.x,rr.y),rr.z);reflectVec=normalize(vWorldBP+reflectVec*t-uProbePos);}")
+          .replace("vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );",brushed?
+            "vec3 bn=inverseTransformDirection(normal,viewMatrix),bx=abs(bn.y)<.8?normalize(vec3(0.,1.,0.)-bn*bn.y):vec3(0.,0.,1.);vec4 envMapColor=vec4(0.);"+
+            "for(int bi=-2;bi<=2;bi++)envMapColor+=.2*textureCubeUV(envMap,normalize(reflectVec+bx*(float(bi)*.2)),roughness);":
+            "vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );"));
   };
-  mat.customProgramCacheKey=function(){return "boxProj|"+(key?key.call(this):"");};
+  mat.customProgramCacheKey=function(){return (brushed?"brushProj|":"boxProj|")+(key?key.call(this):"");};
   mat.needsUpdate=true;
 }
 function captureProbe(){
@@ -6915,7 +7025,7 @@ function setupReflections(){
      environment was too even; the photographed room is not — the dark
      counter, the olive wall, the bright glazing — so it reflects the room */
   [CAFE.mats&&CAFE.mats.inox].concat(MACHINE.mats).forEach(function(m){
-    if(m){boxProject(m);PROBE.mats.push(m);}});
+    if(m){boxProject(m,m===CAFE.mats.inox);PROBE.mats.push(m);}});
   /* the glass: a reflection-only layer over every pane (dielectric: black,
      additive — a few per cent head on, much more at a grazing angle) */
   const glass=CAFE.meshes.get("m:verre");
@@ -7006,6 +7116,18 @@ function scanMaps(mats,key,size,k,ns){
     });
   });
 }
+/* a scan's fine detail alone: its own low frequencies (a stain, a shadow
+   40 cm wide) subtracted, so that a wall takes the grain and not the dirt */
+function scanFine(img,size,gain){
+  const s=document.createElement("canvas"),q=20;s.width=s.height=q*3;
+  const y=s.getContext("2d");y.imageSmoothingQuality="high";
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)y.drawImage(img,i*q,j*q,q,q);
+  const read=function(im,a,b){const c=document.createElement("canvas");c.width=c.height=size;const x=c.getContext("2d");
+    x.imageSmoothingQuality="high";x.drawImage(im,a,a,b,b,0,0,size,size);return {c:c,x:x,d:x.getImageData(0,0,size,size)};};
+  const f=read(img,0,img.width),l=read(s,q,q),d=f.d.data,e=l.d.data;
+  for(let i=0;i<d.length;i+=4){const v=127.5+(d[i]-e[i])*gain;d[i]=d[i+1]=d[i+2]=v;}
+  f.x.putImageData(f.d,0,0);return f.c;
+}
 function applyScans(){
   if(SCAN.done||!CAFE.ready||SCAN.n<SCAN.files.length||SCAN.failed)return;
   SCAN.done=true;
@@ -7034,12 +7156,31 @@ function applyScans(){
       x.fillStyle="#d6c9b1";x.fillRect(0,0,c.width,c.height);
       scanOverlay(travTex,I.trav_detail,1,.95,false);
       scanMaps([M.travertin],"trav",HI,1,.6);
+      /* the holes (lot 5). The scan is of a filled slab and its relief is
+         flat: a hundred or so were left open, along the beds, few enough
+         to be found rather than seen */
+      const W=c.width,k=W/1024,hc=document.createElement("canvas"),R=rng(5151);hc.width=hc.height=W;
+      const hx=hc.getContext("2d"),q=M.travertin.roughnessMap.image.getContext("2d");
+      hx.fillStyle="#808080";hx.fillRect(0,0,W,W);
+      for(let i=0;i<34;i++){
+        const bx=R()*W,by=R()*W,n=2+(R()*5|0);
+        for(let j=0;j<n;j++){
+          const px=bx+(R()-.5)*90*k,py=by+(R()-.5)*7*k,rx=(1.1+R()*R()*5)*k,ry=(.7+R()*1.1)*k;
+          [[hx,"rgba(0,0,0,.85)"],[x,"rgba(92,72,48,.62)"],[q,"rgba(255,255,255,.9)"]].forEach(function(t){
+            const m=t[0].canvas.width/W;t[0].fillStyle=t[1];
+            for(const dx of[-W,0,W])for(const dy of[-W,0,W]){t[0].beginPath();t[0].ellipse((px+dx)*m,(py+dy)*m,rx*m,ry*m,0,0,7);t[0].fill();}});
+        }
+      }
+      M.travertin.normalMap=normalFromCanvas(hc,.5,1);M.travertin.normalScale.set(.8,-.8);
     },
-    function(){   /* limewash and tadelakt: trowel marks, the painted clouds kept */
-      scanOverlay(limeTex,I.plaster_detail,1,.5,false);ceilTex.needsUpdate=true;
-      scanOverlay(oliveTex,I.plaster_detail,1,.3,false);
-      scanMaps([M.platre,M.mur_avant_teinte,ceilMat,coveMat],"plaster",LO,1,.5);
-      scanMaps([M.platre_vert,M.olive_panneau],"plaster",LO,1,.28);
+    function(){   /* limewash and tadelakt: the scan's grain, our strokes */
+      const fine=scanFine(I.plaster_detail,512,1);
+      scanOverlay(limeTex,fine,1,.3,false);ceilTex.needsUpdate=true;
+      scanOverlay(oliveTex,fine,1,.22,false);
+      const T=plasterRelief(I.plaster_nor);
+      [[M.platre,.9,1],[M.mur_avant_teinte,.9,1],[ceilMat,.6,1],[coveMat,.6,1],[M.platre_vert,.75,.8],[M.olive_panneau,.6,.8]].forEach(function(q){
+        [q[0]].concat(q[0].userData.clones||[]).forEach(function(m){
+          m.normalMap=T[0];m.normalScale.set(q[1],q[1]);m.roughnessMap=T[1];m.roughness=q[2];m.userData.scanned=true;m.needsUpdate=true;});});
     },
     function(){   /* cognac leather: it had no map at all */
       const lin=M.cuir.color.clone(),t=ctex(LO,LO,function(x,w,h){
@@ -7058,6 +7199,7 @@ function applyScans(){
       /* gentler than the painted floor's (2.4 / .75): real grain is fine and
          dense, and at that strength it sparkled at grazing angles */
       m.normalMap=normalFromCanvas(c,1.2,2);m.normalScale.set(.4,.4);
+      paintTraffic();
       const r=roughFromCanvas(c,.36,.66,1,.5,811,2);r.repeat.copy(floorTex.repeat);
       m.roughnessMap=r;m.roughness=1;m.userData.scanned=true;m.needsUpdate=true;
     }

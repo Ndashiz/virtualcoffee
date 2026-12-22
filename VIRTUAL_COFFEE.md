@@ -1294,6 +1294,24 @@ mesure sait distinguer (±1 ms ce jour-là, moyenne vers +0,3 ms). Fait en parti
 réfraction du fond dans l'eau (point 88), jugée imperceptible. Pas fait : la
 taille du CV (point 76), décision de Simon. Pas vérifié : un vrai téléphone.
 
+### Audit de l'environnement, lot 5 (2026-12-22)
+
+Douze points : les matières.
+
+- **Les murs** : des coups de brosse larges et croisés à la place des taches,
+  un relief de taloche visible même dans la lumière cuite, des traces
+  seulement au pied et dans les angles. Simon a gardé les teintes d'origine,
+  nettoyées, plutôt qu'un jeu plus clair et plus chaud.
+- **Le parquet** : chaque lame a son ton et sa brillance, les joints sont fins
+  et interrompus, l'usure suit les vrais trajets des clients et du serveur.
+- **Le bronze** reflète enfin la salle ; **l'inox** est brossé sans bandes.
+- **Le travertin** passe du dessus au chant sans rupture, avec quelques pores.
+- **Les cannelures** du comptoir gardent leur ombre de loin.
+- **Charte de gris** dans le banc (`tools/vues/albedo.js`) : trois blancs
+  impossibles ramenés sous 0,85.
+
+La lumière cuite n'est pas refaite (lot 6). Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

@@ -12,6 +12,10 @@ CAMS='{"tasse":[[.6,1.1,.6],[.4,.8,.2],35]}' node tools/vues/vues.mjs /tmp/x day
 EVAL='GRADES.atelier.contrast=1.2;applyGrade("atelier");1' node tools/vues/vues.mjs /tmp/x day
 ```
 
+`Q='&nogi'` adds to the page's query string. `albedo.js` is the grey chart:
+it lists the materials whose albedo is out of .03-.85 and stands six known
+greys on Simon's table (how to run it is at its head).
+
 `day`, `night` and `phone` are independent: run them side by side (each picks
 its own ports; `PORT=` sets one). It serves the repo on localhost, so no visit
 is counted. `REF` takes only `index.html` from the commit: textures, models

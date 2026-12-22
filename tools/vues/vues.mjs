@@ -60,7 +60,7 @@ try{
   await cmd('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:DPR,mobile:PHONE});
   if(PHONE)await cmd('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
   await cmd('Page.addScriptToEvaluateOnNewDocument',{source:'(()=>{let a=12345;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}})()'});
-  await cmd('Page.navigate',{url:`http://127.0.0.1:${PORT}/?fullres`});
+  await cmd('Page.navigate',{url:`http://127.0.0.1:${PORT}/?fullres${process.env.Q||""}`});
   let ok=false;
   for(let i=0;i<120&&!ok;i++){await sleep(500);ok=await ev('!!(window.__ev&&__ev("CAFE.ready&&SCAN.done&&PROBE.taken>0&&REAL.ready"))');}
   if(!ok)throw new Error('the room never finished loading');

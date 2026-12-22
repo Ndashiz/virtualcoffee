@@ -504,6 +504,22 @@ mechanics that bite:
   `chant_table_haute` are in `HIDE`, read through `CAPTURE`. The LED mesh is
   re-registered as `CAFE.meshes "m:ampoule"` because the disco tints it by
   that name; the glow on the back reads the same material's emissive.
+- **The two walls are one field of brush strokes** (`PLASTER`, environment
+  audit lot 5, 2026-12-22): `paintPlaster` (colour), `plasterRelief`
+  (normal and roughness) read it, so they agree. From the plaster scan only
+  the grain is taken (`scanFine`): its own stains are what made the limewash
+  look damp and the olive mossy. Hues in `WALL_LOOK`, chosen by
+  Simon over a lighter pair. `giPatch` leans the baked light on the relief (`giRel`) and
+  dirties the foot and corners of the walls, for walls only.
+- **The floor's planks are found in the shader** (`plankFloor`): it repeats
+  the geometry of `paintChevron` in metres (columns .3, planks .15). Change
+  one, change the other. Wear is `FLOOR_WEAR`, painted by `paintTraffic()`
+  from the cast's own lanes: a lane that moves takes its wear with it.
+- **A slab of travertine is one block**: `bevelSlabs` folds the top's uv down
+  the edges. The bar's reeds are on a clone of `chene` with vertex colours,
+  registered in `chene.userData.clones` so that scans reach it.
+- **Albedo stays in .03-.85**: check with `tools/vues/albedo.js` after adding
+  a material.
 - **Every small printed thing shares one atlas** (`PRINTS`, cells in `PC`,
   environment audit lot 4, 2026-12-22): can labels, sandwiches, salads,
   prices, tags, beans, the sugar stick, the cloth. New small object: build
