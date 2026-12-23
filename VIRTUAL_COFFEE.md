@@ -1441,6 +1441,30 @@ réaliste). Écarté : KTX2, qui ne s'applique pas à des images dessinées par 
 code. Pas fait : un second niveau pour les vélos, ils sont tous proches. Pas
 vérifié : un vrai téléphone.
 
+### Audit des personnages, lot 1 (2026-12-23)
+
+Vingt-six réparations visibles, toutes dans `index.html` : `people.bin` n'a pas
+bougé, tout est refait à la lecture du fichier.
+
+- **Vêtements** (`tidyClothes`) : ourlets coupés sur une seule ligne, encolures
+  et manches lissées et tenues à distance de la peau, cols qui suivent le cou,
+  pantalons jusqu'à la chaussure, tablier entier avec ceinture et nœud. Ce
+  qu'une veste ou un tablier couvre n'est plus dessiné. Les tirets blancs sur
+  les plis venaient de `step()` dans la hauteur du tissu.
+- **Cheveux** : mèches, reflet moins fort, ligne du front irrégulière. Le noir le
+  plus sombre est un brun très foncé, sinon la tête était un trou dans l'image.
+- **Peau et yeux** : peaux claires un peu baissées (le visage de la dame à
+  l'écharpe était brûlé jusqu'à 68 % à la fenêtre, moins de 1 % maintenant),
+  cheveux et yeux tirés selon la peau, jamais d'yeux gris.
+- **Objets et vie** : livre ouvert tenu à deux mains et pages tournées, écharpe
+  en deux tours, branches de lunettes derrière l'oreille, respiration.
+- **Couleurs des tissus** : Simon a comparé les couleurs linéarisées (plus
+  sombres) et les actuelles, et garde les actuelles.
+
+Temps d'image inchangé (24 ms assis, M4, 3200 × 1800), environ 55 ms de plus au
+chargement. Contrôles : `test/vetements.test.js` et la planche
+`tools/vues/personnages.js`.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

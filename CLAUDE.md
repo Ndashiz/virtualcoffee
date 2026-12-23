@@ -955,6 +955,42 @@ mesh not in the repo — see `people/README.md`).
   along their normals; **(3)** probe the scalp against the LOD0 hair
   shell. Lighter CLOTHES show at 5.4 m, on the folds of a shirt back. A
   head collapsed below .24 of itself fails the bone guard.
+- **The clothes are mended at parse time** (`tidyClothes()`, characters audit
+  lot 1, 2026-12-23), like the skull and for the same reason: a rebuild of
+  people.bin brings every defect back. The file's tops are the nude body
+  pushed outward and cut along its faces. What the pass guarantees, and
+  `node test/vetements.test.js` measures on both levels of detail:
+  **(1)** a top ends on ONE line, `TOP_HEM` (.961 m, rest space; the jacket's
+  is `jacketHem(z)`). The cut is per pixel, `vEdge` = height over the line,
+  127 = `HEM_RANGE` (16 cm). Shrink that range under the tallest triangle of
+  LOD1 and the hem comes out in teeth on every phone. **(2)** open edges are
+  smoothed along their own loop and stand `SKIN_GAP` off the skin.
+  **(3)** a collar takes the weights of ALL the skin within 2 cm: the
+  nearest vertex's alone gives teeth when the head turns, an average along
+  the cloth lets the skin through. **(4)** nothing above .945 m follows a
+  thigh. **(5)** what a jacket or an apron covers is not drawn
+  (`underJacket`), nor the hip skin under trousers (`body.legs`).
+  `vEdge` rides in `faceX.w`, which is a cheek on a face: read it with the
+  kind.
+- **No `step()` in the height of a cloth.** `hh` is a height whose slope is
+  taken with `dFdx`: a step is an infinite slope one pixel wide, and that was
+  the white dashed line on every thigh and sleeve. The rim lights
+  (`vcG`, `bayS`) use `geometryNormal` for the same kind of reason: the
+  woven normal to the fourth power was white grain along the outlines.
+- **Shoes and skins are linearised, clothes are not** (`lin()` in
+  `dressGeometry`): a navy shows as a soft blue. Simon saw both side by side
+  and kept the light ones (2026-12-23): do not linearise the clothes. The
+  rider picks his own colours and goes through `lin()` once.
+- **Hair and eyes are drawn from the skin** (`REAL_SKIN_HAIR`,
+  `REAL_SKIN_EYE`, one list per `REAL_SKIN_POOL` entry), never grey eyes.
+  A new skin needs its two lists. The lightest skin stays under .58 of
+  luminance or the window burns the face out.
+- **Everybody breathes** (`breathAt`, `uBreath`, in the vertex shader, on
+  the chest's `faceW.xy`), but not under reduced motion, and not the
+  courier: his chest patch is a separate mesh and would sink in.
+- **The reader holds her book** (`READ_ARMS`, solved once by IK for
+  `BOOK_AT`/`BOOK_TILT`): move the book and solve again. The page turns with
+  the shot in `tickReader`.
 - **The tops are lit with a relaxed copy of themselves** (people batch,
   2026-12-20): `relaxCloth()` at parse time gives `tee/shirt/sweater/
   blazer` (and `@1`) an `m.soft`, a Laplacian-smoothed copy in rest space

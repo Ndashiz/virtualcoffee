@@ -8013,7 +8013,7 @@ const REAL_PARENT={spine:"pelvis",chest:"spine",neck:"chest",head:"neck",
    theirs in reskin(). Shoes are [upper, sole]. */
 const REAL_TOPS={standA:"sweater",standB:"shirt",standC:"shirt",barista:"tee",
   worker:"shirt",drinker:"sweater",reader:"sweater",waiter:"shirt",courier:"tee",simon:"shirt"};
-const REAL_SHOES=[[0x2b2019,0x17120f],[0x18181b,0x0f0f11],[0x4a3526,0x21190f],[0x2f3542,0xd9d5cc]];
+const REAL_SHOES=[[0x4a3424,0x1d1712],[0x27272b,0x141416],[0x6b4a32,0x2a2018],[0x2f3746,0x1c1d21]];
 const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"pony",worker:"short",
   drinker:"bob",reader:"long",waiter:"fade",courier:"buzz",simon:"curly"};
 /* finger curl at rest, radians over the whole finger (dressGeometry) */
@@ -8024,11 +8024,25 @@ const REAL_BEARD={standA:1,worker:.35,courier:.55,waiter:.2,simon:.08};
    section C): the café hands raw hex to the GPU and shows it lighter, which
    was right for capsule cloth and wrong for skin — every face came out
    chalk. These are linearised in dressGeometry, so they read as written.
-   Clothes keep the room's palette and its convention untouched. */
-const REAL_SKIN={simon:0xd9ae8e,standA:0xb98663,standB:0x6e4630,standC:0xe7c1a4,
-  barista:0xdcb18a,worker:0x9d6a48,drinker:0xe3bea3,reader:0xc0906b,waiter:0x5b3a27,
-  courier:0xe2b999};
-const REAL_SKIN_POOL=[0xf0cfb4,0xe3b995,0xd4a07a,0xb98260,0x9a6645,0x6f462e,0x4f3121];
+   Clothes keep the room's palette and its convention untouched.
+   (characters audit, lot 1, 2026-12-23) The light skins came down 13 % in
+   linear light: skin that reflects .8 in red is a sheet of paper, and it
+   burnt in the bay's sun. The dark ones are as they were. SHOES joined the
+   linearised colours the same day: a black leather upper showed as pale
+   grey, a brown one as beige clay. */
+const REAL_SKIN={simon:0xcba384,standA:0xb48260,standB:0x6e4630,standC:0xd8b499,
+  barista:0xcea681,worker:0x9d6a48,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
+  courier:0xd3ad8f};
+const REAL_SKIN_POOL=[0xdfc1a7,0xd3ac8a,0xc59572,0xb27d5c,0x9a6645,0x6f462e,0x4f3121];
+/* what grows on which skin (lot 1): hair and eyes used to be drawn on their
+   own, and one walk-on in five came in with ash-blond hair and blue eyes on
+   the darkest skin of the pool. Indices of REAL_HAIR_POOL, then eyes. */
+const REAL_SKIN_HAIR=[[2,3,4,5],[1,2,3,4],[0,1,2,3,5],[0,1,2],[0,1],[0],[0]];
+const REAL_SKIN_EYE=[[0x2f5d8a,0x3f6b45,0x6b5230,0x4a2f1c],[0x6b5230,0x3f6b45,0x4a2f1c,0x2f5d8a],[0x4a2f1c,0x6b5230,0x3f6b45],
+  [0x4a2f1c,0x6b5230,0xa9752c],[0x3a2414,0x6b5230],[0x3a2414,0x2a1a10],[0x24150c,0x2a1a10]];
+/* THE CLOTHES KEEP THEIR LIGHT COLOURS (Simon's choice, 2026-12-23, both
+   seen side by side). They go to the GPU raw, unlike the skin and the shoes:
+   a navy written 1f2a44 shows as a soft blue. Do not linearise them. */
 const REAL_HAIRC={simon:0x221a15,standA:0x6a645e,standB:0x16110e,standC:0x8a6a4e,
   barista:0x120e0c,worker:0x0e0b09,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
   courier:0x3a2c20};
@@ -8105,13 +8119,32 @@ function parsePeople(buf){
   REAL.hdr=hdr;
   REAL.meshes={};
   for(const n in hdr.meshes)REAL.meshes[n]=mesh(n);
+  rigidSkull();                         /* before the clothes: collars take the neck's weights */
+  const tc=performance.now();
+  tidyClothes();
+  REAL.tidyMs=performance.now()-tc;
   for(const n in REAL.meshes){
     if(/^(tee|shirt|sweater|blazer)(@1)?$/.test(n))relaxCloth(REAL.meshes[n],n.indexOf("@1")>0);
     if(!/^(body|hair)/.test(n))REAL.meshes[n].open=openEdges(REAL.meshes[n]);
+    if(/^hair/.test(n))REAL.meshes[n].fringe=hairFringe(REAL.meshes[n]);
   }
   REAL.bodyMask=chunk("body.mask").a;
   REAL.bodyMask1=hdr.chunks["body@1.mask"]?chunk("body@1.mask").a:null;
-  rigidSkull();
+  /* the file's masks leave a few hip faces bare under the trousers: out
+     goes every face whose three corners belong mostly to the pelvis or a leg */
+  for(const sfx of["","@1"]){
+    const m=REAL.meshes["body"+sfx];if(!m)continue;
+    m.legs=new Uint8Array(m.idx.length/3);
+    for(let f=0;f<m.legs.length;f++){
+      let ok=1;
+      for(let c=0;c<3;c++){
+        const v=m.idx[f*3+c],y=m.pos[v*3+1];let w=0;
+        for(let k=0;k<4;k++)if(/^(pelvis|spine|hip|knee|ankle)/.test(hdr.bones[m.si[v*4+k]]))w+=m.sw[v*4+k];
+        if(y<.14||y>1.04||w<128)ok=0;
+      }
+      m.legs[f]=ok;
+    }
+  }
 }
 /* THE SKULL IS RIGID (faces audit, 2026-12-21 — "les visages ne sont pas
    droits"). The rest mesh is symmetric to half a millimetre; the faces came
@@ -8218,6 +8251,218 @@ function rigidSkull(){
    A vertex is on an open edge when the XOR of its triangles' other corners
    is not zero: inside a closed fan every neighbour comes up twice. LOD1
    gets fewer passes for its coarser mesh. */
+/* THE EDGES OF THE CLOTHES (characters audit, lot 1, 2026-12-23). The tops
+   in people.bin are the nude body pushed outward and cut along its faces,
+   so every open edge followed the mesh: necklines in saw teeth, hems from
+   .84 to .96 m that sank into the trousers and came back out as torn
+   strips and white dashes on the lap. Once, when the file is parsed:
+     · each open edge is smoothed along its own loop (Taubin: teeth shorter
+       than ~3 cm go, the size of the opening stays) and the cloth next to
+       it follows, less and less over a couple of centimetres;
+     · no edge, nor the cloth beside it, lies closer than SKIN_GAP to the
+       skin under it;
+     · a top ends on ONE line, TOP_HEM, in rest space, 1.5 cm under the
+       trousers' waist. The cut is per pixel (vEdge in realShader), the
+       triangles wholly below it are not drawn at all;
+     · the trousers come down LEG_DROP further, half that over the instep:
+       bare skin showed at every seated ankle.
+   The apron keeps its own square corners; fitApron looks after it. */
+const jacketHem=z=>.835+.105*smooth01(-.03,.085,z);     /* cut away at the front, long at the back */
+const TOP_HEM=.961,HEM_RANGE=.16,EDGE_PASSES=40,SKIN_GAP=.004,LEG_DROP=.02;
+function edgeLoops(m){            /* each vertex's two neighbours along an open edge, -1 for none */
+  const I=m.idx,E=new Map(),N=new Int32Array(m.pos.length/3*2).fill(-1);
+  for(let f=0;f<I.length;f+=3)for(let k=0;k<3;k++){
+    const a=I[f+k],b=I[f+(k+1)%3],q=a<b?a*65536+b:b*65536+a;
+    E.set(q,(E.get(q)||0)+1);
+  }
+  E.forEach((c,q)=>{
+    if(c!==1)return;
+    const a=Math.floor(q/65536),b=q%65536;
+    N[N[a*2]<0?a*2:a*2+1]=b;N[N[b*2]<0?b*2:b*2+1]=a;
+  });
+  return N;
+}
+function tidyEdges(m,skin,collar=1.36){
+  const N=edgeLoops(m),P=m.pos,I=m.idx,n=P.length/3,O=new Float32Array(P),T=new Float32Array(P),E=[];
+  for(let i=0;i<n;i++)if(N[i*2]>=0&&N[i*2+1]>=0)E.push(i);
+  const smooth=passes=>{for(let it=0;it<passes*2;it++){
+    const w=it&1?-.53:.5;
+    for(const i of E)for(let k=0;k<3;k++)
+      T[i*3+k]=P[i*3+k]+w*((P[N[i*2]*3+k]+P[N[i*2+1]*3+k])*.5-P[i*3+k]);
+    for(const i of E)for(let k=0;k<3;k++)P[i*3+k]=T[i*3+k];
+  }};
+  smooth(EDGE_PASSES);
+  /* the cloth beside the edge follows it */
+  const D=new Float32Array(n*3),A=new Float32Array(n*3),cnt=new Uint16Array(n),edge=new Uint8Array(n),near=new Uint8Array(n);
+  for(const i of E){edge[i]=near[i]=1;for(let k=0;k<3;k++)D[i*3+k]=P[i*3+k]-O[i*3+k];}
+  for(let f=0;f<I.length;f++)cnt[I[f]]+=2;
+  for(let it=0;it<5;it++){
+    A.fill(0);const nx=near.slice();
+    for(let f=0;f<I.length;f+=3)for(let c=0;c<3;c++){
+      const a=I[f+c],b=I[f+(c+1)%3],d=I[f+(c+2)%3];
+      if(near[b]||near[d])nx[a]=1;
+      for(let k=0;k<3;k++)A[a*3+k]+=D[b*3+k]+D[d*3+k];
+    }
+    near.set(nx);
+    for(let i=0;i<n;i++)if(!edge[i]&&cnt[i])for(let k=0;k<3;k++)D[i*3+k]=A[i*3+k]/cnt[i]*.9;
+  }
+  for(let i=0;i<n;i++)if(!edge[i])for(let k=0;k<3;k++)P[i*3+k]+=D[i*3+k];
+  /* and stands off the skin. A push is as uneven as the skin's own mesh, so
+     the edge is smoothed again and pushed once more, half as far */
+  const own=new Int32Array(n).fill(-1);
+  const push=gap=>{
+    for(let i=0;i<n;i++)if(near[i]){
+      const x=P[i*3],y=P[i*3+1],z=P[i*3+2];let d2=4e-4,j=-1;
+      skin.each(x,y,z,v=>{
+        const q=(skin.pos[v*3]-x)**2+(skin.pos[v*3+1]-y)**2+(skin.pos[v*3+2]-z)**2;
+        if(q<d2){d2=q;j=v;}
+      });
+      own[i]=j;if(j<0)continue;
+      const S=skin.nor,e=(x-skin.pos[j*3])*S[j*3]+(y-skin.pos[j*3+1])*S[j*3+1]+(z-skin.pos[j*3+2])*S[j*3+2];
+      if(e<gap)for(let k=0;k<3;k++)P[i*3+k]+=S[j*3+k]*(gap-e);
+    }
+  };
+  push(SKIN_GAP);smooth(12);push(SKIN_GAP*.5);
+  /* A collar moves with the neck it lies on, or a turned head pushes the
+     skin through it: near an edge above 1.39 m it takes the weights of the
+     skin under it. All the skin within some 2 cm, the nearest counting most:
+     one vertex's weights alone, and the edge comes out in teeth as soon as
+     the head turns; averaged along the cloth instead, the skin comes through.
+     A jacket and the shirt under it change over further down (collar), or
+     one comes through the other at the lapel. */
+  const NB=REAL.hdr.bones.length,w=new Float32Array(NB);
+  for(let i=0;i<n;i++)if(near[i]&&P[i*3+1]>collar){
+    const x=P[i*3],y=P[i*3+1],z=P[i*3+2],up=smooth01(collar,collar<1.3?1.45:1.40,y);let sum=0;
+    w.fill(0);
+    skin.each(x,y,z,v=>{
+      const q=Math.exp(-((skin.pos[v*3]-x)**2+(skin.pos[v*3+1]-y)**2+(skin.pos[v*3+2]-z)**2)/1.4e-4);
+      if(q<1e-3)return;sum+=q;
+      for(let k=0;k<4;k++)w[skin.si[v*4+k]]+=skin.sw[v*4+k]/255*q;
+    });
+    if(!sum)continue;
+    /* and less where the skin is further off, or the edge has a step there */
+    const t=up*sum/(sum+.9);
+    for(let k=0;k<NB;k++)w[k]*=t/sum;
+    for(let k=0;k<4;k++)w[m.si[i*4+k]]+=m.sw[i*4+k]/255*(1-t);
+    const o=Array.from(w.keys()).sort((a,b)=>w[b]-w[a]).slice(0,4),all=o.reduce((a,k)=>a+w[k],0)||1;
+    let left=255;
+    for(let k=3;k>=0;k--){const q=k?Math.round(w[o[k]]/all*255):left;m.si[i*4+k]=o[k];m.sw[i*4+k]=q;left-=q;}
+  }
+}
+/* a mesh's vertices in 2 cm cells, and its normals */
+function vertexGrid(m){
+  const C=.02,G=new Map(),P=m.pos,I=m.idx,n=P.length/3,N=new Float32Array(n*3);
+  const key=(a,b,c)=>(a+512)+(b+512)*1024+(c+512)*1048576,at=v=>Math.floor(v/C);
+  for(let i=0;i<n;i++){const k=key(at(P[i*3]),at(P[i*3+1]),at(P[i*3+2]));const L=G.get(k);if(L)L.push(i);else G.set(k,[i]);}
+  for(let f=0;f<I.length;f+=3){
+    const a=I[f]*3,b=I[f+1]*3,c=I[f+2]*3;
+    const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2];
+    const q=[uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx];
+    for(let k=0;k<3;k++){N[a+k]+=q[k];N[b+k]+=q[k];N[c+k]+=q[k];}
+  }
+  for(let i=0;i<n;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l;}
+  return {pos:P,nor:N,si:m.si,sw:m.sw,each:(x,y,z,fn,r)=>{
+    const R=r||1;
+    for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)for(let c=-R;c<=R;c++){
+      const L=G.get(key(at(x)+a,at(y)+b,at(z)+c));if(L)for(const i of L)fn(i);
+    }
+  }};
+}
+/* the waist goes in by a centimetre where a top covers it (it came through
+   the front of every seated jumper), the legs come down, and their ends go
+   round the shoe, not through it: WAIST_IN, LEG_DROP, and 8 mm off the
+   widest the shoe is in that direction, at that height or above. */
+const WAIST_IN=.011;
+function waistToPelvis(m,i,t){
+  if(t<=0)return;
+  const B=REAL.hdr.bones,pv=B.indexOf("pelvis"),hl=B.indexOf("hipL"),hr=B.indexOf("hipR"),o=i*4;
+  let give=0,at=-1;
+  for(let k=0;k<4;k++){
+    const b=m.si[o+k];
+    if(b===pv&&m.sw[o+k])at=k;
+    if(b===hl||b===hr){const q=Math.round(m.sw[o+k]*t);m.sw[o+k]-=q;give+=q;}
+  }
+  if(!give)return;
+  /* no pelvis among its four: it takes the lightest one's place */
+  if(at<0){at=0;for(let k=1;k<4;k++)if(m.sw[o+k]<m.sw[o+at])at=k;give+=m.sw[o+at];m.si[o+at]=pv;m.sw[o+at]=0;}
+  m.sw[o+at]+=give;
+}
+function tidyTrousers(m,shoe){
+  const P=m.pos,n=P.length/3,N=36,J=REAL.hdr.joints.ankleR,R=[new Float32Array(N),new Float32Array(N)];
+  const cx=J[0],cz=-.015,bin=(x,z)=>Math.floor((Math.atan2(x,z)/Math.PI*.5+.5)*N)%N;
+  for(let i=0;i<shoe.pos.length/3;i++){
+    const x=shoe.pos[i*3],y=shoe.pos[i*3+1],sd=x<0?0:1,dx=x-(sd?cx:-cx),dz=shoe.pos[i*3+2]-cz,q=Math.hypot(dx,dz);
+    if(y<.062||q>.12)continue;
+    const b=bin(dx,dz);if(q>R[sd][b])R[sd][b]=q;
+  }
+  for(let k=0;k<2;k++)for(const a of[0,1])R[a]=R[a].map((v,b)=>Math.max(v,(R[a][(b+1)%N]+R[a][(b+N-1)%N])/2));
+  for(let i=0;i<n;i++){
+    const x=P[i*3],y=P[i*3+1],z=P[i*3+2];
+    if(y>.94){
+      const k=1-WAIST_IN*smooth01(.945,.963,y)/Math.max(.05,Math.hypot(x,z-.02));
+      P[i*3]=x*k;P[i*3+2]=.02+(z-.02)*k;
+    }else if(y<.30){
+      P[i*3+1]=y-LEG_DROP*smooth01(.30,.09,y)*(1-.5*smooth01(.02,.07,z));
+      const sd=x<0?0:1,c=sd?cx:-cx,dx=x-c,dz=z-cz,q=Math.hypot(dx,dz)||1,f=smooth01(.17,.10,y);
+      const need=R[sd][bin(dx,dz)]+.008;
+      if(f>0&&q<need){const k=1+(need/q-1)*f;P[i*3]=c+dx*k;P[i*3+2]=cz+dz*k;}
+    }
+  }
+}
+function tidyClothes(){
+  for(const sfx of["","@1"]){
+    if(!REAL.meshes["body"+sfx])continue;
+    const skin=vertexGrid(REAL.meshes["body"+sfx]);
+    for(const g of["tee","shirt","sweater","trousers","blazer","shoes"]){
+      const m=REAL.meshes[g+sfx];if(!m)continue;
+      if(g==="trousers")tidyTrousers(m,REAL.meshes["shoes"+sfx]);
+      tidyEdges(m,skin,g==="blazer"||g==="shirt"?1.27:1.36);
+      const P=m.pos,n=P.length/3;
+      /* THE WAIST IS THE PELVIS'S. Around the belt the heat weights shared
+         every layer between the pelvis and the two thighs, each layer in its
+         own way: seated, the hem was pulled down and back into a point at
+         each hip and the back of the trousers sank out from under it. From
+         .945 m up nothing follows a thigh, below .88 nothing changes. A
+         jacket gives its thighs up altogether, or its skirt lifts with them
+         and the shirt comes through its front. */
+      if(g!=="shoes")for(let i=0;i<n;i++)waistToPelvis(m,i,g==="blazer"?1:smooth01(.88,.945,P[i*3+1]));
+      if(g==="tee"||g==="shirt"||g==="sweater"||g==="blazer"){
+        /* how far above the hem line each vertex stands, 127 = HEM_RANGE or a
+           sleeve. Wider than the tallest triangle on the line, the lighter
+           level's included: a clamped corner bends the cut into teeth */
+        const B=REAL.hdr.bones,H=m.hem=new Int8Array(n);
+        for(let i=0;i<n;i++){
+          let arm=0;for(let k=0;k<4;k++)if(/^(shoulder|elbow|wrist)/.test(B[m.si[i*4+k]]))arm+=m.sw[i*4+k];
+          H[i]=arm>127?127:Math.max(-127,Math.min(127,Math.round((P[i*3+1]-(g==="blazer"?jacketHem(P[i*3+2]):TOP_HEM))/HEM_RANGE*127)));
+        }
+        const I=m.idx,F=[];
+        for(let f=0;f<I.length;f+=3)if(Math.max(H[I[f]],H[I[f+1]],H[I[f+2]])>=0)F.push(I[f],I[f+1],I[f+2]);
+        m.idx=new Uint16Array(F);
+      }
+    }
+  }
+}
+/* a top worn under a jacket is drawn where it shows: collar, front, cuffs.
+   The rest was a second surface 5 mm under the first, and came through it
+   at the back and in the lap. The same for the trousers behind an apron,
+   whose lighter level is too coarse to clear them. Hidden: a jacket vertex within 4.5 cm, no
+   jacket edge within UNDER_EDGE. */
+const UNDER_EDGE=.035;
+function underJacket(top,outer,key="under"){
+  if(top[key])return top[key];
+  const G=vertexGrid(outer),O=openEdges(outer),P=top.pos,n=P.length/3,hid=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    let d2=1,e2=1;const x=P[i*3],y=P[i*3+1],z=P[i*3+2];
+    G.each(x,y,z,v=>{
+      const q=(outer.pos[v*3]-x)**2+(outer.pos[v*3+1]-y)**2+(outer.pos[v*3+2]-z)**2;
+      if(q<d2)d2=q;if(O[v]&&q<e2)e2=q;
+    },2);
+    hid[i]=d2<.045*.045&&e2>UNDER_EDGE*UNDER_EDGE?1:0;
+  }
+  const I=top.idx,F=[];
+  for(let f=0;f<I.length;f+=3)if(!(hid[I[f]]&&hid[I[f+1]]&&hid[I[f+2]]))F.push(I[f],I[f+1],I[f+2]);
+  return top[key]=new Uint16Array(F);
+}
 const SOFT_PASSES=[24,8],SOFT_LAMBDA=.5;
 function openEdges(m){
   const I=m.idx,x=new Int32Array(m.pos.length/3);
@@ -8226,6 +8471,22 @@ function openEdges(m){
     x[a]^=b^c;x[b]^=a^c;x[c]^=a^b;
   }
   return x;
+}
+/* how far each hair vertex stands from the shell's free edge, 127 = HAIR_EDGE
+   or more: the shader ends the locks there instead of the shell */
+const HAIR_EDGE=.02;
+function hairFringe(m){
+  const O=openEdges(m),P=m.pos,n=O.length,E=[],D=new Int8Array(n);
+  for(let i=0;i<n;i++)if(O[i])E.push(i);
+  for(let i=0;i<n;i++){
+    let d2=HAIR_EDGE*HAIR_EDGE;
+    for(const j of E){
+      const dx=P[i*3]-P[j*3],dy=P[i*3+1]-P[j*3+1],dz=P[i*3+2]-P[j*3+2],q=dx*dx+dy*dy+dz*dz;
+      if(q<d2)d2=q;
+    }
+    D[i]=Math.sqrt(d2)/HAIR_EDGE*127;
+  }
+  return D;
 }
 function relaxCloth(m,lod){
   const P=new Float32Array(m.pos),I=m.idx,n=P.length/3,x=openEdges(m);
@@ -8250,6 +8511,8 @@ function relaxCloth(m,lod){
 }
 function outfitFor(rig){
   if(!rig.outfit){
+    const sk=(Math.random()*REAL_SKIN_POOL.length)|0,hq=Math.random(),HP=REAL_SKIN_HAIR[sk],EP=REAL_SKIN_EYE[sk];
+    if(!REAL_SKIN[rig.id])rig.opts.eye=EP[(hq*97%1*EP.length)|0];
     const TOPS=["tee","shirt","sweater"];
     const fem=!!rig.opts.fem;
     const HAIRS=fem?["bob","long","pony","bun"]:["short","short","fade","buzz"];
@@ -8265,8 +8528,8 @@ function outfitFor(rig){
       /* the waiter: black shirt, the long white bistro apron over it */
       apronC:rig.id==="barista"?0x9a6a3e:rig.id==="waiter"?0xe4ddcd:0,
       goatee:rig.id==="simon",
-      skin:REAL_SKIN[rig.id]||REAL_SKIN_POOL[(Math.random()*REAL_SKIN_POOL.length)|0],
-      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[(Math.random()*REAL_HAIR_POOL.length)|0]};
+      skin:REAL_SKIN[rig.id]||REAL_SKIN_POOL[sk],
+      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[HP[(hq*HP.length)|0]]};
   }
   return rig.outfit;
 }
@@ -8297,6 +8560,13 @@ function traitsFor(rig){
 }
 const smooth01=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
 const bumpR=(d,R)=>{const q=d/R;return q>=1?0:(1-q*q)*(1-q*q);};
+/* The base body is a swimmer's: 47.4 cm across the shoulders nude, 49 to 52
+   dressed, on a head of ordinary size — a wardrobe with a face. Everybody
+   comes in by SHOULDER_IN a side and the arms lose ARM_SLIM of their
+   thickness (characters audit, lot 1): 46 cm dressed for a man, 41 for a
+   woman, before `fem` and `heavy` have their say. The joints ride the same
+   field, so it runs for EVERYBODY, traits or none. */
+const SHOULDER_IN=.017,ARM_SLIM=.08;
 /* w: weights by region, summed from the skin — arm (shoulder/elbow),
    hand (wrist), leg (hip/knee), foot (ankle), head (head/neck). cloth: the
    field is draped for garments (a shirt falls FROM a bust or a belly). */
@@ -8307,7 +8577,7 @@ function morphPoint(p,w,cloth,T,J,joint){
   /* limbs thicken or thin round their own axis */
   if(arm>0){
     const ax=sx*J.shoulderR[0],az=J.shoulderR[2];
-    const k=1+(h*.12-f*.10)*w.arm*(y>J.wristR[1]?1:0);
+    const k=1+(h*.12-f*.07-ARM_SLIM)*w.arm*(y>J.wristR[1]?1:0);
     x=ax+(x-ax)*k;z=az+(z-az)*k;
   }
   if(w.leg>0){
@@ -8324,10 +8594,10 @@ function morphPoint(p,w,cloth,T,J,joint){
     x=sx*c[0]+(x-sx*c[0])*k;y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k;
   }
   /* shoulders come in, and the arms with them */
-  x-=sx*.024*f*Math.min(1,arm);
+  x-=sx*(.024*f+SHOULDER_IN)*Math.min(1,arm);
   if(torso>0||w.leg>0){
     const tw=torso+w.leg*smooth01(.72,.9,y);
-    x*=1-.12*f*smooth01(1.20,1.40,y)*torso;
+    x*=1-(.12*f+.055)*smooth01(1.20,1.40,y)*torso;
     const waist=1-(.09*f-.06*h)*bumpR(y-1.04,.17)*torso;
     x*=waist;z=.02+(z-.02)*waist;
     x*=1+.075*f*bumpR(y-.90,.17)*tw;
@@ -8444,6 +8714,105 @@ function scalpGrows(x,y,z){
   const t=Math.min(1,Math.max(0,(el-hairlineEl(az)+SCALP_OUT)/(SCALP_OUT+SCALP_IN)));
   return t*t*(3-2*t);
 }
+/* THE APRON IS TIED ON (characters audit, lot 1). It was a sheet with no
+   band: the shirt's hem lay over its top edge, the thighs came through its
+   sides on a woman's hips, and nothing held it up. apronBand is the strip
+   round the waist, over the shirt and the sheet, with its knot and two
+   ends down the back (rest space, one per top); fitApron pushes the sheet
+   and the band out of the trousers AFTER the traits, body by body. */
+function waistRadius(ms,y0,y1,N){        /* the outermost radius per direction, about x 0, z .02 */
+  const R=new Float32Array(N);
+  for(const m of ms){
+    const P=m.pos;
+    for(let i=0;i<P.length/3;i++){
+      const x=P[i*3],y=P[i*3+1],z=P[i*3+2]-.02;
+      if(y<y0||y>y1||Math.abs(x)>.2||(m.hem&&(m.hem[i]<0||(m.hem[i]===127&&y<1))))continue;
+      const a=Math.floor((Math.atan2(x,z)/Math.PI*.5+.5)*N)%N,r=Math.hypot(x,z);
+      if(r>R[a])R[a]=r;
+    }
+  }
+  let S=R.map((v,a)=>Math.max(v,R[(a+1)%N],R[(a+N-1)%N]));
+  for(let k=0;k<3;k++)S=S.map((v,a)=>(v*2+S[(a+1)%N]+S[(a+N-1)%N])/4);
+  return S;
+}
+function apronBand(M,top){
+  const T=M[top];if(T.band)return T.band;
+  const N=48,W=M.trousers,R=waistRadius([T,W],.945,.985,N),P=[],F=[],S=[],Q=[];
+  const at=a=>{const q=((a/Math.PI*.5+.5)*N-.5+N)%N,i=Math.floor(q),t=q-i;return R[i%N]*(1-t)+R[(i+1)%N]*t;};
+  /* the sheet's own top edge comes in to the waist, under the band: its
+     corners stood two centimetres off the hips */
+  for(let A=M.apron.pos,i=0;i<A.length;i+=3){
+    const q=Math.hypot(A[i],A[i+2]-.02),t=smooth01(.86,.955,A[i+1]);
+    if(t>0){const k=1+((at(Math.atan2(A[i],A[i+2]-.02))+.003)/q-1)*t;A[i]*=k;A[i+2]=.02+(A[i+2]-.02)*k;}
+  }
+  const quad=(a,b,c,d)=>F.push(a,b,c,a,c,d);
+  for(let i=0;i<N;i++){
+    const a=(i/N-.5)*2*Math.PI,r=at(a);
+    [[.946,.002],[.9465,.007],[.973,.007],[.9735,.002]].forEach(q=>P.push(Math.sin(a)*(r+q[1]),q[0],.02+Math.cos(a)*(r+q[1])));
+  }
+  for(let i=0;i<N;i++)for(let k=0;k<3;k++){const j=(i+1)%N;quad(i*4+k,j*4+k,j*4+k+1,i*4+k+1);}
+  /* a ribbon along a path, both faces; w is its half-width, across u */
+  const ribbon=(path,w,u)=>{
+    for(const s of[1,-1]){
+      const v0=P.length/3;
+      path.forEach(p=>{for(const e of[-1,1])P.push(p[0]+u[0]*w*e,p[1]+u[1]*w*e,p[2]-.0006*s);});
+      for(let i=0;i<path.length-1;i++){const a=v0+i*2;if(s>0)quad(a,a+1,a+3,a+2);else quad(a,a+2,a+3,a+1);}
+    }
+  };
+  const zb=.02-at(Math.PI)-.008;
+  const seat=waistRadius([W],.80,.95,N),fall=y=>.02-Math.max(at(Math.PI),seat[0]*smooth01(.96,.88,y))-.009;
+  for(const s of[-1,1]){
+    const end=[];for(let k=0;k<=7;k++){const y=.955-k*(s>0?.034:.029);end.push([s*(.006+.004*k),y,fall(y)]);}
+    ribbon(end,.009,[1,.12*s]);
+    const loop=[];for(let k=0;k<=8;k++){const t=k/8*Math.PI;loop.push([s*(.004+.045*Math.sin(t)),.958-.012*Math.sin(t)+(k-4)*.0008,zb-.004-.009*Math.sin(t*.5)]);}
+    ribbon(loop,.009,[0,1]);
+  }
+  ribbon([[-.009,.958,zb-.012],[0,.958,zb-.016],[.009,.958,zb-.012]],.010,[0,1]);
+  /* it moves with the waist under it */
+  for(let i=0;i<P.length/3;i++){
+    const y=Math.max(.95,P[i*3+1]);let d2=9,j=0;
+    for(let v=0;v<W.pos.length/3;v++){
+      const q=(W.pos[v*3]-P[i*3])**2+(W.pos[v*3+1]-y)**2+(W.pos[v*3+2]-P[i*3+2])**2;if(q<d2){d2=q;j=v;}
+    }
+    for(let k=0;k<4;k++){S.push(W.si[j*4+k]);Q.push(W.sw[j*4+k]);}
+  }
+  return T.band={pos:new Float32Array(P),idx:new Uint16Array(F),si:new Uint8Array(S),sw:new Uint8Array(Q)};
+}
+const APRON_GAP=.008;
+function fitApron(pos,parts,si,sw,lod){
+  const NA=72,DY=.012,Y0=.5,NY=42,BI={};REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
+  let R=new Float32Array(NA*NY),vv=0;
+  const polar=v=>[(Math.atan2(pos[v*3],pos[v*3+2]-.02)/Math.PI*.5+.5)*NA,(pos[v*3+1]-Y0)/DY,Math.hypot(pos[v*3],pos[v*3+2]-.02)];
+  for(const p of parts){
+    const cnt=p.m.pos.length/3,top=!!p.m.hem;
+    if(p.kind==="trousers"||top)for(let i=0;i<cnt;i++){
+      if(top&&p.m.hem[i]<0)continue;
+      const w=regionWeights(si,sw,vv+i,BI);if(w.arm+w.hand>.3)continue;
+      const q=polar(vv+i),b=Math.floor(q[1]);if(b<0||b>=NY)continue;
+      const c=(Math.floor(q[0])%NA)+b*NA;if(q[2]>R[c])R[c]=q[2];
+    }
+    vv+=cnt;
+  }
+  for(let k=0;k<2;k++)R=R.map((v,c)=>{
+    const a=c%NA,b=(c-a)/NA;let m=v;
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const e=b+j;if(e>=0&&e<NY)m=Math.max(m,R[(a+i+NA)%NA+e*NA]-(i||j?.001:0));}
+    return m;
+  });
+  const at=(a,b)=>{
+    a=(a-.5+NA)%NA;b=Math.min(NY-1.001,Math.max(0,b-.5));
+    const i=Math.floor(a),j=Math.floor(b),t=a-i,u=b-j,g=(x,y)=>R[x%NA+Math.min(NY-1,y)*NA];
+    return (g(i,j)*(1-t)+g(i+1,j)*t)*(1-u)+(g(i,j+1)*(1-t)+g(i+1,j+1)*t)*u;
+  };
+  vv=0;
+  for(const p of parts){
+    const cnt=p.m.pos.length/3;
+    if(p.kind==="apron"||p.kind==="band")for(let i=0;i<cnt;i++){
+      const v=vv+i,q=polar(v),need=at(q[0],q[1])+(q[1]>36?.002:APRON_GAP)+(p.kind==="band"?(lod?.008:.004):0)+(lod?.006:0);
+      if(q[2]<need&&q[2]>.01){const k=need/q[2];pos[v*3]*=k;pos[v*3+2]=.02+(pos[v*3+2]-.02)*k;}
+    }
+    vv+=cnt;
+  }
+}
 function dressGeometry(rig,lod){
   const out=outfitFor(rig),o=rig.opts,GAR=REAL.hdr.garments,sfx=lod?"@1":"";
   /* one level of detail at a time: the "@1" parts are the decimated set */
@@ -8451,15 +8820,16 @@ function dressGeometry(rig,lod){
   const worn=[out.top,out.outer,out.bottom,out.shoes,out.apronC?"apron":null].filter(Boolean);
   let hide=0;
   for(const g of worn)hide|=1<<GAR.indexOf(g);
-  const bm=lod?REAL.bodyMask1:REAL.bodyMask,bi=M.body.idx;
+  const bm=lod?REAL.bodyMask1:REAL.bodyMask,bi=M.body.idx,seen=f=>!(bm[f]&hide)&&!(out.bottom&&M.body.legs[f]);
   let n=0;
-  for(let f=0;f<bm.length;f++)if(!(bm[f]&hide))n++;
+  for(let f=0;f<bm.length;f++)if(seen(f))n++;
   const keep=new Uint16Array(n*3);
-  for(let f=0,k=0;f<bm.length;f++)if(!(bm[f]&hide)){
+  for(let f=0,k=0;f<bm.length;f++)if(seen(f)){
     keep[k++]=bi[f*3];keep[k++]=bi[f*3+1];keep[k++]=bi[f*3+2];
   }
   const parts=[{m:M.body,F:keep,kind:"body"}];
-  for(const g of worn)parts.push({m:M[g],F:M[g].idx,kind:g});
+  for(const g of worn)parts.push({m:M[g],F:g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
+  if(out.apronC){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
   const hm=M["hair_"+out.hair];
   parts.push({m:hm,F:hm.idx,kind:"hair"});
   let nv=0,ni=0;
@@ -8471,8 +8841,8 @@ function dressGeometry(rig,lod){
   /* the courier's tee IS the brand's field: the mark canvas is decoded as
      sRGB, the palette is not, so his blue is linearised to show the same */
   const topHex=rig.id==="courier"?new THREE.Color(o.shirt).convertSRGBToLinear().getHex():o.shirt;
-  const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(out.shoe[0]),
-    SOLE=rgb(out.shoe[1]),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),
+  const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(lin(out.shoe[0])),
+    SOLE=rgb(lin(out.shoe[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),
     OUTER=rgb(out.outerC||0x1f2a44),APRON=rgb(out.apronC||0x1d232a);
   const KIND=REAL.hdr.kind;
   const WL=REAL.hdr.bones.indexOf("wristL"),WR=REAL.hdr.bones.indexOf("wristR");
@@ -8482,7 +8852,7 @@ function dressGeometry(rig,lod){
     pos.set(m.pos,v0*3);si.set(m.si,v0*4);sw.set(m.sw,v0*4);
     for(let i=0;i<p.F.length;i++)idx[i0+i]=p.F[i]+v0;
     for(let i=0;i<cnt;i++){
-      let C=p.kind==="body"?SKIN:p.kind==="hair"?HAIR:p.kind==="apron"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
+      let C=p.kind==="body"?SKIN:p.kind==="hair"?HAIR:p.kind==="apron"||p.kind==="band"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
         p.kind===out.shoes?(m.part&&m.part[i]?SOLE:UP):TOP;
       /* the courier's gloves: every vertex the wrist bone leads */
       if(C===SKIN&&out.gloves){const b=m.si[i*4];if(b===WL||b===WR)C=GLOVE;}
@@ -8490,7 +8860,9 @@ function dressGeometry(rig,lod){
       /* 7 blazer and 8 shirt get their own shading (realShader): the file
          files the blazer with the sweater and the shirt with the tee, and a
          tailored jacket in rib-knit read as a cardigan (DA audit phase 3) */
-      kin[v0+i]=p.kind==="hair"?6:C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:KIND[p.kind];
+      kin[v0+i]=p.kind==="hair"?6:C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:p.kind==="band"?1:KIND[p.kind];
+      /* a sock, not a bare ankle, between the trousers and the shoe */
+      if(p.kind==="body"&&out.bottom&&m.pos[i*3+1]<.24){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=BOT[k]*.45|0;}
     }
     v0+=cnt;i0+=p.F.length;
   }
@@ -8595,12 +8967,12 @@ function dressGeometry(rig,lod){
      (2) the flank darkens near the arm's axis and the arm on its inner side;
      (3) the throat darkens under the jawline. */
   {
-    const RANK={body:0,shoes:1,trousers:2,blazer:4,apron:5,hair:-1},rk=k=>k in RANK?RANK[k]:3;
+    const RANK={body:0,shoes:1,trousers:2,blazer:4,apron:5,band:6,hair:-1},rk=k=>k in RANK?RANK[k]:3;
     const C=.03,G=new Map(),key=(x,y,z)=>(x+512)+(y+512)*1024+(z+512)*1048576;
     let vv=0;
     for(const p of parts){
       const cnt=p.m.pos.length/3,O=p.m.open,r=rk(p.kind);
-      if(O&&r>0)for(let i=0;i<cnt;i++)if(O[i]){
+      if(O&&r>0)for(let i=0;i<cnt;i++)if(O[i]&&!(p.m.hem&&p.m.hem[i]<0)){
         const v=vv+i,cx=Math.floor(pos[v*3]/C),cy=Math.floor(pos[v*3+1]/C),cz=Math.floor(pos[v*3+2]/C);
         for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let d=-1;d<=1;d++){
           const k=key(cx+a,cy+b,cz+d);let L=G.get(k);if(!L){L=[];G.set(k,L);}L.push(v,r);
@@ -8629,6 +9001,8 @@ function dressGeometry(rig,lod){
           }
           f*=1-.42*(1-Math.sqrt(d2)/C);
         }
+        /* the top's hem is a line, not an edge of the mesh (TOP_HEM) */
+        if(r===2&&out.top&&y<TOP_HEM+.01)f*=1-.42*smooth01(TOP_HEM-C,TOP_HEM,y);
         if(y>.9&&y<1.5&&(r===0||r===3||r===4)){
           const w=regionWeights(si,sw,v,BI),sx=x<0?-1:1;
           if(w.arm>.5){
@@ -8655,7 +9029,7 @@ function dressGeometry(rig,lod){
   const T=traitsFor(rig);
   /* the paint and the hair strands are laid out on the BASE head: keep it */
   const base=pos.slice();
-  if(T.fem||T.heavy||T.up!==1){
+  {
     const BI={};REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
     const P=REAL.hdr.joints,q=[0,0,0];
     let vv=0;
@@ -8673,13 +9047,13 @@ function dressGeometry(rig,lod){
   const softParts=[];
   {
     const BI={};REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
-    const P=REAL.hdr.joints,q=[0,0,0],morph=T.fem||T.heavy||T.up!==1;
+    const P=REAL.hdr.joints,q=[0,0,0];
     let vv=0;
     for(const p of parts){
       const cnt=p.m.pos.length/3;
       if(p.m.soft){
         const S=new Float32Array(p.m.soft);
-        if(morph)for(let i=0;i<cnt;i++){
+        for(let i=0;i<cnt;i++){
           q[0]=S[i*3];q[1]=S[i*3+1];q[2]=S[i*3+2];
           const r=morphPoint(q,regionWeights(si,sw,vv+i,BI),true,T,P);
           S[i*3]=r[0];S[i*3+1]=r[1];S[i*3+2]=r[2];
@@ -8699,6 +9073,18 @@ function dressGeometry(rig,lod){
      geometry WITHOUT the attribute reads — so a missing rig moves nothing. */
   const fw=new Uint8Array(nv*4),fx=new Int8Array(nv*4);
   for(let i=0;i<nv;i++)fw[i*4+3]=255;
+  if(out.apronC)fitApron(pos,parts,si,sw,lod);
+  /* faceX.w is a cheek on a face and vEdge everywhere else: how far a top
+     stands above its hem (HEM_RANGE full scale), a hair above its free edge
+     (HAIR_EDGE); a full 1 on whatever has neither */
+  {
+    let vv=0;
+    for(const p of parts){
+      const cnt=p.m.pos.length/3,Q=p.m.hem||p.m.fringe;
+      for(let i=0;i<cnt;i++)fx[(vv+i)*4+3]=Q?Q[i]:127;      /* the face block below overwrites its own */
+      vv+=cnt;
+    }
+  }
   {
     const F=REAL.hdr.face.eye,YL=1.5745;
     const bump=q=>q>=1?0:(1-q*q)*(1-q*q);
@@ -8735,6 +9121,7 @@ function dressGeometry(rig,lod){
       vv+=cnt;
     }
   }
+  breathWeights(fw,base,si,sw,nv);
   g.setAttribute("position",new THREE.BufferAttribute(pos,3));
   g.setAttribute("faceW",new THREE.BufferAttribute(fw,4,true));
   g.setAttribute("faceX",new THREE.BufferAttribute(fx,4,true));
@@ -9071,16 +9458,41 @@ const FACE_VERT=`
     transformed.y+=uFaceC.y*.003*fch;transformed.z+=uFaceC.y*.0012*fch;
   }
 `;
+/* THEY BREATHE (characters audit, lot 1). breathLayer used to swell
+   rig.torso, a capsule that left the scene with the capsules: sixteen real
+   bodies held their breath. The rib cage goes forward and up by BREATH_CM
+   at the breastbone, the belly by a little over half, the back barely; the
+   shoulders rise with it by a couple of millimetres. The weights sit in faceW.xy
+   of every vertex that is not a face (faceW.w = 255 there, breathWeights),
+   so the skin and all the layers over it move as one and nothing crosses. */
+const BREATH_VERT=`
+  if(faceW.w>.5){
+    transformed+=normalize(vec3(base.x*.5,.03,base.z+.04))*uBreath*.0045*faceW.x;
+    transformed.y+=uBreath*.002*faceW.y;
+  }
+`;
+function breathWeights(fw,base,si,sw,nv){
+  const BI={};REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
+  for(let i=0;i<nv;i++){
+    const y=base[i*3+1];
+    if(fw[i*4+3]!==255||y<.92||y>1.5)continue;
+    const w=regionWeights(si,sw,i,BI),torso=Math.max(0,1-w.arm-w.hand-w.leg-w.foot-w.head);
+    const chest=smooth01(1.02,1.2,y)*(1-smooth01(1.36,1.46,y)),belly=.6*smooth01(.96,1.02,y)*(1-smooth01(1.06,1.16,y));
+    fw[i*4]=255*torso*Math.min(1,chest+belly)*(.2+.8*smooth01(-.05,.06,base[i*3+2]));
+    fw[i*4+1]=255*smooth01(1.12,1.38,y)*(1-smooth01(1.42,1.5,y));
+  }
+}
 function realShader(shader){
   shader.uniforms.faceMap={value:this.userData.faceTex};
   shader.uniforms.uFaceA=this.userData.uFaceA;shader.uniforms.uFaceB=this.userData.uFaceB;shader.uniforms.uFaceC=this.userData.uFaceC;
   shader.uniforms.uBay=this.userData.uBay;
-  shader.vertexShader="attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\n"+
+  shader.uniforms.uBreath=this.userData.uBreath;
+  shader.vertexShader="attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\nvarying float vEdge;\nuniform float uBreath;\n"+
     shader.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;\n"+FACE_VERT)
+      "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
     /* where in the room this vertex stands, once the skeleton has moved it */
     .replace("#include <project_vertex>","#include <project_vertex>\n  vWx=(modelMatrix*vec4(transformed,1.)).x;");
-  shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\n"+
+  shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\nvarying float vEdge;\n"+
     /* kinds: 0 skin, 1 tee/apron, 2 sweater, 3 trousers, 4 shoes, 5 soles,
        6 hair, 7 blazer, 8 shirt */
     "#define K(n) (abs(vKind-float(n))<.5)\n"+
@@ -9095,10 +9507,16 @@ function realShader(shader){
     "return mix(mix(mix(vhash(i),vhash(i+vec3(1,0,0)),f.x),mix(vhash(i+vec3(0,1,0)),vhash(i+vec3(1,1,0)),f.x),f.y),"+
     "mix(mix(vhash(i+vec3(0,0,1)),vhash(i+vec3(1,0,1)),f.x),mix(vhash(i+vec3(0,1,1)),vhash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n"+
     shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-  float vcPx=0.;
+  float vcPx=0.,vcHs=1.;
 #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
   vcPx=length(fwidth(vRest));
 #endif
+  /* a top stops on its hem line (TOP_HEM): turned under and stitched */
+  if(vEdge<0.&&vKind>.5&&!K(6))discard;
+  if(K(1)||K(2)||K(7)||K(8)){
+    float hs=1.-smoothstep(.0025,.006,vcPx),he=vEdge*${(HEM_RANGE/.04).toFixed(1)};
+    diffuseColor.rgb*=1.-.2*(1.-smoothstep(0.,.08,he))-.1*hs*(1.-smoothstep(.02,.05,abs(he-.42)));
+  }
   if(vKind<.5&&vRest.y>1.52){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
@@ -9144,21 +9562,47 @@ function realShader(shader){
     float bt=1.-smoothstep(.009,.011,length(vec2(vRest.x,vRest.y-1.005)));
     if(vRest.z>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.015,.012),bt);
   }else if(K(8)){
-    /* the shirt: a placket down the centre with its buttons, 9 cm apart */
-    float pk=1.-smoothstep(.013,.016,abs(vRest.x));
-    if(vRest.z>.02)diffuseColor.rgb*=1.-.06*pk*(1.-smoothstep(.006,.0075,abs(vRest.x)));
-    float by=mod(vRest.y-1.02,.09)-.045;
-    float bt=1.-smoothstep(.0035,.005,length(vec2(vRest.x,by)));
-    if(vRest.z>.02&&vRest.y<1.47)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.78,bt);
+    /* the shirt: a placket down the centre with its buttons, 9 cm apart.
+       (characters audit, lot 1) The placket was 6 % darker over 12 mm: on a
+       white shirt, nothing. It is a strip of cloth 33 mm wide laid over the
+       front: a shadow along each edge, a line of stitches inside it, and
+       buttons with a rim. The slack of the cloth shades it broadly. */
+    float ax=abs(vRest.x),sk=1.-smoothstep(.0018,.005,vcPx);
+    if(vRest.z>.02&&vRest.y<1.49){
+      diffuseColor.rgb*=1.-(.05+.25*sk)*(1.-smoothstep(.0006,.0026,abs(ax-.0172)));
+      diffuseColor.rgb*=1.-.1*sk*(1.-smoothstep(.0004,.0011,abs(ax-.0125)))*step(.35,fract(vRest.y*380.));
+      float bd=length(vec2(vRest.x,mod(vRest.y-1.02,.09)-.045));
+      diffuseColor.rgb*=1.-.34*sk*(1.-smoothstep(.0007,.0019,abs(bd-.0056)))-.1*(1.-smoothstep(.004,.0055,bd));
+    }
+    diffuseColor.rgb*=.93+.12*vnoise(vRest*vec3(17.,6.,17.)+3.);
   }else if(K(6)){
     /* combed strands: long thin cells along the fall of the hair */
     vec3 d=vRest-vec3(0.,1.665,.012);
     float az=atan(d.x,d.z),el=d.y/max(length(d),1e-4);
-    float s1=fract(sin(floor(az*260.)*12.9898+floor(el*9.)*78.233)*43758.5453);
-    float s2=fract(sin(floor(az*70.+el*3.)*39.346+floor(el*3.)*11.135)*24634.6345);
-    diffuseColor.rgb*=.86+.16*s1+.10*s2;
+    /* each strand breaks at its own height: on one common height the breaks
+       lined up into rows of tiles on pale hair (characters audit, lot 1) */
+    float c1=floor(az*260.),c2=floor(az*70.+el*3.);
+    float s1=fract(sin(c1*12.9898+floor(el*5.+fract(c1*.618)*5.)*78.233)*43758.5453);
+    float s2=fract(sin(c2*39.346+floor(el*2.+fract(c2*.618)*4.)*11.135)*24634.6345);
+    /* (characters audit, lot 1) The strands were 16 % apart in tone, so a
+       head of hair was one lacquered shape. They are deeper now, and level
+       out where a pixel covers several of them. */
+    float hk=1.-smoothstep(.0007,.002,vcPx);
+    /* the blackest hair is a very dark brown: below this the film curve
+       ate every strand and the head was a hole in the picture */
+    diffuseColor.rgb=max(diffuseColor.rgb,vec3(.030,.023,.018));
+    vcHs=mix(1.,.45+.75*s1+.35*s2,.3+.7*hk);
+    diffuseColor.rgb*=mix(.94,.62+.55*s1*s1+.28*s2,.35+.65*hk);
+    /* THE HAIRLINE IS LOCKS, NOT A CUT: the shell used to stop on its own
+       edge, a clean line like a cap's. vEdge is the distance to that edge
+       (1 = HAIR_EDGE): each lock, 4.5 mm wide, ends at its own length and
+       in a point, and each strand of it a little earlier or later. */
+    float lk=az*22.+.35*sin(el*9.),lh=fract(sin(floor(lk)*91.17)*47453.5),lp=abs(fract(lk)-.5)*2.;
+    float sr=mix(.5,fract(sin(floor(az*150.)*57.31)*24634.6),hk);
+    float lw=.5+.5*sin(az*9.+1.7*sin(az*4.));
+    if(vEdge<.03+.3*lh*lw+.1*lw+.2*lp*lp+.24*sr*sr)discard;
   }`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
-  roughnessFactor=K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.5:K(7)?.8:.74;
+  roughnessFactor=K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.74:K(7)?.8:.74;
   /* skin shines where it is oiliest — forehead, nose, the top of the
      cheekbones (the T) — and is matte elsewhere */
   if(K(0)&&vRest.y>1.55){
@@ -9214,16 +9658,20 @@ function realShader(shader){
     "        else hh=vnoise(vRest*vec3(900.,1400.,900.));\n"+
     "        hh*=mk;\n"+
     "      }\n"+
+    /* (characters audit, lot 1: the masks below fade. They were step()s, and
+       this is a HEIGHT whose slope is taken on screen: at each step the
+       slope was infinite, one pixel wide — the white dashed lines on every
+       thigh, hip and sleeve.) */
     /* cloth hangs in folds: the crook of the elbow, the waist where a shirt
        bunches over a belt, the lap, the back of the knee — laid on the rest
        pose, so they ride the body like a baked fold map would (DA audit
        phase 3: without a pleat, a garment reads as paint on a body) */
     "      if(fo>0.&&(K(1)||K(2)||K(3)||K(7)||K(8))){\n"+
     "        float ax=abs(vRest.x);\n"+
-    "        float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*step(-.06,vRest.z);\n"+
-    "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*step(0.,vRest.z)*(1.-step(.17,ax));\n"+
-    "        float fk=smoothstep(.06,.0,abs(vRest.y-.52))*step(vRest.z,0.);\n"+
-    "        float fl=smoothstep(.12,.0,abs(vRest.y-.8))*step(.0,vRest.z)*(1.-step(.16,ax));\n"+
+    "        float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*smoothstep(-.085,-.045,vRest.z);\n"+
+    "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*smoothstep(-.03,.02,vRest.z)*(1.-smoothstep(.135,.165,ax));\n"+
+    "        float fk=smoothstep(.06,.0,abs(vRest.y-.52))*smoothstep(.02,-.025,vRest.z);\n"+
+    "        float fl=smoothstep(.12,.0,abs(vRest.y-.8))*smoothstep(-.03,.02,vRest.z)*(1.-smoothstep(.125,.155,ax));\n"+
     /* the elbow's crease is the one fold that wanders, on a noise — eight
        hashes that every pixel of cloth paid and multiplied by fe = 0
        everywhere but in the crook of an arm. Same picture to the bit. */
@@ -9231,6 +9679,8 @@ function realShader(shader){
     "        if(fe>0.)fold=sin(vRest.y*260.+vnoise(vRest*40.)*6.)*fe;\n"+
     "        fold+=sin(vRest.y*190.+ax*40.)*fw*.8"+
     "+sin(vRest.y*230.+ax*25.)*fk+sin(ax*120.+vRest.y*60.)*fl*.6;\n"+
+    /* a shirt is thin and hangs: long soft pleats off the shoulders */
+    "        if(K(8))fold+=(vnoise(vRest*vec3(38.,8.,38.))-.5)*2.6;\n"+
     "        hh+=fold*9.*fo;bs=max(bs,.00012);\n"+
     "      }\n"+
     "    }\n"+
@@ -9278,18 +9728,23 @@ function realShader(shader){
        dims with it at closing time */
     "  if(K(6)){\n"+
     /* the silhouette frays into strands instead of ending as a shell:
-       cells long along the fall of the hair, dropped more the more the
-       surface turns away from the eye (stable — hashed in rest space) */
+       whole strands, one azimuth and one distance from the head's axis,
+       dropped more the more the surface turns away from the eye (stable,
+       hashed in rest space). The cells used to be little bricks, and what
+       was left between two dropped ones was a speck: white confetti round
+       every head that had the bay behind it. */
     "    float hnv=abs(dot(normal,normalize(vViewPosition)));\n"+
     "    float hfr=1.-smoothstep(.06,.42,hnv);\n"+
-    "    if(vhash(floor(vRest*vec3(700.,160.,700.)))<hfr*.9)discard;\n"+
+    "    vec3 hd=vRest-vec3(0.,1.665,.012);\n"+
+    "    if(fract(sin(floor(atan(hd.x,hd.z)*210.)*12.9898+floor(length(hd.xz)*260.)*4.1)*43758.5453)<hfr*.55)discard;\n"+
     "    vec3 upV=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);\n"+
     "    vec3 Th=normalize(upV-dot(upV,normal)*normal+1e-5);\n"+
     "    float tv=dot(Th,normalize(vViewPosition)),sh=sqrt(max(0.,1.-tv*tv));\n"+
     "    float irr=dot(reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.03);\n"+
-    "    reflectedLight.indirectSpecular+=(pow(sh,70.)*.24+pow(sh,10.)*.04)*min(diffuseColor.rgb*2.2+.04,vec3(1.))*irr;\n"+
+    "    reflectedLight.indirectSpecular+=(pow(sh,28.)*.17+pow(sh,5.)*.10)*vcHs*min(diffuseColor.rgb*2.+.075,vec3(1.))*irr;\n"+
     "  }\n"+BAY_EDGE);
   shader.fragmentShader=shader.fragmentShader.replace("#include <output_fragment>",SKIN_TOE_FIX+"#include <output_fragment>");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <output_fragment>",SKIN_KNEE+"#include <output_fragment>");
 }
 /* THE BAY DRAWS AN EDGE, AND DARK SKIN KEEPS ITS SHAPE (the light batch of
    the graphics audit, 2026-12-20). Two things the room's light did not do
@@ -9352,6 +9807,8 @@ const SKIN_DARK=`
 #define SKIN_TOE .08
 #define SKIN_FLOOR .14
 #define SKIN_BROWN vec3(1.24,.93,.70)
+#define SKIN_K0 .42
+#define SKIN_K1 .95
 `;
 const SKIN_TOE_FIX=`
   if(K(0)){
@@ -9360,14 +9817,28 @@ const SKIN_TOE_FIX=`
     outgoingLight=mix(outgoingLight,tL*SKIN_BROWN,tdk*SKIN_SHADE*SKIN_TOE/(SKIN_TOE+tL));
   }
 `;
+/* NO FACE BURNS (characters audit, lot 1). In the bay's sun a light skin
+   left the film curve at 240 / 221 / 202, a fifth of it past 235: no
+   cheekbone, no pore, a paper mask. Above SKIN_K0 of linear light skin
+   bends toward SKIN_K1 and never passes it, all three channels by the same
+   factor so the hue stays. Below SKIN_K0 nothing changes. */
+const SKIN_KNEE=`
+  if(K(0)){
+    float kL=dot(outgoingLight,vec3(.3,.5,.2)),kO=max(kL-SKIN_K0,0.);
+    outgoingLight*=(min(kL,SKIN_K0)+kO/(1.+kO/(SKIN_K1-SKIN_K0)))/max(kL,1e-4);
+  }
+`;
 const BAY_EDGE=`
   {
-    float vcG=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    /* the surface's own normal, not the weave's: at a grazing angle the
+       fourth power of a bumped one came out as white grain along every
+       outline (characters audit, lot 1) */
+    float vcG=1.-clamp(dot(geometryNormal,normalize(vViewPosition)),0.,1.);
     if(K(0)){
       float sl=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       vec3 sIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.012));
       reflectedLight.indirectDiffuse+=sIrr*max(SKIN_FLOOR-sl,0.)*SKIN_BROWN;
-      reflectedLight.indirectSpecular+=sIrr*vcG*vcG*.34;
+      reflectedLight.indirectSpecular+=sIrr*vcG*vcG*mix(.2,.34,1.-smoothstep(SKIN_DK0,SKIN_DK1,sl));
     }else if(K(1)||K(2)||K(3)||K(7)||K(8)){
       /* CLOTH HAS A NAP (materials batch, same day). A woven or knitted
          surface is fibres standing off it: seen edge-on they catch the
@@ -9378,11 +9849,16 @@ const BAY_EDGE=`
       reflectedLight.indirectSpecular+=cIrr*(diffuseColor.rgb*.75+.06)*(vcG*vcG*vcG*(K(2)?.7:K(7)?.45:.32));
     }
     float bayK=uBay*smoothstep(-3.7,-3.3,vWx)*(1.-smoothstep(6.9,7.3,vWx));
-    if(bayK>0.){
+    /* not on hair, whose shell is all edges and frays there; and less than
+       half on skin, where a nose, a nostril's rim and an ear turn away
+       within two millimetres and wore the line as a white thread */
+    if(bayK>0.&&!K(6)){
       vec3 bayL=normalize((viewMatrix*vec4(-1.,.3,0.,0.)).xyz);
-      float bayS=clamp(dot(normal,bayL)+.7,0.,1.);
+      float bayS=clamp(dot(geometryNormal,bayL)+.7,0.,1.);
+      /* nor on the inside of a collar: a white thread round every neck */
+      if(!K(0)&&vRest.y>1.4)bayS*=smoothstep(-.02,.02,dot(vRestN.xz,vRest.xz+vec2(0.,.005)));
       vcG*=vcG;
-      reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWx+3.4)*.16)*1.3);
+      reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWx+3.4)*.16)*(K(0)?.5:1.3));
     }
   }`;
 /* Skin lets light through: the terminator on a face is soft and warm, not
@@ -9413,6 +9889,7 @@ function realMaterial(rig){
   m.userData.uFaceB={value:new THREE.Vector4(md.cornerL,md.cornerR,md.browL,md.browR)};
   m.userData.uFaceC={value:new THREE.Vector4(md.furrow,md.cheek,md.lowerUp,md.upperUp)};
   m.userData.uBay=BAY;
+  m.userData.uBreath={value:0};
   m.onBeforeCompile=realShader;
   return m;
 }
@@ -9682,25 +10159,71 @@ function redress(rig){
 /* Props hung on the joints were cut for the capsules: an apron was a board
    18 cm in front of a chest, a scarf a ring for a neck twice as thick, the
    ice bags hung 27 cm below a wrist that now ends in a 21 cm hand. */
+/* THE SCARF IS WOUND ROUND THIS NECK (characters audit, lot 1). It was two
+   rings of one size for everybody: the nape came through the back of them.
+   The radius is read off the dressed body, direction by direction, and a
+   band of cloth 5 cm tall and 2 thick makes two turns over it, the second
+   lower and outside the first; its end crosses in front and lies on the
+   chest, following it down. In the chest joint's own frame. */
+function scarfGeometry(rig){
+  const g=rig.body.geometry,V=g.attributes.position.array,K=g.attributes.kind.array,C=rig.restJ.chest;
+  const N=48,Y0=rig.restJ.neck[1]-.045,R=new Float32Array(N),cz=-.004,P=[],F=[];
+  const front=new Float32Array(24).fill(-1);
+  for(let i=0;i<K.length;i++){
+    if(K[i]===6)continue;
+    const x=V[i*3],y=V[i*3+1],z=V[i*3+2],q=Math.hypot(x,z-cz);
+    if(Math.abs(y-Y0)<.035&&q<(z<cz?.092:.082)){const a=Math.floor((Math.atan2(x,z-cz)/Math.PI*.5+.5)*N)%N;if(q>R[a])R[a]=q;}
+    const b=Math.floor((Y0-y)/.015);
+    if(b>=0&&b<24&&Math.abs(x-.03)<.035&&z>front[b])front[b]=z;
+  }
+  let S=Array.from(R,(v,a)=>Math.max(v,R[(a+1)%N],R[(a+N-1)%N],.05));
+  for(let k=0;k<4;k++)S=S.map((v,a)=>(v*2+S[(a+1)%N]+S[(a+N-1)%N])/4);
+  const at=a=>{const q=(((a/Math.PI*.5+.5)*N-.5)%N+N)%N,i=Math.floor(q),t=q-i;return S[i%N]*(1-t)+S[(i+1)%N]*t;};
+  /* a flattened tube along frames [centre, out, up, half thickness, half height] */
+  const M=14,sweep=(fr,wav)=>{
+    const v0=P.length/3,pw=(c,e)=>Math.sign(c)*Math.pow(Math.abs(c),e);
+    fr.forEach((f,i)=>{for(let k=0;k<M;k++){
+      const t=k/M*2*Math.PI,s0=Math.sin(t);
+      /* a rounded band, and the gathers that run along it */
+      const u=pw(Math.cos(t),.7)*f[3]+wav*Math.sin(s0*5.5+i*.13)*(Math.cos(t)>0?1:.2),w=pw(s0,.8)*f[4];
+      P.push(f[0][0]+f[1][0]*u+f[2][0]*w-C[0],f[0][1]+f[1][1]*u+f[2][1]*w-C[1],f[0][2]+f[1][2]*u+f[2][2]*w-C[2]);
+    }});
+    /* wound to face out, whichever way the path runs */
+    const o=fr[0][1],u=fr[0][2],A=fr[0][0],B=fr[1][0];
+    const out=(o[1]*u[2]-o[2]*u[1])*(B[0]-A[0])+(o[2]*u[0]-o[0]*u[2])*(B[1]-A[1])+(o[0]*u[1]-o[1]*u[0])*(B[2]-A[2])>0;
+    const tri=(a,b,c)=>{if(out)F.push(a,b,c);else F.push(a,c,b);};
+    for(let i=0;i<fr.length-1;i++)for(let k=0;k<M;k++){
+      const a=v0+i*M+k,b=v0+i*M+(k+1)%M,c=a+M,d=b+M;tri(a,b,c);tri(b,d,c);
+    }
+    for(const e of[0,fr.length-1])for(let k=1;k<M-1;k++){const a=v0+e*M;if(e)tri(a,a+k,a+k+1);else tri(a,a+k+1,a+k);}
+  };
+  /* two turns, lower in front than at the nape; both ends shrink away under
+     the band in front, where the hanging end crosses them */
+  const turns=[],n=104;
+  for(let i=0;i<=n;i++){
+    const t=i/n*2.1,a=.18+t*2*Math.PI,o=[Math.sin(a),0,Math.cos(a)],c=o[2],e=Math.min(1,Math.min(i,n-i)/7);
+    const q=at(Math.atan2(o[0],o[2]))+.011+.010*smooth01(.7,1.3,t)+.0025*Math.sin(a*2+1)-.012*(1-e);
+    turns.push([[o[0]*q,Y0+.012-.017*smooth01(.6,1.5,t)-.013*c+.004*Math.sin(a*3+t),cz+c*q],
+      [o[0]*.96,.26,c*.96],[-o[0]*.26,.96,-c*.26],.0115*(.4+.6*e),.024*(.5+.5*e)]);
+  }
+  sweep(turns,.0022);
+  const end=[],zAt=y=>{const q=Math.max(0,Math.min(22.99,(Y0-y)/.015-.5)),i=Math.floor(q);return front[i]+(front[i+1]-front[i])*(q-i);};
+  for(let i=0;i<=18;i++){
+    const y=Y0+.006-i*.0128,z=Math.max(zAt(y),zAt(y-.02),zAt(y+.02))+.0085+.026*smooth01(6,1,i);
+    end.push([[.026+.005*Math.sin(i*.45),y,z],[0,.18,.98],[1,0,0],.0065+.004*smooth01(5,0,i),.021+.012*smooth01(1,9,i)]);
+  }
+  sweep(end,.0018);
+  const G=new THREE.BufferGeometry();
+  G.setAttribute("position",new THREE.Float32BufferAttribute(P,3));G.setIndex(F);
+  G.computeVertexNormals();
+  return G;
+}
 function realProps(rig){
   const J=rig.J;
   J.chest.children.forEach(c=>{
     if(c.userData.acc==="apron")c.visible=false;          /* the cloth one replaces it */
     if(c.userData.acc==="scarf"){
-      /* wound once round a real neck, one end hanging over the chest */
-      /* (it was one round tube, .027 thick: a swim ring. A scarf is a band
-         of cloth: a flatter tube, taller than it is thick, wound twice, the
-         second turn lower, wider and a little askew — people batch,
-         2026-12-20.) */
-      c.geometry=new THREE.TorusGeometry(.066,.019,8,22);
-      c.position.set(0,.268,.012);c.scale.set(1,1,1.7);
-      const turn=new THREE.Mesh(c.geometry,c.material);
-      turn.position.set(.004,-.006,-.016);turn.scale.set(1.1,1.12,.95);turn.rotation.set(.14,-.1,0);
-      turn.castShadow=true;c.add(turn);
-      const end=new THREE.Mesh(new THREE.BoxGeometry(.07,.2,.022),c.material);
-      end.position.set(.035,-.02,.07);end.rotation.set(-1.45,.18,0);   /* in the torus's own frame */
-      end.scale.y=.54;                        /* the band's 1.7 would stretch it to 37 cm */
-      end.castShadow=true;c.add(end);
+      c.geometry=scarfGeometry(rig);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);
     }
   });
   if(rig.id==="courier"){
@@ -13447,7 +13970,7 @@ function chaseRider(){
   const rig=buildPerson({shirt:lin(0x3a3b3f),pants:lin(0x34425c),skin:0xc8977a,hair:0x16110e});
   rig.id="rider";
   rig.outfit={top:"sweater",outer:"blazer",outerC:lin(0x232428),bottom:"trousers",shoes:"shoes",hair:"buzz",beard:0,
-    shoe:[lin(0x161618),lin(0x0e0e0f)],gloves:true,apronC:0,goatee:false,skin:0xc8977a,hairC:0x16110e};
+    shoe:[0x161618,0x0e0e0f],gloves:true,apronC:0,goatee:false,skin:0xc8977a,hairC:0x16110e};
   rig.traits={fem:0,heavy:0,up:1,face:{}};
   realizeRig(rig);
   if(!rig.real){scene.remove(rig.root);CHASE.rider=false;return;}
@@ -15533,10 +16056,14 @@ function blinkLayer(a,dt){
     for(let i=0;i<a.rig.eyes.length;i++)a.rig.eyes[i].lid.rotation.x=lo;
   }
 }
+/* in a little faster than out, 0 empty to 1 full, about fifteen a minute */
+const breathAt=p=>.5+.5*Math.sin(p-.3*Math.sin(p));
 function breathLayer(a,buf,ac){
   const b=Math.sin(ac*1.55+a.seed);
   addPose(buf,{chest:{x:b*.012},spine:{x:b*.006}},1);
-  a.rig.torso.scale.set(1+b*.014,1+b*.006,1+b*.014);
+  /* the courier's mark is a patch 1.5 mm off his chest: he holds still */
+  if(a.rig.real){if(a.kind!=="courier"&&!RM)a.rig.body.material.userData.uBreath.value=breathAt(ac*1.55+a.seed);}
+  else a.rig.torso.scale.set(1+b*.014,1+b*.006,1+b*.014);
 }
 
 /* --- speech gestures (the group's current speaker beats the measure) --- */
@@ -15624,9 +16151,11 @@ function updateGroups(dtT){
    the pocket is too tight for the generic F-formation radius (counter
    at x≥-1.74, window wall at x=-3.25, high table down to z=-3.34). */
 const G_STAND=makeGroup(-2.45,-3.84,0);
-const standA=makeAgent("standA","stand",{shirt:0x7d3b3b,pants:0x2e2e38,skin:0xe8b58c,hair:0x1d1d24});
-const standB=makeAgent("standB","stand",{shirt:0x51606e,pants:0x3a3230,skin:0xd9a578,hair:0x4a3524,fem:true});
-const standC=makeAgent("standC","stand",{shirt:0x9a7a22,pants:0x2a3038,skin:0xe0af83,hair:0x6b5340});
+/* trousers and eyes to each (characters audit, lot 1): five regulars wore
+   the same 2e2e38 and eight of nine had the same brown iris */
+const standA=makeAgent("standA","stand",{shirt:0x7d3b3b,pants:0x4a3b28,skin:0xe8b58c,hair:0x1d1d24,eye:0x6b5230});
+const standB=makeAgent("standB","stand",{shirt:0x51606e,pants:0x17171b,skin:0xd9a578,hair:0x4a3524,eye:0x2a1a10,fem:true});
+const standC=makeAgent("standC","stand",{shirt:0x9a7a22,pants:0x24282d,skin:0xe0af83,hair:0x6b5340,eye:0x2f5d8a});
 G_STAND.members=[standA,standB,standC];
 [standA,standB,standC].forEach(a=>{a.group=G_STAND;});
 standA.pos.set(-2.42,0,-4.28);standA.yaw=-.05+(Math.random()-.5)*.2;
@@ -15637,7 +16166,7 @@ standA.talkative=1.8;   /* the raconteur gets extra turns */
 /* Barista behind the counter, working a legible 5-beat loop. The model's
    aisle (counter back z=-4.18, back cabinet front z=-4.53) is narrow, but
    the counter top at y=1.22 hides everything below his chest anyway. */
-const barista=makeAgent("barista","barista",{shirt:0x35543f,pants:0x23232b,skin:0xeac39a,hair:0x2c2018,fem:true});
+const barista=makeAgent("barista","barista",{shirt:0x35543f,pants:0x18181b,skin:0xeac39a,hair:0x2c2018,eye:0x4a2f1c,fem:true});
 barista.pos.set(.42,0,-4.3);barista.yaw=.35;
 {
   const apron=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.03),
@@ -15661,7 +16190,7 @@ const BAR={GRIND:0,TAMP:1,PULL:2,SERVE:3,IDLE:4};
    working", and the barista's serve slides the cup right to him. Bar
    stool: seat at .795, pelvis lands at .85 — rootY just below zero so
    the seated base pose still applies (SEAT_POSE gates on rootY<0). */
-const worker=makeAgent("worker","worker",{shirt:0xb0a68c,pants:0x2e2e38,skin:0xc48a5e,hair:0x14100c});
+const worker=makeAgent("worker","worker",{shirt:0xb0a68c,pants:0x3a3a30,skin:0xc48a5e,hair:0x14100c,eye:0x3a2414});
 /* square to the counter, because the laptop is straight in front of him:
    at yaw pi-.4 he sat 23 degrees off his own keyboard, and no arm pose
    can reach across that (#39 — reach follows the arm, not wishes) */
@@ -15745,7 +16274,7 @@ worker.prop=laptop;
 const WK={TYPE:0,THINK:1,SIP:2,STRETCH:3};
 
 /* Drinker at the window bar, real 4-phase sip cycle (no sine) */
-const drinker=makeAgent("drinker","drinker",{shirt:0x3d291f,pants:0x2e2e38,skin:0xe0af83,hair:0x14100c,fem:true});
+const drinker=makeAgent("drinker","drinker",{shirt:0x3d291f,pants:0x4b4440,skin:0xe0af83,hair:0x14100c,eye:0x3f6b45,fem:true});
 drinker.pos.set(-1.706,0,-1.809);drinker.yaw=-Math.PI/2;drinker.rootY=-.01;
 {
   const scarf=new THREE.Mesh(new THREE.TorusGeometry(.09,.035,10,18),
@@ -15761,7 +16290,7 @@ drinker.prop=sitCup;
 
 /* Reader one stool over, backlit by the window, page turn every 30-55 s
    (the model even leaves him a cup on the bar) */
-const reader=makeAgent("reader","reader",{shirt:0x9c7447,pants:0x2e2e38,skin:0xdcae86,hair:0x3a2c1c,fem:true});
+const reader=makeAgent("reader","reader",{shirt:0x9c7447,pants:0x1c2a44,skin:0xdcae86,hair:0x3a2c1c,eye:0x8a5f26,fem:true});
 /* Swivelled on her stool, three-quarters to the room (yaw -.25, not -pi/2
    square to the glass): from the interview shot everyone in the café had
    their back to the lens, which is what makes extras read as set dressing
@@ -15771,17 +16300,44 @@ const reader=makeAgent("reader","reader",{shirt:0x9c7447,pants:0x2e2e38,skin:0xd
    changed, so no route moved. Her knees point along the bar, a metre
    short of the next stool. */
 reader.pos.set(-1.706,0,-.809);reader.yaw=-.25;reader.rootY=-.01;
+const BOOK_AT=[0,.045,.255],BOOK_TILT=.62;     /* in her chest's frame; radians off flat */
 const bookG=new THREE.Group();
 let bookPages=null;
 {
-  const book=new THREE.Mesh(new THREE.BoxGeometry(.2,.14,.02),
-    stdMat(0x8a3030,.8,0,.3));
-  bookG.add(book);
-  bookPages=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.008),
-    stdMat(0xf3ecdd,.7,0,.4));
-  bookPages.position.set(0,.005,.012);
+  /* AN OPEN BOOK, HELD (characters audit, lot 1). It was a closed block
+     floating 34 cm in front of her chest, its one white page turned to the
+     room, both her arms hanging. Its own frame: +z off the page, toward her
+     eyes; +y up the page, away from her; +x her right. Two boards and two
+     blocks of pages, a leaf that turns about the spine (bookPages). The
+     hands are readLayer's: BOOK_AT and the arms were solved together. */
+  const cover=stdMat(0x8a3030,.8,0,.3),paper=stdMat(0xe9e2d2,.85,0,.3);
+  const text=new THREE.MeshStandardMaterial({roughness:.85,metalness:0,envMapIntensity:.3,map:ctex(128,192,(x,w,h)=>{
+    x.fillStyle="#f1eadb";x.fillRect(0,0,w,h);x.fillStyle="rgba(50,44,40,.62)";
+    const rd=rng(71);
+    for(let l=0;l<21;l++){
+      const end=(l%7===6)?.35+rd()*.3:1;let q=14;
+      while(q<14+(w-28)*end){const k=5+rd()*13;x.fillRect(q,16+l*7.8,Math.min(k,w-14-q),2.2);q+=k+3.5;}
+    }
+  })});
+  const W=.108,H=.156;
+  for(const s of[-1,1]){
+    const half=new THREE.Group();half.rotation.y=-s*.13;bookG.add(half);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(W+.005,H+.008,.003),cover);
+    board.position.set(s*(W+.005)/2,0,-.0115);board.castShadow=true;half.add(board);
+    const block=new THREE.Mesh(new THREE.BoxGeometry(W,H,.0098),paper);
+    block.position.set(s*W/2,0,-.005);half.add(block);
+    const page=new THREE.Mesh(new THREE.PlaneGeometry(W,H),text);
+    page.position.set(s*W/2,0,.0002);half.add(page);
+  }
+  bookPages=new THREE.Group();bookPages.rotation.y=-.13;
+  const leaf=new THREE.PlaneGeometry(W-.002,H-.002,8,1);leaf.translate(W/2,0,.0008);
+  const lp=leaf.attributes.position;leaf.userData.x=lp.array.slice();
+  const lm=text.clone();lm.side=THREE.DoubleSide;
+  bookPages.add(new THREE.Mesh(leaf,lm));
   bookG.add(bookPages);
-  bookG.position.set(0,.02,.34);bookG.rotation.x=-.5;
+  bookG.position.fromArray(BOOK_AT);
+  bookG.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(-1,0,0),new THREE.Vector3(0,Math.sin(BOOK_TILT),Math.cos(BOOK_TILT)),new THREE.Vector3(0,Math.cos(BOOK_TILT),-Math.sin(BOOK_TILT))));
   reader.rig.J.chest.add(bookG);
 }
 reader.prop=bookG;
@@ -16174,7 +16730,7 @@ const BACK_OUT=[[3.35,-4.62],[3.66,-3.05]];   /* round the east end, into the ro
 const BACK_IN =[[3.66,-3.05],[3.35,-4.62]];   /* and back behind it */
 const WAITER_LANE=[[2.90,-1.60],[3.15,-0.20],[3.10,1.05]];
 const waiter=makeAgent("waiter","waiter",
-  {shirt:0x151517,pants:0x23232b,skin:0xdcae86,hair:0x1c1712});
+  {shirt:0x151517,pants:0x101012,skin:0xdcae86,hair:0x1c1712,eye:0x24150c});
 waiter.pos.set(WAITER_HOME[0],0,WAITER_HOME[1]);
 waiter.yaw=.35;waiter.active=false;waiter.st="home";waiter.stT=6;
 waiter.job=null;waiter.leg=0;waiter.plan=null;waiter.phase=0;
@@ -16507,7 +17063,7 @@ function reskin(a){
    clean, as specified. */
 const COURIER_SHIRT=0x2f6f9e;             /* == the mark's field: seamless */
 const courier=makeAgent("courier","courier",
-  {shirt:COURIER_SHIRT,pants:0x3a4048,skin:0xdcae86,hair:0x2c2018,eye:0x4a2f1c});
+  {shirt:COURIER_SHIRT,pants:0x3a4048,skin:0xdcae86,hair:0x2c2018,eye:0x6b5230});
 courier.rig.root.visible=false;courier.blob.visible=false;
 courier.rig.root.scale.setScalar(1.03);   /* a grown man among the extras */
 courier.speed=1.20;
@@ -17796,7 +18352,7 @@ function readerMoveTick(a,dtT){
   if(a.move==="wait"){
     a.moveT-=dtT;
     if(a.moveT>0||a.shots.length)return;          /* a page turn finishes first */
-    if(bookPages)bookPages.rotation.y=0;           /* the book closes */
+    turnLeaf(0);                                   /* the leaf goes flat */
     a.move="off";a.hop={k:0,dur:.9,fx:a.pos.x,fz:a.pos.z,tx:READER_AISLE,tz:a.pos.z+.05,on:false};
   }else if(a.move==="off"){
     if(a.hop)return;
@@ -17812,13 +18368,46 @@ function tickReader(a,dtT){
   a.pageT-=dtT;
   if(a.pageT<=0&&a.shots.length===0){
     a.pageT=jit(42,.3);
-    playShot(a,1.4,(k,buf)=>{                 /* left hand crosses the book */
-      const p=pulse(k);
-      addPose(buf,{shoulderL:{x:-1.2*p,z:.5*p},elbowL:{x:-1.1*p},
-        wristL:{y:.8*Math.sin(k*Math.PI)}},1);
-      if(bookPages)bookPages.rotation.y=Math.sin(Math.min(1,k*1.4)*Math.PI)*.5;
-    });
+    playShot(a,2.1,k=>{a.turn=k<1?k:0;});     /* readLayer has the arm */
   }
+}
+/* the leaf, 0 flat on her right .. 1 flat on her left; it bows as it lifts */
+function turnLeaf(k){
+  if(!bookPages)return;
+  bookPages.rotation.y=-.13-k*(Math.PI-.26);
+  const g=bookPages.children[0].geometry,p=g.attributes.position,X=g.userData.x,b=Math.sin(k*Math.PI)*.022;
+  for(let i=0;i<p.count;i++)p.array[i*3+2]=X[i*3+2]+b*Math.sin(X[i*3]/.108*Math.PI);
+  p.needsUpdate=true;
+}
+/* SHE HOLDS HER BOOK, seated, walking and leaving alike: both arms are
+   written over whatever the walk or a gesture put there, as the waiter's
+   are for his tray. The angles are solveArm's (seated, this body), palms
+   up under the boards. To turn a page the right hand (the rig's L: she
+   faces +z) comes over the page, pinches its outer corner, carries it
+   across and goes back under. Her chest carries both the book and the
+   shoulders, so one set of angles holds whatever the body does. */
+const READ_ARMS={L:[-.38,.268,.071,-.912,-.953,-1.178],
+  R:[-.38,-.268,-.071,-.912,-.953,1.178],
+  pick:[-.145,.302,-.235,-1.637,-.201,1.044],
+  lay:[-.21,.46,.25,-1.679,-.041,1.432]};
+const _ra=[0,0,0,0,0,0];
+function readLayer(a,buf){
+  if(a.kind!=="reader"||!a.rig.real)return;
+  const T=READ_ARMS,put=(S,v)=>{
+    buf["shoulder"+S].x=v[0];buf["shoulder"+S].y=v[1];buf["shoulder"+S].z=v[2];
+    buf["elbow"+S].x=v[3];buf["elbow"+S].y=0;buf["elbow"+S].z=0;
+    buf["wrist"+S].x=v[4];buf["wrist"+S].y=v[5];buf["wrist"+S].z=0;
+  };
+  put("R",T.R);
+  const k=a.turn||0;
+  if(!k){put("L",T.L);return;}
+  /* under the board > the outer corner > across > back under */
+  const key=[[0,T.L],[.3,T.pick],[.62,T.lay],[1,T.L]];
+  let i=0;while(i<2&&k>key[i+1][0])i++;
+  const e=smooth01(key[i][0],key[i+1][0],k);
+  for(let q=0;q<6;q++)_ra[q]=key[i][1][q]+(key[i+1][1][q]-key[i][1][q])*e;
+  put("L",_ra);
+  turnLeaf(k>.62?0:smooth01(.3,.62,k));
 }
 function tickVisitor(a,dtT){
   if(RM)return;      /* reduced motion: no strolling extras */
@@ -18507,6 +19096,7 @@ function animateAgents(dt){
     laughLayer(a,a.buf,ac);
     typingLayer(a,a.buf,ac);
     trayLayer(a,a.buf);
+    readLayer(a,a.buf);
     danceLayer(a,a.buf,dt);
     courierLayer(a,a.buf,dt);
     breathLayer(a,a.buf,ac);
@@ -20078,7 +20668,8 @@ function solveArm(rig,S,wristAt,tipAt,palmDown,upd){
      over, and hands "flat on the table" stood on their edge, fingers
      clawing at the wood (DA audit phase 3). */
   const palm=new THREE.Object3D();palm.position.set(S==="R"?-.06:.06,-.06,0);wr.add(palm);
-  const palmAt=palmDown?wristAt.clone().add(new THREE.Vector3(0,-.06,0))
+  /* palmDown true: onto a table; a vector: the way the palm faces */
+  const palmAt=palmDown?wristAt.clone().add(palmDown.isVector3?palmDown.clone().multiplyScalar(.06):new THREE.Vector3(0,-.06,0))
     .add(tipAt.clone().sub(wristAt).setY(0).normalize().multiplyScalar(.06)):null;
   const c=new THREE.Vector3();
   const V=[[sh.rotation,"x",-2.2,.3],[sh.rotation,"y",-1,1],[sh.rotation,"z",-.7,.7],
@@ -20107,7 +20698,9 @@ function solveArm(rig,S,wristAt,tipAt,palmDown,upd){
 }
 function realizeSimon(){
   if(simonRig||!REAL.ready)return;
-  simonRig=buildPerson({shirt:0xeeece6,pants:0x2b2e37,skin:0xdcb08d,hair:0x1c1512,eye:0x4a3322});
+  /* the shirt is white cotton, .73 of the light, not .93: nothing in a room
+     is that white, and its folds had no room left to show (lot 1) */
+  simonRig=buildPerson({shirt:0xbdbab3,pants:0x2b2e37,skin:0xdcb08d,hair:0x1c1512,eye:0x4a3322});
   simonRig.id="simon";simonRig.kind="simon";
   scene.remove(simonRig.root);
   simon.add(simonRig.root);
@@ -20145,17 +20738,18 @@ function simonGlasses(J,H){
   const EX=.032,EY=1.643,EZ=.113,R=.0215;
   const L=(x,y,z)=>new THREE.Vector3(x-H[0],y-H[1],z-H[2]);
   for(const s of[-1,1]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(R,.0024,8,32),frame);
-    ring.position.copy(L(s*EX,EY,EZ));g.add(ring);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(R,.0016,8,40),frame);
+    ring.scale.z=1.35;ring.position.copy(L(s*EX,EY,EZ));g.add(ring);
     const gl=new THREE.Mesh(new THREE.CircleGeometry(R,24),lens);
     gl.position.copy(ring.position);gl.position.z-=.0008;g.add(gl);
-    const a=L(s*(EX+R*.96),EY+.004,EZ-.003),b=L(s*.077,1.647,-.014);
-    const tm=new THREE.Mesh(new THREE.CylinderGeometry(.0016,.0016,a.distanceTo(b),6),frame);
-    tm.position.copy(a).add(b).multiplyScalar(.5);
-    tm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());
+    /* the temple: a hinge, a straight arm to the top of the ear, then down
+       behind it (lot 1: it was a stick that stopped short in the air) */
+    const tm=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      L(s*(EX+R*.97),EY+.006,EZ),L(s*(EX+R*1.22),EY+.007,EZ-.004),L(s*.0715,1.650,.06),L(s*.0765,1.651,.012),
+      L(s*.0772,1.648,-.008),L(s*.0755,1.637,-.019),L(s*.0725,1.622,-.024)],false,"centripetal"),40,.0013,6),frame);
     g.add(tm);
   }
-  const br=new THREE.Mesh(new THREE.TorusGeometry(.0105,.0022,6,12,Math.PI),frame);
+  const br=new THREE.Mesh(new THREE.TorusGeometry(.0105,.0016,6,14,Math.PI),frame);
   br.position.copy(L(0,1.6505,.1178));g.add(br);
   g.traverse(m=>{if(m.isMesh)m.castShadow=true;});
   J.head.add(g);
@@ -20199,6 +20793,7 @@ function mapSimon(fo){
      dials, the cavity between the lips */
   const eY=clampN(simonEyeY+fo.gazeX,.30),eP=clampN(simonEyeP+fo.gazeY,.16);
   /* his eyes meet on the visitor: the lens, wherever it has walked to */
+  if(!RM)simonRig.body.material.userData.uBreath.value=breathAt(performance.now()*.00148);
   J.head.getWorldPosition(_simV);
   FACE.applyEyes(simonRig.eyes,fo,eY,eP,0,vergence(_simV.distanceTo(camera.position)));
   FACE.applyRig(simonRig,fo);

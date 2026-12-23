@@ -380,6 +380,13 @@ fetch leaves the old cast in place.
   and opens in 150, and an iris is the same at every load. `node
   test/visage.test.js` checks the rim is closed, the lid, the convergence
   and the blink.
+- **Their clothes are mended when the file is parsed** (`tidyClothes()`,
+  2026-12-23): one straight hem line per top, open edges smoothed and held
+  off the skin, collars that follow the neck, trousers down to the shoe,
+  nothing drawn under a jacket or behind an apron. `node
+  test/vetements.test.js` measures it on the real `people.bin`, along with
+  the skin, hair, eye and shoe colours; `tools/vues/personnages.js` shoots
+  the ten regulars for a before and after.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never

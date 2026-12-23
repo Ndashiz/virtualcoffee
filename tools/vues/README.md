@@ -12,6 +12,11 @@ CAMS='{"tasse":[[.6,1.1,.6],[.4,.8,.2],35]}' node tools/vues/vues.mjs /tmp/x day
 EVAL='GRADES.atelier.contrast=1.2;applyGrade("atelier");1' node tools/vues/vues.mjs /tmp/x day
 ```
 
+`personnages.js` is the people's own sheet, run through `SCRIPT`: ten regulars
+from the front, the back and close to the face, and how many pixels of each
+face are burnt out or lost in black. Do it before and after anything that
+touches a body, a cloth, a skin or hair (how to run it is at its head).
+
 `SCRIPT=file.js` runs a file inside the scene, and writes what it leaves in
 `window.__dump` to `DUMP` (that is how `gi/tools/export.js` gets the room out).
 `Q='&nogi'` adds to the page's query string. `albedo.js` is the grey chart:
