@@ -37,7 +37,15 @@ const aim = pick(/camTarget\.set\(portrait\?0:(-?[\d.]+),portrait\?([\d.]+):([\d
 const side = +pick(/pos=\[portrait\?0:([\d.]+),/)[1], fov = pick(/fov=portrait\?(\d+):(\d+)/).slice(1).map(Number);
 const shot = (p) => p ? { pos: [0, cam[0], cam[2]], look: [0, aim[1], aim[3]], fov: fov[0] } : { pos: [side, cam[1], cam[3]], look: [aim[0], aim[2], aim[3]], fov: fov[1] };
 
-const box = { console, Math, speaking: false, camera: { aspect: 16 / 9 }, SHOTS: { gameplay: shot(false) }, sitters: [],
+/* and the three of the exchange (lot 2), opened as applyStaging() opens them on a narrow frame */
+const TWO = {};
+for (const n of ['duo', 'overV', 'overS']) {
+  const m = new RegExp('\\n  ' + n + ':\\s*\\{two:1,pos:\\[([^\\]]+)\\],\\s*look:\\[([^\\]]+)\\],\\s*lens:(\\d+)').exec(html); assert(m, n + ' not found in SHOTS');
+  TWO[n] = { pos: m[1].split(',').map(Number), look: m[2].split(',').map(Number), lens: +m[3] };
+}
+const shots = (k) => { const o = { gameplay: shot(k < .75) }; for (const n in TWO) o[n] = Object.assign({ fov: Math.atan(Math.tan(TWO[n].lens * Math.PI / 360) * Math.max(1, 1.7 / k)) * 360 / Math.PI }, TWO[n]); return o; };
+
+const box = { console, Math, speaking: false, ACT: null, camera: { aspect: 16 / 9 }, SHOTS: shots(16 / 9), sitters: [],
   guest: { state: 'off', mode: 'manual', pos: { x: 0, z: 0 } }, readerMakeRoom() { box.moved = true; }, moved: false };
 vm.createContext(box);
 vm.runInContext([line('const GUEST_SEAT='), line('const SIT_LANE='),
@@ -48,7 +56,7 @@ vm.runInContext([line('const GUEST_SEAT='), line('const SIT_LANE='),
 let failed = 0;
 const test = (name, fn) => { try { const r = fn(); console.log('ok   ' + name + (r ? '  (' + r + ')' : '')); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); } };
 const SCREENS = { phone: 390 / 844, tablet: 3 / 4, 'laptop 16:10': 1.6, '16:9': 16 / 9, '21:9': 21 / 9, '32:9': 32 / 9 };
-const each = (fn) => { for (const k in SCREENS) { box.camera.aspect = SCREENS[k]; box.SHOTS.gameplay = shot(SCREENS[k] < .75); fn(k); } };
+const each = (fn) => { for (const k in SCREENS) { box.camera.aspect = SCREENS[k]; box.SHOTS = shots(SCREENS[k]); fn(k); } };
 const open = () => Array.from(box.SIT_SEATS, (s) => box.seatOpen(s) ? 'open' : 'shut').join(' ');
 const ALL = 'open open open open', SHUT = 'open open shut shut';
 

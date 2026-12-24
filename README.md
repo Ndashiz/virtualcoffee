@@ -176,6 +176,7 @@ fonts.css           @font-face for the three self-hosted families
 fonts/*.woff2       Space Grotesk · Inter · Caveat (latin + latin-ext)
 three.min.js        three.js r134, vendored
 audio/en/*.mp3      The narration, one file per clip (see "Voice")
+audio/en/visitor/   The visitor's questions, m/ and f/ — not in Git yet (see "Voice")
 audio/en/v1/*.mp3   The retired v1 recordings — kept, never loaded
 audio/music/*      The jukebox's four tracks — Simon's own songs; lazy-loaded,
                     never fetched before someone presses play
@@ -441,6 +442,13 @@ fetch leaves the old cast in place.
   outside, the police chase waits for a silence, and the television dims a little.
   Over forty simulated minutes: 165 s of people crossing the picture, now none.
   `node test/champ.test.js`, `tools/vues/champ.js`.
+- **The two of them talk** (2026-12-24, one topic so far: languages). The button is
+  a question in your own words; click it and the sentence leaves the menu, your
+  character says it, Simon listens, answers, gets a second question, thinks before
+  the hard one. Three fixed shots, both people in each, hard cuts, no zoom; the
+  subtitles carry a name and stand on the side of whoever speaks. The silences are
+  written and kept to a few milliseconds. `?solo` gives the old monologue.
+  `node test/scene.test.js`, `node tools/vues/scene.mjs OUT`.
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and
@@ -1634,6 +1642,15 @@ clip the page will start without a gesture is created and played inside the
 click that leads to it, and paused before a sample is heard (`primeClips()`);
 `speak()` takes that element instead of building a new one (`takePrimed()`),
 one element per use. Chrome and Firefox do not need it and do not notice.
+
+**Scenes.** `SCENES` turns a topic into an exchange. `languages_a1` to `a3` are
+Simon's own `languages.mp3` cut between two mp3 frames, in his pauses, without
+re-encoding; the whole take stays, `?solo` plays it. The visitor's lines are
+`audio/en/visitor/{m,f}/<key>.mp3`, one woman's and one man's voice, picked from the
+character. **They are not recorded yet**: on Simon's Mac stand provisional system
+voices, kept out of Git, and without files the browser's voice reads the lines.
+`test/scene.test.js` says so. A silence in the script is what is *heard*: the clips
+carry .17 s of air between them (`CLIP_AIR`), which is taken off.
 
 The **v1 recordings are parked in `audio/en/v1/`** rather than deleted. They
 carry the older, shorter scripts under the same filenames: left where they

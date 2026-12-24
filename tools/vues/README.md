@@ -30,6 +30,11 @@ did. Do it after touching the walk, the keys or the camera.
 `champ.js` spends forty minutes at Simon's table without drawing them and says who
 came between the lens and the two faces: zero is the only pass mark. Do it after
 touching a route, a seat, a station or a shot of the interview (three minutes).
+`scene.mjs` is a program of its own (`node tools/vues/scene.mjs OUT [topic] [WxH]`): it
+sits down, clicks the question and lets the exchange play at its real speed, then
+says how far each silence was from the written one, whose mouth moved, in which
+shot, and leaves one picture per line. `SKIP=2`, `TWICE=1`, `RM=1`, `Q=solo`. Do it
+after touching `SCENES`, a clip, `speak()` or the menu.
 `population.js` stands the twenty outfits in front of the bar, five at a time
 (`Q='&rang=0'` to 3). Do it after touching a garment, a hat or a bag.
 

@@ -13,14 +13,10 @@
    fifty. Zero second is the only pass mark for `devant`. */
 (async()=>{await REAL.rack;window.__dump=[];const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;clock.getDelta=()=>{clock.elapsedTime+=1/20;return 1/20;};
 const MIN=window.__min||40,WALKS=window.__arrivees===undefined?24:window.__arrivees,NEW=typeof onAir==="function";
-const SH=window.__cadres||{actuel:null,
- /* tried for lot 2, placed so that no head of the room touches one of the two (the drinker and
-    standC stay a head's width away in the two-shots, no better exists). `deux` is too near the
-    waiter's way back: stepping round a customer at (2.5,.5) he brushes its lens, up to 1 s in
-    forty minutes. Move it before filming from it. */
- deux:[[2.25,1.28,.40],[-.30,1.02,-.22],36,"sv"],serre:[[1.85,1.30,.18],[-.30,1.06,-.20],40,"sv"],
- epaule:[[.18,1.42,1.55],[.02,1.16,-1.08],34,"s"],contre:[[.95,1.40,-1.95],[-.52,1.10,.52],34,"v"],
- simon:[[.45,1.26,.35],[0,1.20,-1.08],30,"s"],visiteur:[[-.18,1.24,-.42],[-.64,1.14,.52],42,"v"]};
+/* what the interview is filmed from: its own shot, and the three of the exchange (lot 2) as
+   index.html has them. On an older page there is only the first */
+const live=(n,m)=>SHOTS[n]&&SHOTS[n].two?{[n]:[SHOTS[n].pos,SHOTS[n].look,SHOTS[n].lens,m]}:{};
+const SH=window.__cadres||Object.assign({actuel:null},live("duo","sv"),live("overV","s"),live("overS","v"));
 const V=new THREE.Vector3(),W=new THREE.Vector3(),Q0=new THREE.Quaternion(),draw=renderer.render,mute=()=>{renderer.render=function(){};},show=()=>{renderer.render=draw;};
 const snap=(name)=>{show();animate();const s=renderer.domElement,c=document.createElement("canvas");c.width=1280;c.height=Math.round(1280*s.height/s.width);c.getContext("2d").drawImage(s,0,0,c.width,c.height);window.__dump.push({name:name+".jpg",b64:c.toDataURL("image/jpeg",.9).split(",")[1]});mute();};
 const hush=()=>{abortChain();stopSpeaking();if(reading)endReading();};
@@ -30,7 +26,7 @@ const box=(a,c)=>{let x0=9,x1=-9,y0=9,y1=-9,near=99;for(const j in a.rig.J){cons
 const face=()=>[simonHead.getWorldPosition(new THREE.Vector3()),guest.rig.J.head.getWorldPosition(new THREE.Vector3())];
 const reach=(k,c,F)=>{const m=SH[k]?SH[k][3]:"s",d=F.map(f=>f.distanceTo(c.position));return m==="s"?d[0]:m==="v"?d[1]:Math.max(d[0],d[1]);};
 const inFront=(k,c,F)=>{const lim=reach(k,c,F)-.15,o=[];for(const a of agents){if(a===guest||!a.rig.root.visible||a.kind==="passer"||a.kind==="courier"&&!a.inShop)continue;const b=box(a,c);if(b&&b.near<lim)o.push(a);}return o;};
-startEntrance("sit");let g=0;mute();while(guest.state!=="seated"&&g++<1200)animate();hush();for(let i=0;i<200;i++)animate();
+startEntrance("sit");let g=0;mute();while(guest.state!=="seated"&&g++<1200)animate();hush();if(talkOpen)closeTalk();for(let i=0;i<200;i++)animate();      /* the box shut: `actuel` is the interview shot, not the two-shot the menu waits in */
 const cams={};
 for(const k in SH){window.__cam=SH[k]&&SH[k].slice(0,3);for(let i=0;i<6;i++)animate();snap(k);
   if(SH[k]){const c=cams[k]=new THREE.PerspectiveCamera(SH[k][2],16/9,.05,60);c.position.set(...SH[k][0]);c.lookAt(...SH[k][1]);c.updateMatrixWorld(true);c.updateProjectionMatrix();}else cams[k]=camera;}

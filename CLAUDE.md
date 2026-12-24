@@ -1136,6 +1136,24 @@ mesh not in the repo — see `people/README.md`).
   **One clock, one name**: `a.stT` is the state clock of the waiter, the courier
   and the sitters; the stance's is `a.stNext`. Shared, they kept the waiter
   standing at a table for up to 12 s instead of 1.35.
+- **A topic with a scene is played by two people** (dialogue audit, lot 2,
+  2026-12-24; only `languages` so far). `SCENES[topic]` is the script: who, clip, shot,
+  silence before (as heard: `CLIP_AIR` is taken off), face in that silence, intention,
+  look, hand. Simon's lines put end to end are `speech[topic]`, word for word, cut
+  from his recording (`node test/scene.test.js` holds it). **Ask `busy()`, not
+  `speaking`**, for whatever must last the whole exchange (menu, letterbox, room,
+  jukebox): between two lines `speaking` is false and `ACT` is not null.
+  `simonSays()` / `guestSays()` say whose mouth, hands and ears. A line ends ONCE:
+  `endSpeech()` moves `speechGen`, or the clip's own `ended` and the watchdog both
+  start the next one. `tableShot()` picks the shot, hard cuts only, no zoom;
+  the phone upright and reduced motion keep `gameplay`. `?solo` is the interview as
+  it was. `node tools/vues/scene.mjs OUT` plays it for real and times the silences.
+  **The visitor's clips (`audio/en/visitor/{m,f}/`) are not in Git**: the ones on the
+  Mac are the system's voices, for the rhythm only, never to be published. Without
+  the real ones a visitor hears the browser's voice: do not put this live before.
+- **The visitor's chair is `GUEST_SIT`, the ring on the floor `GUEST_SEAT`**, 8 cm
+  apart: the walk aims at the second, the body sits on the first. His cup is
+  `GUEST_CUP_AT`, in two places (the model's parts, the china).
 - **Everybody else is dressed whole** (characters audit, lot 10, 2026-12-24).
   `tenues.bin` (`python3 people/vetements/paquet.py tenues`) holds seven more
   garments: polo, hoodie, overshirt, coat, dress, wide trousers, shorts. No picture
@@ -1264,8 +1282,8 @@ mesh not in the repo — see `people/README.md`).
   recordings, re-run the calibration if the scripts' style changes;
   `speak()` / `ttsStart()` / `endSpeech()` / `stopSpeaking()` are the only
   places that start or stop Simon's performer — a new way to talk must call
-  `FACE.simon.start(text, src)` and `.stop()` or the face reads the
-  previous line. `performer.force(pose)` holds a pose for stills.
+  `talker.start(text, src)` and `.stop()` (`talker` is Simon's performer or the
+  visitor's) or the face reads the previous line. `performer.force(pose)` holds a pose for stills.
 
 ## The street (THE STREET block) — what bites
 

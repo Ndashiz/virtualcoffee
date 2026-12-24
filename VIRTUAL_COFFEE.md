@@ -1762,8 +1762,42 @@ table du fond : chaque client qui s'y asseyait passait devant, et le serveur aus
 Mesuré sur 40 minutes simulées à table, plan actuel : 165 s avec quelqu'un devant,
 maintenant 0. Sur 60 arrivées à la table : 59 s, maintenant 0. Les six cadres essayés
 pour la suite sont à 0 aussi, sauf « deux » : jusqu'à 1 s en 40 minutes, le serveur
-qui contourne un client frôle l'objectif. Ce cadre est à reculer avant de servir. Tests : `test/champ.test.js` (nouveau) ;
+qui contourne un client frôle l'objectif. Ce cadre a été reculé au lot 2. Tests : `test/champ.test.js` (nouveau) ;
 `tools/vues/champ.js` rejoue les quarante minutes. Pas vérifié : un vrai téléphone.
+
+### Un premier vrai échange, sur les langues (2026-12-24, audit du dialogue, lot 2)
+
+Simon : « à chaque fois qu'on clique sur une question on voit les deux personnages
+discuter ensemble ». Un seul sujet pour juger, « Languages » ; les huit autres sont
+encore des monologues.
+
+- **Le bouton est une phrase du visiteur** (« So, which languages do you actually work
+  in? »), le mot du CV reste en petit à droite. Au clic, la phrase quitte le menu et
+  devient son sous-titre ; il la dit, avec la bouche et la main ; Simon écoute, répond,
+  est relancé, réfléchit avant le néerlandais. Six répliques, 38 secondes.
+- **Le texte de Simon ne change pas** : son enregistrement est coupé en trois dans ses
+  propres pauses, sans réencodage.
+- **Trois cadres fixes** (`duo`, `overV`, `overS`), les deux personnes dans chacun, coupes
+  franches, aucun zoom. On choisit sa question dans le cadre à deux, menu en bas.
+- **Les silences sont écrits** dans le script (`SCENES`) et tenus : 0,35 s avant une
+  réponse facile, 0,9 s avant la difficile, 0,8 s à la fin avant le retour du menu.
+- **Son coupé**, le nom devant le sous-titre et sa place à l'écran disent qui parle.
+- **La table** : le visiteur est 8 cm plus près, avant-bras posés, sa tasse à portée de
+  main ; la carafe et le stylo ont changé de place.
+- **Un défaut corrigé au passage** : une piste pouvait se terminer deux fois et faire
+  sauter la suivante, dans les monologues aussi.
+- `?solo` rend l'ancien entretien, pour comparer.
+
+Mesuré, scène jouée en vrai : écart avec les silences écrits de 0 à 8 ms (Chrome) ;
+40 minutes simulées et 24 arrivées, 0 s avec quelqu'un devant dans les quatre cadres ;
+image de 13,3 à 16,4 ms selon le cadre, 14,9 à 15,5 pour le lot 1. WebKit joue les six
+répliques après un seul clic. Téléphone tenu droit et mouvement réduit : même échange,
+cadre de l'entretien. Tests : `test/scene.test.js` (nouveau) ; `tools/vues/scene.mjs`
+rejoue la scène.
+
+**À faire avant la mise en ligne : les voix du visiteur.** Celles du Mac sont
+provisoires, hors de Git. Pas vérifié : un vrai téléphone. Connu : dans le cadre à deux,
+la tête du client du bar est juste à côté de celle de Simon.
 
 ### Le visage suit la parole (2026-10-01)
 

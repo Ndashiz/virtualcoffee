@@ -95,6 +95,17 @@
       width:fit-content;padding-left:12px;padding-right:12px;}
   }
 
+  /* WHO IS TALKING (dialogue audit, 193). In a scene the line starts with a
+     name, and on a wide picture it stands on that person's side (--at, written
+     by sceneLine from where the head is in the shot). Sound off, that is all
+     there is to follow a conversation by. */
+  .subs[data-who]::before{font-weight:700;margin-right:.55em;}
+  .subs[data-who=v]::before{content:"You";color:#9fd8e8;}
+  .subs[data-who=s]::before{content:"Simon";color:var(--gold);}
+  @media(min-width:1025px),(min-width:641px) and (min-height:561px){
+    body.two .subs[data-who]{left:var(--at,50%);max-width:min(58ch,54vw);}
+  }
+
   /* NO backdrop-filter ANYWHERE (interface batch, 2026-12-21). There were
      nine. Each one makes the browser re-blur what is behind the element on
      every frame the canvas repaints — which is every frame — and behind a
@@ -461,6 +472,33 @@
   .tlink.ghost{background:rgba(15,21,27,.92);color:var(--gold);font-weight:600;}
   .tlink.ghost:hover{background:var(--gold);color:#1b2630;}
   .tlink:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+
+  /* a question in the visitor's own words, the resume's word for it at the end */
+  .topt .tword{margin-left:auto;padding-left:12px;font-size:11px;letter-spacing:.3px;color:#8fa2b0;white-space:nowrap;}
+  .topt.say .tmark{margin-left:0;}
+  /* THE TWO OF THEM STAY IN VIEW (dialogue audit, 109). The list ran down the
+     left, over the visitor. Where the table is filmed from the side it lies in a
+     band under them, over the dock; margins, not a transform, which flashTalk()
+     animates. The links leave with the questions during a scene (121): the
+     picture is theirs, and Skip brings everything back. */
+  @media(min-width:1025px),(min-width:641px) and (min-height:561px){
+    body.band .talk{left:0;right:0;margin-inline:auto;width:min(1180px,95vw);gap:8px;
+      bottom:calc(64px + env(safe-area-inset-bottom));max-height:44dvh;align-items:center;}
+    body.band .tlead{align-self:center;margin:0;}
+    body.band .topts{flex-direction:row;flex-wrap:wrap;justify-content:center;}
+    body.band .topt{width:auto;padding:9px 14px;}
+    body.band .topt:hover{transform:translateY(-2px);}
+    body.band .topt.done .tmark{margin-left:2px;}
+    body.band .topt:not(.done) .tmark{display:none;}
+    body.band .thead{flex-basis:100%;text-align:center;margin:3px 0 0;}
+    body.band .tlinks{margin-top:0;justify-content:center;}
+    body.band.talking:not(.scene) .subs{bottom:calc(max(var(--bar) + 22px,112px) + env(safe-area-inset-bottom));}
+    body.band.sheet .talk{opacity:0;pointer-events:none;}
+  }
+  .tlinks{transition:opacity .3s ease;}
+  body.scene .tlinks{opacity:0;pointer-events:none;}
+  @media(max-width:640px),(max-height:560px) and (max-width:1024px){ .topt.say{grid-column:1/-1;} }
+  @media(max-height:560px) and (min-width:641px) and (max-width:1024px){ .topt.say{grid-column:span 2;} }      /* beside the fourth: two rows, not three */
 
   /* the last button of the dock's row, and only while he talks */
   .skip{display:none;}
@@ -2187,6 +2225,13 @@ const AUDIO={
   skills:"audio/en/skills.mp3",
   certifications:"audio/en/certifications.mp3",
   languages:"audio/en/languages.mp3",
+  languages_a1:"audio/en/languages_a1.mp3",       /* the same take, cut on its own mp3 frames at two breaths */
+  languages_a2:"audio/en/languages_a2.mp3",
+  languages_a3:"audio/en/languages_a3.mp3",
+  /* the visitor, {g}: m or f, as he or she was dressed at the door (clipOf) */
+  languages_q1:"audio/en/visitor/{g}/languages_q1.mp3",
+  languages_q2:"audio/en/visitor/{g}/languages_q2.mp3",
+  languages_q3:"audio/en/visitor/{g}/languages_q3.mp3",
   personal:"audio/en/personal.mp3",
   ai:"audio/en/ai.mp3",
   banking:"audio/en/banking.mp3",
@@ -2208,6 +2253,47 @@ const TALK={
         ["banking","Why banking"],["howibuilt","How I built this"]],
  outro:["outro","And to wrap up… ☕"]
 };
+/* ── The scenes ──────────────────────────────────────────────────────
+   A TOPIC TWO PEOPLE TALK THROUGH (dialogue audit, lot 2, 2026-12-24;
+   Simon: « à chaque fois qu'on clique sur une question on voit les deux
+   personnages discuter ensemble »). A topic named here is not a monologue
+   any more: the visitor asks, out loud, and Simon answers. The visitor is
+   somebody curious and polite with a job and a little hurry: short
+   questions, no compliments, and a reaction when an answer deserves one.
+   A line:
+     who   v the visitor, s Simon
+     key   its clip (AUDIO)
+     cam   the shot it is filmed from (SHOTS): cut when the line starts
+     gap   the silence BEFORE it, seconds, as the ear counts it. .2-.4
+           before an easy answer, .8-1.2 when the question wants thinking,
+           .6-1 between two ideas
+     take  what crosses the speaker's face in that silence
+     mood  the intention, one per sentence (the last one lasts). Written,
+           not guessed: the word lists of FACE only serve when it is absent
+     look  "away": the eyes leave for a moment on the first words
+     hand  how far the visitor's hand goes with the words, 0 to 1
+   Simon's lines are his recording, word for word: put end to end they are
+   speech[topic], and test/scene.test.js holds them to it.
+   The first line is also the button that asks it (optButton). */
+const SCENES={
+ languages:[
+  {who:"v",key:"languages_q1",cam:"duo",mood:["professional"],hand:.85,
+   text:`So, which languages do you actually work in?`},
+  {who:"s",key:"languages_a1",cam:"overV",gap:.35,take:"warm",mood:["warm","professional"],
+   text:`French is my mother tongue, so no issues there. English I use daily at work — meetings, documentation, technical teams — so it's a working language for me, not a school subject.`},
+  {who:"v",key:"languages_q2",cam:"duo",gap:.75,take:"amused",mood:["thoughtful","amused"],hand:1,
+   text:`And Dutch? This is Brussels, after all.`},
+  {who:"s",key:"languages_a2",cam:"duo",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","attentive"],
+   text:`Dutch is intermediate. I studied it for ten years, so my comprehension is solid — I follow a conversation or a meeting without difficulty.`},
+  {who:"v",key:"languages_q3",cam:"overS",gap:.6,take:"acknowledge",mood:["enthusiastic","amused"],hand:.5,
+   text:`Ten years? That's commitment.`},
+  {who:"s",key:"languages_a3",cam:"duo",gap:.4,take:"amused",mood:["attentive"],
+   text:`And working in Brussels, in a bank with clients across the country, it keeps getting used.`}
+ ]
+};
+/* ?solo: the interview as it was, one shot and one voice. Kept until the
+   exchange is approved; it goes when it is */
+const STAGED=!/[?&]solo\b/.test(location.search);
 /* Where the outro sends you. There IS a PDF now, at the repo root: one
    page, real selectable text, the same document the sheet on the table
    renders at 1240×1754. So the two have to be kept in step by hand —
@@ -2227,6 +2313,7 @@ const PING=window.VCPing||{tap(){},whenClosed(){},focus(){}};
 let lang=VC.lang, current=null, speaking=false, audioEl=null, queue=[], lastKey=null;
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH=matchMedia("(pointer: coarse)").matches;
+const GUEST_CUP_AT=[-.46,-.20];     /* the visitor's cup, on Simon's table: the model's parts and the china that replaced them */
 var paperLifted=false;      /* touch: sheet stays up until you tap away */
 var stagingReady=false;
 /* Set once, by closeCafe(), if the ping came back {"open":false}. Read by
@@ -5246,8 +5333,11 @@ function boxUV(geo,tile){
   /* The guest's cup stood on the resume, over the work experience — the one
      thing on that table to read. Cup, saucer and handle go to the sheet's
      right, on bare wood (environment audit, lot 1). */
+  /* and then to HIS side of it (dialogue audit, 97): a cup across the sheet, a
+     metre from his shoulder, was somebody else's. Thirty centimetres from his
+     hand, still on bare wood */
   const GUEST_CUP=/^(soucoupe|tasse_client|anse)\.0$/;
-  function guestCup(x,y,z){return [x+.30,y,z+.33];}
+  function guestCup(x,y,z){return [x+GUEST_CUP_AT[0]-.1275,y,z+GUEST_CUP_AT[1]+.0865];}
   function counterBack(x,y,z){return [x,y,z<COUNTER_BACK_Z?z+COUNTER_SLIM:z];}
 
   function parseCafe(text){
@@ -6171,10 +6261,13 @@ function dressLife(mats){
   }
   /* Simon's table: a carafe on the guest's side, a glass each. The top is a
      disc of .716 round (0,-.15): the guest's glass stood at .734, in the air,
-     and the carafe half over the edge, until their shadows fell beside it */
-  b.add(glassM,carafe,mtx(-.5,TOP,.06));b.add(waterM,carafeW,mtx(-.5,TOP,.06));b.add(meniscusM,mTop,mtx(-.5,TOP+.16,.06));caust(-.5,TOP,.06,.06,.22);
+     and the carafe half over the edge, until their shadows fell beside it.
+     His forearms lie where they stood since the exchange (dialogue audit, lot 2):
+     the glass goes behind his cup, the carafe across, between the two of them
+     and out of both faces in every shot of the interview */
+  b.add(glassM,carafe,mtx(.50,TOP,-.05));b.add(waterM,carafeW,mtx(.50,TOP,-.05));b.add(meniscusM,mTop,mtx(.50,TOP+.16,-.05));caust(.50,TOP,-.05,.06,.22);
   /* his glass right of his cup: at (.2,-.62) it stood under his right hand */
-  glass(-.41,TOP,.25,true);glass(.52,TOP,-.40,true);
+  glass(-.56,TOP,-.37,true);glass(.52,TOP,-.40,true);
   /* a teaspoon on his saucer, a sugar stick beside it, torn: a paper tube,
      flat where it was sealed, open and ragged where it was not */
   const spoon=spoonGeo(.115),prints=new Batch();
@@ -6202,9 +6295,9 @@ function dressLife(mats){
   b.add(steelM,spoon,mtx(5.03,TOP+.009,-2.146,0,-.3));
   /* the model's own cups, which were solid: same places, real china. His
      guest's is full, the others were left */
-  b.add(mats.gres,bigS,mtx(.4275,TOP,.2435));b.add(mats.gres,bigG,mtx(.4275,TOP+.0045,.2435,0,-.35));
+  b.add(mats.gres,bigS,mtx(GUEST_CUP_AT[0],TOP,GUEST_CUP_AT[1]));b.add(mats.gres,bigG,mtx(GUEST_CUP_AT[0],TOP+.0045,GUEST_CUP_AT[1],0,-2.2));
   const hot=new THREE.CircleGeometry(.0345,28);hot.rotateX(-Math.PI/2);
-  b.add(coffee.material,hot,mtx(.4275,TOP+.0045+.052,.2435));
+  b.add(coffee.material,hot,mtx(GUEST_CUP_AT[0],TOP+.0045+.052,GUEST_CUP_AT[1]));
   b.add(mats.gres,bigS,mtx(5.3185,TOP,-2.3115));b.add(mats.gres,bigG,mtx(5.3185,TOP+.0045,-2.3115,0,.5));dregs(5.3185,TOP+.0045,-2.3115,.5,.041,.03,.066,.9);
   b.add(mats.gres,bigS,mtx(.339,TOP,2.5095));b.add(mats.gres,bigG,mtx(.339,TOP+.0045,2.5095,0,2.2));dregs(.339,TOP+.0045,2.5095,2.2,.041,.03,.066,.4);
   [[-2.809,.4],[-.809,2.6],[1.191,-1.1]].forEach(function(q,i){
@@ -18345,25 +18438,31 @@ function castFace(a){
   return a.face;
 }
 function faceLayer(a,buf,dt,ac){
-  const P=castFace(a);
-  if(!P||RM||!a.near){if(a.faceO){a.faceO=null;P.stop();FACE.applyRig(a.rig,Object.assign({jaw:0},FACE.EXPR["own_"+a.id]));}return;}
+  const P=castFace(a),own=a===guest&&guestSays();
+  if(!P||RM&&!own||!a.near){if(a.faceO){a.faceO=null;P.stop();FACE.applyRig(a.rig,Object.assign({jaw:0},FACE.EXPR["own_"+a.id]));}return;}
   const g=a.group&&a.group.speaker?a.group:null,mine=g&&g.speaker===a,laugh=g&&g.laughing>.1;
-  if(mine&&!laugh){
+  if(a===guest){                                  /* a mouth that is heard: it opens all the way, and there is something inside */
+    P.jawK=own?.9:.42;
+    if(own&&a.mouthOf!==a.rig.traits){a.mouthOf=a.rig.traits;if(a.mouth){a.mouth.parent.remove(a.mouth);a.mouth.geometry.dispose();}a.mouth=tvMouth(a.rig);}
+  }
+  if(own);                                        /* speak() started it, endSpeech() stops it */
+  else if(mine&&!laugh){
     if(!P.active){
       a.lineT=(a.lineT===undefined?.1:a.lineT)-dt;
       if(a.lineT<=0){a.lineI=((a.lineI===undefined?Math.random()*12|0:a.lineI)+1+(Math.random()*5|0))%CAFE_TALK.length;P.start(CAFE_TALK[a.lineI],{});a.lineT=.35+Math.random()*.6;}
     }
   }else if(P.active){P.stop();a.lineT=.25;}
   if(laugh&&!a.laughed){a.laughed=true;P.react("laugh",1.5+(a.seed%.5));}else if(!laugh)a.laughed=false;
-  P.listening=!!g&&!mine||a.state==="seated"&&!!speaking;
+  P.listening=!!g&&!mine||a.state==="seated"&&busy()&&!own;
   /* somebody has just come in and is looked at: a smile, or a brow goes up. Each in his own time. */
   if(guest.state!=="walk")a.greeted=false;
   else if(!a.greeted&&a!==guest&&!mine&&a.gaze&&!a.gazeLock&&a.gaze.obj===guest.rig.J.head){a.greeted=true;a.greetT=.3+Math.random()*1.5;}
   if(a.greetT>0){a.greetT-=dt;if(a.greetT<=0)P.react(Math.random()<.6?"warm":"acknowledge",1.5+Math.random()*.9);}
-  const o=a.faceO=P.tick(dt,ac,null);
+  const o=a.faceO=P.tick(dt,ac,own?voiceIn():null);
   /* the brows go with the eyes: up with a look up, down a little over a page */
   const up=clampN(a.eyeP+a.headP,.3);o.browL+=up*(up>0?.9:.4);o.browR+=up*(up>0?.9:.4);
   FACE.applyRig(a.rig,o);
+  if(a.mouth)FACE.applyMouth(a.mouth,o);
   addPose(buf,{neck:{x:o.headX*.35,y:o.headY*.45,z:o.headZ*.4},head:{x:o.headX*.65,y:o.headY*.55,z:o.headZ*.6}},1);
 }
 /* the muscle on the side of the neck: how far the head has turned from the chest */
@@ -19088,7 +19187,7 @@ const SIT_LANE=[[6.52,.75],[5.60,1.00],[3.10,1.05]];
    shot to the interview and name it here: the room follows, no seat is typed.
    It shuts from TABLE_NEAR out, not when he sits down: three seconds is what
    somebody already on his way needs to turn round. */
-const SIGHTS=["gameplay"],TABLE_NEAR=3.5,SIGHT_BODY=.3;
+const SIGHTS=["gameplay","duo","overV","overS"],TABLE_NEAR=3.5,SIGHT_BODY=.3;
 const AIR={t:0};
 function atTable(){return guest.state==="sit"||guest.state==="seated";}
 function tableSoon(){
@@ -19099,7 +19198,7 @@ function tableSoon(){
    by 1.2 s: the breath between two clips of a chain is not a silence. */
 function onAir(){return AIR.t>0;}
 function talkTick(dtT){
-  AIR.t=speaking&&atTable()?1.2:Math.max(0,AIR.t-dtT);
+  AIR.t=(speaking||ACT)&&atTable()?1.2:Math.max(0,AIR.t-dtT);
   if(tableSoon())readerMakeRoom(false);          /* she moves while he walks up, not once he looks */
 }
 function inSight(x,z){
@@ -19992,6 +20091,12 @@ const GUEST_SPAWN=[3.95,-.85];
    keeps the avatar clear of the resume and of Simon in the wide shot,
    which a dead-centre seat would both eclipse. */
 const GUEST_SEAT={x:-.64,z:.52,yaw:Math.atan2(0-(-.64),-1.08-.52)};
+/* Where the chair really stands: eight centimetres nearer the wood than the ring
+   on the floor (dialogue audit, 93). The ring, its trigger and the pilot keep
+   GUEST_SEAT — nothing about the walk moves; only the last slide onto the seat
+   goes further. The audit asked for ten to fifteen: at ten a heavy visitor's
+   stomach is in the table. */
+const GUEST_SIT={x:GUEST_SEAT.x+Math.sin(GUEST_SEAT.yaw)*.08,z:GUEST_SEAT.z+Math.cos(GUEST_SEAT.yaw)*.08,yaw:GUEST_SEAT.yaw};
 const SEAT_TRIGGER=.55;      /* stand inside this and the interview starts */
 /* ---- the pilot's route ----
    GUEST_PATH is the old autopilot's route, and it no longer survives the
@@ -20128,9 +20233,9 @@ function pilotFloor(x,z){
 const GUEST_PAD=new THREE.MeshStandardMaterial({vertexColors:true,color:0x4f7a53,roughness:.96,envMapIntensity:.35});
 {
   const b=new Batch();
-  addChair(b,CAFE.mats,GUEST_SEAT.x,GUEST_SEAT.z,GUEST_SEAT.yaw,GUEST_PAD);
+  addChair(b,CAFE.mats,GUEST_SIT.x,GUEST_SIT.z,GUEST_SIT.yaw,GUEST_PAD);
   b.build(scene);
-  contactShadow(GUEST_SEAT.x,GUEST_SEAT.z,.36);
+  contactShadow(GUEST_SIT.x,GUEST_SIT.z,.36);
 }
 
 /* ---------------- THE SEAT MARKER ----------------
@@ -21142,6 +21247,7 @@ function tickGuest(a,dtT){
     /* seeded on the first tick, or an undefined timer fires immediately
        and he spends the whole greeting reading the resume */
     if(a.glanceT===undefined)a.glanceT=jit(9,.35);
+    if(guestSays()){a.glanceT=Math.max(a.glanceT,1.5);a.glanceFor=0;}      /* he does not ask the resume */
     a.glanceT-=dtT;
     if(a.glanceT<=0){a.glanceT=jit(9,.35);a.glanceFor=1.2;}
     if(a.glanceFor>0){a.glanceFor-=dtT;a.gazeLock=(a.prop&&a.prop.visible)?{obj:a.prop}:{obj:simonHead};}
@@ -21572,8 +21678,8 @@ function sitLayer(a,buf,dt){
   if(dir<0){
     s.k=Math.max(0,s.k-dt/1.05);
     const e=easeInOut(s.k);
-    a.pos.x=s.fx+(GUEST_SEAT.x-s.fx)*e;
-    a.pos.z=s.fz+(GUEST_SEAT.z-s.fz)*e;
+    a.pos.x=s.fx+(GUEST_SIT.x-s.fx)*e;
+    a.pos.z=s.fz+(GUEST_SIT.z-s.fz)*e;
     a.rootY=s.rY*e;
     if(s.k<=0){
       a.sit=null;a.state="walk";a.rootY=0;a.gazeLock=null;
@@ -21585,9 +21691,9 @@ function sitLayer(a,buf,dt){
   if(s.k<1){
     s.k=Math.min(1,s.k+dt/1.05);
     const e=easeInOut(s.k);
-    a.pos.x=s.fx+(GUEST_SEAT.x-s.fx)*e;
-    a.pos.z=s.fz+(GUEST_SEAT.z-s.fz)*e;
-    a.yaw=angleDamp(a.yaw,GUEST_SEAT.yaw,.14,dt);
+    a.pos.x=s.fx+(GUEST_SIT.x-s.fx)*e;
+    a.pos.z=s.fz+(GUEST_SIT.z-s.fz)*e;
+    a.yaw=angleDamp(a.yaw,GUEST_SIT.yaw,.14,dt);
     a.rootY=s.rY*e;
     if(s.k>=1)a.state="seated";
   }
@@ -22044,7 +22150,8 @@ function touchOf(a,S){
   if(o===HOLDS.holds)return ["wrap",FINGERS.fold,limbs([["elbowL","wristL",.045,.030]],1),1];
   if(o===HOLDS.foldOver||o===HOLDS.foldUnder)return ["wrap",FINGERS.fold,limbs(LIMB.over(S),1),.75];
   if(o===SIMON_FREE&&a.freeW>.12)return null;
-  if(o===SIMON_FREE||o.at==="world"||o===HOLDS.bar||o===HOLDS.table||o===HOLDS.tableIn){
+  if(o===GUEST_FREE&&a.askW>.10)return null;
+  if(o===SIMON_FREE||o===GUEST_FREE||o.at==="world"||o===HOLDS.bar||o===HOLDS.table||o===HOLDS.tableIn){
     const y=boardUnder(w.matrixWorld.elements[12]-w.matrixWorld.elements[4]*.1,w.matrixWorld.elements[14]-w.matrixWorld.elements[6]*.1);
     return y>0?["lay",FINGERS.flat,plane(y)]:null;
   }
@@ -22114,7 +22221,7 @@ function fingersLayer(a,ac,dt){
         H.how=t[1];want=H.fit;life=0;
       }else{
         H.how=null;
-        const g=o&&h.k>.6&&GRIP_OF.get(o),talks=a.group&&a.group.speaker===a||o===SIMON_FREE;
+        const g=o&&h.k>.6&&GRIP_OF.get(o),talks=a.group&&a.group.speaker===a||o===SIMON_FREE||o===GUEST_FREE;
         want=flatten(g||(a.kind==="courier"&&courierBags[0].visible?FINGERS.carry:a.kind==="waiter"&&a.tray&&a.tray.visible?FINGERS.tray:
           a.kind==="reader"&&a.turn?FINGERS.pinch:(a.walkK||0)>.25||a.jbDance?FINGERS.walk:FINGERS.rest));
         if(talks&&!g&&a.grip&&a.grip[S])want=flatten(FINGERS[a.grip[S]]),quick=.12;      /* the gesture says how (lot 9) */
@@ -22259,10 +22366,32 @@ const RING=.313,SITS={
   reader:[{x:[.02,.13],feet:[[.08,RING,.135,.14],[.10,RING,.120,.22]]},{x:[.06,.10],feet:[[.11,RING,.110,.28],[.07,RING,.145,.08]]}],
   sitter:[{x:[.08,.11],L:"tableIn",R:"table",feet:[[.09,0,.37,.12],[.12,0,.24,.22]]},
     {x:[.03,.17],L:"lap",R:"lap",feet:[[.10,0,.42,.10],[.10,0,.36,.18]]},
-    {x:[.05,.12],L:"thigh",R:"table",feet:[[.12,0,.24,.22],[.09,0,.38,.12]]}]
+    {x:[.05,.12],L:"thigh",R:"table",feet:[[.12,0,.24,.22],[.09,0,.38,.12]]}],
+  /* the visitor, facing Simon: forearms on the wood, and it is him who leans in */
+  guest:[{x:[.09,.12],feet:[[.09,0,.36,.12],[.12,0,.24,.22]]},{x:[.06,.14],feet:[[.11,0,.26,.20],[.09,0,.37,.10]]}]
 };
 const _sat={spine:{},chest:{},neck:{}};
-function sitsNow(a){return a.rig.real&&SITS[a.kind]&&a.rootY<0&&!a.hop&&!a.sit&&!a.leaving&&!a.jbDance&&!(a.active&&a.walkTarget);}
+function sitsNow(a){
+  if(a.kind==="guest")return a.rig.real&&a.state==="seated"&&!(a.sit&&a.sit.dir<0);
+  return a.rig.real&&SITS[a.kind]&&a.rootY<0&&!a.hop&&!a.sit&&!a.leaving&&!a.jbDance&&!(a.active&&a.walkTarget);}
+/* THE VISITOR'S HAND. Both forearms lie at the edge of the table, left of the
+   resume, off the text (dialogue audit, 92: they hung at 67 cm from the floor
+   under a board at 80). The one on the camera's side is the one that asks: it
+   comes up off the wood on the first words, palm turned to the other, and lies
+   down again before the last. A short question has no time for the noise
+   Simon's hand follows (SIMON_FREE): this one goes with the line itself. */
+const GUEST_FREE={arc:.03,fn:function(a,S,h,ac){
+  const m=S==="R"?1:-1,w=a.askW||0,o=RM?0:w*fbm1(ac,1.25,a.seed+2.2);
+  _hq.setFromAxisAngle(Y_AXIS,a.yaw);
+  h.W.set(m*(.150+.045*w+.03*o),.842+.10*w+.02*o,.365+.03*w);
+  h.F.set(m*(-.55+.30*w),-.05+.36*w,.90-.10*w);h.N.set(-m*(.1+.62*w),-1+1.12*w,-.10*w);h.P.set(m*.9,-.35,-.5);
+  h.W.applyQuaternion(_hq);h.W.x+=a.pos.x;h.W.z+=a.pos.z;
+  h.F.applyQuaternion(_hq).normalize();h.N.applyQuaternion(_hq).normalize();h.P.applyQuaternion(_hq);
+}};
+function askTick(a,dt){
+  const l=ACT&&guestSays()?ACT.lines[ACT.i]:null,P=a.face,k=l&&P&&P.score?P.w/Math.max(1,P.score.W):0;
+  a.askW=damp(a.askW||0,l&&!RM?(l.hand||0)*smooth01(0,.12,k)*(1-smooth01(.74,.96,k)):0,.13,dt);
+}
 function seatLayer(a,buf,dt){
   const list=SITS[a.kind],on=sitsNow(a);
   a.seK=damp(a.seK||0,on?1:0,on?.07:.14,dt);
@@ -22296,7 +22425,8 @@ const pocketOf=a=>{const o=a.rig.fing&&outfitFor(a.rig);return !!o&&o.top==="shi
 /* what each hand wants this frame. null: it belongs to the layers above */
 function handWants(a){
   const H=a.hands;let L=null,R=null;
-  if(sitsNow(a)&&a.kind!=="reader"){
+  if(a.kind==="guest"&&sitsNow(a)){L=GUEST_FREE;R=HOLDS.table;}
+  else if(sitsNow(a)&&a.kind!=="reader"){
     const p=a.seat2;
     if(a.kind==="worker"){
       if(a.mode===WK.TYPE)L=R=HOLD_KEYS;
@@ -22357,6 +22487,7 @@ function contactLayer(a,ac,dt){
     a.legT=k>0;if(a.rig.toe)a.rig.toe.L=a.rig.toe.R=0;
   }
   if(a.waveT>0)a.waveT-=dt;
+  if(a.kind==="guest")askTick(a,dt);
   handWants(a);if(a.sitUp||a.sitIn<.6)a.hands.L.want=a.hands.R.want=null;
   if(a.cup&&a.cupHand)sipLayer(a,dt);
   handsClear(a,dt);
@@ -23112,10 +23243,10 @@ window.__guest=()=>({state:guest.state,
 window.__sit=()=>{
   if(!entering&&!entered)startEntrance();
   jbOnSit();          /* same rule as the real ring: sitting ends the party */
-  guest.pos.set(GUEST_SEAT.x,0,GUEST_SEAT.z);
-  guest.yaw=GUEST_SEAT.yaw;
+  guest.pos.set(GUEST_SIT.x,0,GUEST_SIT.z);
+  guest.yaw=GUEST_SIT.yaw;
   guest.rootY=seatPelvisY(guest.rig)-.855*guest.rig.root.scale.x;
-  guest.sit={k:1,fx:GUEST_SEAT.x,fz:GUEST_SEAT.z,rY:guest.rootY};
+  guest.sit={k:1,fx:GUEST_SIT.x,fz:GUEST_SIT.z,rY:guest.rootY};
   guest.state="seated";
   guest.moveTo=null;guest.walkTarget=null;
   showSeatMarker(false);
@@ -23713,7 +23844,7 @@ function jbEnterMode(){
    at the end of a track, or anything else the machine does on its own,
    must never silence a narration it merely happens to overlap. */
 function jbYieldFloor(){
-  if(speaking){abortChain();stopSpeaking();}
+  if(busy()){abortChain();stopSpeaking();}
 }
 function jbPlayTrack(i,auto){
   if(!auto)jbYieldFloor();
@@ -23834,8 +23965,8 @@ function jbFrame(dt){
     N.dist.gain.value=damp(N.dist.gain.value,dT,.055,dt);
     /* voice priority: ANY clip — mp3, TTS fallback, every section — ducks
        the music to 20% in ~300 ms, released 500 ms after it ends (US-7) */
-    if(speaking)JB.duckHold=clock.elapsedTime+.5;
-    const duckT=(speaking||clock.elapsedTime<JB.duckHold)?.2:1;
+    if(busy())JB.duckHold=clock.elapsedTime+.5;
+    const duckT=(busy()||clock.elapsedTime<JB.duckHold)?.2:1;
     N.duck.gain.value=damp(N.duck.gain.value,duckT,.055,dt);
     if(JB.exitFade!==null){
       JB.exitFade-=dt/.45;
@@ -24624,7 +24755,7 @@ function mapSimon(fo,dt){
   FACE.applyMouth(simonMouth,fo);
   /* he sits back against his chair to listen, his head a little to one side,
      and comes forward a touch to speak */
-  const b=simonBody,talks=!!speaking;
+  const b=simonBody,talks=simonSays();
   b.talk=damp(b.talk,talks&&!RM?1:0,.03,dt);b.talkT+=dt;
   b.listen=damp(b.listen,FACE.simon.listening?1:0,.02,dt);
   const br=RM?0:Math.sin(b.talkT*1.48)*.006;
@@ -24808,7 +24939,7 @@ pen.add(penBody);
 const penTip=new THREE.Mesh(new THREE.ConeGeometry(.008,.025,10),
   new THREE.MeshStandardMaterial({color:0xb8966a,metalness:1,roughness:.3}));
 penTip.position.y=-.09;penTip.rotation.x=Math.PI;pen.add(penTip);
-pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(-.5,.816,-.35);scene.add(pen);
+pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(.42,.816,.17);scene.add(pen);
 const plate=new THREE.Mesh(lathe([[0,.002],[.068,.002],[.071,0],[.08,0],[.085,.004],[.106,.0125],[.1105,.0145],[.1095,.0156],[.105,.015],[.08,.0085],[.073,.007],[0,.0067]],48),
   new THREE.MeshStandardMaterial({color:0xe2d9c9,roughness:.52}));
 plate.position.set(-.45,.8027,-.62);plate.castShadow=true;scene.add(plate);
@@ -25191,14 +25322,14 @@ function pick(e){
   /* the sheet is one object again — hovering lifts it so you can read it,
      and that is all it does */
   paperHover=true;
-  document.body.style.cursor="default";
+  document.body.style.cursor=shot.two&&!busy()?"pointer":"default";      /* from the side it cannot be read where it lies: a click holds it up */
   return "__paper";
 }
 addEventListener("pointermove",e=>{
   if(TOUCH)return;
   /* pick() owns the cursor over the resume and Simon; the wall is the
      one thing it does not know about */
-  if(cvPanelOpen()){hoverRead=null;return;}   /* no hand cursor through the panel */
+  if(cvPanelOpen()||ACT){hoverRead=null;if(ACT)document.body.style.cursor="default";return;}   /* no hand cursor through the panel, nor over a scene */
   hoverRead=(!pick(e)&&!zoomItem)?pickReadable(e.clientX,e.clientY):null;
   if(hoverRead)document.body.style.cursor="pointer";
 });
@@ -25233,6 +25364,7 @@ addEventListener("pointerdown",e=>{
     if(pick(e)!=="__paper"){abortChain();stopSpeaking();endReading();}
     return;
   }
+  if(ACT)return;                       /* two people talking: the walls behind them wait (Skip and the keys do not come through here) */
   const k=pick(e);
   /* Seated, the camera is parked and tap-to-walk is off, so walkOrder
      never sees this click — but the television is right over Simon's
@@ -25242,6 +25374,7 @@ addEventListener("pointerdown",e=>{
     if(rd){openZoom(rd);return;}
   }
   if(k==="__simon"){tapSimon();return;}
+  if(k==="__paper"&&shot.two){if(!busy())document.getElementById("cvPeek").click();return;}
   /* touch has no hover: the sheet stays up until you tap off it */
   if(TOUCH)paperLifted=(k==="__paper")?!paperLifted:false;
 });
@@ -25266,8 +25399,13 @@ function buildCues(text,duration){
     return {start:start,end:acc/total*duration,text:p.trim()};
   });
 }
+/* in a scene, whose words these are: the name is written before them (CSS) and
+   the line sits on that person's side of the picture. With the sound off it is
+   the only thing that says who is talking. */
+let cueWho="";
 function showCue(txt){
   if(!txt){subsEl.classList.remove("on");return;}
+  if(cueWho)subsEl.dataset.who=cueWho;else delete subsEl.dataset.who;
   subsEl.textContent=txt;
   subsEl.classList.add("on");
 }
@@ -25486,8 +25624,9 @@ const FACE=(function(){
      known (the clip's, or TV_SEG), or run at RATE units a second. */
   const RATE=8.6;             /* units per second at conversational pace (calibrated on the recordings) */
   const SCORES=new Map();
-  function buildScore(text){
-    if(SCORES.has(text))return SCORES.get(text);
+  function buildScore(text,mood){
+    const key=mood?mood.join()+"|"+text:text;
+    if(SCORES.has(key))return SCORES.get(key);
     const sents=[],re=/[^.!?…]+[.!?…]+["'”)]?|\S[^.!?…]*$/g;let m;
     while((m=re.exec(text)))sents.push({text:m[0],at:m.index});
     const units=[];let W=0;
@@ -25496,6 +25635,9 @@ const FACE=(function(){
       const nw=toks.filter(t=>/[A-Za-z0-9]/.test(t)).length;
       const c=classify(s.text,nw);
       s.intent=c.main;s.tint=c.tint;s.words=nw;
+      /* written in the scene: it is not guessed from the words */
+      const said=mood&&mood[Math.min(si,mood.length-1)];
+      if(said&&EXPR[said]){s.intent=said;s.tint=null;}
       s.question=/\?\s*$/.test(s.text);
       s.w0=W;
       const emph=pickEmphasis(toks);
@@ -25515,7 +25657,7 @@ const FACE=(function(){
       s.w1=W;
     });
     const sc={text,sents,units,W};
-    SCORES.set(text,sc);
+    SCORES.set(key,sc);
     return sc;
   }
   /* binary search: the unit under weight w */
@@ -25589,9 +25731,10 @@ const FACE=(function(){
   }
   /* a new line. src: {audio:HTMLAudioElement} the recording it follows,
      {tts:true} the browser voice (boundary events mark the words),
-     {duration:s} a clock stretched to a known length, or nothing (RATE). */
+     {duration:s} a clock stretched to a known length, or nothing (RATE).
+     mood, look: the scene's own direction (SCENES), over what the words suggest. */
   Performer.prototype.start=function(text,src){
-    this.score=buildScore(text||"");
+    this.score=buildScore(text||"",src&&src.mood);
     this.src=src||{};
     this.active=true;this.w=0;this.offset=0;this.lastSi=-1;this.lastUnit=null;
     this.t0=0;this.clock=0;this.held=0;
@@ -25840,13 +25983,14 @@ const FACE=(function(){
     for(const p of PARAMS)this.jit[p]=1+(R()-.5)*.28;
     const mot=RM?0:this.motion;
     const now=this.now||0;
-    if(s.intent==="thoughtful"||(s.question&&R()<.8)){
+    const cue=this.src&&this.src.mood?(this.src.look==="away"&&s===this.score.sents[0]?1:-1):0;      /* 1: he looks away, -1: he does not, 0: his own idea */
+    if(cue>0||!cue&&(s.intent==="thoughtful"||(s.question&&R()<.8))){
       /* thinking looks away — up and to one side — for a moment */
       const side=R()<.5?-1:1;
       this.away.x=side*(.18+R()*.1);this.away.y=.1+R()*.08;
       this.away.until=now+.55+R()*.7;
       this.turn=side*.03;
-    }else if(s.intent==="attentive"&&R()<.3){
+    }else if(!cue&&s.intent==="attentive"&&R()<.3){
       const side=R()<.5?-1:1;
       this.away.x=side*(.12+R()*.08);this.away.y=.02;
       this.away.until=now+.35+R()*.4;
@@ -25949,6 +26093,8 @@ function attachAnalyser(el){
 /* ---------------- MUTE ----------------
    Sound off is a first-class way to use this page (the subtitles carry
    every word), so the choice is remembered between visits. */
+/* what the running clip sounds like, for the face that says it */
+function voiceIn(){return audioEl&&lipAnalyser?{analyser:lipAnalyser,data:lipData,sampleRate:lipCtx.sampleRate}:null;}
 let muted=false,ttsInterrupt=false,ttsCode="en-GB",ttsVoice=null;
 /* Every utterance carries the generation it was started in. cancel()
    fires its callbacks LATER — after the next line has already begun —
@@ -26016,12 +26162,15 @@ function unlocked(){return TALK.tier1.every(o=>heard.has(o[0]));}
    different people: one who has heard the education section and one who
    has not. Everything else is a single clip. */
 function sectionClips(key){
+  if(sceneOf(key))return sceneOf(key).map(l=>l.key);
   if(key==="experience")
     return [heard.has("education")?"experience_open_b":"experience_open_a","experience_body"];
   return [key];
 }
 
 /* ---- the clip chain ----
+   One actor, one clip after the other: Simon's monologues. Two people talking
+   is a scene (playScene).
    speak() is single-shot, and stopSpeaking() runs at the top of every
    call, so the chain deliberately lives OUTSIDE it: a new section always
    overwrites the queue, and a hush simply leaves a queue nobody reads
@@ -26037,7 +26186,59 @@ function nextClip(){
   const d=chainEnd;chainEnd=null;
   if(d)d();
 }
-function abortChain(){chain=[];chainEnd=null;}
+function abortChain(){chain=[];chainEnd=null;if(ACT){clearTimeout(ACT.timer);ACT=null;}}
+
+/* ---- the scene ---- (SCENES)
+   A small stage manager: a list of lines, and for each one an actor, a silence,
+   a face, a shot. Everything that has to know who is talking asks here:
+   simonSays / guestSays for the mouth, the hands and the ears, busy() for the
+   menu, the letterbox and the room, which stay as they are through the silences
+   (they are part of the scene). `talker` is the performer the running line
+   moves (speak).
+   On a timer, not on the frame: a tab in the background draws nothing, and the
+   next line still has to come. */
+let ACT=null,talker=FACE.simon;
+const NOBODY=new FACE.Performer("nobody",{});      /* a visitor without a real face: a voice, and no mouth but his own */
+const busy=()=>speaking||!!ACT;
+const guestSays=()=>speaking&&talker!==FACE.simon;
+const simonSays=()=>speaking&&talker===FACE.simon;
+const sceneOf=key=>STAGED&&SCENES[key]||null;
+/* what a clip carries of silence at both ends (.07-.10 before, .06-.12 after,
+   measured): the script counts silences as they are heard. END: the picture
+   holds a moment on the last word before the questions come back */
+const CLIP_AIR=.17,SCENE_END=.8;
+function playScene(key,done){
+  const lines=sceneOf(key).slice();
+  /* asked twice: he says so, once the question is out */
+  if(heard.has(key))lines.splice(1,0,{who:"s",key:"reclick",cam:"duo",gap:.3,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick});
+  lines.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});   /* all of it inside the click: loaded, and allowed to play (primeClips) */
+  const A=ACT={key,lines,i:-1,cam:"duo",timer:0,done};
+  sceneLine(A);                                       /* the first one IS the click */
+}
+function sceneLine(A){
+  clearTimeout(A.timer);
+  const l=A.lines[++A.i];
+  if(!l){A.timer=setTimeout(()=>{if(ACT!==A)return;ACT=null;A.done();},SCENE_END*1000);return;}
+  const say=()=>{
+    if(ACT!==A)return;
+    A.cam=l.cam;cueWho=l.who;
+    const at=acrossOf(l.cam,l.who==="v"?GUEST_SIT.x:0,l.who==="v"?GUEST_SIT.z:-1.08);
+    subsEl.style.setProperty("--at",(100*Math.max(.30,Math.min(.70,at))).toFixed(1)+"%");
+    speak(l.text,l.key,l);
+  };
+  if(!A.i){say();return;}
+  if(l.take)(l.who==="v"?castFace(guest)||NOBODY:FACE.simon).react(l.take,Math.max(.9,l.gap+.5));
+  A.timer=setTimeout(say,Math.max(0,l.gap-CLIP_AIR)*1000);
+}
+/* the sentence he picked leaves the menu and becomes his line: the subtitle
+   starts where the button was and slides to its place */
+function flyAsk(key,from){
+  if(RM||!from||!subsEl.animate)return;
+  showCue(SCENES[key][0].text);
+  const to=subsEl.getBoundingClientRect();
+  subsEl.animate([{translate:(from.left+from.width/2-to.left-to.width/2).toFixed(0)+"px "+(from.top+from.height/2-to.top-to.height/2).toFixed(0)+"px",opacity:.6},
+    {translate:"0px 0px",opacity:1}],{duration:460,easing:"cubic-bezier(.22,.9,.3,1)"});
+}
 
 /* ---- primed clips ----
    WebKit refuses a COLD play(): a clip started with no user gesture in the
@@ -26055,9 +26256,14 @@ function abortChain(){chain=[];chainEnd=null;}
    element per use (the nudge's copy of the chair line is its own). Chrome
    and Firefox do not need any of this and do not notice it. */
 const PRIMED={};
+/* the file behind a key; the visitor's lines exist in two voices */
+function clipOf(k){
+  const f=AUDIO[lang][k];
+  return f&&f.replace("{g}",guest.rig.opts&&guest.rig.opts.fem?"f":"m");
+}
 function primeClips(keys){
   keys.forEach(k=>{
-    const f=AUDIO[lang][k];if(!f)return;
+    const f=clipOf(k);if(!f)return;
     try{
       const el=new Audio(f);el.preload="auto";
       const p=el.play();
@@ -26084,26 +26290,31 @@ function playSection(key){
   if(reading)endReading();           /* a peeked sheet goes down — he's talking now */
   setBeerMode(key==="personal");     /* off the clock: two beers on the table */
   abortChain();
-  FACE.simon.react("acknowledge",1.1);  /* "sure" — brows up, a nod, before the line */
+  const scene2=sceneOf(key),b2=scene2&&talkOpen?talkOpts.querySelector('[data-k="'+key+'"] .tlbl'):null;
+  const from=b2&&b2.getBoundingClientRect();
+  if(!scene2)FACE.simon.react("acknowledge",1.1);  /* "sure" — brows up, a nod, before the line; in a scene he has not been asked yet */
   current=key;drawResume();          /* the sheet lights the matching block */
   promptEl.style.display="none";
   /* Fires before the audio chain starts, and covers the keyboard shortcuts too — every way
      of choosing a section goes through playSection. */
   PING.tap("section",key);
+  const done=()=>{heard.add(key);current=null;drawResume();renderTalk();saveVisit();};
+  if(scene2){playScene(key,done);flyAsk(key,from);renderTalk();return;}
   const clips=sectionClips(key);
   /* "Ah, you weren't listening" — only ever in front of a repeat */
   if(heard.has(key))clips.unshift("reclick");
   /* the outro reveals nothing any more: LinkedIn opens with the rest of
      the row (see the liLink block), so this only records that he wrapped */
   if(key==="outro")outroSeen=true;
-  playChain(clips,()=>{heard.add(key);current=null;drawResume();renderTalk();saveVisit();});
+  playChain(clips,done);
   renderTalk();
 }
 /* Tapping Simon himself: the personal section if it is open, and
    otherwise a nudge back to the box — he is not going to improvise. */
 function tapSimon(){
   if(!talkOpen)return;
-  if(tier2&&!speaking)playSection("personal");
+  if(busy())return;
+  if(tier2)playSection("personal");
   else flashTalk();
 }
 
@@ -26115,9 +26326,16 @@ function optButton(key,label,n,late){
   b.dataset.k=key;
   b.innerHTML='<span class="tnum">'+(n||"")+'</span><span class="tlbl"></span>'+
               '<span class="tmark" aria-hidden="true">●</span>';
-  b.querySelector(".tlbl").textContent=label;
-  if(heard.has(key))b.setAttribute("aria-label",label+" — already heard, play it again");
-  b.addEventListener("click",()=>{if(!speaking)playSection(key);});
+  /* a topic with a scene is asked in the visitor's own words, the resume's
+     word small beside them; the others keep the heading until their lot */
+  const ask=sceneOf(key)&&SCENES[key][0].text;
+  b.querySelector(".tlbl").textContent=ask||label;
+  if(ask){
+    b.classList.add("say");
+    const w=document.createElement("span");w.className="tword";w.textContent=label;b.insertBefore(w,b.lastChild);
+  }
+  if(heard.has(key))b.setAttribute("aria-label",(ask?ask+" "+label:label)+" — already heard, play it again");
+  b.addEventListener("click",()=>{if(!busy())playSection(key);});
   return b;
 }
 function renderTalk(){
@@ -26298,8 +26516,10 @@ sheetXEl.addEventListener("click",()=>{
   if(!reading)return;
   abortChain();stopSpeaking();endReading();
 });
-function bestVoice(code){
-  const vs=speechSynthesis.getVoices(),sh=code.slice(0,2);
+function bestVoice(code,guestV){       /* guestV: the visitor's, a woman or a man, and not Simon's */
+  const vs=speechSynthesis.getVoices(),sh=code.slice(0,2),
+    mine=guestV&&bestVoice(code),fem=guestV&&guest.rig.opts&&guest.rig.opts.fem,
+    SHE=/\bfemale|samantha|karen|moira|tessa|serena|kate|susan|zira|hazel|fiona|victoria|sonia|libby|jenny|aria|martha|catherine/,HE=/\bmale|daniel|george|ryan|thomas|david|mark|alex|arthur|oliver|guy|gordon|rishi/;
   const c=vs.filter(v=>v.lang.replace("_","-").toLowerCase().startsWith(sh));
   if(!c.length)return null;
   const sc=v=>{const n=v.name.toLowerCase();let s=0;
@@ -26307,17 +26527,20 @@ function bestVoice(code){
     if(n.includes("premium")||n.includes("enhanced"))s+=5;
     if(n.includes("google"))s+=4;if(n.includes("siri"))s+=4;
     if(v.lang.replace("_","-").toLowerCase()===code.toLowerCase())s+=2;
-    if(!v.localService)s+=1;return s;};
+    if(!v.localService)s+=1;
+    if(guestV)s+=(v===mine?-40:0)+((fem?SHE:HE).test(n)?20:0)-((fem?HE:SHE).test(n)?20:0);
+    return s;};
   return c.sort((a,b)=>sc(b)-sc(a))[0];
 }
 function ttsStart(text,gen){
   if(gen===undefined)gen=speechGen;
   if(!("speechSynthesis"in window)){endSpeech();return;}
   const code="en-GB";
-  const v=bestVoice(code)||bestVoice("en");
+  const his=talker!==FACE.simon,v=bestVoice(code,his)||bestVoice("en",his);
   ttsCode=code;ttsVoice=v;
   queue=text.match(/[^.!?…]+[.!?…]+["']?|\S[^.!?…]*$/g)||[text];
-  FACE.simon.start(text,{tts:true});          /* no recording: the words mark the time */
+  const D=ACT&&ACT.lines[ACT.i];
+  talker.start(text,{tts:true,mood:D&&D.mood,look:D&&D.look});          /* no recording: the words mark the time */
   next(code,v,gen);
 }
 /* Resume the caption chain after a mute interrupted an utterance.
@@ -26334,15 +26557,18 @@ function ttsResume(gen){
   if(queue.length)setTimeout(()=>next(ttsCode,ttsVoice,g),60);
   else endSpeech();
 }
-function speak(text,key){
+/* line: its entry in a scene (SCENES) — who says it, and how. Without one it is Simon. */
+function speak(text,key,line){
   stopSpeaking();speaking=true;lastKey=key||null;
+  if(!line)cueWho="";
+  talker=line&&line.who==="v"?castFace(guest)||NOBODY:FACE.simon;
   const gen=++speechGen;
-  const f=key&&AUDIO[lang][key];
+  const f=key&&clipOf(key);
   if(f){
     audioEl=takePrimed(key)||new Audio(f);
     try{attachAnalyser(audioEl);audioRouted=true;}catch(_){lipAnalyser=null;audioRouted=false;}
     applyMute();
-    FACE.simon.start(text,{audio:audioEl});     /* the face reads the line with him */
+    talker.start(text,{audio:audioEl,mood:line&&line.mood,look:line&&line.look});     /* the face reads the line with him */
     if(audioEl.readyState>=1&&audioEl.duration)cues=buildCues(text,audioEl.duration);
     else audioEl.addEventListener("loadedmetadata",()=>{
       /* gen-guarded like every other callback: a replaced clip's late
@@ -26381,7 +26607,7 @@ function next(code,v,gen){
   const sentence=queue.shift().trim();
   const u=new SpeechSynthesisUtterance(sentence);
   u.lang=code;u.rate=.98;if(v)u.voice=v;
-  u.onboundary=e=>{if(gen===speechGen)FACE.simon.mark(sentence,e.charIndex);};
+  u.onboundary=e=>{if(gen===speechGen)talker.mark(sentence,e.charIndex);};
   /* volume 0 rather than skipping: onend still fires, so the captions
      keep their pacing with the sound off */
   u.volume=muted?0:1;
@@ -26396,15 +26622,22 @@ function next(code,v,gen){
    an error, must NOT read as "Simon finished his goodbye" — otherwise
    cutting the outro short empties the café around you. */
 function endSpeech(natural){
-  speaking=false;clearCues();FACE.simon.stop();
+  /* a line ends ONCE. The watchdog can see the clip over before its own `ended`
+     event is handed out, and the event then came through a second time: a
+     monologue skipped a clip, a scene played the next two lines on top of each
+     other (caught by tools/vues/scene.mjs, one run in eight). The generation is
+     what every callback of this line checks: closing it here makes the late one stale. */
+  speechGen++;
+  speaking=false;clearCues();talker.stop();
   if(natural&&lastKey==="outro"&&!RM)startClosing();
   /* the only place a section advances or completes: a clip that ran out
      of words. Anything else — a hush, a dead file, a mute race — leaves
      the section unheard and the queue dropped. */
-  if(natural)nextClip();
-  else abortChain();
+  if(!natural)abortChain();
+  else if(ACT)sceneLine(ACT);
+  else nextClip();
 }
-function stopSpeaking(){speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=0;}queue=[];speaking=false;ttsInterrupt=false;clearCues();FACE.simon.stop();
+function stopSpeaking(){speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=0;}queue=[];speaking=false;ttsInterrupt=false;clearCues();talker.stop();
   if("speechSynthesis"in window)speechSynthesis.cancel();
   if(audioEl){audioEl.pause();audioEl=null;}}
 
@@ -26459,7 +26692,7 @@ addEventListener("keydown",e=>{
     abortChain();stopSpeaking();return;
   }
   if(reading)return;                      /* one thing at a time */
-  if(!talkOpen||speaking)return;
+  if(!talkOpen||busy())return;
   const k=keyItem(e.key);
   if(k)playSection(k);
 });
@@ -26670,10 +26903,10 @@ function startEntrance(how){
   guest.prop=paper;                    /* idle glances go to the resume */
   guest.rig.root.visible=true;guest.blob.visible=true;
   if(RM){                              /* no cutscene: already seated, talk now */
-    guest.pos.set(GUEST_SEAT.x,0,GUEST_SEAT.z);
-    guest.yaw=GUEST_SEAT.yaw;
+    guest.pos.set(GUEST_SIT.x,0,GUEST_SIT.z);
+    guest.yaw=GUEST_SIT.yaw;
     guest.rootY=seatPelvisY(guest.rig)-.855*guest.rig.root.scale.x;
-    guest.sit={k:1,fx:GUEST_SEAT.x,fz:GUEST_SEAT.z,rY:guest.rootY};
+    guest.sit={k:1,fx:GUEST_SIT.x,fz:GUEST_SIT.z,rY:guest.rootY};
     guest.state="seated";
     arriveAtTable();
     return;
@@ -26975,10 +27208,10 @@ addEventListener("pagehide",saveVisit);
     reskin(guest,v.fem);          /* a fresh coat, but the same person: dressed as who he is, not turned into it after */
     guest.rig.root.visible=true;guest.blob.visible=true;
     guest.active=true;guest.prop=paper;
-    guest.pos.set(GUEST_SEAT.x,0,GUEST_SEAT.z);
-    guest.yaw=GUEST_SEAT.yaw;
+    guest.pos.set(GUEST_SIT.x,0,GUEST_SIT.z);
+    guest.yaw=GUEST_SIT.yaw;
     guest.rootY=seatPelvisY(guest.rig)-.855*guest.rig.root.scale.x;
-    guest.sit={k:1,fx:GUEST_SEAT.x,fz:GUEST_SEAT.z,rY:guest.rootY};
+    guest.sit={k:1,fx:GUEST_SIT.x,fz:GUEST_SIT.z,rY:guest.rootY};
     guest.state="seated";
     showSeatMarker(false);
     everSat=true;                 /* the no-ceremony branch of arriveAtTable */
@@ -27110,9 +27343,10 @@ PING.whenClosed(closeCafe);
    overShldr is the legitimate reverse. */
 const clock=new THREE.Clock();
 const camTarget=new THREE.Vector3(0,1.08,-.95);
-/* One shot only, by request: the camera keeps a fixed seat-level angle
-   on Simon — no coverage cuts, no zoom changes. Letterbox and subtitles
-   still mark the spoken moments. */
+/* One shot only, by request (August 2026): the camera keeps a fixed seat-level
+   angle on Simon — no coverage cuts, no zoom changes. Letterbox and subtitles
+   still mark the spoken moments. Since December the topics with a scene have
+   three of their own, fixed too (`two`, below); the rest still holds. */
 const SHOTS={
   /* Pulled back from the table (z 1.62 → 2.6, fov 47 → 52): the café —
      counter, register, chalkboard, window bar — is part of the shot now,
@@ -27126,6 +27360,22 @@ const SHOTS={
      third of the frame and Simon's face 7% of its height. applyStaging()
      owns the real numbers; these are its desktop values. */
   gameplay: {pos:[.5,1.32,2.45], look:[-.25,1.10,-.95], fov:40,focus:3.6, range:14, roll:.006, shake:1},
+  /* THE EXCHANGE (dialogue audit, lot 2, 2026-12-24): both of them in the
+     picture, always. Simon asked for one fixed shot in August 2026 and for the two
+     characters talking together in December 2026: the second needs a lens that
+     sees two faces, and `gameplay`, from the guest's shoulder, sees one.
+     duo is the main one, the picture you choose your question in: from the
+     street side, level with their eyes, visitor left, Simon right. overV is
+     over the visitor's shoulder, overS over Simon's: each keeps the other's
+     back in the frame. All three stay on the same side of the line between
+     the two faces, so nobody changes side at a cut. No zoom, no close-up,
+     cuts only (`two`: updateDirection, updateCamera).
+     `lens` is the field for a 16:9 frame, applyStaging() opens it on narrower
+     ones. Placed by tools/vues/champ.js for what crosses them, and named in
+     SIGHTS: change a number here and run it again. */
+  duo:   {two:1,pos:[1.85,1.30,.18], look:[-.30,1.06,-.20],lens:40,fov:40,focus:2.1,range:14, roll:0, shake:.6},
+  overV: {two:1,pos:[.30,1.42,1.80], look:[-.10,1.13,-1.08],lens:34,fov:34,focus:2.8,range:14, roll:0, shake:.6},
+  overS: {two:1,pos:[.95,1.40,-1.95],look:[-.52,1.10,.52], lens:34,fov:34,focus:2.8,range:14, roll:0, shake:.6},
   /* Third-person chase for the walk in — the arrays below are rewritten
      every frame by updateFollowShot(). Nothing else changes: the same
      damping that used to blend between fixed setups now trails the
@@ -27484,7 +27734,9 @@ function updateReadHint(dt){
   hintT-=dt;
   if(hintT>0)return;
   hintT=.1;
-  if(zoomItem||guest.state==="off"||!READABLES.length){
+  /* nor over the exchange: from Simon's side the visitor sits in front of the
+     whole cabinet, and "Click to open" is not what the picture is about */
+  if(zoomItem||guest.state==="off"||shot.two||ACT||!READABLES.length){
     readHint.classList.remove("on");hintItem=null;return;
   }
   /* Among what is in reach AND in the picture, the nearest — measured to the
@@ -27765,7 +28017,7 @@ function renderDock(){
   const jbUp=it&&it.jb&&JB.on;
   const hint=!inside||!walk||clock.elapsedTime<DOCK.hold?"":
     auto?"auto":DOCK.walked<2.2&&!FOUND.size?"keys":FOUND.size||everSat?"found":"look";
-  const key=[inside,cafeClosed,st,auto,entered,closing,reading,speaking,it&&!jbUp?it.key:"",hint,FOUND.size,TOUR.shown.size>0].join();
+  const key=[inside,cafeClosed,st,auto,entered,closing,reading,speaking,it&&!jbUp?it.key:"",!!ACT,hint,FOUND.size,TOUR.shown.size>0].join();
   if(key===DOCK.key)return;
   DOCK.key=key;
   DOCK.el.hidden=!(inside||cafeClosed);
@@ -27782,7 +28034,7 @@ function renderDock(){
   /* not between two states (getting up, sitting down: no sheet to raise yet),
      and not while the first line runs over the raised sheet: Skip and the ✕
      are the two ways on there, a button that only dropped it would be a third */
-  DOCK.cv.hidden=!inside||!(walk||table)||(reading&&speaking);
+  DOCK.cv.hidden=!inside||!(walk||table)||(reading&&speaking)||!!ACT;
   DOCK.cv.textContent=walk?"📄 Resume":reading?"📄 Put the resume down":"📄 See the resume";
   if(skipBtn)skipBtn.textContent=reading?"⏭ Skip to the topics":"⏭ Skip";
   if(hint==="keys"||hint==="look")promptEl.innerHTML=HINTS[hint];
@@ -28078,8 +28330,29 @@ function cutTo(name,hard){
   if(hard){
     camPos.fromArray(shot.pos);
     camLook.fromArray(shot.look);
-    camFov=shot.fov;camRoll=shot.roll;
+    camFov=shot.fov;camRoll=shot.roll;levelK=1;
+    /* the focus too: a pull that began in the last shot is not finished in this one */
+    dofMat.uniforms.uFocus.value=shot.focus;dofMat.uniforms.uRange.value=shot.range;
   }
+}
+/* Which picture the table is filmed in. The exchange has its shots; the choice
+   between two topics is made in the two-shot, both faces in view; the resume is
+   read, and the topics that are still monologues are told, from the interview's
+   own. A frame taller than it is wide cannot hold two people side by side: it
+   keeps that one all the time (the phone is a lot of its own), and reduced
+   motion has no cuts. */
+const twoShots=()=>STAGED&&!RM&&camera.aspect>=.9;
+function tableShot(){
+  if(!twoShots()||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
+  if(ACT)return ACT.cam;
+  return speaking||!talkOpen?"gameplay":"duo";
+}
+/* where somebody's head is across the picture of a shot, 0 left edge to 1 right:
+   from the shot's own numbers, before the camera has got there */
+function acrossOf(n,x,z){
+  const s=SHOTS[n];let fx=s.look[0]-s.pos[0],fz=s.look[2]-s.pos[2];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
+  const rx=x-s.pos[0],rz=z-s.pos[2];
+  return .5+.5*(rz*fx-rx*fz)/Math.max(.1,rx*fx+rz*fz)/Math.tan(s.fov*Math.PI/360)/camera.aspect;
 }
 function updateDirection(t,dt){
   /* the chase camera owns the walk; the moment he sits, the damping
@@ -28089,7 +28362,9 @@ function updateDirection(t,dt){
     if(shotName!=="follow")cutTo("follow",false);
     return;
   }
-  if(shotName!=="gameplay")cutTo("gameplay",false);
+  /* a cut, never a glide, in and out of the exchange */
+  const n=tableShot();
+  if(shotName!==n)cutTo(n,!!(SHOTS[n].two||shot.two));
 }
 function dampV3(v,target,k,dt){
   v.x=damp(v.x,target[0],k,dt);
@@ -28104,12 +28379,16 @@ function updateCamera(dt,t){
      walk-in line is Simon naming the very keys that prompt shows —
      letterboxing it hides the instruction exactly as it is spoken. */
   document.body.classList.toggle("cine",
-    speaking&&!RM&&!cafeClosed&&guest.state!=="walk");
+    busy()&&!RM&&!cafeClosed&&guest.state!=="walk");     /* through the silences of a scene as well */
   /* the box steps aside while he talks and the skip pill takes its
      place. Not keyed off .cine: that one is suppressed for the walk and
      under reduced motion, and both are moments you still want a way to
      cut him off. */
-  document.body.classList.toggle("talking",speaking&&!cafeClosed);
+  document.body.classList.toggle("talking",busy()&&!cafeClosed);
+  document.body.classList.toggle("scene",!!ACT);
+  document.body.classList.toggle("band",twoShots()&&atTable()&&!cafeClosed);
+  document.body.classList.toggle("two",!!shot.two);
+  document.body.classList.toggle("sheet",reading);
   document.body.classList.toggle("seated",guest.state==="seated");
   if(hardCut){hardCut=false;}
   else{
@@ -28146,7 +28425,7 @@ function updateCamera(dt,t){
      keeps the same framing with square verticals. The chase keeps a real
      tilt: its pitch runs to 30°, and a shift that large stretches the
      frame's edges. levelK blends the two, so the cut between them glides. */
-  levelK=damp(levelK,shotName==="gameplay"?1:0,.06,dt);
+  levelK=damp(levelK,shotName==="follow"?0:1,.06,dt);
   const lh=Math.hypot(camLook.x-camera.position.x,camLook.z-camera.position.z);
   const pitch=Math.atan2(camLook.y-camera.position.y,lh);
   _level.set(camLook.x,camera.position.y+Math.tan(pitch*(1-levelK))*lh,camLook.z);
@@ -28164,7 +28443,7 @@ function updateCamera(dt,t){
   /* rack focus: the sheet pulls focus when hovered — the DOF says where
      to click */
   let fT=shot.focus,rT=shot.range;
-  if(paperHover||paperLifted){fT=1.6;rT=.4;}
+  if(!shot.two&&(paperHover||paperLifted)){fT=1.6;rT=.4;}
   /* reading: focus is measured, not guessed — the sheet is the only
      thing in the frame that is allowed to be sharp */
   if(reading&&paperT>.2){fT=paper.position.distanceTo(camera.position);rT=.45;}
@@ -28200,6 +28479,9 @@ function applyStaging(){
   SHOTS.gameplay.pos=[portrait?0:.5,camBase.y,camBase.z];
   SHOTS.gameplay.look=[camTarget.x,camTarget.y,camTarget.z];
   SHOTS.gameplay.fov=portrait?62:40;
+  /* the exchange keeps its WIDTH: two faces that fit 16:9 have to fit 4:3 */
+  for(const n in SHOTS){const s=SHOTS[n];if(s.two)s.fov=Math.atan(Math.tan(s.lens*Math.PI/360)*Math.max(1,1.7/camera.aspect))*360/Math.PI;}
+  if(shot.two){camFov=shot.fov;camera.fov=camFov;camera.updateProjectionMatrix();}
   if(shotName==="gameplay"){
     camPos.fromArray(SHOTS.gameplay.pos);
     camLook.fromArray(SHOTS.gameplay.look);
@@ -28339,9 +28621,9 @@ function animate(){
      mapSimon and, should people.bin never arrive, to the old primitives
      here. The voice's own envelope and spectrum reach it through the
      analyser (the mute sits after it: silenced, he still talks). */
-  FACE.simon.listening=hasGuest&&guest.state!=="walk"&&!speaking;
+  FACE.simon.listening=hasGuest&&guest.state!=="walk"&&!simonSays();
   FACE.simon.far=Math.max(.7,Math.hypot((hasGuest?guest.pos.x:camera.position.x)-simonHead.position.x,(hasGuest?guest.pos.z:camera.position.z)-simonHead.position.z));
-  const fo=FACE.simon.tick(dt,t,speaking&&audioEl&&lipAnalyser?{analyser:lipAnalyser,data:lipData,sampleRate:lipCtx.sampleRate}:null);
+  const fo=FACE.simon.tick(dt,t,simonSays()?voiceIn():null);
   jawOpen=fo.jaw;
   const lidK=Math.max(0,Math.min(1,fo.lid));
   eyeGroups.forEach(g=>g.scale.y=1-lidK*.88);
@@ -28355,7 +28637,7 @@ function animate(){
   simonHead.rotation.y+=fo.headY;
   simonHead.rotation.z+=fo.headZ;
   simonHead.position.y+=fo.jaw*.004;
-  if(speaking){
+  if(simonSays()){
     if(simon.userData.rShoulder)
       simon.userData.rShoulder.rotation.z=.32+fbm1(t,2.1,1.9)*.09;
   }else{
@@ -28407,7 +28689,7 @@ function animate(){
   /* One tween, two destinations. The pose can only be swapped while the
      sheet is flat on the table — swapping it mid-travel would teleport
      the sheet from one arc to the other. */
-  const liftTarget=reading?1:(TOUCH?(paperLifted?1:0):(paperHover?1:0));
+  const liftTarget=reading?1:shot.two?0:(TOUCH?(paperLifted?1:0):(paperHover?1:0));      /* the lift is aimed at the interview's own lens */
   if(paperT<.02)paperGoal=reading?paperRead:paperUp;
   /* the ✕ rides the sheet: there whenever it is up in the reading pose,
      gone the moment it starts back down */

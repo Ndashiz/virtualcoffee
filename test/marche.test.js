@@ -66,7 +66,7 @@ vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(root, 'three.min.js'), 'utf8'), box);
 const span = (a, b) => { const i = need(html.indexOf(a), a), j = need(html.indexOf(b, i), b); return html.slice(i, j); };
 vm.runInContext(`
-var RM=false,HEAVY=0,FEM=false,guest=null,CAM={};
+var RM=false,HEAVY=0,FEM=false,guest=null,CAM={},ACT=null,guestSays=()=>false;
 const traitsFor=()=>({heavy:HEAVY,fem:FEM,head:1}),outfitFor=()=>({apronC:1}),steerAgents=(a,x,z)=>[x,z],steerAround=(a,x,z)=>[x,z],courierGround=()=>0;
 const zLip=()=>.105,WK={TYPE:0,THINK:1,SIP:2,STRETCH:3},DEG=Math.PI/180,FING0=17;
 ${['TOE0', 'smooth01', 'clamp2', 'clampN', 'damp', 'angleDamp', 'easeInOut', 'pulse', 'jit', 'GO_LAG', 'TURN_MAX', 'paceUp', 'turnTo', 'facing', 'GUEST_ACC', 'pushOn', 'dragged', 'overFeet', 'walkLayer', 'MAX_RATE', 'FLEX_MAX',
