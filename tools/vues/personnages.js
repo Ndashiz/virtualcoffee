@@ -44,7 +44,10 @@ for(const id of WHO){
       if(name==="there"){const d=V().set(0,0,1).applyQuaternion(q);camera.position.copy(p).addScaledVector(d,dist);}
       else camera.position.set(p.x,p.y+lift,p.z+dist);camera.lookAt(p);camera.updateMatrixWorld(true);
       if(rig.lod){rig.lod.autoUpdate=false;rig.body.visible=true;rig.bodyLo.visible=false;}
+      /* in place, the neighbours step out: the camera often stands inside one */
+      const hid=name==="there"?agents.map(a=>a.rig).concat([simonRig]).filter(r=>r&&r!==rig&&r.root.visible):[];for(const h of hid)h.root.visible=false;
       const r=orig.apply(R,arguments);
+      for(const h of hid)h.root.visible=true;
       if(rig.lod)rig.lod.autoUpdate=true;
       root.position.copy(op);root.rotation.copy(oe);      /* the angles, not the quaternion: past 90 degrees
          it comes back as another triplet, and the room reads rotation.y */

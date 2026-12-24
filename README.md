@@ -393,6 +393,12 @@ fetch leaves the old cast in place.
   on one leg, two or three ways of sitting per person, a cup that goes to the
   lips in the hand that holds it, customers who sit down and get up. `node
   test/appuis.test.js` measures it, `tools/vues/appuis.js` shoots every hold.
+- **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
+  and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
+  by the light of the place they stand in, brighter on the street side, and
+  shaded by their own chin, hair and sleeves. Heels, soles and hands leave
+  their own shade on the floor and the tables. `node test/peau.test.js`
+  measures it; about 0.9 ms a frame on an M4.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never
@@ -941,7 +947,8 @@ Four reports from Simon, on the live café:
   between the camera and the bay gets an edge of light on the side turned
   to it; the sun at the back of the room comes through a tree, a soft
   foliage shadow that sways (drawn in the light's own space, still under
-  reduced motion); the regulars have their contact shadow back (it was
+  reduced motion); the regulars have their contact shadow back (since 2026-12-23 a shade per
+  heel, sole and hand, `peopleTouch()`; it was
   hidden with the furniture's as soon as the floor's bake loaded); and the
   wash each television throws on the wall takes the colour and strength of
   what is on. Cost: inside the noise (under 0.1 ms a frame).

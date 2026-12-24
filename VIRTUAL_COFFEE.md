@@ -1487,6 +1487,30 @@ direct à deux os, sans itération).
 Coût : 0,03 ms par image. Aucun trajet, aucune place, aucune vitesse n'a changé.
 Contrôles : `test/appuis.test.js` et la planche `tools/vues/appuis.js`.
 
+### Audit des personnages, lot 3 : peau et lumière (2026-12-23)
+
+Dix-sept points de l'audit. Avant, une peau était une couleur unie, éclairée
+partout de la même façon, et personne ne recevait d'ombre.
+
+- **La peau** : un grain fin, le front, le nez et les lèvres qui brillent un peu,
+  les joues mates. Le front tire vers le jaune, les joues et le nez vers le
+  rouge, une barbe rasée vers le bleu. Les oreilles rougissent à contre-jour.
+- **Les peaux foncées** se lisent d'abord par leurs reflets. Elles ne
+  s'éclaircissent que tournées vers la baie.
+- **La lumière du lieu** : chacun reçoit celle de l'endroit où il se trouve (les
+  sondes qui éclairaient déjà les meubles). La baie redevient la lumière
+  principale : un côté du visage plus clair que l'autre.
+- **Les ombres** : le menton sur le cou, les cheveux sur le front, l'intérieur
+  des cols, des manches et des ourlets. La table renvoie sa couleur chaude.
+- **Les contacts** : une ombre par talon, par avant-pied et par main posée, qui
+  s'efface quand le pied ou la main se lève.
+
+Mesures, sur place : peaux claires 160 à 219 sur 255, peaux foncées 62 à 118
+selon le côté où elles regardent, moins de 1 % de peau brûlée. Rapport entre les deux joues : 1,2 à 2,3 (1,3 pour
+Simon), jusqu'à 2,6 de profil ; l'audit visait 2 à 3.
+Coût : 0,9 ms par image sur 13 (Mac M4). Les couleurs des vêtements n'ont pas
+changé. Contrôles : `test/peau.test.js` et `tools/vues/personnages.js`.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

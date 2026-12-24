@@ -517,7 +517,7 @@ check('the page paints nothing off the canvas, keeps the fade to the crown and t
 // here on every hairstyle of the file, with white skin and black hair: tint = 1 - colour.
 const s0 = html.indexOf('const HL_AZ=['), s1 = html.indexOf('function dressGeometry(');
 assert(s0 > 0 && s1 > s0, 'the hairline helpers were not found in index.html');
-const l0 = html.indexOf('      const hc=[HAIR[0]*.55|0,'), l1 = html.indexOf('\n    }\n  }\n  /* CONTACT SHADE');
+const l0 = html.indexOf('      const hc=[HAIR[0]*.55,'), l1 = html.indexOf('\n    }\n  }\n  /* HAIR SHADES THE SKIN');
 assert(l0 > s1 && l1 > l0, 'the scalp loop was not found in dressGeometry');
 const scalpBox = { Math };
 vm.createContext(scalpBox);
@@ -585,8 +585,8 @@ check('the page draws its hairline and stops its scalp on one table, and the ski
   assert.strictEqual(html.split('HL_AZ=[').length - 1, 1, 'the hairline table is defined more than once');
   assert(/const el=\(hairlineEl\(az\)-1\.5-k\*2\.5\)\*DEG/.test(html), 'paintFace no longer draws the hairline from hairlineEl()');
   assert(/const g=scalpGrows\(x,y,z\);\s*if\(g<=0\)continue;/.test(html) && /const t=g\*scalpTint\(/.test(html), 'the scalp\'s tint is no longer bounded by the hairline');
-  const sk = html.slice(html.indexOf('if(K(0)&&vRest.y>1.55){'), html.indexOf('roughnessFactor=mix(.6,.44,') + 80).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert(/float tz=max\(1\.-smoothstep\(\.012,\.03,abs\(vRest\.x\)\),smoothstep\(1\.655,1\.69,vRest\.y\)\);/.test(sk), 'the shine\'s T zone has changed');
+  const sk = html.slice(html.indexOf('if(K(0)&&vRest.y>1.55){'), html.indexOf('roughnessFactor=mix(.68,.42,skG)') + 40).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert(/float tz=max\(1\.-smoothstep\(\.010,\.03,gx\),smoothstep\(1\.66,1\.695,vRest\.y\)\);/.test(sk), 'the shine\'s T zone has changed');
   assert(!/step\(/.test(sk.replace(/smoothstep\(/g, '')), 'a hard step is back in the skin\'s roughness: a line across the temple');
 });
 

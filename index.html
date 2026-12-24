@@ -7311,6 +7311,7 @@ const SONDE_GLSL=(function(){
     "#ifdef USE_ENVMAP\nse*=.72+.28*min(1.,envMapIntensity);\n#endif\n"+   /* what was kept dull on purpose stays a little so */
     "reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,material.diffuseColor*se*uSondeK.y*SONDE_G,si.x*si.y*si.z);}\n"};
 })();
+const glv3=function(q){return "vec3("+q.toArray().map(function(n){return n.toFixed(3);}).join(",")+")";};
 function sondePatch(mat){
   if(mat.userData.sonde)return;
   mat.userData.sonde=true;SONDE.mats++;
@@ -8837,9 +8838,12 @@ function dressGeometry(rig,lod){
   let nv=0,ni=0;
   for(const p of parts){nv+=p.m.pos.length/3;ni+=p.F.length;}
   const pos=new Float32Array(nv*3),si=new Uint8Array(nv*4),sw=new Uint8Array(nv*4);
-  const col=new Uint8Array(nv*3),kin=new Uint8Array(nv),idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
+  /* in full precision: a dark skin is 26,10,5 of 255 in linear light, and
+     each shade below used to round it down — coloured threads at the hairline */
+  let shd=null;                                     /* hair over the skin, per body vertex */
+  const col=new Float32Array(nv*3),kin=new Uint8Array(nv),idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const c=new THREE.Color();
-  const rgb=h=>{c.setHex(h);return [Math.round(c.r*255),Math.round(c.g*255),Math.round(c.b*255)];};
+  const rgb=h=>{c.setHex(h);return [c.r*255,c.g*255,c.b*255];};
   /* the courier's tee IS the brand's field: the mark canvas is decoded as
      sRGB, the palette is not, so his blue is linearised to show the same */
   const topHex=rig.id==="courier"?new THREE.Color(o.shirt).convertSRGBToLinear().getHex():o.shirt;
@@ -8864,7 +8868,7 @@ function dressGeometry(rig,lod){
          tailored jacket in rib-knit read as a cardigan (DA audit phase 3) */
       kin[v0+i]=p.kind==="hair"?6:C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:p.kind==="band"?1:KIND[p.kind];
       /* a sock, not a bare ankle, between the trousers and the shoe */
-      if(p.kind==="body"&&out.bottom&&m.pos[i*3+1]<.24){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=BOT[k]*.45|0;}
+      if(p.kind==="body"&&out.bottom&&m.pos[i*3+1]<.24){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=BOT[k]*.45;}
     }
     v0+=cnt;i0+=p.F.length;
   }
@@ -8877,6 +8881,7 @@ function dressGeometry(rig,lod){
      wrapped round an arc of constant curvature toward the palm, the thumb
      (the hand's front, z > -.02) left out and blended in over 2.5 cm.
      Simon's free hand lies on his table, so its curl is small. */
+  const base0=pos.slice();        /* the hands still open, for the marks laid on them */
   const cu=rig.id in REAL_CURL?REAL_CURL[rig.id]:.7,curls=cu.length?cu:[cu,cu];
   {
     const WLb=REAL.hdr.bones.indexOf("wristL"),WRb=REAL.hdr.bones.indexOf("wristR");
@@ -8933,7 +8938,7 @@ function dressGeometry(rig,lod){
       vv+=cnt;}
     if(hs>=0&&bs>=0){
       const HB=REAL.hdr.bones.indexOf("head");
-      const hc=[HAIR[0]*.55|0,HAIR[1]*.55|0,HAIR[2]*.55|0];
+      const hc=[HAIR[0]*.55,HAIR[1]*.55,HAIR[2]*.55];
       for(let i=bs;i<be;i++){
         const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];
         if(y<1.55)continue;
@@ -8955,6 +8960,52 @@ function dressGeometry(rig,lod){
         const t=g*scalpTint(Math.sqrt(Math.max(0,best)));
         if(t>0){col[i*3]+=(hc[0]-col[i*3])*t;col[i*3+1]+=(hc[1]-col[i*3+1])*t;col[i*3+2]+=(hc[2]-col[i*3+2])*t;}
       }
+    }
+  }
+  /* HAIR SHADES THE SKIN IT HANGS OVER, AND BLOOD SHOWS WHERE SKIN IS THIN
+     (characters audit, lot 3). The fringe looked laid on the forehead: under
+     and beside it the skin darkens over 2 cm, more the nearer the shell.
+     The ears, the knuckles, the fingertips and the elbows are redder than the
+     rest of a skin; a palm is paler, on a dark skin much paler. */
+  {
+    let vv=0,hs=-1,he=-1,bs=-1,be=-1;
+    for(const p of parts){const cnt=p.m.pos.length/3;
+      if(p.kind==="hair"){hs=vv;he=vv+cnt;}else if(p.kind==="body"){bs=vv;be=vv+cnt;}
+      vv+=cnt;}
+    shd=new Float32Array(be>0?be:0);
+    const C=.026,H=new Map(),key=(a,b,d)=>(a+512)+(b+512)*1024+(d+512)*1048576;
+    if(hs>=0)for(let j=hs;j<he;j++){
+      const k=key(Math.floor(pos[j*3]/C),Math.floor(pos[j*3+1]/C),Math.floor(pos[j*3+2]/C));let L=H.get(k);if(!L){L=[];H.set(k,L);}L.push(j);}
+    const lum=(SKIN[0]*.3+SKIN[1]*.5+SKIN[2]*.2)/255,dark=smooth01(.22,.05,lum),B3=REAL.hdr.bones;
+    const LW=B3.indexOf("wristL"),RW=B3.indexOf("wristR"),tint=(i,r,g,b,k)=>{
+      /* not on the scalp: it has the hair's colour already */
+      k*=smooth01(.45,.85,(col[i*3]*.3+col[i*3+1]*.5+col[i*3+2]*.2)/(lum*255));
+      if(k<=0)return;
+      col[i*3]=Math.min(255,col[i*3]*(1+(r-1)*k));col[i*3+1]=Math.min(255,col[i*3+1]*(1+(g-1)*k));col[i*3+2]=Math.min(255,col[i*3+2]*(1+(b-1)*k));};
+    for(let i=bs;i<be;i++){
+      if(kin[i]!==0)continue;
+      const x=base0[i*3],y=base0[i*3+1],z=base0[i*3+2],ax=Math.abs(x);
+      if(y>1.56){
+        let d2=C*C;const a=Math.floor(x/C),b=Math.floor(y/C),d=Math.floor(z/C);
+        for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)for(let s=-1;s<=1;s++){
+          const L=H.get(key(a+p,b+q,d+s));if(!L)continue;
+          for(const j of L){const e=(pos[j*3]-x)**2+(pos[j*3+1]-y)**2+(pos[j*3+2]-z)**2;if(e<d2)d2=e;}
+        }
+        const k=smooth01(C,.006,Math.sqrt(d2));
+        if(k>0)tint(i,.66,.60,.58,k);
+        shd[i]=k;
+        const fh=smooth01(1.662,1.688,y)*smooth01(.02,.055,z);
+        if(fh>0)tint(i,1.02,.985,.86,fh*(1-.5*dark));
+        const ear=smooth01(.070,.080,ax)*smooth01(-.05,-.03,z)*smooth01(.03,.015,z)*smooth01(1.575,1.59,y)*smooth01(1.685,1.665,y);
+        if(ear>0)tint(i,1.03,.88,.86,ear*(1-.5*dark));
+      }else if(y<.90){
+        let w=0;for(let k=0;k<4;k++)if(si[i*4+k]===LW||si[i*4+k]===RW)w+=sw[i*4+k]/255;
+        if(w<.5)continue;
+        const dn=.805-y,palm=smooth01(.004,-.004,(ax-.2));           /* the palm faces the thigh */
+        const kn=Math.exp(-((dn/.011)**2))+.7*Math.exp(-(((dn-.040)/.008)**2))+smooth01(.066,.088,dn);
+        tint(i,1.04,.86,.84,Math.min(1,kn)*(1-palm*.6)*smooth01(-.01,-.03,z)*(1-.6*dark));
+        if(palm>0)tint(i,1+1.1*dark,1+1.25*dark,1+1.25*dark,palm*.8);
+      }else if(y>1.08&&y<1.17&&ax>.15&&z<-.05)tint(i,1.04,.88,.86,smooth01(.045,.0,Math.abs(y-1.125))*(1-.6*dark));
     }
   }
   /* CONTACT SHADE, BAKED IN THE COLOUR (people batch, 2026-12-20). Where a
@@ -9022,7 +9073,7 @@ function dressGeometry(rig,lod){
           const yJ=1.537+Math.max(0,.10-z)*.22;
           f*=1-.26*smooth01(yJ+.004,yJ-.012,y)*smooth01(1.455,yJ-.012,y)*smooth01(-.03,.03,z);
         }
-        if(f<.999){col[v*3]=col[v*3]*f|0;col[v*3+1]=col[v*3+1]*f|0;col[v*3+2]=col[v*3+2]*f|0;}
+        if(f<.999){col[v*3]*=f;col[v*3+1]*=f;col[v*3+2]*=f;}
       }
       vv+=cnt;
     }
@@ -9130,7 +9181,7 @@ function dressGeometry(rig,lod){
   g.setAttribute("faceX",new THREE.BufferAttribute(fx,4,true));
   g.setAttribute("skinIndex",new THREE.BufferAttribute(si,4));
   g.setAttribute("skinWeight",new THREE.BufferAttribute(sw,4,true));
-  g.setAttribute("color",new THREE.BufferAttribute(col,3,true));
+  g.setAttribute("color",new THREE.BufferAttribute(Uint16Array.from(col,v=>Math.min(65535,Math.round(v*257))),3,true));
   g.setAttribute("kind",new THREE.BufferAttribute(kin,1));
   g.setAttribute("base",new THREE.BufferAttribute(base,3));
   g.setIndex(new THREE.BufferAttribute(idx,1));
@@ -9149,8 +9200,60 @@ function dressGeometry(rig,lod){
       const o=(sp.v0+i)*3;N[o]=A[i*3]/l;N[o+1]=A[i*3+1]/l;N[o+2]=A[i*3+2]/l;
     }
   }
+  g.setAttribute("skinK",new THREE.BufferAttribute(skinMarks(g.attributes.normal.array,pos,base,kin,idx,nv,si,sw,shd),4,true));
   g.computeBoundingSphere();
   return g;
+}
+/* HOW LIGHT GOES THROUGH A SKIN depends on how round it is there and how
+   thin (characters audit, lot 3). Per vertex, on skin only:
+     x  curvature, 0 flat (a forehead, a forearm) to 1 (a nostril, a finger):
+        the change of normal along the edges, per metre, smoothed twice;
+     y  thinness: the ears' rims and the wings of the nose, which glow red
+        with a light behind them;
+     z  on cloth, the hollow of an opening: a face turned toward the axis of
+        what it wraps, within reach of a collar, a cuff or a hem;
+        on skin, how much hair hangs over it (nothing shines under a fringe). */
+function skinMarks(N,P,B,kin,idx,nv,si,sw,shd){
+  const out=new Uint8Array(nv*4),c=new Float32Array(nv),n=new Uint16Array(nv);
+  for(let f=0;f<idx.length;f+=3){
+    if(kin[idx[f]]!==0)continue;
+    for(let e=0;e<3;e++){
+      const a=idx[f+e],b=idx[f+(e+1)%3],l=Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]);
+      if(l<1e-5)continue;
+      const k=Math.min(400,Math.hypot(N[a*3]-N[b*3],N[a*3+1]-N[b*3+1],N[a*3+2]-N[b*3+2])/l);
+      c[a]+=k;c[b]+=k;n[a]++;n[b]++;
+    }
+  }
+  for(let i=0;i<nv;i++)if(n[i])c[i]/=n[i];
+  const s=new Float32Array(nv),m=new Uint16Array(nv);
+  for(let r=0;r<2;r++){
+    s.set(c);m.fill(1);
+    for(let f=0;f<idx.length;f+=3){if(kin[idx[f]]!==0)continue;
+      for(let e=0;e<3;e++){const a=idx[f+e],b=idx[f+(e+1)%3];s[a]+=c[b];s[b]+=c[a];m[a]++;m[b]++;}}
+    for(let i=0;i<nv;i++)c[i]=s[i]/m[i];
+  }
+  const BI={};REAL.hdr.bones.forEach((q,i)=>{BI[q]=i;});
+  for(let i=0;i<nv;i++){
+    const ax=Math.abs(B[i*3]),y=B[i*3+1],z=B[i*3+2],kd=kin[i];
+    if(kd===1||kd===2||kd===7||kd===8){
+      if(y<.4)continue;                                   /* a sock */
+      const w=regionWeights(si,sw,i,BI),arm=w.arm+w.hand>.5&&y<1.4;
+      const near=arm?(kd===1?smooth01(1.14,1.17,y)*smooth01(1.29,1.26,y):smooth01(1.06,1.0,y)):Math.max(smooth01(1.40,1.44,y),smooth01(1.03,.99,y));
+      if(near<=0)continue;
+      const ox=(arm?ax-.197:ax)*(B[i*3]<0?-1:1),oz=z+(arm?.053:.02),d=N[i*3]*ox+N[i*3+2]*oz,l=Math.hypot(ox,oz)*Math.hypot(N[i*3],N[i*3+2]);
+      out[i*4+2]=255*near*smooth01(.1,.6,-d/(l||1));
+      continue;
+    }
+    if(kd!==0)continue;
+    if(shd&&i<shd.length)out[i*4+2]=255*shd[i];
+    out[i*4]=255*smooth01(12,95,c[i]);
+    if(y>1.55){
+      const ear=smooth01(.070,.084,ax)*smooth01(-.055,-.03,z)*smooth01(.03,.012,z)*smooth01(1.572,1.59,y)*smooth01(1.69,1.67,y);
+      const wing=.6*smooth01(.010,.004,Math.hypot(ax-.0145,y-1.604,(z-.120)*.8));
+      out[i*4+1]=255*Math.max(ear,wing);
+    }
+  }
+  return out;
 }
 /* ---- the face: painted, not modelled ----
    The base head carries the shape (brow ridge, nose, lips, the lids now cut
@@ -9244,6 +9347,27 @@ function paintFace(rig){
   }
   blob(0,1.609,.134,.011,warm,.10);
   blob(0,1.548,.108,.018,warm,.05);
+  /* A FACE IS THREE COLOURS, NOT ONE (characters audit, lot 3): yellower on
+     the forehead (a tint of the skin itself, in dressGeometry: painted here,
+     it laid a pale band on the scalp above the hairline), redder from the cheekbones to the chin, and on a man who
+     shaves, bluish over the jaw and the upper lip. Thin on a dark skin. */
+  {
+    const sl=((out.skin>>16&255)*.3+(out.skin>>8&255)*.5+(out.skin&255)*.2)/255,pale=.2+.8*smooth01(.32,.62,sl);
+    for(const s of[-1,1]){
+      blob(.052*s,1.600,.080,.036,"rgba(204,82,70,1)",(fem?.15:.12)*pale);
+      blob(.0145*s,1.603,.122,.010,"rgba(190,70,62,1)",.16*pale);
+      blob(s*(F.x+.004),1.6335,.098,.012,"rgba(118,66,88,1)",.12*pale);
+    }
+    blob(0,1.607,.134,.012,"rgba(204,80,68,1)",.12*pale);
+    blob(0,1.549,.108,.017,"rgba(204,90,76,1)",.07*pale);
+    if(!fem&&!(out.beard>.25)){
+      const grey="rgba(78,88,100,1)",g=.085*pale;
+      for(let k=-6;k<=6;k++){const th=k*.19;for(const y of[1.549,1.566]){
+        if(y>1.56&&Math.abs(k)<2)continue;
+        const yy=y+Math.abs(th)*.028;blob(Math.sin(th)*.1,yy,Math.cos(th)*.1,.017,grey,g);}}
+      for(const s of[-1,0,1])blob(.013*s,1.591,.12,.010,grey,g*.9);
+    }
+  }
   /* the eyes: a shade in the socket, the lid crease, the lash line */
   const almond=(u,upper)=>{
     const uu=Math.max(-1,Math.min(1,u));
@@ -9495,17 +9619,159 @@ function breathWeights(fw,base,si,sw,nv){
    neck still hides the back of its own collar. */
 const LAYER_VERT="  float layBack=kind<.5?.022*smoothstep(1.16,1.22,base.y)*(1.-smoothstep(1.445,1.49,base.y))*(1.-smoothstep(.24,.28,abs(base.x))):abs(kind-8.)<.5?.010*smoothstep(1.02,1.1,base.y)*(1.-smoothstep(1.46,1.5,base.y))*(1.-smoothstep(.13,.16,abs(base.x))):0.;\n"+
   "  if(layBack>0.){float lz=mvPosition.z-layBack;gl_Position.z=(projectionMatrix[2][2]*lz+projectionMatrix[3][2])/(-lz)*gl_Position.w;}\n";
+const HEAD0={value:new THREE.Vector4(0,1.66,.005,1)},NONE={value:0},NOTAB={value:new THREE.Vector4(0,0,0,0)},NOTABC={value:new THREE.Color(0,0,0)};
+let PORE_TEX=null;
+function poreTex(){
+  if(PORE_TEX)return PORE_TEX;
+  const N=256,R=rng(77),h=new Float32Array(N*N).fill(1),l=new Float32Array(N*N),w=new Float32Array(N*N);
+  const at=(x,y)=>((y%N+N)%N)*N+(x%N+N)%N;
+  /* pores: some 1500 dimples on 4.5 cm, .5 to 1 mm across, never touching
+     by design, just by chance, as on a nose */
+  for(let i=0;i<1500;i++){
+    const cx=R()*N,cy=R()*N,r=1.1+R()*1.7,d=.35+R()*.65,q=Math.ceil(r*2.2);
+    for(let y=-q;y<=q;y++)for(let x=-q;x<=q;x++){
+      const X=Math.floor(cx)+x,Y=Math.floor(cy)+y,e=((X-cx)**2+(Y-cy)**2)/(r*r),k=at(X,Y);
+      h[k]=Math.min(h[k],1-d*Math.exp(-e*1.3));
+    }
+  }
+  /* the fine net of lines between them */
+  for(let i=0;i<420;i++){
+    let x=R()*N,y=R()*N;const a=(i%2?.6:2.3)+(R()-.5)*.9,n=14+R()*26,d=.25+R()*.5;
+    for(let s=0;s<n;s++){x+=Math.cos(a+Math.sin(s*.3)*.25);y+=Math.sin(a+Math.sin(s*.3)*.25);const k=at(Math.floor(x),Math.floor(y));l[k]=Math.max(l[k],d*Math.sin(Math.PI*s/n));}
+  }
+  /* broad unevenness: sums of waves that tile */
+  const W=[];for(let i=0;i<26;i++)W.push([Math.round((R()-.5)*16),Math.round((R()-.5)*16),R()*6.28,.5+R()]);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(const q of W)s+=q[3]*Math.sin((q[0]*x+q[1]*y)/N*6.2832+q[2]);w[y*N+x]=s;}
+  const d=new Uint8Array(N*N*4),c8=v=>Math.max(0,Math.min(255,Math.round(v)));
+  for(let k=0;k<N*N;k++){d[k*4]=c8(h[k]*255);d[k*4+1]=c8((1-l[k])*255);d[k*4+2]=c8(127.5+w[k]*14);d[k*4+3]=255;}
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
+  t.generateMipmaps=true;t.needsUpdate=true;
+  return PORE_TEX=t;
+}
+/* the head as two balls, skull and jaw, carried by its own bone; how much a
+   point can be in their shade (vSh.y: nothing on the head itself), and how
+   much of the room's shadow maps it reads (vSh.x) */
+const headVert=()=>{const H=REAL.hdr.bones.indexOf("head").toFixed(1);return `
+  vSkK=skinK;
+  {
+    mat4 hbm=modelViewMatrix*bindMatrixInverse*getBoneMatrix(${H})*bindMatrix;
+    vHdA=(hbm*vec4(uHead.xyz,1.)).xyz;vHdB=(hbm*vec4(uHead.x,uHead.y-.078*uHead.w,uHead.z+.047*uHead.w,1.)).xyz;
+    float onHead=kind<.5?smoothstep(-.012,.006,base.y-1.537-max(0.,.10-base.z)*.22)*step(1.45,base.y):abs(kind-6.)<.5?1.:0.;
+    vSh.y=(1.-onHead)*smoothstep(.9,1.1,base.y);
+    vSh.x=uShade*(1.-smoothstep(4.5,7.,-mvPosition.z))*mix(1.,.55,onHead);
+  }
+`;};
+/* THE DIALS OF THE SKIN (characters audit, lot 3), set on every face in
+   place: a light skin 175 to 211 of 255, a dark one 100 to 125, under 1 %
+   burnt. AMB_*: how much of the probes' light cloth, skin and dark skin take. */
+const BODY_PARS=`
+#define PORE_DARK .16
+#define MOTTLE .10
+#define MOTTLE_GLOSS .16
+#define PORE_BUMP .00016
+#define LINE_BUMP .35
+#define MOTTLE_BUMP 1.6
+#define ENV_MATTE .30
+#define ENV_OILY .75
+#define ENV_DARK .8
+#define HEAD_SHADE .72
+#define HEAD_AO .5
+#define SSS_FLAT .45
+#define SSS_ROUND 1.4
+#define THIN_GLOW .22
+#define GLOSS_DARK .7
+#define AMB_CLOTH .72
+#define AMB_SKIN 1.6
+#define AMB_DARK 1.5
+#define HOLLOW .55
+#define BAY_SIDE 1.05
+#if __VERSION__ >= 300
+#define PORE(s,u,l) textureLod(s,u,l)
+#else
+#define PORE(s,u,l) texture2D(s,u,clamp(l-2.,-2.,3.))
+#endif
+uniform sampler2D poreMap;
+uniform float uAmb;
+uniform vec4 uTab;
+uniform vec3 uTabC;
+uniform vec4 uHead;
+varying vec4 vSkK;
+varying vec3 vHdA;
+varying vec3 vHdB;
+varying vec2 vSh;
+float gBeam=1.,skG=.2,skD=0.,skA=1.;
+/* THE HEAD SHADES WHAT IS UNDER IT, from every lamp, map or no map: how far
+   the ray to the light passes from the skull and from the jaw */
+float headShade(vec3 P,vec3 L){
+  vec3 a=vHdA-P,b=vHdB-P;
+  float ta=dot(a,L),tb=dot(b,L);
+  float da=length(a-L*ta),db=length(b-L*tb);
+  float wa=.018+.1*max(ta,0.),wb=.014+.1*max(tb,0.);
+  float oa=(1.-smoothstep(.09-wa,.09+wa,da))*smoothstep(0.,.05,ta);
+  float ob=(1.-smoothstep(.060-wb,.060+wb,db))*smoothstep(0.,.03,tb);
+  return (1.-oa)*(1.-ob);
+}
+`;
+const BODY_SHADOW=`
+#ifdef USE_SHADOWMAP
+float bodyShadow(sampler2D m,vec2 s,float b,float r,vec4 c,float nl){
+  /* where the light only grazes, the mesh's own triangles draw the shade:
+     it is let go there, the light is fading out by itself */
+  float g=vSh.x*smoothstep(.03,.38,nl);
+  if(g<.01)return 1.;
+  float q=getShadow(m,s,b,r,c);
+  /* the sun: only its beam can be hidden, the light of the bay stays */
+  if(r<0.)q=(SUN_BODY+(1.-SUN_BODY)*gBeam*q)/(SUN_BODY+(1.-SUN_BODY)*gBeam);
+  return mix(1.,q,g);
+}
+#endif
+`;
+/* what the room sends from all round: the light probes the furniture reads,
+   the shade of one's own head, and the table's warm bounce */
+const bodyAmbient=sonde=>`
+  {
+    skD=K(0)?1.-smoothstep(SKIN_DK0,SKIN_DK1,dot(material.diffuseColor,vec3(.3,.5,.2))):0.;
+    vec3 wn=inverseTransformDirection(normal,viewMatrix);
+`+(sonde?`
+    if(uSondeK.x>0.&&uAmb>0.){
+      vec3 si=step(vec3(-3.4,-.1,-4.95),vWp)*step(vWp,vec3(7.12,3.5,4.02));
+      vec3 sg=clamp((vWp+wn*.12-${glv3(SONDE.lo)})/${glv3(SONDE.hi.clone().sub(SONDE.lo))},0.,1.)*vec3(${SONDE.n.map(n=>(n-1)+".").join(",")})+.5;
+      sg.xz/=vec2(${SONDE.n[0]}.,${SONDE.n[2]}.);vec3 s2=wn*wn;
+      vec3 se=s2.x*sonde(sg,wn.x>0.?0.:1.)+s2.y*sonde(sg,wn.y>0.?2.:3.)+s2.z*sonde(sg,wn.z>0.?4.:5.);
+      if(K(0))skA=mix(AMB_SKIN,AMB_DARK*mix(1.,.42,smoothstep(.2,.6,dot(se,vec3(.3,.5,.2))*uSondeK.y)),skD);
+      /* THE BAY IS THE KEY LIGHT. The probes stand a metre apart and average
+         it away: both cheeks of a face came out within 15 % of each other,
+         a mask. What faces the street gains, the room side loses more; held
+         at both ends, or who looks out burns and who turns away goes black. */
+      se*=clamp(1.-BAY_SIDE*(K(0)?1.:.4)*uBay*exp(-max(vWp.x+3.4,0.)*.08)*wn.x*(wn.x>0.?1.:.6),.48,1.16);
+      reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,material.diffuseColor*se*uSondeK.y*AMB_CLOTH*skA,uAmb*si.x*si.y*si.z);
+    }
+`:"")+`
+    if(vSh.y>.01)reflectedLight.indirectDiffuse*=mix(1.,headShade(geometry.position,normalize(normal+normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.9)),vSh.y*HEAD_AO);
+    if(uTab.w>0.){
+      vec3 td=uTab.xyz-vWp;float d2=dot(td,td),d1=sqrt(d2)+1e-4;
+      reflectedLight.indirectDiffuse+=material.diffuseColor*uTabC*(clamp(dot(wn,td)/d1*.8+.2,0.,1.)*clamp(-td.y/d1*1.4+.1,0.,1.)*uTab.w*uTab.w/(d2+uTab.w*uTab.w));
+    }
+  }
+`;
 function realShader(shader){
   shader.uniforms.faceMap={value:this.userData.faceTex};
   shader.uniforms.uFaceA=this.userData.uFaceA;shader.uniforms.uFaceB=this.userData.uFaceB;shader.uniforms.uFaceC=this.userData.uFaceC;
   shader.uniforms.uBay=this.userData.uBay;
   shader.uniforms.uBreath=this.userData.uBreath;
-  shader.vertexShader="attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\nvarying float vEdge;\nuniform float uBreath;\n"+
+  const ud=this.userData,sonde=!!ud.uAmb&&renderer.capabilities.isWebGL2&&!/[?&](nogi|nosondes)\b/.test(location.search);
+  shader.uniforms.uHead=ud.uHead||HEAD0;shader.uniforms.uShade=ud.uShade||NONE;shader.uniforms.uTab=ud.uTab||NOTAB;
+  shader.uniforms.uTabC=ud.uTabC||NOTABC;shader.uniforms.uAmb=ud.uAmb||NONE;
+  shader.uniforms.poreMap={value:poreTex()};
+  if(sonde){shader.uniforms.uSonde=SONDE.u.uSonde;shader.uniforms.uSondeK=SONDE.u.uSondeK;}
+  shader.vertexShader="attribute vec4 skinK;\nuniform vec4 uHead;\nuniform float uShade;\nvarying vec4 vSkK;\nvarying vec3 vHdA;\nvarying vec3 vHdB;\nvarying vec2 vSh;\n"+
+    "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+
     shader.vertexShader.replace("#include <begin_vertex>",
       "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
     /* where in the room this vertex stands, once the skeleton has moved it */
-    .replace("#include <project_vertex>","#include <project_vertex>\n  vWx=(modelMatrix*vec4(transformed,1.)).x;\n"+LAYER_VERT);
-  shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying float vWx;\nvarying float vEdge;\n"+
+    .replace("#include <project_vertex>","#include <project_vertex>\n  vWp=(modelMatrix*vec4(transformed,1.)).xyz;\n"+LAYER_VERT+headVert());
+  shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\n"+BODY_PARS+(sonde?SONDE_GLSL.pars:"")+
     /* kinds: 0 skin, 1 tee/apron, 2 sweater, 3 trousers, 4 shoes, 5 soles,
        6 hair, 7 blazer, 8 shirt */
     "#define K(n) (abs(vKind-float(n))<.5)\n"+
@@ -9520,7 +9786,7 @@ function realShader(shader){
     "return mix(mix(mix(vhash(i),vhash(i+vec3(1,0,0)),f.x),mix(vhash(i+vec3(0,1,0)),vhash(i+vec3(1,1,0)),f.x),f.y),"+
     "mix(mix(vhash(i+vec3(0,0,1)),vhash(i+vec3(1,0,1)),f.x),mix(vhash(i+vec3(0,1,1)),vhash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n"+
     shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
-  float vcPx=0.,vcHs=1.;
+  float vcPx=0.,vcHs=1.,skLod=0.;vec2 skUv=vec2(0.);vec4 skP=vec4(1.,.5,.5,1.);
 #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
   vcPx=length(fwidth(vRest));
 #endif
@@ -9530,6 +9796,19 @@ function realShader(shader){
     float hs=1.-smoothstep(.0025,.006,vcPx),he=vEdge*${(HEM_RANGE/.04).toFixed(1)};
     diffuseColor.rgb*=1.-.2*(1.-smoothstep(0.,.08,he))-.1*hs*(1.-smoothstep(.02,.05,abs(he-.42)));
   }
+  if(K(0)){
+    /* pores and unevenness come from one small tiled picture (poreTex), read
+       at the level of detail of the pixel: no derivative, so no seam at the
+       nape. Round the head and neck, flat on the hands and arms. */
+    skUv=(vRest.y>1.2?vec2(atan(vRest.x,vRest.z)*.1,vRest.y):vec2(vRest.z,vRest.y))*22.2;
+    skLod=log2(max(vcPx*.58*22.2*256.,1e-3));
+    skP=PORE(poreMap,skUv,max(0.,skLod));
+    vec4 wide=PORE(poreMap,skUv*.21,max(0.,skLod-2.25));
+    diffuseColor.rgb*=1.-PORE_DARK*(1.-skP.r);
+    diffuseColor.rgb*=1.+(wide.b-.5)*MOTTLE*vec3(.55,1.,1.05);
+    skP.b=wide.b;
+  }
+  if(!K(0))diffuseColor.rgb*=1.-HOLLOW*vSkK.z;       /* the hollow of a collar, a sleeve, a hem */
   if(vKind<.5&&vRest.y>1.52){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
@@ -9546,13 +9825,9 @@ function realShader(shader){
     float fz=max(smoothstep(1.69,1.73,vRest.y),(1.-smoothstep(1.545,1.56,vRest.y))*step(vRestN.y,0.));
     diffuseColor.rgb=mix(diffuseColor.rgb,fp.rgb,fp.a*fe*mix(1.,clamp(1.35-abs(vRestN.y)*1.35,0.,1.),fz));
     diffuseColor.rgb*=vec3(1.,.97,.95);
-    /* no face is one flat colour: broad warm blotches, finer unevenness */
+    /* no face is one flat colour: broad warm blotches */
     float cf=1.-smoothstep(.006,.012,vcPx);
-    if(cf>0.){
-      float cv=vnoise(vRest*28.),cr=vnoise(vRest*64.+7.);
-      diffuseColor.rgb*=1.+(cv-.5)*.08*cf;
-      diffuseColor.rgb*=vec3(1.+(cr-.5)*.05*cf,1.,1.-(cr-.5)*.03*cf);
-    }
+    if(cf>0.)diffuseColor.rgb*=1.+(vnoise(vRest*28.)-.5)*.08*cf;
   }else if(K(2)){
     /* knit: vertical ribs, 6 mm apart — what says "jumper" and not "skin"
        when the wool is camel. Faded out by their own screen frequency: past
@@ -9626,9 +9901,17 @@ function realShader(shader){
        whole head went glossy at once, on a dead level line at brow height,
        cut again by a hard step at z = .06: the pale rectangle on every
        temple. */
-    float tz=max(1.-smoothstep(.012,.03,abs(vRest.x)),smoothstep(1.655,1.69,vRest.y));
-    roughnessFactor=mix(.6,.44,tz*smoothstep(.035,.075,vRest.z));
-  }`);
+    float gx=abs(vRest.x),gf=smoothstep(.03,.075,vRest.z);
+    float tz=max(1.-smoothstep(.010,.03,gx),smoothstep(1.66,1.695,vRest.y));                 /* nose, forehead */
+    tz=max(tz,.75*(1.-smoothstep(.008,.024,length(vec2((gx-.047)*.8,vRest.y-1.618)))));        /* top of the cheekbone */
+    float lp=1.-smoothstep(.55,1.,length(vec2(gx/.028,(vRest.y-1.5755)/.0165)));               /* lips */
+    tz=max(tz*gf,lp*gf);
+    skG=mix(.18,1.,tz)*(1.-.75*smoothstep(.055,.085,gx)*gf);
+    roughnessFactor=mix(.68,.42,skG);
+  }else if(K(0)){skG=.2;roughnessFactor=.62;}
+  if(K(0)){skG*=1.-.9*vSkK.z;roughnessFactor=mix(roughnessFactor,.75,vSkK.z);}
+  if(K(0))roughnessFactor=clamp(roughnessFactor+(.5-skP.b)*MOTTLE_GLOSS+(1.-skP.r)*.25,.3,.9);
+  `);
   /* skin keeps its sheen from the lights but takes less of the room's
      reflection: at .45 of it a face stops reading as wax */
   /* micro relief as a bump: height from 3D noise on the REST position (so it
@@ -9653,7 +9936,7 @@ function realShader(shader){
      the room's reflection 0.55, this relief 0.33, the bay's edge and the
      nap 0.2. The first two are three.js's own physical lighting, the same
      every lit pixel of the room pays; what was ours to take back is in
-     PEOPLE TAKE NO SHADOW below and in the elbow's fold. */
+     bodyShadow() below and in the elbow's fold. */
   shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",
     "#include <normal_fragment_maps>\n"+
     "#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300\n"+
@@ -9661,10 +9944,10 @@ function realShader(shader){
     "    float hh=0.,bs=0.;\n"+
     "    if(vKind<3.5||K(7)||K(8)){\n"+
     "      float mk=1.-smoothstep(.0012,.003,vcPx),fo=1.-smoothstep(.006,.012,vcPx);\n"+
-    "      bs=K(0)?.00011:K(2)?.00016:K(7)?.00009:.00005;\n"+
+    "      if(K(0)){hh=(skP.r+skP.g*LINE_BUMP)*mix(.8,1.,skG)*mk+skP.b*MOTTLE_BUMP*fo;bs=PORE_BUMP;mk=0.;}else\n"+
+    "      if(!K(0))bs=K(2)?.00016:K(7)?.00009:.00005;\n"+
     "      if(mk>0.){\n"+
-    "        if(K(0))hh=vnoise(vRest*620.)*.7+vnoise(vRest*1500.)*.3;\n"+
-    "        else if(K(2))hh=(.5+.5*sin(ribPh(vRest)))*.6+vnoise(vRest*vec3(700.,1800.,700.))*.4;\n"+
+    "        if(K(2))hh=(.5+.5*sin(ribPh(vRest)))*.6+vnoise(vRest*vec3(700.,1800.,700.))*.4;\n"+
     /* the blazer: a woven wool — a fine irregular tooth, no cords (a
        sine through space cut the chest in rings, like the knit did) */
     "        else if(K(7))hh=vnoise(vRest*vec3(1400.,2200.,1400.))*.55+vnoise(vRest*520.)*.45;\n"+
@@ -9708,20 +9991,18 @@ function realShader(shader){
     "    }\n"+
     "  }\n"+
     "#endif");
-  shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_pars_fragment>",SKIN_WRAP);
-  /* PEOPLE TAKE NO SHADOW, AND NOW DO NOT PAY FOR ONE (2026-12-20). No
-     body has receiveShadow — but three.js decides that with a uniform, in
-     `receiveShadow ? getShadow(...) : 1.0`, and a compiler evaluates both
-     arms of a ?: — so every pixel of every person filtered the key's
-     shadow map and the sun's (PCFSoft, twice) and threw the answer away.
-     In this program the lookup is a macro for 1: same picture to the bit,
-     with the fold above 0.23 ± 0.06 ms a frame at the .61 step and
-     0.28 ± 0.07 at scale 1, old against old reading 0 (M4, seated shot,
-     2880x1800, paired interleaved series). The foliage on the sun is not a
-     shadow lookup and stays. The #include itself stays too: streetInject
-     hangs the street's sun on it for the flying man and the rider.
-     A person who must RECEIVE a shadow one day needs these two lines gone,
-     not just receiveShadow=true.
+  shader.fragmentShader=shader.fragmentShader.replace("#include <lights_physical_pars_fragment>",SKIN_WRAP).replace("#include <shadowmap_pars_fragment>","#include <shadowmap_pars_fragment>\n"+BODY_SHADOW);
+  /* PEOPLE TAKE THE LAMPS' SHADOWS, NEAR THE CAMERA (characters audit, lot 3,
+     2026-12-23). From 2026-12-20 to then the lookup was a macro for 1 here:
+     no body had receiveShadow, and three.js filtered both maps for nothing.
+     Now getShadow is bodyShadow(): read under 7 m only (vSh.x), half on the
+     head, where headShade() draws the chin's and the brow's own shade
+     instead; let go where the light grazes, or the mesh's triangles show;
+     and of the sun it hides the beam, never the light of the bay. Cost of
+     the whole of lot 3, old shader against new in one page, interleaved:
+     0.9 ms of 13 (M4, 2400x1350, seated shot and window row alike).
+     The #include itself stays: streetInject hangs the street's sun on it for
+     the flying man and the rider.
      Measured and left: the hair in a program of its own, so that the
      `discard` of its fray stops costing everybody else the GPU's hidden
      surface removal (about 0.1 ms more at .61 and 0.5 at scale 1, same
@@ -9733,9 +10014,10 @@ function realShader(shader){
      colour zero skipped before their falloff (0.05), the reflection read
      from one mip instead of two (0.05, and not the same picture). */
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_begin>",
-    "#define getShadow(a,b,c,d,e) 1.\n#define getPointShadow(a,b,c,d,e,f,g) 1.\n#include <lights_fragment_begin>");
+    "#define getShadow(a,b,c,d,e) bodyShadow(a,b,c,d,e,dot(geometry.normal,directLight.direction))\n#define getPointShadow(a,b,c,d,e,f,g) 1.\n#include <lights_fragment_begin>");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+bodyAmbient(sonde));
   shader.fragmentShader=shader.fragmentShader.replace("#include <aomap_fragment>",
-    "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=.45;\n"+
+    "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=mix(ENV_MATTE,ENV_OILY,skG)*(1.+ENV_DARK*skD);\n"+
     /* hair: the ring of sheen where the strands run across the view (a
        Kajiya-Kay lobe, lit from the eye), scaled by the room's light so it
        dims with it at closing time */
@@ -9820,8 +10102,8 @@ const SKIN_DARK=`
 #define SKIN_TOE .08
 #define SKIN_FLOOR .14
 #define SKIN_BROWN vec3(1.24,.93,.70)
-#define SKIN_K0 .42
-#define SKIN_K1 .95
+#define SKIN_K0 .30
+#define SKIN_K1 .60
 `;
 const SKIN_TOE_FIX=`
   if(K(0)){
@@ -9838,7 +10120,7 @@ const SKIN_TOE_FIX=`
 const SKIN_KNEE=`
   if(K(0)){
     float kL=dot(outgoingLight,vec3(.3,.5,.2)),kO=max(kL-SKIN_K0,0.);
-    outgoingLight*=(min(kL,SKIN_K0)+kO/(1.+kO/(SKIN_K1-SKIN_K0)))/max(kL,1e-4);
+    outgoingLight*=(min(kL,SKIN_K0)+max(kL-SKIN_K0,0.)/(1.+max(kL-SKIN_K0,0.)/(SKIN_K1-SKIN_K0)))/max(kL,1e-4);
   }
 `;
 const BAY_EDGE=`
@@ -9849,7 +10131,7 @@ const BAY_EDGE=`
     float vcG=1.-clamp(dot(geometryNormal,normalize(vViewPosition)),0.,1.);
     if(K(0)){
       float sl=dot(diffuseColor.rgb,vec3(.3,.5,.2));
-      vec3 sIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.012));
+      vec3 sIrr=reflectedLight.indirectDiffuse/(max(diffuseColor.rgb,vec3(.012))*skA);
       reflectedLight.indirectDiffuse+=sIrr*max(SKIN_FLOOR-sl,0.)*SKIN_BROWN;
       reflectedLight.indirectSpecular+=sIrr*vcG*vcG*mix(.2,.34,1.-smoothstep(SKIN_DK0,SKIN_DK1,sl));
     }else if(K(1)||K(2)||K(3)||K(7)||K(8)){
@@ -9861,7 +10143,7 @@ const BAY_EDGE=`
       vec3 cIrr=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.02));
       reflectedLight.indirectSpecular+=cIrr*(diffuseColor.rgb*.75+.06)*(vcG*vcG*vcG*(K(2)?.7:K(7)?.45:.32));
     }
-    float bayK=uBay*smoothstep(-3.7,-3.3,vWx)*(1.-smoothstep(6.9,7.3,vWx));
+    float bayK=uBay*smoothstep(-3.7,-3.3,vWp.x)*(1.-smoothstep(6.9,7.3,vWp.x));
     /* not on hair, whose shell is all edges and frays there; and less than
        half on skin, where a nose, a nostril's rim and an ear turn away
        within two millimetres and wore the line as a white thread */
@@ -9871,7 +10153,7 @@ const BAY_EDGE=`
       /* nor on the inside of a collar: a white thread round every neck */
       if(!K(0)&&vRest.y>1.4)bayS*=smoothstep(-.02,.02,dot(vRestN.xz,vRest.xz+vec2(0.,.005)));
       vcG*=vcG;
-      reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWx+3.4)*.16)*(K(0)?.5:1.3));
+      reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWp.x+3.4)*.16)*(K(0)?.5:1.3));
     }
   }`;
 /* Skin lets light through: the terminator on a face is soft and warm, not
@@ -9881,11 +10163,20 @@ const BAY_EDGE=`
    physical lighting chunk this material alone compiles. */
 const SKIN_WRAP=SKIN_DARK+THREE.ShaderChunk.lights_physical_pars_fragment
   .replace("vec3 irradiance = dotNL * directLight.color;",
-    "vec3 irradiance = dotNL * directLight.color;\n\tvec3 irrD=irradiance;\n"+
+    "if(vSh.y>.01)dcol*=mix(1.,headShade(geometry.position,directLight.direction),vSh.y*HEAD_SHADE);\n"+
+    "\tvec3 irradiance = dotNL * dcol;\n\tvec3 irrD=irradiance,spG=vec3(0.);\n"+
     "\tif(K(0)){float nlw=dot(geometry.normal,directLight.direction);"+
     "float wdk=1.-smoothstep(SKIN_DK0,SKIN_DK1,dot(material.diffuseColor,vec3(.3,.5,.2)));"+
     "vec3 wr=mix(vec3(.3,.2,.16),vec3(.23,.21,.2),wdk);"+
-    "irrD=clamp((vec3(nlw)+wr)/(1.+wr),0.,1.)*directLight.color;}")
+    "wr*=mix(vec3(SSS_FLAT),vec3(SSS_ROUND,mix(SSS_ROUND,1.,.5),1.),vSkK.x);"+
+    "irrD=clamp((vec3(nlw)+wr)/(1.+wr),0.,1.)*dcol;"+
+    "irrD+=dcol*vSkK.y*THIN_GLOW*clamp(-nlw*1.1+.1,0.,1.)*vec3(1.,.2,.09);"+
+    "float rT=max(.27,material.roughness*.64);"+
+    "spG=(1.+GLOSS_DARK*wdk)*mix(.12,.42,skG)*BRDF_GGX(directLight.direction,geometry.viewDir,geometry.normal,material.specularColor,material.specularF90,rT);}")
+  .replace("float dotNL = saturate( dot( geometry.normal, directLight.direction ) );",
+    "float dotNL = saturate( dot( geometry.normal, directLight.direction ) );\n\tvec3 dcol=directLight.color;")
+  .replace("reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometry.viewDir, geometry.normal, material.specularColor, material.specularF90, material.roughness );",
+    "reflectedLight.directSpecular += irradiance * (spG+(K(0)?mix(.9,.7,skG):1.)*BRDF_GGX( directLight.direction, geometry.viewDir, geometry.normal, material.specularColor, material.specularF90, material.roughness ));")
   .replace("reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );",
     "reflectedLight.directDiffuse += irrD * BRDF_Lambert( material.diffuseColor );");
 function realMaterial(rig){
@@ -9903,6 +10194,11 @@ function realMaterial(rig){
   m.userData.uFaceC={value:new THREE.Vector4(md.furrow,md.cheek,md.lowerUp,md.upperUp)};
   m.userData.uBay=BAY;
   m.userData.uBreath={value:0};
+  m.userData.uHead={value:new THREE.Vector4(0,1.66,.005,1)};
+  m.userData.uShade={value:QUALITY.name==="low"&&rig.id!=="simon"?0:1};
+  m.userData.uTab={value:new THREE.Vector4(0,0,0,0)};
+  m.userData.uTabC={value:new THREE.Color(0,0,0)};
+  m.userData.uAmb={value:1};
   m.onBeforeCompile=realShader;
   return m;
 }
@@ -10157,6 +10453,10 @@ function applyRest(rig){
   const np=morphPoint(NECK_PIVOT,{arm:0,hand:0,leg:0,foot:0,head:1},false,traitsFor(rig),REAL.hdr.joints,true);
   pivotJoint(J.neck,np[0]-P.neck[0],np[1]-P.neck[1],np[2]-P.neck[2]);
   rig.restJ=P;
+  if(rig.body&&rig.body.material.userData.uHead){
+    const s=morphPoint([0,1.665,.002],{arm:0,hand:0,leg:0,foot:0,head:1},false,traitsFor(rig),REAL.hdr.joints,true);
+    rig.body.material.userData.uHead.value.set(s[0],s[1],s[2],1);
+  }
   rig.legLen=P.hipR[1]-P.ankleR[1];
 }
 function redress(rig){
@@ -10305,10 +10605,10 @@ function realizeRig(rig){
   const mat=realMaterial(rig),I4=new THREE.Matrix4();
   rig.bodyLod=onlyLo?1:0;
   const body=new THREE.SkinnedMesh(dressGeometry(rig,rig.bodyLod),mat);
-  body.castShadow=true;
+  body.castShadow=body.receiveShadow=true;
   if(hasLo&&!onlyLo){
     const far=new THREE.SkinnedMesh(dressGeometry(rig,1),mat);
-    far.castShadow=true;
+    far.castShadow=far.receiveShadow=true;
     const lod=new THREE.LOD();
     lod.addLevel(body,0);lod.addLevel(far,REAL_LOD_FAR);
     rig.root.add(lod);
@@ -10446,9 +10746,9 @@ const SUN_RIGHT=new THREE.Vector3().subVectors(SUNT0,SUN0).cross(new THREE.Vecto
    light is switched off before its shadow is looked up — most of the room,
    and cheaper than what it replaces. Only x -3.25..7.1 is masked: the street
    keeps this light at SUN_BODY, .38 of 1.9, i.e. the .72 it was tuned with.
-   PEOPLE keep the same .72 out of the beam (they take no shadow and were
-   graded with the window's side lit:
-   `getShadow` is a macro in their program, which is how they are told). */
+   PEOPLE keep the same .72 out of the beam (they were graded with the
+   window's side lit: `getShadow` is a macro in their program, which is how
+   they are told); the shadow map only takes the beam off them. */
 const SUN_MASK=(function(){
   const d=new THREE.Vector3().subVectors(SUNT0,SUN0).normalize(),u=new THREE.Vector3().crossVectors(SUN_RIGHT,d);
   const v3=function(v){return "vec3("+v.toArray().map(function(n){return n.toFixed(5);}).join(",")+")";};
@@ -10469,7 +10769,7 @@ const SUN_MASK=(function(){
   THREE.ShaderChunk.lights_fragment_begin=c.replace(call,
     "if(directionalLightShadow.shadowRadius<0.){\n"+
     "\t\t\tfloat sb=sunBay(vDirectionalShadowCoord[ i ].xyz,-1.-directionalLightShadow.shadowRadius);\n"+
-    "\t\t\t#ifdef getShadow\n\t\t\tsb=mix(SUN_BODY,1.,sb);\n\t\t\t#endif\n"+
+    "\t\t\t#ifdef getShadow\n\t\t\tgBeam=sb;sb=mix(SUN_BODY,1.,sb);\n\t\t\t#endif\n"+
     "\t\t\tdirectLight.color*=sb;if(sb<.002)directLight.visible=false;\n\t\t}\n\t\t"+call);
   return true;
 })();
@@ -13462,7 +13762,7 @@ function heroSuit(g){
   const C=g.attributes.color.array,K=g.attributes.kind.array,B=g.attributes.base.array,
     SI=g.attributes.skinIndex.array,bn=REAL.hdr.bones;
   const WL=bn.indexOf("wristL"),WR=bn.indexOf("wristR");
-  const rgb=function(h){const c=new THREE.Color(lin(h));return [c.r*255|0,c.g*255|0,c.b*255|0];};
+  const rgb=function(h){const c=new THREE.Color(lin(h));return [c.r*65535|0,c.g*65535|0,c.b*65535|0];};   /* 16 bits, like dressGeometry */
   const RED=rgb(0xa31f1c);
   for(let i=0;i<K.length;i++){
     const k=K[i];if(k===6)continue;
@@ -14908,6 +15208,8 @@ function tvPerson(id,o,out,tr){
   const m=rig.body.material;
   m.envMapIntensity=.32;
   m.userData.uBay={value:0};   /* a studio has no bay window */
+  m.userData.uAmb=m.userData.uShade=null;   /* nor the room's light probes, nor its shadows: another program */
+  m.customProgramCacheKey=function(){return "studio|"+realShader;};
   return rig;
 }
 /* Simon's mouth, moved to where THIS face's lips are: simonMouthMesh()
@@ -15351,24 +15653,134 @@ function blobPaint(c0,c1){
 const blobTex=blobPaint("rgb(138,130,122)","rgb(206,201,196)");
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,
   depthWrite:false,blending:THREE.MultiplyBlending});
-/* a person's is lighter than a table's: the sun and the key already draw
-   their real shadow, this is only the dark where the shoes meet the floor */
-const blobMatP=new THREE.MeshBasicMaterial({map:blobPaint("rgb(172,165,158)","rgb(222,218,214)"),
-  depthWrite:false,blending:THREE.MultiplyBlending});
 const FURN_BLOBS=[];   /* the furniture's, not the people's: the baked GI replaces them */
-/* `person`: this blob follows somebody. The bake knows the chairs and has
-   never heard of the people, so theirs must stay — and until the light
-   batch (2026-12-20) they did not: every blob went into FURN_BLOBS, and the
-   nine regulars stood on a floor that showed nothing under their feet from
-   the moment gi/floor.jpg loaded. */
-function contactShadow(x,z,radius,y,person){
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(radius*2,radius*2),person?blobMatP:blobMat);
+function contactShadow(x,z,radius,y){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(radius*2,radius*2),blobMat);
   m.rotation.x=-Math.PI/2;
   m.position.set(x,(y||0)+.006,z);
   m.renderOrder=1;
-  scene.add(m);if(!person)FURN_BLOBS.push(m);
+  scene.add(m);FURN_BLOBS.push(m);
   return m;
 }
+/* ---- WHERE A PERSON TOUCHES THE ROOM (characters audit, lot 3) ----
+   One soft disc of 32 cm followed each person: feet stood in the middle of a
+   stain that did not know their shape, and a hand on a table had nothing
+   under it. Now each heel and each ball of the foot has its own shade, which
+   goes as the foot leaves the floor, and a hand near a table top lays its own
+   outline on it, palm and fingers. The disc stays, fainter, for the body.
+   All of it is ONE instanced mesh, one draw call for the whole room (it was
+   one a person). It multiplies what is under it, so it cannot lighten.
+   It is filled in scene.onBeforeRender: after the bones of this frame are in
+   place and before the instances are sent. */
+const TOUCH_N=140,TOP_SIMON=.802;
+/* what a hand can rest on: discs [y,x,z,r], boards [y,x0,x1,z0,z1] */
+const BOARDS=[[TOP_SIMON,0,-.15,.66],[.802,3.07,1.81,.44],[.802,.21,2.45,.5],[1.119,-2.64,-2.03,-3.35,2.42],[1.219,-1.35,4.2,-3.78,-3.18]];
+function boardUnder(x,z){
+  for(const b of BOARDS)if(b.length===4?Math.hypot(x-b[1],z-b[2])<b[3]:x>b[1]&&x<b[2]&&z>b[3]&&z<b[4])return b[0];
+  return -1;
+}
+/* the hand's outline from the body's own mesh, seen from above, blurred twice:
+   sharp where the flesh touches, wide around it. 26 cm square, wrist at the top */
+const HAND_SQ=.26;
+function handPrint(){
+  const N=96,a=new Float32Array(N*N),m=REAL.meshes.body,P=m.pos,I=m.idx,W=REAL.hdr.joints.wristR;
+  const px=i=>[((P[i*3+2]-W[2])/HAND_SQ+.5)*N,((W[1]+.02-P[i*3+1])/HAND_SQ)*N];
+  /* the right hand's own triangles: by place alone, the thigh beside it came
+     along and the print was three hands wide */
+  const RW=REAL.hdr.bones.indexOf("wristR"),mine=i=>{let w=0;for(let k=0;k<4;k++)if(m.si[i*4+k]===RW)w+=m.sw[i*4+k];return w>100;};
+  for(let f=0;f<I.length;f+=3){
+    if(!mine(I[f])||!mine(I[f+1])||!mine(I[f+2]))continue;
+    const A=px(I[f]),B=px(I[f+1]),C=px(I[f+2]);
+    const x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0]))),x1=Math.min(N-1,Math.ceil(Math.max(A[0],B[0],C[0]))),
+      y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1]))),y1=Math.min(N-1,Math.ceil(Math.max(A[1],B[1],C[1])));
+    const d=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);if(Math.abs(d)<1e-6)continue;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const u=((x-A[0])*(C[1]-A[1])-(y-A[1])*(C[0]-A[0]))/d,v=((B[0]-A[0])*(y-A[1])-(B[1]-A[1])*(x-A[0]))/d;
+      if(u>=-.05&&v>=-.05&&u+v<=1.05)a[y*N+x]=1;
+    }
+  }
+  const blur=(s,r)=>{let p=s;for(let n=0;n<2;n++)for(const st of[1,N]){const q=new Float32Array(N*N);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let w=0,c=0;const k=y*N+x,at=st===1?x:y;
+      for(let o=-r;o<=r;o++){if(at+o<0||at+o>=N)continue;w+=p[k+o*st];c++;}q[k]=w/c;}p=q;}return p;};
+  const near=blur(a,1),far=blur(a,5),d=new Uint8Array(N*N*4);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=y*N+x,e=Math.min(1,Math.min(x,y,N-1-x,N-1-y)/8);
+    d[k*4]=255*e*Math.min(1,.55*near[k]+.75*far[k]);d[k*4+3]=255;}
+  const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
+}
+let touchMesh=null;
+const _tm=new THREE.Matrix4(),_tp=new THREE.Vector3(),_tf=new THREE.Vector3(),_tz=new THREE.Vector3();
+function touchPut(x,y,z,ax,az,bx,bz,k){            /* the square's two sides on the ground, and how dark */
+  const n=touchMesh.count;if(n>=TOUCH_N||Math.abs(k)<.015)return;
+  _tm.set(ax,0,bx,x, 0,1,0,y, az,0,bz,z, 0,0,0,1);
+  touchMesh.setMatrixAt(n,_tm);touchMesh.userData.k.array[n]=k;touchMesh.count=n+1;
+}
+function touchFeet(rig,ground){
+  for(const s of[-1,1]){
+    const M=rig.J[s<0?"ankleL":"ankleR"].matrixWorld,e=M.elements;
+    _tf.set(e[8],0,e[10]);const l=_tf.length()||1,fx=e[8]/l,fz=e[10]/l;
+    for(const q of[[.001,-.022,.24,.27,.78],[.016,.150,.26,.36,.72]]){
+      _tp.set(q[0]*s,-.0722,q[1]).applyMatrix4(M);
+      const k=q[4]*Math.exp(-Math.max(0,_tp.y-ground-.006)/.022);
+      touchPut(_tp.x,ground+.0065,_tp.z,fz*q[2],-fx*q[2],fx*q[3],fz*q[3],k);
+    }
+  }
+}
+function touchHands(rig){
+  /* two hands laid together share one shade: multiplied, it went black */
+  const A=rig.J.wristL.matrixWorld.elements,B=rig.J.wristR.matrixWorld.elements;
+  const both=.55+.45*smooth01(.05,.22,Math.hypot(A[12]-A[4]*.09-B[12]+B[4]*.09,A[14]-A[6]*.09-B[14]+B[6]*.09));
+  for(const e of[A,B]){
+    _tf.set(-e[4],-e[5],-e[6]).normalize();_tz.set(e[8],e[9],e[10]).normalize();
+    const px=e[12]+_tf.x*.09,py=e[13]+_tf.y*.09,pz=e[14]+_tf.z*.09,top=boardUnder(px,pz);
+    if(top<0||py<top-.03||py>top+.16)continue;
+    const c=.11,k=.72*both*Math.exp(-Math.max(0,py-top-.03)/.035);
+    touchPut(e[12]+_tf.x*c,top+.003,e[14]+_tf.z*c,_tz.x*HAND_SQ,_tz.z*HAND_SQ,_tf.x*HAND_SQ,_tf.z*HAND_SQ,-k);
+  }
+}
+/* A TABLE LIGHTS WHO SITS AT IT. Warm wood in the lamp or the sun throws its
+   colour up under a chin and on the inside of the hands: a disc of light at
+   the board in front of each seated person (uTab: centre, radius; uTabC). */
+const WOOD_WALNUT=[.42,.21,.10],WOOD_OAK=[.62,.43,.24],TRAVERTINE=[.42,.37,.30];
+function boardLight(a){
+  const u=a.rig.body.material.userData;if(!u.uTab)return;
+  let c=null,k=1;
+  if(a.kind==="simon"){u.uTab.value.set(0,TOP_SIMON,-.42,.36);c=WOOD_WALNUT;}
+  else if((a.seK||0)>.05){
+    k=a.seK;
+    if(a.kind==="sitter"&&a.seat){const b=BOARDS[1+a.seat.table];u.uTab.value.set(b[1],b[0],b[2],.36);c=WOOD_WALNUT;k*=.7;}
+    else if(a.pos.x<-1.4){u.uTab.value.set(-2.26,1.119,a.pos.z,.27);c=WOOD_OAK;}
+    else if(a.pos.z<-2.4){u.uTab.value.set(a.pos.x,1.219,-3.42,.27);c=TRAVERTINE;}
+  }
+  if(!c){u.uTab.value.w=0;return;}
+  k*=.2+.8*BAY.value;
+  u.uTabC.value.setRGB(c[0]*k,c[1]*k,c[2]*k);
+}
+function peopleTouch(){
+  if(!REAL.ready)return;
+  if(!touchMesh){
+    const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);
+    const k=new THREE.InstancedBufferAttribute(new Float32Array(TOUCH_N),1);k.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("aK",k);
+    touchMesh=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({uniforms:{uHand:{value:handPrint()}},depthWrite:false,side:THREE.DoubleSide,blending:THREE.MultiplyBlending,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+      vertexShader:"attribute float aK;varying float vK;varying vec2 vP;void main(){vK=aK;vP=vec2(position.x,position.z);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}",
+      fragmentShader:"uniform sampler2D uHand;varying float vK;varying vec2 vP;void main(){float r=min(1.,length(vP)*2.),d=vK<0.?-vK*texture2D(uHand,vP+.5).r:vK*(1.-r*r)*(1.-r*r);gl_FragColor=vec4(vec3(1.-d*vec3(.94,.97,1.)),1.);}"}),TOUCH_N);
+    touchMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);touchMesh.userData.k=k;touchMesh.userData.noProbe=true;
+    touchMesh.frustumCulled=false;touchMesh.renderOrder=1;scene.add(touchMesh);
+  }
+  touchMesh.count=0;
+  for(const a of agents){
+    if(!a.blob.visible||!a.rig.root.visible||!a.rig.real)continue;
+    const p=a.blob.position,far=p.distanceToSquared(camera.position);
+    touchPut(p.x,p.y,p.z,.64,0,0,.64,.24);
+    if(far>196)continue;
+    touchFeet(a.rig,p.y-.006);
+    if(far<49){touchHands(a.rig);boardLight(a);}
+  }
+  if(simonBody&&simon.visible){touchFeet(simonRig,0);touchHands(simonRig);boardLight(simonBody);}
+  touchMesh.instanceMatrix.needsUpdate=touchMesh.userData.k.needsUpdate=true;
+}
+scene.onBeforeRender=function(r,s,c){if(c===camera)peopleTouch();};
 /* Simon's table, his chair and the spare chair */
 contactShadow(0,-.15,.8);contactShadow(0,-1.0,.4);
 contactShadow(.763,-.256,.35);
@@ -15894,7 +16306,7 @@ function makeAgent(id,kind,opts){
     group:null,speed:.90+Math.random()*.20,   /* see the note on walkLayer's stride */
     walkPhase:0,walkK:0,
     mode:0,modeT:0,modeDur:0,onModeEnter:true,
-    blob:contactShadow(0,0,.32,0,true)
+    blob:new THREE.Object3D()      /* where this person stands, for peopleTouch() */
   };
   agents.push(a);
   return a;

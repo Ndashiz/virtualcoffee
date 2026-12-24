@@ -925,15 +925,14 @@ mesh not in the repo — see `people/README.md`).
   symmetry comes out lopsided, and a lopsided head reads as a face that is
   off-centre. Do not mirror the collapse either — against the protected head
   it threw a shard of skin from the chin across the chest.
-- **People take no shadow, and their program has no shadow lookup**
-  (2026-12-20). No body has `receiveShadow`, but r134 decides that with a
-  uniform inside `receiveShadow ? getShadow(…) : 1.0`, and the compiler
-  evaluates both arms: every pixel of every person filtered two PCFSoft
-  shadow maps for nothing. `realShader` defines `getShadow` as a macro
-  for 1 just before `#include <lights_fragment_begin>` — the include
-  stays, `streetInject` hangs the street's sun on it for the flying man
-  and the rider. A person who must receive a shadow one day needs that
-  macro gone, not just `receiveShadow=true`. The same waste is in every
+- **People take the lamps' shadows through `bodyShadow()`** (characters audit
+  lot 3, 2026-12-23; between 2026-12-20 and then the lookup was a macro for
+  1). `getShadow` is still a macro in their program: read under 7 m only, let
+  go where the light grazes (or the triangles of the mesh show), and of the
+  sun it hides the beam, never the bay's light. The head is shaded by
+  `headShade()`, two balls on the head bone, not by the map. The
+  `#include <lights_fragment_begin>` stays: `streetInject` hangs the street's
+  sun on it for the flying man and the rider. The lookup is still wasted in every
   other material of the room that does not receive (`NO_RECEIVE`): not
   measured, not touched. Measured on the people and left: the hair in a
   program of its own, so its `discard` stops costing the others the GPU's
@@ -988,6 +987,26 @@ mesh not in the repo — see `people/README.md`).
   what was left of it pushed the feet 30 cm under the floor. **(6)** Skin
   under a top and a shirt under a jacket are drawn a little further away
   (`LAYER_VERT`, depth only), or a raised arm lets them through.
+- **Skin and light have measured targets** (characters audit lot 3,
+  2026-12-23), printed by `tools/vues/personnages.js`: a light face 160 to 215
+  of 255 where it stands, a dark one 60 to 120 by the side it looks to, under
+  1 % of skin burnt (the lady's white hair does burn at the glass). The dials are
+  the `#define`s above `BODY_PARS`. **(1)** The room's light on a person is the
+  furniture's probes (`bodyAmbient`), and `BAY_SIDE` gives the bay back its
+  side: without it both cheeks came out alike, a mask. It is clamped at both
+  ends: who looks out burns, who turns away goes black. **(2)** A dark skin is
+  read by its reflections (`ENV_DARK`, `GLOSS_DARK`), not by lightening it.
+  **(3)** Colours are worked out in floats and stored in 16 bits: in 8, a dark
+  skin is 26,10,5 and each shade rounds a channel away, coloured threads at
+  the hairline. Whoever writes in `color` afterwards writes 0 to 65535
+  (`heroSuit`). **(4)** `skinK` carries what the shader cannot know:
+  x roundness, y thinness (ears glow against the light), z the hollow of an
+  opening on cloth, the hair overhead on skin. **(5)** The television's people
+  have no `uAmb` and no `uShade`: another program, its own cache key.
+- **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
+  a shade per heel, per ball of the foot, per hand on a table, one draw call.
+  Move a table top and move its line in `BOARDS`; `node test/peau.test.js`
+  checks them against the seats. Two hands together share one shade.
 - **No `step()` in the height of a cloth.** `hh` is a height whose slope is
   taken with `dFdx`: a step is an infinite slope one pixel wide, and that was
   the white dashed line on every thigh and sleeve. The rim lights
