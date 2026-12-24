@@ -435,6 +435,12 @@ fetch leaves the old cast in place.
   their shadow on the pavement and on the café's wall; the presenter has a face.
   `node test/population.test.js` draws a few thousand of them,
   `tools/vues/population.js` shows the twenty.
+- **Nobody in front of the camera** (2026-12-24). While you are at Simon's table the
+  two chairs beside the lens take no customer and the waiter has nothing to carry
+  there; while he talks, nobody behind him stretches or laughs, the delivery waits
+  outside, the police chase waits for a silence, and the television dims a little.
+  Over forty simulated minutes: 165 s of people crossing the picture, now none.
+  `node test/champ.test.js`, `tools/vues/champ.js`.
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and
@@ -651,7 +657,7 @@ black sedan (moved past the hatch, z -9.4 → -19.4) and the south young tree
 (z -7.2 → -9.6, now behind the back wall's corner from the seat; Superman's
 stop re-checked: 18/18 rays clear). The reader herself was the third
 (Simon, 2026-10-06: "déplacer la cliente qui lit au bar lorsque le user est
-assis"): a couple of seconds after you sit, she closes her book, gets off,
+assis"): as you walk up to the table, she closes her book, gets off,
 walks two stools along to window stool 8 and sits again — for the rest of
 the visit; a resumed visit finds her there already. The road you see from
 the chair goes from 137 to 187 px of a 1440x900 frame (121 → 165 at

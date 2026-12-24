@@ -1738,6 +1738,33 @@ elle touche la vitrine. Un demi-tour prend environ 0,1 s de plus. Tests :
 `test/marche.test.js`, `test/camera.test.js` (nouveau) ;
 `tools/vues/visite.js` rejoue les touches. Pas vérifié : un vrai téléphone.
 
+### Personne devant l'objectif (2026-12-24, audit du dialogue, lot 1)
+
+Simon : « dans ces scènes-là on ne voit pas d'autres personnages passer devant le
+champ de la caméra ». La caméra de l'entretien est à 50 cm de deux chaises de la
+table du fond : chaque client qui s'y asseyait passait devant, et le serveur aussi.
+
+- **Un couloir de vue** va de l'objectif aux deux visages. Une chaise dont le trajet
+  le coupe est fermée dès que le visiteur approche (3,5 m) : pas de client, pas de
+  café à y porter. Celui qui était en route fait demi-tour ou prend l'autre table ;
+  celui qui y est déjà, hors cadre, attend que le visiteur se lève.
+- **Personne ne fixe l'objectif** tant que le visiteur est à table.
+- **Pendant que Simon parle**, l'homme au portable ne s'étire plus, le trio fait des
+  gestes deux fois plus petits et rit après, le livreur attend dehors, la
+  course-poursuite attend un silence, un seul passant à la fois est à la fenêtre, la
+  télévision baisse d'un cinquième et ne passe pas la publicité.
+- **La lectrice** change de tabouret pendant qu'on marche vers la table.
+- **La chaise libre** de la table de Simon est poussée de 20 cm dessous.
+- **Un défaut corrigé au passage** : le serveur restait jusqu'à douze secondes devant
+  une table au lieu d'une et demie. Deux minuteries portaient le même nom depuis le
+  lot 2 de l'audit des personnages.
+
+Mesuré sur 40 minutes simulées à table, plan actuel : 165 s avec quelqu'un devant,
+maintenant 0. Sur 60 arrivées à la table : 59 s, maintenant 0. Les six cadres essayés
+pour la suite sont à 0 aussi, sauf « deux » : jusqu'à 1 s en 40 minutes, le serveur
+qui contourne un client frôle l'objectif. Ce cadre est à reculer avant de servir. Tests : `test/champ.test.js` (nouveau) ;
+`tools/vues/champ.js` rejoue les quarante minutes. Pas vérifié : un vrai téléphone.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du
@@ -1905,8 +1932,8 @@ la lectrice sur son tabouret : la berline noire garée (z −9,4 → −19,4) et
 jeune platane sud (z −7,2 → −9,6, désormais derrière l'angle du mur de fond)
 la bouchaient ; l'arrêt de Superman est revérifié (18 rayons sur 18 dégagés).
 La lectrice était la troisième (Simon, 2026-10-06 : « déplacer la cliente qui
-lit au bar lorsque le user est assis ») : deux secondes après qu'on s'est
-assis, elle ferme son livre, descend, longe le bar de deux tabourets jusqu'au
+lit au bar lorsque le user est assis ») : pendant qu'on marche vers la
+table (depuis le 2026-12-24 ; deux secondes après, avant), elle ferme son livre, descend, longe le bar de deux tabourets jusqu'au
 tabouret 8 et se rassied — pour le reste de la visite ; une visite reprise la
 trouve déjà là. La chaussée vue de la chaise passe de 137 à 187 px sur
 1440x900 (121 → 165 en 1280x800, 259 → 320 en 1920x1080) : c'est tout ce

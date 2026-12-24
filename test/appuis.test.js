@@ -173,7 +173,7 @@ test('a hand never leaps, whatever it is asked and whenever', () => {
     run(a, 2);
     const w = {}, names = STANCE_OF.standA.length;
     for (let s = 0; s < 240; s++) {
-      if (st) { a.stT = 1e9; a.stI = Math.floor(rnd() * names); a.shots = rnd() < .4 ? [{}] : []; }
+      if (st) { a.stNext = 1e9; a.stI = Math.floor(rnd() * names); a.shots = rnd() < .4 ? [{}] : []; }
       else a.seI = Math.floor(rnd() * SITS.sitter.length);
       run(a, .1 + rnd() * 1.2, () => { for (const S of ['L', 'R']) {
         const p = at(a.rig.J['wrist' + S]);
@@ -192,7 +192,7 @@ test('soles on the floor: standing, sitting down, seated, getting up', () => {
   const see = (a) => () => { for (const S of ['L', 'R']) { const y = sole(a, S); low = Math.min(low, y); high = Math.max(high, y); } };
   for (const [, o] of BODIES) {
     const b = agent({ ...o, id: 'standA', kind: 'stand' });
-    run(b, 3); STANCES.forEach((_, i) => { b.stI = i % STANCE_OF.standA.length; b.stT = 1e9; run(b, 2, see(b)); });
+    run(b, 3); STANCES.forEach((_, i) => { b.stI = i % STANCE_OF.standA.length; b.stNext = 1e9; run(b, 2, see(b)); });
     /* what tickSitter does, the walk still in the legs */
     const seat = { pos: [0, 0], yaw: 0 }, a = agent({ ...o, seat, seT: 1e9 });
     run(a, .1); a.walkK = .9; sitterSeat(a, seat); a.sitIn = 0; a.sitFrom = [.1, -.1, .9];
@@ -211,7 +211,7 @@ test('the pair at the window bar: no arm in the wood, no arm stretched to it fro
     const [x, z, yaw] = POS[id], a = agent({ id, kind: 'stand', pos: V(x, 0, z), yaw, group: null });
     run(a, 2);
     for (let i = 0; i < STANCE_OF[id].length * 2; i++) {
-      a.stI = i % STANCE_OF[id].length; a.stT = 1e9; a.shots = i % 3 ? [] : [{}];
+      a.stI = i % STANCE_OF[id].length; a.stNext = 1e9; a.shots = i % 3 ? [] : [{}];
       run(a, 1.7, () => { const p = at(a.rig.J['wrist' + own]);
         assert(!(p.x < -2.03 && p.z > -3.35 && p.y < 1.113 && p.y > 1.02), id + ' has a wrist in the bar at ' + p.toArray().map((v) => v.toFixed(3))); });
     }

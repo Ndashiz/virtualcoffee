@@ -14,7 +14,7 @@ const main=(name,a,S,az,el,d,fov,keep,o)=>{const p=new THREE.Vector3(o?o[0]:0,o?
  const orig=R.render;const dt0=animateAgents;try{animate();}finally{R.render=orig;}for(const h of hid)h.root.visible=true;if(a.rig.lod)a.rig.lod.autoUpdate=true;
  const src=R.domElement,ar=1.25,cw=Math.min(src.width,Math.round(src.height*ar)),c=document.createElement('canvas');c.height=640;c.width=Math.round(640*ar);
  c.getContext('2d').drawImage(src,(src.width-cw)/2,0,cw,src.height,0,0,c.width,c.height);window.__dump.push({name:name+'.jpg',b64:c.toDataURL('image/jpeg',.9).split(',')[1]});};
-const freeze=()=>{for(const a of agents){a.shots.length=0;a.postureT=a.stT=a.seT=a.selfT=a.sipT=a.nodT=a.gestureT=1e6;if(a.kind==='worker'){a.modeDur=1e6;}}G_STAND.turnDur=1e6;G_STAND.turnT=0;G_STAND.laughT=1e6;G_STAND.laughing=0;};
+const freeze=()=>{for(const a of agents){a.shots.length=0;a.postureT=a.stT=a.stNext=a.seT=a.selfT=a.sipT=a.nodT=a.gestureT=1e6;if(a.kind==='worker'){a.modeDur=1e6;}}G_STAND.turnDur=1e6;G_STAND.turnT=0;G_STAND.laughT=1e6;G_STAND.laughing=0;};
 /* a cup on the wood, then the free hand on the table */
 {const a=A('drinker');freeze();a.seI=0;step(200);main('cupR',a,'R',30,25,.42);main('cupR2',a,'R',-60,20,.42);main('cupTop',a,'R',0,70,.42);main('cupIn',a,'R',-120,25,.42);
 a.seI=1;freeze();step(200);main('barL',a,'L',20,30,.42);a.seI=2;freeze();step(200);}

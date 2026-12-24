@@ -5728,8 +5728,11 @@ function boxCentre(b){return[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[
    table or along it, so that every clearance measured from the model's seat
    centres (tableBlockers) only grows. Not the four seats of SIT_SEATS, whose
    sitters land on the model's own centre and yaw, nor Simon's, nor chair 7,
-   which wears the jacket. */
-const CHAIR_LEFT={"assise.1":[.12,0,0],"assise.4":[-.1,.035,.01],"assise.5":[.14,-.02,.03],"assise.6":[.19,.04,-.015]};
+   which wears the jacket. Seat 1 is the spare chair at Simon's own table: it is
+   pushed in, 20 cm (dialogue audit, lot 1), because pulled out its back stood
+   between the lens and his legs from the side. Its front feet stay 9 cm off the
+   tulip's rim and its back 9 cm off the edge of the top. */
+const CHAIR_LEFT={"assise.1":[.03,-.198,.027],"assise.4":[-.1,.035,.01],"assise.5":[.14,-.02,.03],"assise.6":[.19,.04,-.015]};
 function buildAtelier(REB){
   const mats=CAFE.mats;
   const furn=new Batch();
@@ -16192,6 +16195,7 @@ function updateChase(dt){
     C.next-=dt;
     if(C.next>0)return;
     if(SKY.obj===skyHero){C.next=4;return;}    /* one act at a time */
+    if(onAir()&&!C.debug){C.next=.4;return;}   /* and never over a line: it takes the first silence */
     chaseStart();
   }
   C.t+=dt*C.rate;
@@ -16305,7 +16309,16 @@ const TV_CEO_LINE="We will reinforce the internal compliance department. We take
 /* what she reads for a story: the headline, then the deck, quotes unquoted */
 function tvLine(st){return st.head.replace(/\.?$/,".")+" "+st.sub.replace(/\s*—.*$/,"").replace(/[“”"]/g,"").replace(/\.?$/,".");}
 const TV_LOOP=TV_STORIES.length*TV_SEG;
-const TV={tex:null,ctx:null,acc:0,glows:[],glowC:null,glowK:1};
+const TV={tex:null,ctx:null,acc:0,glows:[],glowC:null,glowK:1,hush:1,seg:-1,st:null};
+/* What is on. The running order, except that the advert (all white, two and a
+   half times the studio's light, over Simon's shoulder) does not cut into one
+   of his lines: the story half a loop away takes its eight seconds. Decided
+   once a segment, so nothing changes in the middle of one. */
+function tvStory(t){
+  const i=(t/TV_SEG)|0,n=TV_STORIES.length;
+  if(i!==TV.seg){TV.seg=i;TV.st=TV_STORIES[i%n];if(TV.st.art==="ad"&&onAir())TV.st=TV_STORIES[(i+(n>>1))%n];}
+  return TV.st;
+}
 /* THE WASH FOLLOWS THE PICTURE (light batch, 2026-12-20). The light a set
    throws on the wall was one fixed blue, whatever was on. These are the
    feed's own colours: the mean of the rendered frame for each kind of
@@ -16318,11 +16331,14 @@ const TV={tex:null,ctx:null,acc:0,glows:[],glowC:null,glowK:1};
 const TV_GLOW={studio:[.67,.58,1,1],eu:[.58,.61,1,1.4],topic:[.76,.69,1,1.15],ceo:[.54,.54,1,1.2],ad:[1,.89,.88,2.5]};
 function tvGlow(dt,t){
   if(!TV.glows.length)return;
-  const st=TV_STORIES[((t/TV_SEG)|0)%TV_STORIES.length];
+  const st=tvStory(t);
   const g=TVS.ready&&!RM?(TV_GLOW[st.art]||TV_GLOW.studio):TV_GLOW.studio;
   const c=TV.glowC||(TV.glowC=new THREE.Color(g[0],g[1],g[2])),k=1-Math.exp(-dt/.35);
   c.r+=(g[0]-c.r)*k;c.g+=(g[1]-c.g)*k;c.b+=(g[2]-c.b)*k;TV.glowK+=(g[3]-TV.glowK)*k;
-  for(let i=0;i<TV.glows.length;i++){const l=TV.glows[i];l.color.copy(c);l.intensity=l.userData.base*TV.glowK;}
+  /* a fifth less light while Simon talks: it hangs over his shoulder. Eased over a second */
+  TV.hush+=((onAir()?.8:1)-TV.hush)*(1-Math.exp(-dt/.5));
+  for(let i=0;i<TV.glows.length;i++){const l=TV.glows[i];l.color.copy(c);l.intensity=l.userData.base*TV.glowK*TV.hush;}
+  if(TV.screenMats)TV.screenMats.forEach(function(m){m.color.copy(m.userData.on||(m.userData.on=m.color.clone())).multiplyScalar(TV.hush);});
 }
 /* ---- the illustrations. A channel does not put a graph on everything:
    two of the six stories carry a picture instead, and one carries a
@@ -16518,7 +16534,7 @@ function tvAd(x,t){
 }
 function drawTV(t){
   const x=TV.ctx,w=512,h=288,SH=208;          /* SH: where the studio ends */
-  const st=TV_STORIES[((t/TV_SEG)|0)%TV_STORIES.length];
+  const st=tvStory(t);
   if(st.art==="ad"){                           /* the break: the spot, full frame */
     tvAd(x,t);
     x.fillStyle="rgba(255,255,255,.028)";
@@ -17259,7 +17275,7 @@ function tvBuild(){
   renderer.setRenderTarget(null);renderer.toneMapping=tm0;
 }
 function tvRender(t,dt){
-  const st=TV_STORIES[((t/TV_SEG)|0)%TV_STORIES.length];
+  const st=tvStory(t);
   TVS.uT.value=t;
   /* THE BREAK: the spot is the overlay canvas, opaque, alone in the frame —
      no studio pass, nobody reads it out, and the next story starts her
@@ -17599,7 +17615,7 @@ function peopleCast(){
 scene.onBeforeRender=function(r,s,c){if(c===camera){peopleTouch();peopleCast();}};
 /* Simon's table, his chair and the spare chair */
 contactShadow(0,-.15,.8);contactShadow(0,-1.0,.4);
-contactShadow(.763,-.256,.35);
+contactShadow(.565,-.229,.35);
 /* the four counter stools */
 contactShadow(-.159,-2.735,.3);
 contactShadow(1.324,-2.735,.3);contactShadow(1.96,-2.735,.3);
@@ -18188,6 +18204,10 @@ function pickGazeTarget(a){
   /* the random sweep is deliberately the weakest pull: at weight 1 the
      whole room read as evasive, everyone forever checking the corners */
   c.push({w:.55,pos:[(Math.random()-.5)*6,1+Math.random()*.9,-1-Math.random()*3]});
+  if(a!==guest&&atTable()){                /* the line of sight */
+    for(let i=c.length-1;i>=0;i--)if(atLens(a,c[i]))c.splice(i,1);
+    if(!c.length)return {w:1,ahead:true};
+  }
   let tot=0;for(let i=0;i<c.length;i++)tot+=c[i].w;
   let r=Math.random()*tot;
   for(let i=0;i<c.length;i++){r-=c[i].w;if(r<=0)return c[i];}
@@ -18491,7 +18511,8 @@ function sentenceAt(a){
 }
 function queueSpeechGesture(a){
   const at=sentenceAt(a),L=[];for(let i=0;i<GESTURES.length;i++)if(GESTURES[i].at===at&&i!==a.lastGesture&&i!==a.lastGesture2)L.push(i);
-  const gi=L[(Math.random()*L.length)|0],g=GESTURES[gi],amp=.8+Math.random()*.3;
+  /* one conversation at a time has the big hands: half the size, and rarer (tickStand), behind Simon's lines */
+  const gi=L[(Math.random()*L.length)|0],g=GESTURES[gi],amp=(.8+Math.random()*.3)*(a!==guest&&onAir()?.5:1);
   a.lastGesture2=a.lastGesture;a.lastGesture=gi;
   if(a.shots.length<2)a.grip=g.grip;
   const n=makePoseBuffer();
@@ -18543,6 +18564,7 @@ function updateGroups(dtT){
     const here=g.members.filter(m=>m.rig.root.visible&&!m.leaving);
     if(here.length<2){g.speaker=null;continue;}
     g.laughT-=dtT;
+    if(g.laughT<=0&&onAir())g.laughT=.8+Math.random()*3;      /* they laugh once he has finished */
     if(g.laughT<=0){g.laughing=1;g.laughT=jit(32,.55);}
     if(g.laughing>0)g.laughing=Math.max(0,g.laughing-dtT*.55);
     g.turnT+=dtT;
@@ -18843,10 +18865,14 @@ function tickPasser(a,dtT){
   if(!a.active){
     a.pTimer-=dtT;
     if(a.pTimer>0)return;
+    if(!a.dressed){a.dressed=true;reskin(a);a.speed=(.9+Math.random()*.25)*((WALKS[a.walk]||WALKS.calm).pace||1);}
+    /* one at a time behind the glass while the visitor is at the table: he waits
+       round the corner while somebody else would be at the window with him */
+    if(atTable()&&PASSERS.some(p=>p.active&&Math.abs(-p.pos.z*(p.goal[1]>0?1:-1)/p.speed-26/a.speed)<10)){a.pTimer=2;return;}
+    a.dressed=false;
     const dir=Math.random()<.5?1:-1,lane=-4.35-Math.random()*1.5,z0=-26*dir;
-    reskin(a);
     a.pos.set(lane,0,z0);a.goal=[lane+(Math.random()-.5)*.5,26*dir];
-    a.yaw=dir>0?0:Math.PI;a.speed=(.9+Math.random()*.25)*((WALKS[a.walk]||WALKS.calm).pace||1);
+    a.yaw=dir>0?0:Math.PI;
     a.groundY=a.rootY=.15;
     a.rig.root.visible=true;a.blob.visible=true;a.active=true;
     /* his shadow is peopleCast's: in the room's own sun map it was cut off at the edge of the map, halfway down the wall */
@@ -19046,6 +19072,72 @@ function tickPasser(a,dtT){
    chair centre; a body is .25 and a café table .30, so .55 is the floor
    and nothing here is under .62. */
 const SIT_LANE=[[6.52,.75],[5.60,1.00],[3.10,1.05]];
+
+/* ---------------- THE LINE OF SIGHT ---------------- (dialogue audit, lot 1, 2026-12-24)
+   NOBODY PASSES BETWEEN THE LENS AND THE TWO FACES (Simon, 2026-12-24: « dans
+   ces scènes-là on ne voit pas d'autres personnages passer devant le champ »).
+   The interview camera stands at (.5,2.45), half a metre from two chairs of
+   the south table: whoever sat there walked across the lens, and the waiter
+   served him from 60 cm, tray included. Measured over 40 simulated minutes at
+   the table: 165 s with somebody in front, 124 of them the waiter.
+   Routes here avoid furniture and bodies; this makes them avoid the picture.
+   SIGHTS names the shots of the interview: each one opens a corridor on the
+   floor, from its lens to the further of the two faces. A seat is OPEN when
+   the walk to it and the waiter's stand beside it stay out of every corridor
+   (seatOpen); a shut seat gets no customer, no coffee and no clearing. Add a
+   shot to the interview and name it here: the room follows, no seat is typed.
+   It shuts from TABLE_NEAR out, not when he sits down: three seconds is what
+   somebody already on his way needs to turn round. */
+const SIGHTS=["gameplay"],TABLE_NEAR=3.5,SIGHT_BODY=.3;
+const AIR={t:0};
+function atTable(){return guest.state==="sit"||guest.state==="seated";}
+function tableSoon(){
+  return atTable()||guest.state==="walk"&&(guest.mode==="auto"||
+    Math.hypot(guest.pos.x-GUEST_SEAT.x,guest.pos.z-GUEST_SEAT.z)<TABLE_NEAR);
+}
+/* Simon is saying something to somebody who is listening. It outlives the line
+   by 1.2 s: the breath between two clips of a chain is not a silence. */
+function onAir(){return AIR.t>0;}
+function talkTick(dtT){
+  AIR.t=speaking&&atTable()?1.2:Math.max(0,AIR.t-dtT);
+  if(tableSoon())readerMakeRoom(false);          /* she moves while he walks up, not once he looks */
+}
+function inSight(x,z){
+  for(let i=0;i<SIGHTS.length;i++){
+    const s=SHOTS[SIGHTS[i]],lx=s.pos[0],lz=s.pos[2],rx=x-lx,rz=z-lz;
+    let fx=s.look[0]-lx,fz=s.look[2]-lz;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
+    if(Math.hypot(rx,rz)<.6)return true;         /* against the lens: a shoulder is enough */
+    /* .35 short of the face: level with him is beside him, not in front.
+       .70 is a 16:9 frame and a bit: on a very wide screen the far edge of the
+       picture is not where anybody is looking, and the counter lane is in it */
+    const reach=Math.max(-lx*fx+(-1.08-lz)*fz,(GUEST_SEAT.x-lx)*fx+(GUEST_SEAT.z-lz)*fz)-.35;
+    const d=rx*fx+rz*fz,half=Math.min(.70,Math.tan(s.fov*Math.PI/360)*camera.aspect);
+    if(d>0&&d<reach&&Math.abs(rx*fz-rz*fx)<d*half+SIGHT_BODY)return true;
+  }
+  return false;
+}
+function sightClear(pts){
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.1)||1;
+    for(let k=0;k<=n;k++)if(inSight(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n))return false;
+  }
+  return true;
+}
+function seatOpen(s){
+  return !tableSoon()||sightClear(SIT_LANE.slice(0,s.lane+1).concat([s.via,s.pos,SEAT_SERVE[SIT_SEATS.indexOf(s)].stand]));
+}
+/* And nobody looks into the lens: a glance at something that happens to stand
+   behind the camera is a stranger staring at the visitor. .16 rad, a head's
+   width at two metres. */
+const _lh=new THREE.Vector3(),_lt=new THREE.Vector3(),_ll=new THREE.Vector3();
+function atLens(a,g){
+  if(g.ahead)return false;
+  a.rig.J.head.getWorldPosition(_lh);
+  if(g.obj)g.obj.getWorldPosition(_lt);else _lt.set(g.pos[0],g.pos[1],g.pos[2]);
+  _lt.sub(_lh);
+  for(let i=0;i<SIGHTS.length;i++)if(_ll.fromArray(SHOTS[SIGHTS[i]].pos).sub(_lh).angleTo(_lt)<.16)return true;
+  return false;
+}
 /* chair centre, the yaw that turns them to their own table, the last trunk
    point they need, and the point they turn north from */
 const SIT_SEATS=[
@@ -19088,7 +19180,7 @@ for(let i=0;i<2;i++){
 }
 function freeSeat(a){
   const taken=sitters.filter(s=>s!==a&&s.seat&&s.st!=="away").map(s=>s.seat);
-  const free=SIT_SEATS.filter(s=>taken.indexOf(s)<0);
+  const free=SIT_SEATS.filter(s=>taken.indexOf(s)<0&&seatOpen(s));   /* the line of sight */
   return free.length?free[(Math.random()*free.length)|0]:null;
 }
 function sitterSeat(a,s){
@@ -19202,11 +19294,11 @@ function seatTaken(i){
 function waiterJob(){
   for(let i=0;i<2;i++){
     const seat=seatTaken(i);
-    if(seat>=0&&tableCups[i].userData.where==="back")
+    if(seat>=0&&tableCups[i].userData.where==="back"&&seatOpen(SIT_SEATS[seat]))
       return {t:i,seat:seat,mode:"serve"};
   }
   for(let i=0;i<2;i++)
-    if(seatTaken(i)<0&&tableCups[i].userData.where==="table")
+    if(seatTaken(i)<0&&tableCups[i].userData.where==="table"&&seatOpen(SIT_SEATS[tableCups[i].userData.seat]))
       return {t:i,seat:tableCups[i].userData.seat,mode:"clear"};
   return null;
 }
@@ -19317,6 +19409,10 @@ function tickWaiter(a,dtT){
       return;
     }
     case "walk":{
+      /* on his way to a seat the interview has just shut: he turns round where
+         he is, back along the points he came by (toBack is toTable reversed,
+         less the stand), and what he carries goes home on its tray */
+      if(a.job&&a.phase===1&&!seatOpen(SIT_SEATS[a.job.seat])){a.phase=2;a.leg=Math.max(0,5-a.leg);return;}
       const ph=a.plan[a.phase];
       if(a.leg<ph.legs.length){
         if(walkLeg(a,ph.legs[a.leg]))a.leg++;
@@ -19381,6 +19477,12 @@ function tickSitter(a,dtT){
     }
     return;
   }
+  /* Closing time finds one beside the lens: his way out is across the picture.
+     His chair is out of the frame (80 degrees off), so he is simply gone. */
+  if(closing&&a.st==="sat"&&!seatOpen(a.seat)){
+    a.active=false;a.walkTarget=null;a.rig.root.visible=false;a.blob.visible=false;a.sitUp=false;
+    a.rootY=0;a.seat=null;a.st="away";return;
+  }
   /* closing time: whoever is seated gets up and joins the exodus */
   if(closing&&a.st!=="away"&&a.st!=="out"){
     a.rootY=0;a.active=true;a.lane=a.seat?a.seat.lane:1;a.st="out";openDoor();
@@ -19402,6 +19504,14 @@ function tickSitter(a,dtT){
       return;
     }
     case "in":{
+      /* the interview has shut his seat (the line of sight): the other table if
+         it has a chair, or home. Past x 1.9 the chair is the shorter way out. */
+      if(a.pos.x>1.9&&!seatOpen(a.seat)){
+        const s=freeSeat(a);
+        if(s){a.seat=s;a.lane=Math.min(a.lane,s.lane+1);}
+        else{a.lane=Math.min(a.lane-1,a.seat.lane);a.st="out";}
+        return;
+      }
       /* trunk, then the turn north, then the chair */
       const t=a.lane<=a.seat.lane?SIT_LANE[a.lane]
              :a.lane===a.seat.lane+1?a.seat.via:a.seat.pos;
@@ -19418,6 +19528,7 @@ function tickSitter(a,dtT){
     }
     case "sat":
       if(a.stT>0)return;
+      if(!a.sitUp&&!seatOpen(a.seat)){a.stT=2;return;}          /* he stays, out of the frame, until the visitor gets up */
       if(a.rig.real&&!RM&&a.stT>-1.2){a.sitUp=true;return;}      /* gets up first (seatLayer) */
       a.sitUp=false;a.sitIn=1;
       a.rootY=0;a.active=true;a.lane=a.seat.lane+1;a.st="out";openDoor();
@@ -19658,7 +19769,7 @@ function tickCourier(a,dtT){
   switch(a.st){
     case "cab":                 /* phase A — the flank clean, the logo's window */
       if(closing)break;         /* the room is emptying: no round starts into it */
-      if(a.stT<=0){
+      if(a.stT<=0&&!onAir()){   /* nor into the middle of a line */
         VAN.deckBags.forEach(function(b){b.visible=true;});   /* restocked off-camera */
         ICE_FLOOR.forEach(function(b){b.visible=false;});     /* and yesterday's pair shelved */
         courierShow(a,ICE_SPAWN);
@@ -19674,7 +19785,7 @@ function tickCourier(a,dtT){
       if(a.stT<=0){shotDoors(a,true);courierSt(a,"open",1.9);}
       break;
     case "open":
-      if(a.stT<=0){shotGrab(a);courierSt(a,"grab",1.6);}
+      if(a.stT<=0&&!onAir()){shotGrab(a);courierSt(a,"grab",1.6);}   /* he waits at his tailgate, out of sight, for a silence */
       break;
     case "grab":
       if(a.stT<=0){
@@ -20553,7 +20664,7 @@ function tickStand(a,dtT){
     a.gestureT-=dtT;
     /* a gesture lands on a stressed word (its beat has just begun), or a second late */
     const P=a.face&&a.face.active?a.face:null,on=!P||P.events.some(e=>e.t<.12);
-    if(a.gestureT<=0&&(on||a.gestureT<-1)){queueSpeechGesture(a);a.gestureT=jit(2.8,.45);}
+    if(a.gestureT<=0&&(on||a.gestureT<-1)){queueSpeechGesture(a);a.gestureT=jit(onAir()?4.8:2.8,.45);}
   }else{
     a.nodT-=dtT;
     if(a.nodT<=0){
@@ -20571,6 +20682,7 @@ function tickStand(a,dtT){
     }
   }
   a.selfT-=dtT;
+  if(a.selfT<=0&&onAir())a.selfT=2+Math.random()*4;
   if(a.selfT<=0){
     a.selfT=jit(26,.5);
     if(a.shots.length===0)playShot(a,2.2,(k,buf)=>{   /* scratch the neck */
@@ -20687,7 +20799,7 @@ function tickWorker(a,dtT){
       a.typing=true;a.gazeLock={obj:laptop};
       if(done){
         a.typing=false;
-        const r=Math.random();
+        const r=Math.random()*(onAir()?.75:1);      /* arms in the air right behind Simon: not while he talks */
         setMode(a,r<.4?WK.THINK:r<.75?WK.SIP:WK.STRETCH,
           r<.4?jit(4,.4):r<.75?3.6:3);
       }
@@ -20780,7 +20892,10 @@ function readerMakeRoom(instant){
     a.pos.set(READER_SEAT2.x,0,READER_SEAT2.z);a.yaw=READER_SEAT2.yaw;a.rootY=-.01;a.move="done";
     return;
   }
-  a.move="wait";a.moveT=jit(2.4,.3);
+  /* it was 2.4 s after he sat: she crossed the left of the picture during
+     Simon's first words. It starts as he walks up (talkTick), and at once:
+     she is out of the frame a second and a half later */
+  a.move="wait";a.moveT=.1;
 }
 function readerMoveTick(a,dtT){
   if(a.move==="wait"){
@@ -20855,7 +20970,7 @@ function tickVisitor(a,dtT){
       reskin(a);
       a.rig.root.visible=true;a.blob.visible=true;
       a.vLeg=0;a.vDir=1;a.vPauseT=0;
-      barista.waveT=4;                 /* seen from behind the counter, and greeted */
+      if(!onAir())barista.waveT=4;     /* seen from behind the counter, and greeted */
       a.pos.set(VISIT_PATH[0][0],0,VISIT_PATH[0][1]);
       /* already facing where he is going: one frame of a man staring at
          the shopfront is one frame of a man who materialised there */
@@ -22083,19 +22198,23 @@ const BAR_LEAN={
 const stanceOf=i=>typeof i==="string"?BAR_LEAN[i]:STANCES[i];
 const HANG_FOOT=[.094,0,-.034,.14],FREE_FOOT=[.100,0,.052,.36];
 const _still={spine:{},chest:{},pelvis:{},neck:{},shoulderL:{},shoulderR:{},elbowL:{},elbowR:{},hipL:{},hipR:{}};
-/* before applyPose: the trunk and the hanging arms */
+/* before applyPose: the trunk and the hanging arms. Its clock is stNext, not
+   stT: that one is the state clock of whoever has a round (waiter, courier,
+   sitter). They shared the name from lot 2 to the dialogue audit, and a waiter
+   who puts a cup down in 1.35 s stood at the table for up to twelve, until his
+   watchdog sent him home: 113 of the 164 s somebody spent in front of the lens. */
 function stanceLayer(a,buf,dt){
   if(!a.rig.real||!STANCE_OF[a.id]&&!STANCE_OF[a.kind]){a.stK=0;return;}
   const list=STANCE_OF[a.id]||STANCE_OF[a.kind];
   const on=a.rootY===0&&!a.groundY&&a.walkK<.04&&!a.sit&&!a.hop&&!a.dip&&(a.jbW||0)<.05&&!a.jbDance&&!(a.active&&a.walkTarget);
-  if(a.stI===undefined){a.stI=0;a.stSide=stanceOf(list[0]).side;a.stT=jit(12,.5);a.stLean=a.stTilt=a.stTurn=0;}
+  if(a.stI===undefined){a.stI=0;a.stSide=stanceOf(list[0]).side;a.stNext=jit(12,.5);a.stLean=a.stTilt=a.stTurn=0;}
   /* the walk takes it back faster than standing gives it */
   a.stK=damp(a.stK||0,on?1:0,on?.055:.16,dt);
-  if(!on){a.stT=Math.max(a.stT,2);a.stDrop=true;if(a.stK<.01){a.stK=0;a.stTurn=0;return;}}
+  if(!on){a.stNext=Math.max(a.stNext,2);a.stDrop=true;if(a.stK<.01){a.stK=0;a.stTurn=0;return;}}
   else{
     if(a.stDrop){a.stDrop=false;if(!a.gait&&!a.feetHeld)a.feet=null;}
-    a.stT-=dt;
-    if(a.stT<=0&&!RM){a.stT=jit(12,.5);a.stI=(a.stI+1)%list.length;}
+    a.stNext-=dt;
+    if(a.stNext<=0&&!RM){a.stNext=jit(12,.5);a.stI=(a.stI+1)%list.length;}
   }
   /* out on the dance floor the bar is six metres away: nobody reaches for it */
   const at=BAR_AT[a.id];a.atBar=!!at&&Math.hypot(at.w[0]-a.pos.x,at.w[2]-a.pos.z)<.5;
@@ -22787,6 +22906,7 @@ function yieldToGuest(dtT){
   }
 }
 function behaviourTick(dtT){
+  talkTick(dtT);
   if(!closing)updateGroups(dtT);   /* closing time: the chat is over */
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
@@ -26709,7 +26829,8 @@ function tickNudge(raw){
 var reading=false,everSat=false;
 function arriveAtTable(){
   /* the reader gives the bay back to the street (once per visit; at once
-     when he was found already seated) */
+     when he was found already seated). On foot she had her cue before this:
+     talkTick */
   readerMakeRoom(!!(guest.sit&&guest.sit.k>=1));
   if(entered)return;
   entered=true;
@@ -27305,8 +27426,8 @@ function updateZoomChrome(){
   zoomEnd.textContent=mmss(TV_LOOP);
   /* the spot is not a story: it is announced as what it is, and the count
      is the stories' own (the break is last in the running order) */
-  const stz=TV_STORIES[i],nst=TV_STORIES.length-1;
-  zoomSeg.textContent=(stz.art==="ad"?"Commercial break":"Story "+(i+1)+"/"+nst)+" — "+stz.head;
+  const stz=tvStory(el),nst=TV_STORIES.length-1;
+  zoomSeg.textContent=(stz.art==="ad"?"Commercial break":"Story "+(TV_STORIES.indexOf(stz)+1)+"/"+nst)+" — "+stz.head;
 }
 /* Walk up to a screen or the plaque and it tells you it opens. A picture
    on a wall gives no sign of being clickable, and the whole point of

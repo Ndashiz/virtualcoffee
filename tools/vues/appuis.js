@@ -11,7 +11,7 @@ const step=(n)=>{for(let i=0;i<n;i++)animateAgents(1/60);};
 const cam=(a,ang,d,h,ty,fov)=>{const y=a.yaw+ang*Math.PI/180,x=a.pos.x,z=a.pos.z;window.__cam=[[x+Math.sin(y)*d,h,z+Math.cos(y)*d],[x+Math.sin(a.yaw)*.12,ty,z+Math.cos(a.yaw)*.12],fov];};
 const shot=(name,a,ang,d,h,ty,fov,ar)=>{cam(a,ang,d,h,ty,fov);animate();const src=R.domElement,cw=Math.min(src.width,Math.round(src.height*ar)),c=document.createElement('canvas');c.height=760;c.width=Math.round(760*ar);
  c.getContext('2d').drawImage(src,(src.width-cw)/2,0,cw,src.height,0,0,c.width,c.height);window.__dump.push({name:name+'.jpg',b64:c.toDataURL('image/jpeg',.9).split(',')[1]});};
-const freeze=()=>{for(const a of agents){a.shots.length=0;a.postureT=a.stT=a.seT=a.selfT=a.sipT=a.nodT=a.gestureT=1e6;if(a.kind==='worker'){a.modeDur=1e6;}}G_STAND.turnDur=1e6;G_STAND.turnT=0;G_STAND.laughT=1e6;G_STAND.laughing=0;};
+const freeze=()=>{for(const a of agents){a.shots.length=0;a.postureT=a.stT=a.stNext=a.seT=a.selfT=a.sipT=a.nodT=a.gestureT=1e6;if(a.kind==='worker'){a.modeDur=1e6;}}G_STAND.turnDur=1e6;G_STAND.turnT=0;G_STAND.laughT=1e6;G_STAND.laughing=0;};
 /* the six ways of standing, the brown sweater out in the open */
 {const a=A('standA'),old=STANCE_OF.standA;a.pos.set(2.6,0,.6);a.yaw=.5;a.group=null;G_STAND.members=G_STAND.members.filter(m=>m!==a);
 for(let i=0;i<STANCES.length;i++){STANCE_OF.standA=[i];a.stI=0;a.stDrop=true;freeze();step(200);shot('debout'+i+'-face',a,8,2.35,1.15,.92,46,.5);shot('debout'+i+'-profil',a,80,2.35,1.15,.92,46,.5);}

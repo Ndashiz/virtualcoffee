@@ -27,6 +27,9 @@ any change to a hand, a cuff, a cup or `fingersLayer()`.
 any change to the walk, an apron, long hair or what an arm does while walking.
 `visite.js` plays the visitor under the arrows and says what the camera and the feet
 did. Do it after touching the walk, the keys or the camera.
+`champ.js` spends forty minutes at Simon's table without drawing them and says who
+came between the lens and the two faces: zero is the only pass mark. Do it after
+touching a route, a seat, a station or a shot of the interview (three minutes).
 `population.js` stands the twenty outfits in front of the bar, five at a time
 (`Q='&rang=0'` to 3). Do it after touching a garment, a hat or a bag.
 

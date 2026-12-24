@@ -536,7 +536,8 @@ mechanics that bite:
   renders black. Cushions keep their crown at the old seat height, which is
   what `seatPelvisY` was measured on. There are some thirty of them, drawn
   three times a frame: their first, finer cut cost .6 ms.
-- **`CHAIR_LEFT` turns only the chairs nobody sits on.** Seats 0, 2, 3, 8, 9
+- **`CHAIR_LEFT` turns only the chairs nobody sits on** (seat 1, the spare one at
+  Simon's table, is pushed in 20 cm: it stood in front of his legs from the side). Seats 0, 2, 3, 8, 9
   are `SIT_SEATS`/Simon's, 7 wears the jacket. A push goes toward the table.
 - **The cabinet and the fittings are built, not parsed** (`buildCabinet`,
   `dressJoinery`): the model's `armoire_*` structure, skirtings and
@@ -1123,6 +1124,18 @@ mesh not in the repo — see `people/README.md`).
   `CAM.yaw` while he walks must add to it, unless it is the player's own hand.
   Under the arrows `recentre()` keeps still, except with its back to a wall
   (`lensRoom()`) or after a while sideways. `node test/camera.test.js`.
+- **Nobody passes between the lens and the two faces** (dialogue audit, lot 1,
+  2026-12-24, Simon's rule). `SIGHTS` names the interview's shots; a seat whose walk
+  or whose waiter's stand enters one of their corridors is shut (`seatOpen()`) from
+  the moment the visitor is on his way (`tableSoon()`, 3.5 m). **A new interview
+  shot goes in `SIGHTS`**: seats, waiter and glances follow. It also has to clear
+  `node test/champ.test.js` (routes) and `tools/vues/champ.js` (forty minutes of
+  the cast, zero second allowed). `onAir()` is « Simon is talking to somebody
+  seated », and what is loud waits for it to end: stretches, laughs, the ice man's
+  round, the chase, the advert on the television. A new loud thing asks it too.
+  **One clock, one name**: `a.stT` is the state clock of the waiter, the courier
+  and the sitters; the stance's is `a.stNext`. Shared, they kept the waiter
+  standing at a table for up to 12 s instead of 1.35.
 - **Everybody else is dressed whole** (characters audit, lot 10, 2026-12-24).
   `tenues.bin` (`python3 people/vetements/paquet.py tenues`) holds seven more
   garments: polo, hoodie, overshirt, coat, dress, wide trousers, shorts. No picture
@@ -1370,7 +1383,7 @@ mesh not in the repo — see `people/README.md`).
   shot, the bay or anything in front of it and re-measure them. Wheels turn
   by distance (`-s/r`), never by speed × dt, or they skate on the brakes.
   The READER leaves window stool 6 for
-  stool 8 once the visitor sits (`readerMakeRoom`, one-shot, instant on a
+  stool 8 as the visitor walks up to the table (`readerMakeRoom`, one-shot, instant on a
   resumed visit): from then on she is a station the pilot keeps .8 off
   (`pilotObstacles`), her aisle (x -1.18) is exempt from steering round a
   seated body (`a.aisle`: steered round the visitor she swung into stool
