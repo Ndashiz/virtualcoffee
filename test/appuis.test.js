@@ -45,8 +45,16 @@ const block = html.slice(need(from, 'the contact block'), need(html.indexOf('/* 
 const buf = fs.readFileSync(path.join(root, 'people.bin'));
 const hdr = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + buf.readUInt32LE(4))));
 const RJ = hdr.joints;
+/* and its body, dressed the plain way (a top, trousers from the legs' own bones, shoes): since lot 9
+   the hands measure the outline they go round, and the feet the sole they stand on */
+const arr = (k) => { const c = hdr.chunks[k], T = { i2: Int16Array, u1: Uint8Array }[c.t]; return new T(new Uint8Array(buf.subarray(8 + buf.readUInt32LE(4) + c.off, 8 + buf.readUInt32LE(4) + c.off + c.n * T.BYTES_PER_ELEMENT)).buffer); };
+const BP = Float32Array.from(arr('body.pos'), (v, i) => hdr.chunks['body.pos'].lo[i % 3] + (v + 32768) / 65535 * hdr.chunks['body.pos'].span[i % 3]);
+const BI = arr('body.skinIndex'), BW = arr('body.skinWeight');
+const BK = Float32Array.from({ length: BP.length / 3 }, (_, i) => { let l = 0; for (let k = 0; k < 4; k++) if (/^(hip|knee|ankle)/.test(hdr.bones[BI[i * 4 + k]])) l += BW[i * 4 + k];
+  return BP[i * 3 + 1] < .10 ? 4 : BP[i * 3 + 1] > 1.46 ? 0 : l > 127 ? 3 : 1; });
+const BODY = { geometry: { attributes: { position: { array: BP }, kind: { array: BK }, skinIndex: { array: BI }, skinWeight: { array: BW } } } };
 
-const box = { console, Math, performance, setTimeout, RJ };
+const box = { console, Math, performance, setTimeout, RJ, BODY, REAL: { hdr } };
 box.window = box; box.self = box;
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(path.join(root, 'three.min.js'), 'utf8'), box);
@@ -54,6 +62,8 @@ vm.runInContext(`
 var RM=false,HEAVY=0,FEM=false;
 const traitsFor=()=>({heavy:HEAVY,fem:FEM});
 const zLip=()=>.105,WK={TYPE:0,THINK:1,SIP:2,STRETCH:3};
+const FING0=17;
+${grab('TOE0')}
 ${['clamp2', 'clampN', 'damp', 'easeInOut', 'pulse', 'jit'].map(grab).join('\n')}
 const POSE={};
 function addPose(buf,p,k){for(const j in p)for(const x in p[j]){const o=buf[j]||(buf[j]={x:0,y:0,z:0});o[x]+=p[j][x]*k;}}
@@ -72,7 +82,7 @@ function skeleton(scale,arm){
     o.position.set(...rest[n]);(PAR[n]?J[PAR[n]]:root).add(o);
   }
   root.scale.setScalar(scale);
-  return {real:true,root:root,J:J,restJ:rest};
+  return {real:true,root:root,J:J,restJ:Object.fromEntries(Object.keys(PAR).map(n=>[n,abs(n)])),body:BODY};
 }
 this.api={THREE,skeleton,limbReach,handQuat,HOLDS,HOLD_CUP,HOLD_KEYS,SITS,STANCES,STANCE_OF,BAR_AT,contactLayer,stanceLayer,seatLayer,sitterSeat,set:(h,f)=>{HEAVY=h;FEM=f;}};
 `, box);

@@ -236,13 +236,22 @@ for c in range(4):
 W[n:, HEAD] = 1; W /= W.sum(1, keepdims=True); W = ext(W); TT = np.vstack([np.array(T2), LT]); bN = ALL["N"]["P"]; c = (ext(bN) + BACK)[m:]
 _d = {w: ext(v["P"] - bN) for w, v in ALL.items()}; b2 = np.vstack([bN, c])
 for w, v in ALL.items(): v.update(P=b2 + _d[w], lid=ext(v["lid"]), ao=ext(v["ao"]))
+# teeth and tongue (lot 9): MakeHuman's own, where this head has them. 4 the upper teeth, 5 the lower, 6 the tongue; the last two go with the jaw
+TI, TK = [], []
+for k, g in ((4, "helper-upper-teeth"), (5, "helper-lower-teeth"), (6, "helper-tongue")):
+    f = b.F[b.G[g]]; u, q = np.unique(f, return_inverse=True); q = q.reshape(f.shape) + len(W) + sum(len(v) for v in TI); TT = np.vstack([TT, q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); TI.append(u); TK += [k] * len(u)
+TI, TK = np.concatenate(TI), np.array(TK); NT = len(TI); TN = N[TI] - [0, 0, .0028] + np.c_[np.zeros(NT), np.select([TK == 4, TK == 5], [-.0024, .0022], 0.), np.zeros(NT)]; HB = np.zeros((NT, W.shape[1])); HB[:, HEAD] = 1; W = np.vstack([W, HB]); log("teeth and tongue", NT, "points")
+# (the upper teeth show under a lip that parts, the lower ones over the other)
+# the sliders move the lips, not what is behind them: each tooth goes where the lips in front of it went
+lp = np.nonzero(lips)[0]; k = np.exp(-(((TN[:, None] - Nn[lp][None]) * [1, .5, .3]) ** 2).sum(2) / .010 ** 2) + 1e-9; k /= k.sum(1, keepdims=True)
+for w, v in ALL.items(): v.update(P=np.vstack([v["P"], TN + k @ (HD[w][lp] - Nn[lp])]), lid=np.vstack([v["lid"], np.zeros((NT, 2))]), ao=np.r_[v["ao"], np.ones(NT)])
 ix = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, ix, 1); w4 /= w4.sum(1, keepdims=True); q = np.round(w4 * 255); q[:, 0] += 255 - q.sum(1)
 base = ALL["N"]["P"]; lo = base.min(0); sp = base.max(0) - lo; u1 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8); i1 = lambda a: np.clip(np.round(a * 127), -127, 127).astype(np.int8)
-kind = np.r_[np.where(inner, 1, np.where(behind, 2, 0)), np.full(m - n, 3), np.zeros(len(MID), int), np.ones(len(RV) + 1, int)].astype(np.uint8)                # 0 skin, 1 inside the mouth, 2 behind the lids, 3 lash
+kind = np.r_[np.where(inner, 1, np.where(behind, 2, 0)), np.full(m - n, 3), np.zeros(len(MID), int), np.ones(len(RV) + 1, int), TK].astype(np.uint8)                # 0 skin, 1 inside the mouth, 2 behind the lids, 3 lash, 4 to 6 teeth and tongue
 SPAN = .05; mov = np.nonzero(max((np.abs(a["P"] - base).max(1) for a in ALL.values()), key=len) >= 0)[0]
 mov = np.nonzero(np.max([np.abs(a["P"] - base).max(1) for a in ALL.values()], 0) > 4e-5)[0]; lidv = np.nonzero(np.max([np.abs(a["lid"]).max(1) for a in ALL.values()], 0) > .004)[0]
-ch = dict(pos=np.round((base - lo) / sp * 65535 - 32768).astype(np.int16), index=TT.astype(np.uint16), si=ix.astype(np.uint8), sw=q.astype(np.uint8), kind=kind, uv=u1(ext(np.vstack([np.zeros((n, 2)), sl]))),
-          fw=u1(ext(np.vstack([FW, np.c_[Z, np.ones(m - n)]]))), fx=i1(ext(np.vstack([FX, np.c_[Z, np.ones(m - n)]]))), mov=mov.astype(np.uint16), lidv=lidv.astype(np.uint16))
+ch = dict(pos=np.round((base - lo) / sp * 65535 - 32768).astype(np.int16), index=TT.astype(np.uint16), si=ix.astype(np.uint8), sw=q.astype(np.uint8), kind=kind, uv=u1(np.vstack([ext(np.vstack([np.zeros((n, 2)), sl])), np.zeros((NT, 2))])),
+          fw=u1(np.vstack([ext(np.vstack([FW, np.c_[Z, np.ones(m - n)]])), np.c_[TK > 4, np.zeros((NT, 3))]])), fx=i1(np.vstack([ext(np.vstack([FX, np.c_[Z, np.ones(m - n)]])), np.zeros((NT, 4))])), mov=mov.astype(np.uint16), lidv=lidv.astype(np.uint16))
 for w, a in ALL.items():
     d = a["P"][mov] - base[mov]; assert np.abs(d).max() < SPAN, (w, np.abs(d).max())
     if w != "N": ch["d." + w] = np.round(d / SPAN * 32767).astype(np.int16)

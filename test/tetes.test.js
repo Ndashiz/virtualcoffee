@@ -29,7 +29,7 @@ const box = { Math, DataView, Uint8Array, Int8Array, Int16Array, Uint16Array, In
   REAL: { hdr: PH, meshes: { body }, bodyMask: new Uint16Array(body.idx.length / 3) }, outfitFor: (r) => r.outfit };
 vm.createContext(box);
 vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};' + (/^const SKULL_\w+=.*$/gm[Symbol.match](html) || []).join('\n') + '\n' + cut('function skullT(', '\n}') + '\n}\n' + cut('function setHeadShare(', '\n}') + '\n}\n' +
-  cut('function parseHeads(buf){', '/* CLOTH DOES NOT SHOW') + cut('const HAIR_LO_WIDE=', '/* how far each hair vertex') +
+  cut('function parseHeads(buf){', '/* CLOTH DOES NOT SHOW') + cut('const PONY_AT=', '\n}') + '\n}\n' + cut('const HAIR_LO_WIDE=', '/* how far each hair vertex') +
   '\nthis.parseHeads=parseHeads;this.headFor=headFor;this.headShape=headShape;this.headHug=headHug;this.parseHair=parseHair;this.oldScalp=oldScalp;this.HEAD_MIX=HEAD_MIX;', box);
 box.parseHeads(file('tetes.bin')); box.parseHair(file('coiffures.bin'));
 const Q = box.REAL.heads, B = Q.base, n = Q.n, WHO = Object.keys(Q.h.who).filter((k) => k !== 'N');

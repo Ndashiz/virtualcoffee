@@ -411,6 +411,18 @@ fetch leaves the old cast in place.
   on one leg, two or three ways of sitting per person, a cup that goes to the
   lips in the hand that holds it, customers who sit down and get up. `node
   test/appuis.test.js` measures it, `tools/vues/appuis.js` shoots every hold.
+- **They walk on their feet** (2026-12-24). A foot stays where it lands until it
+  leaves: heel, sole, ball, toes, with a shoe that bends. The pelvis rides over
+  the leg that carries, shoulders turn against hips, no two people swing their
+  arms alike, and a hand goes round the hip instead of through it. They look
+  where they are going before they go. `node test/marche.test.js` measures it,
+  `tools/vues/marche.js` shows a stride.
+- **Faces that answer each other** (2026-12-24). Whoever speaks moves lips, brows
+  and hands on the words that matter (fifteen gestures); the others look at the
+  eyes, then the mouth, then away, nod, smile, laugh. The room looks up when
+  someone comes in. Simon listens with his face while you ask.
+- **Hair, aprons, hems and the scarf follow** (2026-12-24), a beat late, on small
+  springs; an apron lies on the thigh that lifts it.
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and

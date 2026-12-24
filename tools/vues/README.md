@@ -23,6 +23,9 @@ after the other: do it after any change to a pose, a seat, a cup or a table.
 `mains.js` looks at the hands from 45 cm on everything they hold. Do it after
 any change to a hand, a cuff, a cup or `fingersLayer()`.
 
+`marche.js` is one whole stride in eight pictures, side and front. Do it after
+any change to the walk, an apron, long hair or what an arm does while walking.
+
 `SCRIPT=file.js` runs a file inside the scene, and writes what it leaves in
 `window.__dump` to `DUMP` (that is how `gi/tools/export.js` gets the room out).
 `Q='&nogi'` adds to the page's query string. `albedo.js` is the grey chart:

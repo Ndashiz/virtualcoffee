@@ -1636,6 +1636,40 @@ différence mesurable. Poids : 171 Ko de plus au premier chargement.
 vérifié : un vrai téléphone. Reste : la télévision et le jeu gardent leurs
 mains d'avant.
 
+### Audit des personnages, lot 9 : marche et visages en mouvement (2026-12-24)
+
+Pour toute la salle, le visiteur et les passants ; les visages aussi pour Simon,
+dont la moustache, le bouc et les cheveux n'ont pas changé.
+
+- **La marche** : un pied reste où il se pose jusqu'à ce qu'il reparte (talon,
+  plante, pointe, chaussure qui se plie). Le bassin passe au-dessus de la jambe
+  qui porte et descend entre deux pas, les épaules tournent à l'inverse des
+  hanches, chacun a son balancement. On regarde où l'on va avant de partir, on
+  démarre, on tourne et on s'arrête en faisant des pas.
+- **La main et la hanche** : elle traversait la hanche à chaque pas (signalé par
+  Simon). Elle en fait maintenant le tour, d'après les vêtements portés.
+- **Les visages** : huit mouvements de plus (nez, paupière du bas, sourcils qui
+  se rapprochent, narines, menton, fossettes) avec les plis qui vont avec, et
+  les muscles du cou quand la tête tourne. Celui qui parle bouge les lèvres et
+  appuie ses mots d'un des quinze gestes ; les autres regardent ses yeux, sa
+  bouche, puis ailleurs, acquiescent, sourient. La salle lève les yeux quand
+  quelqu'un entre. Simon écoute avec son visage.
+- **Ce qui pend** : queue de cheval, cheveux longs, carré, mèches de Simon,
+  tabliers, bas des hauts et écharpe suivent avec un léger retard. Le tablier se
+  pose sur la cuisse qui se lève.
+
+Corrigé au passage : des dents placées trop haut, invisibles bouche ouverte ;
+un masque clair et une bande brune sur certains visages ; l'intérieur de la joue
+de Simon, visible au coin de sa bouche quand il parle.
+
+Mesuré par `test/marche.test.js` : le pied d'appui bouge de 0,3 mm au plus
+(objectif : 1 cm), la main reste à 12 mm au moins de la hanche ; sans la
+correction elle y entrait de 21 mm.
+
+Coût, M4, plan assis, lot 8 contre lot 9 : 17,5 ms et 17,4 ms, aucune
+différence mesurable. Pas vérifié : un vrai téléphone. Pas fait : l'essai d'un
+mouvement enregistré sur un acteur (point 161), qui demande un téléchargement.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

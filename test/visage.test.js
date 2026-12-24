@@ -520,7 +520,8 @@ check('Simon\'s old beard: the mouth is a hole the shape of a mouth, and the mou
 check('the page paints nothing off the canvas, keeps the fade to the crown and the jaw, and doubles the canvas off a phone', () => {
   assert(/float fe=smoothstep\(0\.,\.02,fu\.x\)\*\(1\.-smoothstep\(\.98,1\.,fu\.x\)\)\*smoothstep\(0\.,\.02,fu\.y\)\*\(1\.-smoothstep\(\.98,1\.,fu\.y\)\);/.test(html), 'the shader no longer masks the paint off the canvas');
   assert(/float fz=max\(smoothstep\(1\.69,1\.73,vRest\.y\),\(1\.-smoothstep\(1\.545,1\.56,vRest\.y\)\)\*step\(vRestN\.y,0\.\)\);/.test(html), 'the up/down fade is no longer limited to the crown and the underside of the jaw');
-  assert(/fp\.a\*fe\*mix\(1\.,clamp\(1\.35-abs\(vRestN\.y\)\*1\.35,0\.,1\.\),fz\)/.test(html), 'the paint is no longer mixed through fe and fz');
+  assert(/fe\*=mix\(1\.,clamp\(1\.35-abs\(vRestN\.y\)\*1\.35,0\.,1\.\),fz\);/.test(html), 'the paint is no longer faded through fz');
+  assert(/if\(uTone\.w>\.5\)diffuseColor\.rgb\*=mix\(vec3\(1\.\),fp\.rgb\*uTone\.xyz,fe\);\s*else diffuseColor\.rgb=mix\(diffuseColor\.rgb,fp\.rgb,fp\.a\*fe\);/.test(html), 'the paint is no longer mixed through fe, on a new head or on an old one');
   assert(/const k=rig\.id==="simon"\?3:TOUCH\?1:2;/.test(html), 'the face canvas is no longer 3x for Simon, 2x on a desktop, 1x on a phone');
 });
 

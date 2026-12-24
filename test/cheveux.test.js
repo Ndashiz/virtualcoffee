@@ -22,7 +22,7 @@ const pb = fs.readFileSync(path.join(ROOT, 'people.bin')), pn = pb.readUInt32LE(
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i > 0 && j > i, 'not found in index.html: ' + a); return html.slice(i, j); };
 const box = { Math, DataView, Uint8Array, Int8Array, Int16Array, Uint16Array, Float32Array, Int32Array, TextDecoder, JSON, REAL: { hdr: P }, console };
 vm.createContext(box);
-vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};' + cut('const HL_AZ=[', 'function dressGeometry(').replace(/^/, 'const DEG0=0;') + cut('const HAIR_LO_WIDE=', '/* how far each hair vertex') +
+vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};' + cut('const HL_AZ=[', 'function dressGeometry(').replace(/^/, 'const DEG0=0;') + cut('const PONY_AT=', '\n}') + '\n}\n' + cut('const HAIR_LO_WIDE=', '/* how far each hair vertex') +
   '\nthis.parseHair=parseHair;this.hairline2El=hairline2El;this.hairDensity=hairDensity;this.HL2_AZ=HL2_AZ;this.HL2_EL=HL2_EL;', box);
 box.parseHair(buf);
 const L = box.REAL.locks, near = Object.keys(L).filter((k) => !k.endsWith('@1')), hair = near.filter((k) => !/brow|beard/.test(k)), C = [0, 1.665, .012];

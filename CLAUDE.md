@@ -1085,6 +1085,39 @@ mesh not in the repo — see `people/README.md`).
   wrong. Trust the test. **(6)** `?mains=anciennes`, `?tetes=anciennes` or a
   missing file give the old hands. `node test/mains.test.js` checks it;
   `tools/vues/mains.js` shows it.
+- **The feet lead the walk** (characters audit, lot 9, 2026-12-24). For a real
+  body `walkLayer()` only moves the root; `gaitStep()` keeps each foot at a spot
+  of the ROOM until it leaves (`a.gait.L/R`), puts the pelvis as high as the legs
+  allow, and `gaitLegs()` solves both legs. **(1)** Never swing a hip by an angle
+  for them: that is how a foot skates (it did, at .45 m/s). The old branch, below
+  it, is for capsule bodies. **(2)** Whoever stops hands the feet over
+  (`feetFromGait()`) and the stance takes them where they are; a layer that seats
+  or dances somebody must be known to `gaitFree()`. **(3)** `ankleOver()` rolls the
+  shoe on its own measured sole (`bodyShell().sole`), toes folded by bone
+  `TOE0`. **(4)** `handsClear()` moves a hanging hand out of the hip, from the
+  outline of the DRESSED mesh, read once per outfit (`rig.shell`): new clothes
+  cost nothing, a new loose garment on the hips must have a kind of .5 to 8.5 to
+  be seen. A hand that holds or gestures is not touched. **(5)** People start in
+  `GO_RISE`, turn at `TURN_MAX` and slow down in a turn (`facing()`): a route is
+  walked about 5% slower than `speed`. `node test/marche.test.js` checks it,
+  `tools/vues/marche.js` shows it.
+- **Springs move `hairT.w`, and nothing else** (same lot). One number per vertex:
+  how loose. Positive on hair (`hairFree()`) and on an apron (`clothFree()`),
+  negative on a top's hem. `swayLayer()` runs two or three springs per person and
+  hands over three small vectors; at rest they are zero and the picture is the
+  one without them. An apron is also laid ON the legs (`SWAY_LEGS`, `uLeg`):
+  1/127 at its waist only marks it as an apron. Ask `wardrobe(rig)` whether
+  somebody wears the clothes of the lot 7: `rig.wear` is Simon's alone, and asking
+  it switched the whole thing off without a word. Not under reduced motion, not
+  past `a.near`.
+- **Faces of the cast live by the same `FACE` module as Simon's** (same lot):
+  `castFace()` makes a `Performer` once the person has their own lids, never
+  before (and never caches a refusal). Eight more shapes: `uFaceD` (nose, two
+  eyes, brows together) and `uFaceE` (nostrils, chin, dimples), under `HEADS` and
+  `SIMON2` only. `uLid` is a vec4: closing in `xy`, lower lid lift in `zw`. "L" is
+  base.x < 0. `CAFE_TALK` is what they say without a sound, `GESTURES` what
+  their hands do with it (`at`: start, middle, end of the sentence). The floor is
+  given only to somebody visible, or a quarter of a conversation is silence.
 - **No edge light on a normal that looks away.** Cloth stretched in an armpit
   or a crotch has some: `vcG` read them as an outline and they shone white.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):

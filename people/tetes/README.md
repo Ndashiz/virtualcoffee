@@ -19,4 +19,8 @@ game do not use these.
 MakeHuman's base mesh and targets, and four skins of its community pack
 `skins02_cc0.zip`. All CC0: see `../simon/LICENCE-MAKEHUMAN.md`.
 
+Teeth and tongue are set behind each person's OWN lips (since lot 9): the
+sliders move the lips by up to 2 cm, and a set of teeth left where the base has
+it is out of sight in every open mouth.
+
 `node test/tetes.test.js` checks the file and what the page makes of it.

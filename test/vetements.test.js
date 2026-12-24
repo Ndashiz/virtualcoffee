@@ -194,7 +194,7 @@ test('the rewritten weights add up to 255', () => {
 // ---- 7. the shader -----------------------------------------------------------------------------------
 test('no hard step in the height of the cloth', () => {
   // colours may step (a stitch, the shade under a chin); a height may not: its slope is taken on screen
-  const src = cut('float hh=0.,bs=0.;', 'normal=normalize(abs(bDet)*normal-bGr)').replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = cut('float hh=0.,bs=0.,fo9=', 'normal=normalize(abs(bDet)*normal-bGr)').replace(/\/\*[\s\S]*?\*\//g, '');
   const hard = src.match(/(^|[^h])step\([^)]*\)/g);
   assert(!hard, 'step() is back: ' + (hard || []).join(' '));
   assert(/if\(vEdge<0\.&&vKind>\.5&&!K\(6\)\)discard;/.test(html), 'the hem line is not cut any more');
