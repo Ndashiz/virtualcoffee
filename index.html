@@ -8015,6 +8015,12 @@ const REAL_PARENT={spine:"pelvis",chest:"spine",neck:"chest",head:"neck",
 const REAL_TOPS={standA:"sweater",standB:"shirt",standC:"shirt",barista:"tee",
   worker:"shirt",drinker:"sweater",reader:"sweater",waiter:"shirt",courier:"tee",simon:"shirt"};
 const REAL_SHOES=[[0x4a3424,0x1d1712],[0x27272b,0x141416],[0x6b4a32,0x2a2018],[0x2f3746,0x1c1d21]];
+/* [model, upper, sole, laces] (characters audit, lot 7) */
+const REAL_PAIRS={standA:["derby",0x6b4a32,0x2a2018,0x3a281b],standB:["boot",0x4a3424,0x1d1712],standC:["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],
+  barista:["sneaker",0x7d8a86,0xe6e1d6,0xefece4],worker:["derby",0x7a5638,0x2a2018,0x4a3424],drinker:["loafer",0x5e3f2b,0x241b14],
+  reader:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],waiter:["derby",0x2c2c30,0x17171a,0x1d1d20],courier:["sneaker",0x5b626b,0xdcd8cf,0xe9e6df],
+  simon:["derby",0x6b4a32,0x2a2018,0x3a281b]};
+const REAL_PAIR_POOL=[["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],["sneaker",0x55606e,0xe0dbd0,0xe9e6df],["derby",0x6b4a32,0x2a2018,0x3a281b],["boot",0x5a4130,0x1d1712],["loafer",0x5e3f2b,0x241b14],["derby",0x3a2c24,0x1d1712,0x241b14]];
 const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"pony",worker:"short",
   drinker:"bob",reader:"long",waiter:"fade",courier:"buzz",simon:"curly"};
 /* finger curl at rest, radians over the whole finger, one number or [L, R]
@@ -8272,6 +8278,7 @@ function parseHeads(buf){
     const N=at+p.n,nf=F.length,hf=p.index.length/3,g={pos:new Float32Array(N*3),si:new Uint8Array(N*4),sw:new Uint8Array(N*4),part:null,
       idx:new Uint16Array((nf+hf)*3),mask:new Uint16Array(nf+hf),legs:new Uint8Array(nf+hf),at:at};
     for(let i=0;i<nv;i++){const q=map[i];if(q<0)continue;for(let k=0;k<3;k++)g.pos[q*3+k]=P[i*3+k];for(let k=0;k<4;k++){g.si[q*4+k]=m.si[i*4+k];g.sw[q*4+k]=m.sw[i*4+k];}}
+    g.from=new Uint16Array(at);map.forEach((v,i)=>{if(v>=0&&v<at)g.from[v]=i;});
     F.forEach((f,j)=>{for(let k=0;k<3;k++)g.idx[j*3+k]=map[I[f*3+k]];g.mask[j]=bm[f];g.legs[j]=m.legs[f];});
     for(let i=0;i<p.index.length;i++)g.idx[nf*3+i]=p.index[i]+at;
     /* the new neck is hidden by the same clothes as the piece of old one nearest to it */
@@ -8714,6 +8721,74 @@ function relaxCloth(m,lod){
   }
   m.soft=P;
 }
+/* CLOTHES CUT AND LET FALL (characters audit, lot 7, 2026-12-24). Those of
+   people.bin are the nude body pushed outward: painted on, flared at the
+   ankle, no collar, no seam. vetements.bin (people/vetements/) has patterns
+   with room in them, that Blender's cloth let fall twice: on somebody
+   standing and on somebody seated with the arms bent. Per vertex: where it is
+   standing (pos), how far seated takes it (d), and which joint does that
+   (bend); plis.webp has the folds of both falls, left and right half, as
+   slopes against the light mesh. realShader mixes the two by how much each
+   elbow, shoulder, hip and knee is bent (bendCloth), so a sleeve creases when
+   the arm does. The television, the flying man, the rider and the old Simon
+   keep the old clothes: wardrobe() says who. */
+function wardrobe(rig){return REAL.wear&&(rig.wear||rig.id!=="simon"&&traitsFor(rig).head)?REAL.wear:null;}
+function parseWardrobe(buf,img){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x31564356)throw new Error("bad magic");
+  const hl=dv.getUint32(4,true),base=8+hl,h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));
+  const T={i2:Int16Array,u2:Uint16Array,i1:Int8Array,u1:Uint8Array},get=n=>{const c=h.chunks[n];return new T[c.t](buf,base+c.off,c.n);};
+  const W={h:h,g:{},hide:{"":get("hide"),"@1":get("hide@1")}};
+  for(const n in h.garments){
+    const G=h.garments[n];
+    W.g[n]=[0,1].map(l=>{
+      const k=n+"."+l+".",q=get(k+"pos"),pos=new Float32Array(q.length),idx=get(k+"idx"),rep=get(k+"rep");
+      for(let i=0;i<q.length;i++)pos[i]=G.lo[i%3]+(q[i]+32768)/65535*G.span[i%3];
+      const m={worn:true,pos:pos,d:get(k+"d"),si:get(k+"si"),sw:get(k+"sw"),uv:get(k+"uv"),slot:get(k+"slot"),sub:get(k+"sub"),edge:get(k+"edge"),bend:get(k+"bend"),ao:get(k+"ao"),inn:get(k+"inn"),rep:rep,idx:idx};
+      const o=openEdges({pos:pos,idx:Uint16Array.from(idx,v=>rep[v])});m.open=o.map((v,i)=>o[rep[i]]);
+      return m;
+    });
+  }
+  const t=W.tex=new THREE.Texture(img);t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;
+  REAL.wear=W;
+}
+/* what of the trousers a tee or a sweater leaves: not the waist, nor the belt */
+function underTop(m,loose,apron,top){
+  const I=m.idx,P=m.pos,F=[],hi=apron&&REAL.wear.g.bib.includes(apron)?1.06:.982;let lo=9;
+  /* nor what an apron covers: he strides, and a thigh came through it */
+  if(apron)for(let i=0;i<apron.pos.length;i+=3)if(!apron.slot[i/3])lo=Math.min(lo,apron.pos[i+1]);
+  const behind=v=>{const y=P[v*3+1];return y>lo+.004&&y<(top?hi:.955)&&Math.abs(Math.atan2(P[v*3],P[v*3+2]))<(top?1.3:1.42)&&(top?Math.abs(P[v*3])<(y>.995?.09:.168):Math.hypot(P[v*3],P[v*3+2])>.10);};
+  for(let f=0;f<I.length;f+=3){
+    const a=I[f],b=I[f+1],c=I[f+2];
+    if(loose&&Math.min(P[a*3+1],P[b*3+1],P[c*3+1])>=.952)continue;
+    if(apron&&behind(a)&&behind(b)&&behind(c))continue;
+    F.push(a,b,c);
+  }
+  return Uint16Array.from(F);
+}
+/* normals across the cuts of the picture: doubled points share theirs */
+function weldNormals(N,P,m,F,v0){
+  const n=m.rep.length,A=new Float32Array(n*3),R=m.rep;
+  for(let f=0;f<F.length;f+=3){
+    const a=(v0+F[f])*3,b=(v0+F[f+1])*3,c=(v0+F[f+2])*3;
+    const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+    for(let e=0;e<3;e++){const q=R[F[f+e]]*3;A[q]+=x;A[q+1]+=y;A[q+2]+=z;}
+  }
+  for(let i=0;i<n;i++){const q=R[i]*3,l=Math.hypot(A[q],A[q+1],A[q+2]);if(!l)continue;const o=(v0+i)*3;N[o]=A[q]/l;N[o+1]=A[q+1]/l;N[o+2]=A[q+2]/l;}
+}
+/* how bent the joints are, 0 as standing, 1 as seated: what coupe.py's two
+   poses were (STAND, SEAT) */
+function bendCloth(rig){
+  const u=rig.body.material.userData;if(!u.uBendA)return;
+  const J=rig.J,A=u.uBendA.value,B=u.uBendB.value;
+  const turn=q=>Math.acos(Math.max(-1,Math.min(1,1-2*(q.x*q.x+q.z*q.z))))*57.3;
+  const k=(a,lo,hi)=>Math.max(0,Math.min(1.35,(a-lo)/(hi-lo)));
+  /* a thigh that goes back folds nothing */
+  const hip=q=>k(Math.atan2(-2*(q.y*q.z+q.w*q.x),1-2*(q.x*q.x+q.z*q.z))*57.3,3,82);
+  A.set(k(turn(J.elbowL.quaternion),13,70),k(turn(J.elbowR.quaternion),13,70),k(turn(J.shoulderL.quaternion),9,46),k(turn(J.shoulderR.quaternion),9,46));
+  B.set(hip(J.hipL.quaternion),hip(J.hipR.quaternion),k(turn(J.kneeL.quaternion),6,100),k(turn(J.kneeR.quaternion),6,100));
+}
 function outfitFor(rig){
   if(!rig.outfit){
     const sk=(Math.random()*REAL_SKIN_POOL.length)|0,hq=Math.random(),HP=REAL_SKIN_HAIR[sk],EP=REAL_SKIN_EYE[sk];
@@ -8734,7 +8809,9 @@ function outfitFor(rig){
       apronC:rig.id==="barista"?0x9a6a3e:rig.id==="waiter"?0xe4ddcd:0,
       goatee:rig.id==="simon",
       skin:REAL_SKIN[rig.id]||REAL_SKIN_POOL[sk],
-      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[HP[(hq*HP.length)|0]]};
+      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[HP[(hq*HP.length)|0]],
+      /* and a pair of shoes that goes with the rest (characters audit, lot 7) */
+      pair:REAL_PAIRS[rig.id]||REAL_PAIR_POOL[(Math.random()*REAL_PAIR_POOL.length)|0]};
   }
   return rig.outfit;
 }
@@ -8763,6 +8840,8 @@ function traitsFor(rig){
   }
   return rig.traits;
 }
+/* what is sewn on a garment: its own colour, matter and tone, if any */
+const WEAR_SLOT={1:{k:.94},2:{k:.55},3:{c:0xe9e4da,kind:5},4:{c:0x2b1a10,kind:4},5:{c:0x8d8a84,kind:4},6:{c:0x15120f,kind:5},7:{sole:1,kind:5},8:{k:.35,kind:5},9:{lace:1,kind:5},10:{k:.8},12:{c:0xece6d8,kind:1}};
 const smooth01=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
 const bumpR=(d,R)=>{const q=d/R;return q>=1?0:(1-q*q)*(1-q*q);};
 /* The base body is a swimmer's: 47.4 cm across the shoulders nude, 49 to 52
@@ -9041,10 +9120,27 @@ function dressGeometry(rig,lod){
   const M={};for(const n in REAL.meshes)if(n.endsWith(sfx)&&(lod||!n.includes("@")))M[n.slice(0,n.length-sfx.length)]=REAL.meshes[n];
   const hd=REAL.heads&&traitsFor(rig).head,HS=hd?headShape(hd):null,at=hd?REAL.heads.body[sfx].at:0;      /* her own head, or none */
   if(hd)M.body=REAL.heads.body[sfx];
+  const WD=wardrobe(rig),mine=n=>!!(WD&&WD.g[n]&&(rig.id!=="simon"||n===out.bottom||n===out.shoes));   /* Simon's own coat and shirt come with his body */
+  const PAIR=WD&&out.pair||null,SHOE=PAIR?PAIR.slice(1):out.shoe;
+  if(WD){for(const n in WD.g)if(mine(n)&&n!=="bib")M[n]=WD.g[n][lod?1:0];if(out.apronC&&rig.id==="barista"&&WD.g.bib)M.apron=WD.g.bib[lod?1:0];if(PAIR&&WD.g[PAIR[0]])M[out.shoes]=WD.g[PAIR[0]][lod?1:0];}
   const worn=[out.top,out.outer,out.bottom,out.shoes,out.apronC?"apron":null].filter(Boolean);
   let hide=0;
   for(const g of worn)hide|=1<<GAR.indexOf(g);
-  const bm=hd?M.body.mask:lod?REAL.bodyMask1:REAL.bodyMask,bi=M.body.idx,seen=f=>!(bm[f]&hide)&&!(out.bottom&&M.body.legs[f]);
+  const bm=hd?M.body.mask:lod?REAL.bodyMask1:REAL.bodyMask,bi=M.body.idx;
+  /* what new clothes cover is said per point of the body, what is left of the old ones per face */
+  let nh=0,oh=hide;
+  if(WD)WD.h.hides.forEach((g,i)=>{const s=PAIR&&g===PAIR[0];if(s||worn.includes(g)&&mine(g)){nh|=1<<i;oh&=~(1<<GAR.indexOf(s?out.shoes:g));}});
+  const hv=WD&&WD.hide[sfx],fr=hd&&M.body.from,TB=WD?1<<WD.h.hides.indexOf("trousers"):0,
+    /* seated, a hem climbs and opens: there is an ankle in it, down to the shoe */
+    hidden=v=>v<at||!hd?hv[fr?fr[v]:v]&(M.body.pos[v*3+1]<.17?nh&~TB:nh):0;
+  const seen=f=>{
+    if(!nh)return !(bm[f]&hide)&&!(out.bottom&&M.body.legs[f]);
+    const a=bi[f*3],b=bi[f*3+1],c=bi[f*3+2];
+    if(hd&&(a>=at||b>=at||c>=at))return !(bm[f]&hide);
+    return !(bm[f]&oh)&&!(hidden(a)&&hidden(b)&&hidden(c))&&!(out.bottom&&M.body.legs[f]);
+  };
+  /* a tee and a sweater hang over the trousers, a shirt goes in: under the first two the waist gives way */
+  const loose=!!WD&&!!M[out.top]&&M[out.top].worn&&out.top!=="shirt";
   let n=0;
   for(let f=0;f<bm.length;f++)if(seen(f))n++;
   const keep=new Uint16Array(n*3);
@@ -9052,8 +9148,8 @@ function dressGeometry(rig,lod){
     keep[k++]=bi[f*3];keep[k++]=bi[f*3+1];keep[k++]=bi[f*3+2];
   }
   const parts=[{m:M.body,F:keep,kind:"body"}];
-  for(const g of worn)parts.push({m:M[g],F:g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
-  if(out.apronC){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
+  for(const g of worn)parts.push({m:M[g],F:M[g].worn?((g===out.bottom||g===out.top)&&(loose||out.apronC)?underTop(M[g],loose&&g===out.bottom,out.apronC&&M.apron.worn?M.apron:null,g===out.top):M[g].idx):g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
+  if(out.apronC&&!M.apron.worn&&!M[out.top].worn){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
   const hm=REAL.locks&&REAL.locks[out.hair+sfx]||M["hair_"+out.hair],locks=!!hm.locks;
   parts.push({m:hm,F:hm.idx,kind:"hair"});
   /* a relief on the brows, and on a full beard; near only, and never on Simon */
@@ -9071,15 +9167,22 @@ function dressGeometry(rig,lod){
   /* the courier's tee IS the brand's field: the mark canvas is decoded as
      sRGB, the palette is not, so his blue is linearised to show the same */
   const topHex=rig.id==="courier"?new THREE.Color(o.shirt).convertSRGBToLinear().getHex():o.shirt;
-  const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(lin(out.shoe[0])),
-    SOLE=rgb(lin(out.shoe[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),
-    OUTER=rgb(out.outerC||0x1f2a44),APRON=rgb(out.apronC||0x1d232a);
+  const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(lin(SHOE[0])),
+    SOLE=rgb(lin(SHOE[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),
+    LACE=rgb(lin(SHOE[2]||SHOE[1])),OUTER=rgb(out.outerC||0x1f2a44),APRON=rgb(out.apronC||0x1d232a);
+  const DARK=TOP[0]+TOP[1]+TOP[2]<150;             /* horn buttons on a black shirt, pearl on the others */
   const KIND=REAL.hdr.kind;
   const WL=REAL.hdr.bones.indexOf("wristL"),WR=REAL.hdr.bones.indexOf("wristR");
   let v0=0,i0=0;
   for(const p of parts){
     const m=p.m,cnt=m.pos.length/3;
     pos.set(m.pos,v0*3);si.set(m.si,v0*4);sw.set(m.sw,v0*4);
+    /* the heel under a low shoe: what is hidden steps in, or the sock's last faces hang out over the leather */
+    if(nh&&p.kind==="body"&&PAIR)for(let i=0;i<cnt;i++){const q=(v0+i)*3,y=pos[q+1];if(y<.19){const cx=pos[q]<0?-.095:.095,h=hidden(i)?.72:1-.16*smooth01(.19,.15,y);pos[q]=cx+(pos[q]-cx)*h;if(pos[q+2]<0)pos[q+2]*=Math.min(h,1-.22*smooth01(.13,.09,y));else pos[q+2]*=1-.28*smooth01(.085,.12,y);}}
+    if(m.worn&&(loose||out.apronC)&&p.kind===out.bottom)for(let i=0;i<cnt;i++){
+      const q=(v0+i)*3,x=pos[q],y=pos[q+1],z=pos[q+2]+.005,w=(loose?m.inn[i]/255*.04:0)+(out.apronC?.019*smooth01(.47,.53,y)*smooth01(1.9,1.6,Math.abs(Math.atan2(x,z)))*smooth01(.97,.92,y):0);
+      if(w){const d=1-w/Math.max(.02,Math.hypot(x,z));pos[q]=x*d;pos[q+2]=z*d-.005;}
+    }
     for(let i=0;i<p.F.length;i++)idx[i0+i]=p.F[i]+v0;
     for(let i=0;i<cnt;i++){
       let C=p.kind==="body"?SKIN:p.kind==="hair"?HAIR:p.kind==="apron"||p.kind==="band"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
@@ -9091,6 +9194,7 @@ function dressGeometry(rig,lod){
          files the blazer with the sweater and the shirt with the tee, and a
          tailored jacket in rib-knit read as a cardigan (DA audit phase 3) */
       kin[v0+i]=p.kind==="hair"?(locks?11:6):C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:p.kind==="band"?1:KIND[p.kind];
+      if(m.worn){const s=WEAR_SLOT[m.slot[i]];if(s){const c=s.c?rgb(lin(s.kind===5&&s.c===0xe9e4da&&DARK?0x5a5148:s.c)):s.sole?SOLE:s.lace?LACE:C,a=s.k||1;kin[v0+i]=s.kind||kin[v0+i];for(let k=0;k<3;k++)col[q+k]=c[k]*a;}const a=m.ao[i]/255;for(let k=0;k<3;k++)col[q+k]*=a;}
       /* a sock, not a bare ankle, between the trousers and the shoe */
       if(p.kind==="body"&&out.bottom&&m.pos[i*3+1]<.24){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=BOT[k]*.45;}
       if(hd&&p.kind==="body"&&i>=at){                      /* lashes; the inside of the lips; the rim behind the lids */
@@ -9294,7 +9398,8 @@ function dressGeometry(rig,lod){
           f*=1-.42*(1-Math.sqrt(d2)/C);
         }
         /* the top's hem is a line, not an edge of the mesh (TOP_HEM) */
-        if(r===2&&out.top&&y<TOP_HEM+.01)f*=1-.42*smooth01(TOP_HEM-C,TOP_HEM,y);
+        if(r===2&&out.top&&M[out.top].worn){if(out.top!=="shirt")f*=1-.42*smooth01(.895-C,.895,y);}
+        else if(r===2&&out.top&&y<TOP_HEM+.01)f*=1-.42*smooth01(TOP_HEM-C,TOP_HEM,y);
         if(y>.9&&y<1.5&&(r===0||r===3||r===4)){
           const w=regionWeights(si,sw,v,BI),sx=x<0?-1:1;
           if(w.arm>.5){
@@ -9380,7 +9485,7 @@ function dressGeometry(rig,lod){
      geometry WITHOUT the attribute reads — so a missing rig moves nothing. */
   const fw=new Uint8Array(nv*4),fx=new Int8Array(nv*4);
   for(let i=0;i<nv;i++)fw[i*4+3]=255;
-  if(out.apronC)fitApron(pos,parts,si,sw,lod);
+  if(out.apronC&&!M.apron.worn)fitApron(pos,parts,si,sw,lod);
   /* faceX.w is a cheek on a face and vEdge everywhere else: how far a top
      stands above its hem (HEM_RANGE full scale), a hair above its free edge
      (HAIR_EDGE); a full 1 on whatever has neither */
@@ -9446,6 +9551,19 @@ function dressGeometry(rig,lod){
     for(const p of parts){if(p.m.locks){g.attributes.normal.array.set(p.m.nrm,vv*3);T4.set(p.m.tan,vv*4);}vv+=p.m.pos.length/3;}
     g.setAttribute("hairT",new THREE.BufferAttribute(T4,4,true));
   }
+  if(WD){
+    if(!g.attributes.hairT)g.setAttribute("hairT",new THREE.BufferAttribute(new Int8Array(nv*4),4,true));
+    const D=g.attributes.hairT.array,A=new Uint16Array(nv*4);let vv=0;
+    for(const p of parts){
+      const m=p.m,n=m.pos.length/3;
+      if(m.worn){
+        weldNormals(g.attributes.normal.array,pos,m,p.F,vv);
+        for(let i=0;i<n;i++){const o=(vv+i)*4;for(let k=0;k<3;k++)D[o+k]=m.d[i*3+k];A[o]=m.uv[i*2];A[o+1]=m.uv[i*2+1];A[o+2]=m.sub[i];A[o+3]=m.edge[i];}
+      }
+      vv+=n;
+    }
+    g.setAttribute("clothA",new THREE.BufferAttribute(A,4,true));
+  }
   /* area-weighted like three's own, from the relaxed copy */
   for(const sp of softParts){
     const N=g.attributes.normal.array,S=sp.S,F=sp.F,A=new Float32Array(sp.cnt*3);
@@ -9470,7 +9588,10 @@ function dressGeometry(rig,lod){
   const marks=skinMarks(g.attributes.normal.array,pos,base,kin,idx,nv,si,sw,shd);
   for(let i=0;i<grain.length;i++)marks[i*4+3]=255*grain[i];
   if(hd)for(let i=0,K=REAL.heads.kind,U=REAL.heads.uv;i<K.length;i++){const q=(at+i)*4;if(K[i]===3){marks[q]=U[i*2];marks[q+1]=U[i*2+1];}else if(K[i])marks[q+2]=255;}
-  {let vv=0;for(const p of parts){if(p.m.locks)marks.set(p.m.uva,vv*4);vv+=p.m.pos.length/3;}}
+  {let vv=0;for(const p of parts){
+    if(p.m.locks)marks.set(p.m.uva,vv*4);
+    if(p.m.worn)for(let i=0,E=p.m.bend;i<E.length/3;i++){const q=(vv+i)*4;marks[q]=E[i*3];marks[q+1]=E[i*3+1];marks[q+3]=E[i*3+2];}
+    vv+=p.m.pos.length/3;}}
   g.setAttribute("skinK",new THREE.BufferAttribute(marks,4,true));
   g.computeBoundingSphere();
   return g;
@@ -10003,6 +10124,40 @@ const LAYER_VERT="  float layBack=kind<.5?.022*smoothstep(1.16,1.22,base.y)*(1.-
 const LID_PARS="#if defined(SIMON2)||defined(HEADS)\nattribute vec2 lidA;\nuniform vec2 uLid;\nuniform vec3 uEye;\nfloat lidT(){return base.x<0.?-lidA.x*uLid.x-lidA.y*uLid.x:lidA.x*uLid.y+lidA.y*uLid.y;}\n#endif\n";
 const LID_NORMAL="#if defined(SIMON2)||defined(HEADS)\n{float lt=lidA.y!=0.?-lidT():lidT(),lc=cos(lt),ls=sin(lt);objectNormal=vec3(objectNormal.x,objectNormal.y*lc-objectNormal.z*ls,objectNormal.z*lc+objectNormal.y*ls);}\n#endif\n";
 const LID_VERT="#if defined(SIMON2)||defined(HEADS)\n{float lt=lidA.y!=0.?-lidT():lidT();if(lt!=0.){float lc=cos(lt),ls=sin(lt),ly=transformed.y-uEye.y,lz=transformed.z-uEye.z;transformed.y=uEye.y+ly*lc-lz*ls;transformed.z=uEye.z+lz*lc+ly*ls;}}\n#endif\n";
+/* CLOTHES THAT BEND WITH WHO WEARS THEM (characters audit, lot 7): see
+   parseWardrobe. skinK of a cloth is which joint moves it (elbow or knee, hip,
+   -, shoulder); once used, vSkK carries the place on the folds' picture, the
+   hollow, and twice what is sewn there plus how bent it is. vRestN is the
+   tangent the folds were drawn against. */
+const WEAR_PARS="#ifdef WEAR\nattribute vec4 clothA;\nuniform vec4 uBendA;\nuniform vec4 uBendB;\n#endif\n";
+const WEAR_VERT=`
+#ifdef WEAR
+  float wSub=floor(clothA.z*65535.+.5),wBend=0.;
+#ifdef SIMON2
+  bool wCloth=kind>1.5&&kind<5.5;      /* his coat and shirt are his own */
+#else
+  bool wCloth=kind>.5&&kind<8.5&&abs(kind-7.)>.5;
+#endif
+
+  if(wCloth){
+    float wSd=smoothstep(-.05,.05,base.x);
+    wBend=clamp(skinK.x*(wSub>31.5?mix(uBendB.z,uBendB.w,wSd):mix(uBendA.x,uBendA.y,wSd))+skinK.y*mix(uBendB.x,uBendB.y,wSd)+skinK.w*mix(uBendA.z,uBendA.w,wSd),0.,1.35);
+    transformed+=hairT.xyz*.05*wBend;vEdge=clothA.w;
+  }
+#endif
+`;
+const WEAR_OUT=`
+#ifdef WEAR
+  if(wCloth){
+    vSkK=vec4(clothA.xy,skinK.z,mod(wSub,32.)*2.+wBend);
+    float wq=1./max(1.+normal.y,.02);vRestN=vec3(1.-normal.x*normal.x*wq,-normal.x,-normal.x*normal.z*wq);
+#ifdef USE_SKINNING
+    vRestN=(skinMatrix*vec4(vRestN,0.)).xyz;
+#endif
+    vRestN=normalMatrix*vRestN;
+  }
+#endif
+`;
 const HEAD0={value:new THREE.Vector4(0,1.66,.005,1)},NONE={value:0},NOTAB={value:new THREE.Vector4(0,0,0,0)},NOTABC={value:new THREE.Color(0,0,0)};
 let PORE_TEX=null;
 function poreTex(){
@@ -10084,6 +10239,16 @@ const BODY_PARS=`
 #define PORE(s,u,l) texture2D(s,u,clamp(l-2.,-2.,3.))
 #endif
 uniform sampler2D poreMap;
+#ifdef WEAR
+uniform sampler2D plisMap;
+#ifdef SIMON2
+#define WORN 5.5
+#else
+#define WORN 8.5
+#endif
+#define FOLD 1.15
+#define FOLD_AO .85
+#endif
 uniform float uAmb;
 uniform vec4 uTab;
 uniform vec3 uTabC;
@@ -10157,13 +10322,14 @@ function realShader(shader){
   shader.uniforms.uTabC=ud.uTabC||NOTABC;shader.uniforms.uAmb=ud.uAmb||NONE;
   shader.uniforms.poreMap={value:poreTex()};
   if(sonde){shader.uniforms.uSonde=SONDE.u.uSonde;shader.uniforms.uSondeK=SONDE.u.uSondeK;}
+  if(ud.uBendA){shader.uniforms.uBendA=ud.uBendA;shader.uniforms.uBendB=ud.uBendB;shader.uniforms.plisMap={value:REAL.wear.tex};}
   if(ud.uLid){shader.uniforms.uLid=ud.uLid;shader.uniforms.uEye=ud.uEye;}
   shader.vertexShader="attribute vec4 skinK;\nattribute vec4 hairT;\nuniform vec4 uHead;\nuniform float uShade;\nvarying vec4 vSkK;\nvarying vec3 vHdA;\nvarying vec3 vHdB;\nvarying vec2 vSh;\n"+
-    "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+LID_PARS+
+    "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+WEAR_PARS+LID_PARS+
     shader.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n"+LID_NORMAL).replace("#include <begin_vertex>",
-      "#include <begin_vertex>\n"+LID_VERT+"  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
+      "#include <begin_vertex>\n"+LID_VERT+"  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+WEAR_VERT+FACE_VERT+BREATH_VERT)
     /* where in the room this vertex stands, once the skeleton has moved it */
-    .replace("#include <project_vertex>","#include <project_vertex>\n  vWp=(modelMatrix*vec4(transformed,1.)).xyz;\n"+LAYER_VERT+headVert());
+    .replace("#include <project_vertex>","#include <project_vertex>\n  vWp=(modelMatrix*vec4(transformed,1.)).xyz;\n"+LAYER_VERT+headVert()+WEAR_OUT);
   shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\n"+BODY_PARS+(sonde?SONDE_GLSL.pars:"")+
     /* kinds: 0 skin, 1 tee/apron, 2 sweater, 3 trousers, 4 shoes, 5 soles,
        6 hair, 7 blazer, 8 shirt, 9 teeth (Simon) */
@@ -10185,10 +10351,31 @@ function realShader(shader){
 #endif
   /* a top stops on its hem line (TOP_HEM): turned under and stitched */
   if(vEdge<0.&&vKind>.5&&!K(6))discard;
+#ifdef WEAR
+  vec2 wN=vec2(0.);float wSub=0.,wSt=0.;
+  if(vKind>.5&&vKind<WORN){
+    wSub=floor(vSkK.w*.5);
+    if(wSub>31.5)wSub-=32.;
+    if(vSkK.x>.0001){
+      vec3 pm=mix(texture2D(plisMap,vSkK.xy).xyz,texture2D(plisMap,vSkK.xy+vec2(.5,0.)).xyz,vSkK.w-2.*wSub);
+      wN=(pm.xy*2.-1.)*FOLD;diffuseColor.rgb*=mix(1.,clamp(pm.z,0.,1.),FOLD_AO)*(K(3)?1.055:K(1)?1.09:1.035);   /* what the hollows take, given back: no colour comes out darker */
+    }
+    if(wSub>2.5){float wd=vEdge*.1;wSt=(1.-smoothstep(.0003,.0008,abs(wd-.0035)))*smoothstep(.2,.35,abs(fract((vRest.y+.8*vRest.x+.8*vRest.z)*330.)-.5)*2.);diffuseColor.rgb*=1.-.22*wSt*(1.-smoothstep(.0008,.0022,vcPx));}
+    /* what tells jeans from chinos: blue cloth is denim (white weft flecks,
+       an ochre thread, knees and thighs washed out), the rest barely wears */
+    if(K(3)&&wSub<3.5){
+      float dn=smoothstep(1.5,1.9,vColor.b/max(vColor.r,.002)),nr=1.-smoothstep(.0012,.003,vcPx),fr=smoothstep(-.02,.06,vRest.z);
+      diffuseColor.rgb*=1.+fr*(smoothstep(.15,.02,abs(vRest.y-.52))*mix(.05,.20,dn)+smoothstep(.16,.03,abs(vRest.y-.74))*.10*dn);
+      if(dn>0.&&nr>0.){diffuseColor.rgb*=1.+dn*nr*(vnoise(vRest*vec3(1700.,420.,1700.))-.5)*.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.19,.07),dn*wSt*.7*nr);}
+    }
+  }
+#endif
+#if !defined(WEAR)||defined(SIMON2)
   if(K(1)||K(2)||K(7)||K(8)){
     float hs=1.-smoothstep(.0025,.006,vcPx),he=vEdge*${(HEM_RANGE/.04).toFixed(1)};
     diffuseColor.rgb*=1.-.2*(1.-smoothstep(0.,.08,he))-.1*hs*(1.-smoothstep(.02,.05,abs(he-.42)));
   }
+#endif
   if(K(0)){
     /* pores and unevenness come from one small tiled picture (poreTex), read
        at the level of detail of the pixel: no derivative, so no seam at the
@@ -10257,12 +10444,14 @@ function realShader(shader){
        front: a shadow along each edge, a line of stitches inside it, and
        buttons with a rim. The slack of the cloth shades it broadly. */
     float ax=abs(vRest.x),sk=1.-smoothstep(.0018,.005,vcPx);
+#ifndef WEAR
     if(vRest.z>.02&&vRest.y<1.49){
       diffuseColor.rgb*=1.-(.05+.25*sk)*(1.-smoothstep(.0006,.0026,abs(ax-.0172)));
       diffuseColor.rgb*=1.-.1*sk*(1.-smoothstep(.0004,.0011,abs(ax-.0125)))*step(.35,fract(vRest.y*380.));
       float bd=length(vec2(vRest.x,mod(vRest.y-1.02,.09)-.045));
       diffuseColor.rgb*=1.-.34*sk*(1.-smoothstep(.0007,.0019,abs(bd-.0056)))-.1*(1.-smoothstep(.004,.0055,bd));
     }
+#endif
     diffuseColor.rgb*=.93+.12*vnoise(vRest*vec3(17.,6.,17.)+3.);
   }else if(K(10)){
     /* Simon's lashes, cut out by their picture; further off they keep more
@@ -10323,7 +10512,12 @@ function realShader(shader){
     float lw=.5+.5*sin(az*9.+1.7*sin(az*4.));
     if(vEdge<.03+.3*lh*lw+.1*lw+.2*lp*lp+.24*sr*sr)discard;
   }`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
-  roughnessFactor=K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.74:K(7)?.8:K(9)?.24:.74;
+#ifdef WEAR
+#define SHOE(q) (abs(wSub-q)<.5)
+#else
+#define SHOE(q) false
+#endif
+  roughnessFactor=K(4)&&SHOE(5.)?.92:K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.74:K(7)?.8:K(9)?.24:.74;
   /* skin shines where it is oiliest — forehead, nose, the top of the
      cheekbones (the T) — and is matte elsewhere */
   if(K(0)&&vRest.y>1.55){
@@ -10380,6 +10574,7 @@ function realShader(shader){
      bodyShadow() below and in the elbow's fold. */
   shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>",
     "#include <normal_fragment_maps>\n"+
+    "#ifdef WEAR\n  if(wN.x!=0.||wN.y!=0.){vec3 wT=normalize(vRestN-normal*dot(vRestN,normal));normal=normalize(wT*wN.x+cross(normal,wT)*wN.y+normal*sqrt(max(.08,1.-dot(wN,wN))));}\n#endif\n"+
     "#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300\n"+
     "  {\n"+
     "    float hh=0.,bs=0.;\n"+
@@ -10395,6 +10590,15 @@ function realShader(shader){
     "        else hh=vnoise(vRest*vec3(900.,1400.,900.));\n"+
     "        hh*=mk;\n"+
     "      }\n"+
+    /* what a tailor adds (characters audit, lot 7): the twill of a trouser
+       leg, the ribs of a neckband, a hem and a cuff, the topstitch 3.5 mm
+       inside the edge of a collar, a cuff, a placket */
+    "#ifdef WEAR\n"+
+    "      if(mk>0.&&K(3))hh+=mk*(.5+.5*sin((vRest.x*.6+vRest.z*.6+vRest.y)*3600.))*.55;\n"+
+    "      if(fo>0.&&wSub>.5&&wSub<1.5&&vKind<3.){hh+=fo*4.*sin(atan(vRest.x,vRest.z+.012)*112.);bs=max(bs,.00011);}\n"+
+    "      if(fo>0.&&K(2)&&wSub<.5&&vEdge<.53){hh+=fo*5.*sin(ribPh(vRest)*.5);bs=max(bs,.00011);}\n"+
+    "      if(mk>0.&&wSub>2.5&&wSub<3.5)hh-=mk*14.*wSt;\n"+
+    "#endif\n"+
     /* (characters audit, lot 1: the masks below fade. They were step()s, and
        this is a HEIGHT whose slope is taken on screen: at each step the
        slope was infinite, one pixel wide — the white dashed lines on every
@@ -10403,7 +10607,7 @@ function realShader(shader){
        bunches over a belt, the lap, the back of the knee — laid on the rest
        pose, so they ride the body like a baked fold map would (DA audit
        phase 3: without a pleat, a garment reads as paint on a body) */
-    "      if(DRAWN(fo>0.&&(K(1)||K(2)||K(7)||K(8)))||fo>0.&&K(3)){\n"+
+    "#if !defined(WEAR)\n      if(DRAWN(fo>0.&&(K(1)||K(2)||K(7)||K(8)))||fo>0.&&K(3)){\n"+
     "        float ax=abs(vRest.x);\n"+
     "        float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*smoothstep(-.085,-.045,vRest.z);\n"+
     "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*smoothstep(-.03,.02,vRest.z)*(1.-smoothstep(.135,.165,ax));\n"+
@@ -10419,8 +10623,10 @@ function realShader(shader){
     /* a shirt is thin and hangs: long soft pleats off the shoulders */
     "        if(K(8))fold+=(vnoise(vRest*vec3(38.,8.,38.))-.5)*2.6;\n"+
     "        hh+=fold*9.*fo;bs=max(bs,.00012);\n"+
-    "      }\n"+
+    "      }\n#endif\n"+
     "    }\n"+
+    /* leather remembers the step: three or four creases across the shoe where the toes bend */
+    "#ifdef WEAR\n    if(K(4)&&SHOE(4.)&&vRest.y<.12&&vRest.y>.03){float cz=vRest.z-.122+(vnoise(vRest*70.)-.5)*.010;hh=sin(cz*850.)*exp(-cz*cz*5200.)*(1.-smoothstep(.002,.005,vcPx));bs=.00042;}\n#endif\n"+
     "    vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);\n"+
     "    vec2 dh=vec2(dFdx(hh),dFdy(hh))*bs;\n"+
     "    if(dh.x!=0.||dh.y!=0.){\n"+
@@ -10458,7 +10664,7 @@ function realShader(shader){
     "#define getShadow(a,b,c,d,e) bodyShadow(a,b,c,d,e,dot(geometry.normal,directLight.direction))\n#define getPointShadow(a,b,c,d,e,f,g) 1.\n#include <lights_fragment_begin>");
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+bodyAmbient(sonde));
   shader.fragmentShader=shader.fragmentShader.replace("#include <aomap_fragment>",
-    "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=mix(ENV_MATTE,ENV_OILY,skG)*(1.+ENV_DARK*skD);\n"+
+    "#include <aomap_fragment>\n#ifdef WEAR\n  if(wSub>.5&&!K(4)){reflectedLight.indirectSpecular*=.25;reflectedLight.directSpecular*=.3;}   /* a hem's edge is a millimetre and a half wide: no white thread along it */\n#endif\n  if(K(0))reflectedLight.indirectSpecular*=mix(ENV_MATTE,ENV_OILY,skG)*(1.+ENV_DARK*skD);\n"+
     "#ifndef SIMON2\n  if(K(0)){reflectedLight.indirectSpecular*=1.-.92*vSkK.w;reflectedLight.directSpecular*=1.-.8*vSkK.w;}   /* a scalp under hair is not a dark skin: it does not shine */\n#endif\n"+
 
     /* hair: the ring of sheen where the strands run across the view (a
@@ -10671,6 +10877,7 @@ function realMaterial(rig){
   m.userData.uFaceC={value:new THREE.Vector4(md.furrow,md.cheek,md.lowerUp,md.upperUp)};
   m.userData.uBay=BAY;
   if(traitsFor(rig).head){m.defines=Object.assign({},m.defines,{HEADS:""});m.userData.uLid={value:new THREE.Vector2(0,0)};m.userData.uEye={value:new THREE.Vector3(.031,1.646,.0896)};}
+  if(wardrobe(rig)){m.defines=Object.assign({},m.defines,{WEAR:""});m.userData.uBendA={value:new THREE.Vector4()};m.userData.uBendB={value:new THREE.Vector4()};}
   m.userData.uBreath={value:0};
   m.userData.uHead={value:new THREE.Vector4(0,1.66,.005,1)};
   m.userData.uShade={value:QUALITY.name==="low"&&rig.id!=="simon"?0:1};
@@ -10855,7 +11062,7 @@ function headEyes(rig){
   if(rig.sock){rig.J.head.remove(rig.sock);rig.sock.geometry.dispose();rig.sock=null;}
   const shut=e=>Math.min(1.02,Math.max(0,e.lid.rotation.x)/.93+Math.max(0,e.eg.rotation.x)*.35);
   const wink=()=>u.uLid.value.set(shut(rig.eyes[0]),shut(rig.eyes[1]));
-  rig.body.onBeforeRender=wink;if(rig.bodyLo)rig.bodyLo.onBeforeRender=wink;
+  const both=()=>{wink();bendCloth(rig);};rig.body.onBeforeRender=both;if(rig.bodyLo)rig.bodyLo.onBeforeRender=both;
 }
 function realEyes(rig){
   if(traitsFor(rig).head){headEyes(rig);return;}
@@ -10979,6 +11186,82 @@ function redress(rig){
    band of cloth 5 cm tall and 2 thick makes two turns over it, the second
    lower and outside the first; its end crosses in front and lies on the
    chest, following it down. In the chest joint's own frame. */
+/* the same scarf as a length of folded cloth (characters audit, lot 7): four
+   pleats run along it, two turns lie one on the other, both ends hang in
+   front, flat, wider toward the bottom, and end in fringes. The colour is
+   his (Simon keeps the light ones). */
+function woolScarf(rig){
+  const g=rig.body.geometry,V=g.attributes.position.array,K=g.attributes.kind.array,C=rig.restJ.chest;
+  const N=48,Y0=rig.restJ.neck[1]-.045,R=new Float32Array(N),cz=-.004,P=[],F=[],NX=22,NY=30,H=new Float32Array(NX*NY).fill(-1);
+  for(let i=0;i<K.length;i++){
+    if(K[i]===6||K[i]===11)continue;
+    const x=V[i*3],y=V[i*3+1],z=V[i*3+2],q=Math.hypot(x,z-cz);
+    if(Math.abs(y-Y0)<.035&&q<(z<cz?.092:.082)){const a=Math.floor((Math.atan2(x,z-cz)/Math.PI*.5+.5)*N)%N;if(q>R[a])R[a]=q;}
+    const a=Math.floor((x+.11)/.01),b=Math.floor((Y0-y)/.015);
+    if(a>=0&&a<NX&&b>=0&&b<NY&&z>0&&z>H[a+b*NX])H[a+b*NX]=z;
+  }
+  let S=Array.from(R,(v,a)=>Math.max(v,R[(a+1)%N],R[(a+N-1)%N],.05));
+  for(let k=0;k<4;k++)S=S.map((v,a)=>(v*2+S[(a+1)%N]+S[(a+N-1)%N])/4);
+  const at=a=>{const q=(((a/Math.PI*.5+.5)*N-.5)%N+N)%N,i=Math.floor(q),t=q-i;return S[i%N]*(1-t)+S[(i+1)%N]*t;};
+  /* the front of the chest, its hollows bridged */
+  let Z=H;for(let k=0;k<3;k++)Z=Z.map((v,c)=>{const a=c%NX,b=(c-a)/NX;let m=v;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const x=a+i,y=b+j;if(x>=0&&x<NX&&y>=0&&y<NY)m=Math.max(m,Z[x+y*NX]-.0025*(Math.abs(i)+Math.abs(j)));}return m;});
+  const zAt=(x,y)=>{const a=Math.max(0,Math.min(NX-1.01,(x+.11)/.01-.5)),b=Math.max(0,Math.min(NY-1.01,(Y0-y)/.015-.5)),i=Math.floor(a),j=Math.floor(b),s=a-i,t=b-j,q=(i,j)=>Z[i+j*NX];
+    return (q(i,j)*(1-s)+q(i+1,j)*s)*(1-t)+(q(i,j+1)*(1-s)+q(i+1,j+1)*s)*t;};
+  const put=p=>{P.push(p[0]-C[0],p[1]-C[1],p[2]-C[2]);return P.length/3-1;};
+  /* rows of points that close on themselves; `inn` says where inside is */
+  const skin=(rows,inn,cap)=>{
+    const M=rows[0].length,v0=P.length/3,q=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+    rows.forEach(r=>r.forEach(put));
+    let sum=0;const T=[];
+    for(let i=0;i<rows.length-1;i++)for(let k=0;k<M;k++){
+      const A=rows[i][k],B=rows[i][(k+1)%M],D=rows[i+1][k];
+      a.set(B[0]-A[0],B[1]-A[1],B[2]-A[2]);b.set(D[0]-A[0],D[1]-A[1],D[2]-A[2]);q.crossVectors(a,b);const c=inn[i];
+      sum+=q.x*(A[0]-c[0])+q.y*(A[1]-c[1])+q.z*(A[2]-c[2]);
+      const s=v0+i*M;T.push([s+k,s+(k+1)%M,s+M+k],[s+(k+1)%M,s+M+(k+1)%M,s+M+k]);
+    }
+    if(cap)for(const e of[0,rows.length-1])for(let k=1;k<M-1;k++){const s=v0+e*M;T.push(e?[s,s+k+1,s+k]:[s,s+k,s+k+1]);}
+    for(const t of T)if(sum>0)F.push(t[0],t[1],t[2]);else F.push(t[0],t[2],t[1]);
+  };
+  /* the band round the neck: a cushion with pleats on its outer side */
+  const M=26,turns=[],ins=[],n=120;
+  for(let i=0;i<=n;i++){
+    const t=i/n*2.06,a=.22+t*2*Math.PI,o=[Math.sin(a),0,Math.cos(a)],c=o[2],e=smooth01(0,8,Math.min(i,n-i)),over=smooth01(.75,1.2,t);
+    const q=at(Math.atan2(o[0],o[2]))+.0095+.0085*over+.002*Math.sin(a*2+1)-.012*(1-e);
+    const m=[o[0]*q,Y0+.014-.019*over-.013*c+.004*Math.sin(a*3+t),cz+c*q],O=[o[0]*.96,.26,c*.96],U=[-o[0]*.26,.96,-c*.26],th=.0092*(.4+.6*e),h=(.024+.003*Math.sin(a*2+t*2))*(.5+.5*e),row=[];
+    for(let k=0;k<M;k++){
+      const f=k/M*2*Math.PI,cs=Math.cos(f),w=Math.sin(f)*(1-.12*Math.abs(cs)),ou=cs>0?1:0;
+      const pl=ou*(1-w*w*.8)*.0036*Math.sin(w*9.5+1.6*Math.sin(a*1.1+t)+.5*Math.sin(a*4));
+      const u=Math.sign(cs)*Math.pow(Math.abs(cs),.65)*th+pl;
+      row.push([m[0]+O[0]*u+U[0]*w*h,m[1]+O[1]*u+U[1]*w*h,m[2]+O[2]*u+U[2]*w*h]);
+    }
+    turns.push(row);ins.push(m);
+  }
+  skin(turns,ins,true);
+  /* the ends: a sheet, front and back, laid on the chest */
+  const end=(x0,lean,len,lift,sd)=>{
+    const W=11,rows=[],inn=[],L=16,edge=[];
+    for(let i=0;i<=L;i++){
+      const t=i/L,y=Y0+.004-t*len,hw=.019+.021*smooth01(.02,.55,t),xm=x0+lean*t+.003*Math.sin(t*5+sd),row=[],th=.0021,zc=[];
+      const zz=x=>Math.max(zAt(x,y),zAt(x,y-.012),zAt(x,y+.012))+lift+.024*smooth01(.30,.02,t);
+      for(let k=0;k<W;k++){const u=k/(W-1)*2-1,x=xm+u*hw,f=.0040*(1-.45*t)*Math.sin(u*7.5+sd+.8*Math.sin(t*4+sd));zc.push([x,y+.004*u*u*t,zz(x)+f+.0042]);}
+      for(let k=0;k<W;k++)row.push([zc[k][0],zc[k][1],zc[k][2]+th]);
+      for(let k=W-1;k>=0;k--)row.push([zc[k][0],zc[k][1],zc[k][2]-th]);
+      rows.push(row);inn.push([xm,y,zc[5][2]]);if(i===L)edge.push(...zc);
+    }
+    skin(rows,inn,true);
+    /* the fringes, twisted yarns that never hang quite together */
+    const nf=13;
+    for(let j=0;j<nf;j++){
+      const q=j/(nf-1)*(edge.length-1),i=Math.min(edge.length-2,Math.floor(q)),f=q-i,a=edge[i],b=edge[i+1],p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f],l=.040+.007*Math.sin(j*2.4+sd),dx=.006*Math.sin(j*1.7+sd),yr=[],yi=[];
+      for(let k=0;k<4;k++){const t=k/3,r=.0019*(1-.35*t),y=p[1]+.003-l*t,x=p[0]+dx*t*t,z=Math.max(p[2]-.002*t,zAt(x,y)+lift+.0025)+.001*Math.sin(j+k*1.3);yr.push([[x+r,y,z],[x,y,z+r],[x-r,y,z],[x,y,z-r]]);yi.push([x,y,z]);}
+      skin(yr,yi,false);
+    }
+  };
+  end(.034,.012,.245,.0125,.4);end(.006,-.030,.175,.0055,2.1);
+  const G=new THREE.BufferGeometry();
+  G.setAttribute("position",new THREE.Float32BufferAttribute(P,3));G.setIndex(F);G.computeVertexNormals();
+  return G;
+}
 function scarfGeometry(rig){
   const g=rig.body.geometry,V=g.attributes.position.array,K=g.attributes.kind.array,C=rig.restJ.chest;
   const N=48,Y0=rig.restJ.neck[1]-.045,R=new Float32Array(N),cz=-.004,P=[],F=[];
@@ -11037,7 +11320,7 @@ function realProps(rig){
   J.chest.children.forEach(c=>{
     if(c.userData.acc==="apron")c.visible=false;          /* the cloth one replaces it */
     if(c.userData.acc==="scarf"){
-      c.geometry=scarfGeometry(rig);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);
+      c.geometry=wardrobe(rig)?woolScarf(rig):scarfGeometry(rig);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);
     }
   });
   if(rig.id==="courier"){
@@ -11115,10 +11398,10 @@ function realizeRig(rig){
     rig.root.add(lod);
     /* identity bind: the vertices are already in root space, and attached
        mode re-inverts the mesh's own world matrix every frame */
-    far.bind(skel,I4);
+    far.bind(skel,I4);far.onBeforeRender=()=>bendCloth(rig);
     rig.bodyLo=far;rig.lod=lod;
   }else rig.root.add(body);
-  body.bind(skel,I4);
+  body.bind(skel,I4);body.onBeforeRender=()=>bendCloth(rig);
   rig.body=body;
   /* rest offsets from the file — the mesh's anatomy, this person's shape */
   applyRest(rig);
@@ -11136,6 +11419,12 @@ const HAIR_FILE=USE_REAL_PEOPLE&&!/[?&]cheveux=anciens\b/.test(location.search)?
 const HEAD_FILE=USE_REAL_PEOPLE&&!/[?&]tetes=anciennes\b/.test(location.search)?fetch("tetes.bin").then(r=>{
   if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
 }).catch(e=>{console.warn("[vc] tetes.bin failed — one head for all:",e);return null;}):Promise.resolve(null);
+/* and the clothes: without them, everybody wears those of people.bin */
+const OLD_CLOTHES=/[?&](vetements=anciens|tetes=anciennes)\b/.test(location.search);
+const WEAR_FILE=USE_REAL_PEOPLE&&!OLD_CLOTHES?Promise.all([fetch("vetements.bin").then(r=>{
+  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
+}),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("no folds"));i.src=QUALITY.name==="low"?"plis-1k.webp":"plis.webp";})])
+.catch(e=>{console.warn("[vc] vetements.bin failed — the old clothes it is:",e);return null;}):Promise.resolve(null);
 const SKIN_FILE=new Promise(ok=>{
   if(!USE_REAL_PEOPLE||/[?&]tetes=anciennes\b/.test(location.search))return ok(null);
   const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{console.warn("[vc] peaux.jpg failed — painted lips");ok(null);};i.src="peaux.jpg";
@@ -11143,11 +11432,12 @@ const SKIN_FILE=new Promise(ok=>{
 if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
   if(!r.ok)throw new Error("HTTP "+r.status);
   return bootBytes(r,"people",1.2e6);
-}).then(b=>Promise.all([b,HAIR_FILE,HEAD_FILE,SKIN_FILE])).then(function(got){
+}).then(b=>Promise.all([b,HAIR_FILE,HEAD_FILE,SKIN_FILE,WEAR_FILE])).then(function(got){
   parsePeople(got[0]);
   if(got[3])REAL.skins=got[3];
   if(got[2])try{parseHeads(got[2]);}catch(e){REAL.heads=null;console.warn("[vc] tetes.bin unread:",e);}
   if(got[1])try{parseHair(got[1]);}catch(e){REAL.locks=null;console.warn("[vc] coiffures.bin unread:",e);}
+  if(got[4])try{parseWardrobe(got[4][0],got[4][1]);}catch(e){REAL.wear=null;console.warn("[vc] vetements.bin unread:",e);}
   REAL.ready=true;
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
@@ -22150,7 +22440,7 @@ function simonGeometry(p,old){
   for(let f=0;f<ix.length;f+=3)if(low(K[ix[f]])&&low(K[ix[f+1]])&&low(K[ix[f+2]]))for(let c=0;c<3;c++){const v=ix[f+c];if(map[v]<0)map[v]=n+m++;legs.push(map[v]);}
   const N=n+m,pos=new Float32Array(N*3),nor=new Float32Array(N*3),base=new Float32Array(N*3),uv=new Uint16Array(N*2).fill(65535),
     col=new Uint16Array(N*3),kin=new Uint8Array(N),si=new Uint8Array(N*4),sw=new Uint8Array(N*4),fw=new Uint8Array(N*4),fx=new Int8Array(N*4),
-    sk=new Uint8Array(N*4),lid=new Float32Array(N*2);
+    sk=new Uint8Array(N*4),lid=new Float32Array(N*2),wd=O.clothA&&new Int8Array(N*4),wa=O.clothA&&new Uint16Array(N*4);
   for(let i=0;i<n*3;i++)pos[i]=h.lo[i%3]+(p.pos[i]+32768)/65535*h.span[i%3];
   for(let i=0;i<n;i++)for(let k=0;k<3;k++)nor[i*3+k]=p.nrm[i*4+k]/127;
   const L=new Uint16Array(256);for(let i=0;i<256;i++){const c=i/255;L[i]=65535*(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));}
@@ -22163,12 +22453,12 @@ function simonGeometry(p,old){
     for(let k=0;k<3;k++){pos[q*3+k]=O.position.array[v*3+k];nor[q*3+k]=O.normal.array[v*3+k];base[q*3+k]=O.base.array[v*3+k];col[q*3+k]=O.color.array[v*3+k];}
     kin[q]=K[v];
     /* what the coat covers steps back from it: seated, the crease of the hip came through the hem */
-    if(K[v]===3){const y=O.base.array[v*3+1],d=.016*Math.min(1,Math.max(0,(y-.76)/.06));for(let k=0;k<3;k++)pos[q*3+k]-=nor[q*3+k]*d;}
-    for(let k=0;k<4;k++){si[q*4+k]=O.skinIndex.array[v*4+k];sw[q*4+k]=O.skinWeight.array[v*4+k];fw[q*4+k]=O.faceW.array[v*4+k];fx[q*4+k]=O.faceX.array[v*4+k];sk[q*4+k]=O.skinK.array[v*4+k];}
+    if(K[v]===3||wd&&K[v]>3){const y=O.base.array[v*3+1],d=.016*Math.min(1,Math.max(0,(y-.76)/.06));for(let k=0;k<3;k++)pos[q*3+k]-=nor[q*3+k]*d;}
+    for(let k=0;k<4;k++){si[q*4+k]=O.skinIndex.array[v*4+k];sw[q*4+k]=O.skinWeight.array[v*4+k];fw[q*4+k]=O.faceW.array[v*4+k];fx[q*4+k]=O.faceX.array[v*4+k];sk[q*4+k]=O.skinK.array[v*4+k];if(wd){wd[q*4+k]=O.hairT.array[v*4+k];wa[q*4+k]=O.clothA.array[v*4+k];}}
   }
   const g=new THREE.BufferGeometry(),A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,!!z));
   A("position",pos,3);A("normal",nor,3);A("base",base,3);A("uv",uv,2,1);A("color",col,3,1);A("kind",kin,1);A("skinIndex",si,4);A("skinWeight",sw,4,1);
-  A("faceW",fw,4,1);A("faceX",fx,4,1);A("skinK",sk,4,1);A("lidA",lid,2);
+  A("faceW",fw,4,1);A("faceX",fx,4,1);A("skinK",sk,4,1);A("lidA",lid,2);if(wd){A("hairT",wd,4,1);A("clothA",wa,4,1);}
   const I=N<65536?new Uint16Array(p.index.length+legs.length):new Uint32Array(p.index.length+legs.length);
   I.set(p.index);I.set(legs,p.index.length);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
   return g;
@@ -22212,6 +22502,8 @@ const SIMON_FINGERS={
 };
 function adoptSimon(p,tex){
   const rig=simonRig,J=rig.J,h=p.h,P=h.joints,B=h.bones;
+  /* from the wardrobe he takes the trousers and the shoes; coat, shirt, face and hair are his */
+  if(REAL.wear){rig.wear=true;const o=rig.body.geometry;rig.body.geometry=dressGeometry(rig,0);o.dispose();}
   const mat=realMaterial(rig),F=h.eye;
   mat.defines=Object.assign({},mat.defines,{SIMON2:""});
   mat.map=tex[0];mat.normalMap=tex[1];
@@ -22241,7 +22533,7 @@ function adoptSimon(p,tex){
   const body=new THREE.SkinnedMesh(g,mat);body.castShadow=body.receiveShadow=true;
   if(rig.lod)rig.root.remove(rig.lod);else rig.root.remove(rig.body);
   rig.body.geometry.dispose();if(rig.bodyLo)rig.bodyLo.geometry.dispose();
-  rig.root.add(body);body.bind(skel,new THREE.Matrix4());
+  rig.root.add(body);body.bind(skel,new THREE.Matrix4());if(rig.wear)body.onBeforeRender=()=>bendCloth(rig);
   rig.body=body;rig.bodyLo=rig.lod=null;
   const H=P.head;rig.restJ=Object.assign({},rig.restJ);for(const n in REAL_PARENT)rig.restJ[n]=P[n];rig.restJ.pelvis=P.pelvis;
   rig.legLen=P.hipR[1]-P.ankleR[1];

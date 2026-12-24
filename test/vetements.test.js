@@ -210,7 +210,7 @@ test('shoes are leather, and linearised', () => {
     assert(lum(up) < 0.09, 'a pale shoe: ' + up.toString(16));
     assert(lum(sole) < lum(up), 'a sole lighter than its shoe: ' + sole.toString(16));
   }
-  assert(/UP=rgb\(lin\(out\.shoe\[0\]\)\)/.test(html), 'the shoes are handed over raw again: they come out three times too light');
+  assert(/UP=rgb\(lin\(SHOE\[0\]\)\)/.test(html) && /SHOE=PAIR\?PAIR\.slice\(1\):out\.shoe/.test(html), 'the shoes are handed over raw again: they come out three times too light');
 });
 test('nobody has grey eyes, and hair and eyes go with the skin', () => {
   const pool = table('REAL_SKIN_POOL'), hair = table('REAL_SKIN_HAIR'), eye = table('REAL_SKIN_EYE'), hp = table('REAL_HAIR_POOL');

@@ -155,6 +155,11 @@ coiffures.bin       Everybody's hair but Simon's, as locks, with the brows and t
 tetes.bin           One head per regular (420 KB) and peaux.jpg, the detail of four skins
                     (52 KB), built by people/tetes/ from CC0 sources; without them the
                     old common head is worn (?tetes=anciennes shows it)
+vetements.bin       Clothes cut from patterns and dropped as cloth (1.9 MB): tee, sweater,
+                    shirt, trousers, four pairs of shoes, two aprons; plis.webp, their
+                    folds standing and seated (198 KB, 80 KB on a phone), built by
+                    people/vetements/; without them the clothes of people.bin are worn
+                    (?vetements=anciens shows them)
 simon.bin           Simon's own body, coat and hair (1.1 MB), and simon-peau / simon-relief
                     .webp, its colour and relief (half-size -1k for phones), built by
                     people/simon/ from CC0 sources; the shared body is his fallback

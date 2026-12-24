@@ -1045,6 +1045,27 @@ mesh not in the repo — see `people/README.md`).
   and glances still move them. **(6)** Skin under hair (`skinK.w`) is out of the
   dark-skin correction, and its colour is worked out unrounded: a shaved head
   came out olive. `node test/tetes.test.js` checks it.
+- **Clothes are cut from patterns** (characters audit, lot 7, 2026-12-24).
+  `vetements.bin` holds ten garments (tee, sweater, shirt, trousers, four pairs
+  of shoes, two aprons), each in two weights, `plis.webp` their folds, standing
+  on the left half and seated on the right. Built in Blender from a cut round
+  the body, dropped as cloth: `people/vetements/README.md`. `wardrobe(rig)`
+  says who wears them: whoever has a head of the lot 6, and Simon from the
+  waist down (`rig.wear`, set in `adoptSimon()` only). **(1)** The colours are
+  Simon's choice and did not move; the hollow of the folds is made up for in
+  the shader (`FOLD_AO`), or everybody comes out 5 % darker. Measure before
+  touching either. **(2)** Folds follow the joints: `bendCloth()` gives the
+  angles, `skinK.xyw` what each point listens to, `clothA` its place in the
+  picture and the distance to its edge, `hairT` what sitting moves.
+  **(3)** What is covered is not drawn: `hide` per point of the body,
+  `underTop()` for the waist and behind an apron. A thigh that comes through an
+  apron or a gap at the waist is settled there. **(4)** The lighter meshes read
+  the cloth of their OWN side (`lighter()` in finitions.py): the nearest one is
+  the wrong one under the arm, a web of triangles as soon as it is raised.
+  **(5)** Under `WEAR` the shader draws no fold, seam or placket any more;
+  `SIMON2` keeps them for his coat. **(6)** `?vetements=anciens`, or a missing
+  file, gives the old clothes to the last bit. Television, game and
+  `?simon=ancien` always wear them. `node test/patrons.test.js` checks it.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
   a shade per heel, per ball of the foot, per hand on a table, one draw call.
   Move a table top and move its line in `BOARDS`; `node test/peau.test.js`

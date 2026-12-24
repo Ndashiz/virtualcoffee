@@ -403,6 +403,8 @@ people/             Le pipeline Blender hors ligne qui écrit people.bin
 coiffures.bin       Les cheveux de tous sauf Simon, en mèches, avec les sourcils et la barbe
                     longue (665 Ko), fabriqués par people/coiffures/ ; sans lui, les
                     anciennes coiffures (?cheveux=anciens les montre)
+vetements.bin       Les vêtements coupés sur patron (1,9 Mo) et plis.webp, leurs plis
+                    debout et assis (198 Ko, 80 Ko au téléphone)
 tetes.bin           Une tête par habitué (420 Ko) et peaux.jpg, le grain de quatre peaux
                     (52 Ko), fabriqués par people/tetes/ à partir de sources CC0 ; sans
                     eux, l'ancienne tête commune (?tetes=anciennes la montre)
@@ -1573,6 +1575,34 @@ La télévision et le jeu gardent leurs visages d'avant.
 Poids : 580 Ko de plus, chargés avec les personnages. Coût : 0,3 à 0,6 ms par
 image. `?tetes=anciennes` montre les anciennes, qui restent le secours.
 Contrôle : `test/tetes.test.js`.
+
+### Audit des personnages, lot 7 : vêtements et chaussures (2026-12-24)
+
+De vrais patrons à la place d'un corps repeint. T-shirt, pull, chemise et
+pantalon sont coupés autour du corps avec de l'aisance, puis lâchés comme du
+tissu dans Blender, une fois debout, une fois assis ; leurs plis sont dans
+`plis.webp` et passent de l'un à l'autre selon l'angle des coudes, des hanches
+et des genoux. Cousus dessus : col à pied et pointes ouvert d'un bouton,
+poignets, patte et boutons (de corne sur la chemise noire), bord-côte,
+ceinture, passants, boucle, poches, braguette, ourlets rentrés. Quatre paires :
+baskets de toile, derbys, bottines, mocassins, avec semelle, talon, lacets et
+un pli de marche dans le cuir. Le tablier du serveur est noué dans le dos,
+celui de la barista a une bavette, une poche et un torchon. L'écharpe fait deux
+tours, avec des franges. Le jean se distingue du chino : fil ocre, trame
+blanche, genoux passés.
+
+Les couleurs n'ont pas bougé, à la demande de Simon. Mesuré sur les pixels des
+vêtements de dix personnes, de face, de trois quarts et de dos : hauts 11 % plus
+clairs en moyenne (les tabliers couvrent mieux ; sans eux, 3 %), pantalons 2 %.
+Il a reçu le pantalon et les derbys ; veste, chemise, visage et cheveux sont
+les siens, au bit près, et `?simon=ancien` n'a pas changé d'un point.
+
+Coût, M4, plan assis, lot 6 contre lot 7 dans la même série : 15,8 ms et
+17,2 ms, soit 1,3 ms de plus, dont 0,4 pour l'image des plis. Poids : 2,1 Mo de
+plus au premier chargement. `?vetements=anciens`, ou un fichier absent, rend
+les anciens vêtements à l'identique (vérifié point par point). Pas vérifié : un
+vrai téléphone. Reste : un pli un peu froissé sous l'aisselle quand le bras est
+levé, et le bord du tablier qu'une cuisse effleure au plus grand du pas.
 
 ### Le visage suit la parole (2026-10-01)
 
