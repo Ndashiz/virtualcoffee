@@ -150,8 +150,11 @@ people.bin          The cast's bodies, clothes and hair — one skinned mesh per
                     two levels of detail (~1.1 MB, built by people/)
 people/             The offline Blender pipeline that writes people.bin
 coiffures.bin       Everybody's hair but Simon's, as locks, with the brows and the long
-                    beard (555 KB), built by people/coiffures/; without it the shells
+                    beard (665 KB), built by people/coiffures/; without it the shells
                     of people.bin are worn (?cheveux=anciens shows them)
+tetes.bin           One head per regular (420 KB) and peaux.jpg, the detail of four skins
+                    (52 KB), built by people/tetes/ from CC0 sources; without them the
+                    old common head is worn (?tetes=anciennes shows it)
 simon.bin           Simon's own body, coat and hair (1.1 MB), and simon-peau / simon-relief
                     .webp, its colour and relief (half-size -1k for phones), built by
                     people/simon/ from CC0 sources; the shared body is his fallback

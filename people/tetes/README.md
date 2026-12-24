@@ -1,0 +1,22 @@
+# Everybody's head
+
+The cast shared one head (`people.bin`). Since lot 6 of the characters audit
+(2026-12-24) the nine regulars have their own; Simon, the television and the
+game do not use these.
+
+    blender -b -P people/tetes/tetes.py          # 14 s: tetes.bin
+    python3 -I people/tetes/peaux.py "$(python3 -m site --user-site)"   # peaux.jpg
+    blender -b -P people/coiffures/coiffures.py  # 27 s: the hair, on the new skull
+
+| file | what it is |
+|---|---|
+| `tetes.json` | the sliders of each face: the only thing to touch to change a person |
+| `tetes.py` | shapes MakeHuman's base, lays it on the old landmarks, stores what each differs by |
+| `peaux.py` | the fine detail of four skins, grey = no change |
+| `voir.py` | quick look, no page needed (`out/`, not committed) |
+
+**Sources**, outside the repository, in `~/dev/virtualcoffee-sources/`:
+MakeHuman's base mesh and targets, and four skins of its community pack
+`skins02_cc0.zip`. All CC0: see `../simon/LICENCE-MAKEHUMAN.md`.
+
+`node test/tetes.test.js` checks the file and what the page makes of it.

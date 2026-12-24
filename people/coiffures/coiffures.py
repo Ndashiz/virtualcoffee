@@ -11,7 +11,8 @@ bytes. index.html (parseHair) makes the two edges, the normals and the light
 version from that, so seven styles weigh about what one used to.
 
   blender -b -P coiffures.py            writes ../../coiffures.bin
-Reads only ../../people.bin: the body and the jumper the hair lies on.
+Reads ../../people.bin (the body and the jumper the hair lies on) and
+../../tetes.bin (the skull, the ears, the brows and the jaw): run tetes.py first.
 Simon is not in here and must not be: his hair is the old curly shell, his choice."""
 import bpy, os, sys, json, struct, time
 import numpy as np
@@ -31,12 +32,21 @@ def vnormals(V, T):
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V)
     for k in range(3): np.add.at(N, T[:, k], f)
     return unit(N)
-B, BT = mesh("body"); k = (B[BT][:, :, 1].min(1) > 1.26) & (np.abs(B[BT][:, :, 0]).max(1) < .20); BT = BT[k]
-EAR = lambda P: (np.abs(P[:, 0]) > .070) & (P[:, 1] > 1.588) & (P[:, 1] < 1.658) & (P[:, 2] > -.030) & (P[:, 2] < .021)
+B, BT = mesh("body"); BSI, BSW = (chunk("body." + k)[0].reshape(-1, 4) for k in ("skinIndex", "skinWeight"))
+# since lot 6 the cast wears the heads of tetes.bin: one skull for all, so one head to grow this on (index.html, parseHeads, joins them the same way)
+raw2 = open(os.path.join(ROOT, "tetes.bin"), "rb").read(); h2 = struct.unpack("<I", raw2[4:8])[0]; H2 = json.loads(raw2[8:8 + h2])
+c2 = lambda k: (lambda c: np.frombuffer(raw2, {"i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}[c["t"]], c["n"], 8 + h2 + c["off"]))(H2["chunks"][k])
+hv = np.array(H2["lo"]) + (c2("pos").reshape(-1, 3).astype(float) + 32768) / 65535 * np.array(H2["span"]); ht = c2("index").reshape(-1, 3).astype(int); ht = ht[(c2("kind")[ht] == 0).all(1)]
+r = np.hypot(B[:, 0], B[:, 2] - H2["zc"]); gone = (B[:, 1] > np.interp(np.degrees(np.arctan2(np.abs(B[:, 0]), B[:, 2] - H2["zc"])), np.arange(0, 181, 10), H2["seam"])) & ((B[:, 1] > 1.54) | (r < .125)) & (B[:, 1] > 1.40)
+B0, BT0 = B.copy(), BT.copy()                                                           # the head people.bin came with: still worn on the television, in the game, and by all without tetes.bin
+BT = np.vstack([BT[~gone[BT].all(1)], ht + len(B)]); B = np.vstack([B, hv]); BSI, BSW = np.vstack([BSI, c2("si").reshape(-1, 4)]), np.vstack([BSW, c2("sw").reshape(-1, 4)])
+B[:len(gone)][gone & ~np.isin(np.arange(len(gone)), BT)] = [0, 0, -9]                        # points no face uses any more: out of every search
+k = (B[BT][:, :, 1].min(1) > 1.26) & (np.abs(B[BT][:, :, 0]).max(1) < .20); BT = BT[k]
+EAR = lambda P: (np.abs(P[:, 0]) > .0725) & (P[:, 1] > 1.590) & (P[:, 1] < 1.669) & (P[:, 2] > -.022) & (P[:, 2] < .032)
 def no_ears(V, T):
     """the skull with its ears ironed flat: what hair that covers them is laid on"""
-    V = V.copy(); e = np.unique(np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); m = EAR(V)
-    for _ in range(400):
+    V = V.copy(); e = np.unique(np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); m = (np.abs(V[:, 0]) > .055) & (V[:, 1] > 1.585) & (V[:, 1] < 1.674) & (V[:, 2] > -.030) & (V[:, 2] < .036)      # all of it, the fold behind it and the hollow too
+    for _ in range(1500):
         a, c = np.zeros_like(V), np.zeros(len(V))
         for i, j in ((0, 1), (1, 0)): np.add.at(a, e[:, i], V[e[:, j]]); np.add.at(c, e[:, i], 1)
         V[m] = (a / np.maximum(c, 1)[:, None])[m]
@@ -51,10 +61,10 @@ class Near:
             k = np.clip([1 - x - y, x, y], 0, 1); m = k @ s.N[[a, b, c]]; L[i], M[i] = q, m / (np.linalg.norm(m) or 1)
         return L, M, ((P - L) * M).sum(1)
 SV, ST = mesh("sweater"); k = (SV[ST][:, :, 1].min(1) > 1.26) & (np.abs(SV[ST][:, :, 0]).max(1) < .24); ST = ST[k]
-V0 = no_ears(B, BT); SK = Near(V0, BT); m = EAR(B); SK.N[m] = unit(np.c_[np.sign(B[m, 0]), (B[m, 1] - 1.64) * 4, B[m, 2] * 5])     # ironed flat, an ear is still creased: its normals are the temple's
+V0 = no_ears(B, BT); SK = Near(V0, BT); m = (np.abs(B[:, 0]) > .055) & (B[:, 1] > 1.585) & (B[:, 1] < 1.674) & (B[:, 2] > -.030) & (B[:, 2] < .036); SK.N[m] = unit(np.c_[np.sign(B[m, 0]), (B[m, 1] - 1.64) * 4, B[m, 2] * 5])     # ironed flat, an ear is still creased: its normals are the temple's
 SW = Near(np.vstack([V0, SV]), np.vstack([BT, ST + len(B)]))                             # and what she wears, for hair that reaches it
 BODY = Near(B, BT); C = np.array([0, 1.665, .012])
-WI = np.vstack([chunk(m + ".skinIndex")[0].reshape(-1, 4) for m in ("body", "sweater")]); WW = np.vstack([chunk(m + ".skinWeight")[0].reshape(-1, 4) for m in ("body", "sweater")]).astype(float); HEAD = H["bones"].index("head")
+WI = np.vstack([BSI, chunk("sweater.skinIndex")[0].reshape(-1, 4)]); WW = np.vstack([BSW, chunk("sweater.skinWeight")[0].reshape(-1, 4)]).astype(float); HEAD = H["bones"].index("head")
 def moved_by(q, hd):
     """a lock that hangs goes with the cloth it lies on: what is not the head's share is shared as the jumper is there"""
     d = ((SW.V[None] - q[:, None]) ** 2).sum(2); near4 = np.argsort(d, 1)[:, :6]; W = np.zeros((len(q), len(H["bones"])))
@@ -99,7 +109,7 @@ def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0
             want = unit(want + np.c_[sd * 1.6 * q, 0 * q, -.5 * q])
         if fall is not None: want = unit(want + fall(P))                             # over a shoulder or behind it
         d = unit(d * stiff + want * (1 - stiff)); Q = P + d * dl[:, None]; L, N, D = near(Q); hh = h(Q, s + dl)
-        if ears: e = np.exp(-(((Q[:, 1] - 1.625) / .036) ** 2 + ((Q[:, 2] + .004) / .034) ** 2)) * (np.abs(Q[:, 0]) > .05); hh = hh + ears * e
+        if ears: e = np.exp(-(((Q[:, 1] - 1.630) / .036) ** 2 + ((Q[:, 2] - .006) / .034) ** 2)) * (np.abs(Q[:, 0]) > .05); hh = hh + ears * e
         low = D < hh; Q[low] += (N * (hh - D)[:, None])[low]
         if cling: hi = ~low; Q[hi] -= (N * ((D - hh) * cling * sm(hug - .02, hug + .02, Q[:, 1]))[:, None])[hi]          # below the jaw it hangs, it does not hug the neck
         d = unit(Q - P); m = alive.copy()
@@ -143,7 +153,7 @@ def comb(cs):
         if m.sum() > 5 and D[m].mean(0) @ D[i] < .60: out.add(O[i])
     return [c for i, c in enumerate(cs) if i not in out]
 # ---------------- the flows ----------------
-WH = np.array([.006, 1.742, -.048])                                                     # the whorl
+WH = np.array([.006, 1.752, -.050])                                                     # the whorl
 def from_whorl(swirl=.35, side=.0, back=0.):
     def f(P, N):
         d = unit(tang(P - WH, N)); d = unit(d + np.cross(N, d) * swirl); az, el = polar(P); q = (sm(60, 25, np.abs(az)) * sm(20, 40, el))[:, None]
@@ -225,7 +235,7 @@ def pulled(T, h0=.0030):
     R = roots(.0088, lambda P: above(1.5)(P) & ok(P)); out += cards("top", grow(R, fl, H(h0), jitter=.05, lift=.1, **gr), .0090, 8, 1., tip=.7, wfun=wf, wave=.0006)
     R = roots(.020, lambda P: above(2)(P) & ok(P)); out += cards("loose", grow(R, fl, H(h0 * 1.9), jitter=.12, lift=.2, **gr), .0036, 8, 1., tip=.5, wfun=wf, wave=.0015, sparse=True)
     # wisps the elastic missed: at the temples and on the nape
-    R = roots(.013, lambda P: (np.abs(inside(P) - 1) < 3) & noear(P) & ((np.abs(polar(P)[0]) > 146) | (np.abs(np.abs(polar(P)[0]) - 66) < 7))); out += cards("wisp", grow(R, lambda P, N: np.array([[0, -1., -.2]]) + 0 * P, lambda P, s: .0015 + .02 * s, length=rng.uniform(.018, .040, len(R)), steps=8, lift=.35, jitter=.5, stiff=.75), .0026, 5, 1., tip=.25, sparse=True, wave=.003, both=True)
+    R = roots(.013, lambda P: (np.abs(inside(P) - 5) < 3) & noear(P) & ((np.abs(polar(P)[0]) > 146) | (np.abs(np.abs(polar(P)[0]) - 66) < 7))); out += cards("wisp", grow(R, lambda P, N: np.array([[0, -1., -.2]]) + 0 * P, lambda P, s: .0015 + .02 * s, length=rng.uniform(.018, .040, len(R)), steps=8, lift=.35, jitter=.5, stiff=.75), .0026, 5, 1., tip=.25, sparse=True, wave=.003, both=True)
     return out + edge(fl, H(h0 * .9), amax=84) + fuzz(flow=fl, amax=180)
 def ring(c, ax, r, w, n=13):
     """the elastic itself: one lock that goes round (kind 'band': never frays)"""
@@ -274,6 +284,17 @@ STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pon
 # ---------------- written ----------------
 def skullT(y, z): y1 = 1.5645 - .425 * z; t = np.clip((y - (y1 - .065)) / .065, 0, 1); return t * t * (3 - 2 * t)
 hdr = dict(v=1, hw=.012, styles={}, chunks={}); blob = b""
+def scalp():
+    """how far the old skull stands from this one, by azimuth and elevation, tenths of a mm: index.html (oldScalp) lays the locks on it by that"""
+    k = (B0[BT0][:, :, 1].min(1) > 1.40) & (np.abs(B0[BT0][:, :, 0]).max(1) < .20); old = Near(no_ears(B0, BT0[k]), BT0[k]); az, el = np.radians(np.arange(0, 181, 5)), np.radians(np.arange(-60, 91, 5)); D = np.zeros((len(el), len(az)))
+    for i, e in enumerate(el):
+        for j, a in enumerate(az):
+            d = np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]); r = []
+            for S in (old, SK): h = S.t.ray_cast(Vector(C + d * .4), Vector(-d)); r.append(.4 - h[3] if h[0] is not None else np.nan)
+            D[i, j] = r[0] - r[1]
+    D = np.nan_to_num(D); D = np.clip(D, -.02, .02); G = np.pad(D, 1, mode="edge"); D = (4 * G[1:-1, 1:-1] + G[:-2, 1:-1] + G[2:, 1:-1] + G[1:-1, :-2] + G[1:-1, 2:]) / 8
+    log("old skull against this one, mm: mean %.1f, from %.1f to %.1f" % (D[12:].mean() * 1e3, D[12:].min() * 1e3, D[12:].max() * 1e3)); return np.round(D * 1e4).astype(int).tolist()
+hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
 only = os.environ.get("ONLY"); names = [s for s in STY if not only or s in only.split(",")]

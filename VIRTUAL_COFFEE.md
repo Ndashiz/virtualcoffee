@@ -401,8 +401,11 @@ people.bin          Les corps du cast, vêtements et cheveux compris — un mail
                     skinné par personne, deux niveaux de détail (~1,1 Mo)
 people/             Le pipeline Blender hors ligne qui écrit people.bin
 coiffures.bin       Les cheveux de tous sauf Simon, en mèches, avec les sourcils et la barbe
-                    longue (555 Ko), fabriqués par people/coiffures/ ; sans lui, les
+                    longue (665 Ko), fabriqués par people/coiffures/ ; sans lui, les
                     anciennes coiffures (?cheveux=anciens les montre)
+tetes.bin           Une tête par habitué (420 Ko) et peaux.jpg, le grain de quatre peaux
+                    (52 Ko), fabriqués par people/tetes/ à partir de sources CC0 ; sans
+                    eux, l'ancienne tête commune (?tetes=anciennes la montre)
 simon.bin           Le corps propre de Simon, veste et cheveux compris (1,1 Mo), avec
                     simon-peau et simon-relief .webp (moitié plus petits en -1k pour
                     le téléphone), fabriqués par people/simon/ à partir de sources CC0
@@ -1551,6 +1554,25 @@ Pour tout le monde sauf Simon, dont rien ne change.
 Poids : 555 Ko de plus, chargés avec les personnages. Coût : environ 0,4 ms par
 image. `?cheveux=anciens` montre les anciennes, qui restent le secours.
 Contrôle : `test/cheveux.test.js`.
+
+### Audit des personnages, lot 6 : les visages et les yeux (2026-12-24)
+
+Pour tout le monde sauf Simon, dont rien ne change.
+
+- **Neuf têtes** : tout le monde portait le même visage. Chaque habitué a
+  maintenant le sien : nez, bouche, mâchoire, oreilles, âge, légère asymétrie.
+  Un passant est le mélange de deux habitués.
+- **Les yeux** : un vrai globe derrière de vraies paupières qui se ferment, des
+  cils, un iris plus fin. Le trait dessiné et les coins noirs ont disparu.
+- **La bouche** : deux lèvres qui s'ouvrent sur un intérieur sombre.
+- **La peau** : le grain de quatre photos libres, selon l'âge et le teint.
+- **Les expressions** : sourire, sourcils, parole et clignement vérifiés.
+- **Les cheveux ras** sur peau foncée ne tirent plus vers le vert.
+
+La télévision et le jeu gardent leurs visages d'avant.
+Poids : 580 Ko de plus, chargés avec les personnages. Coût : 0,3 à 0,6 ms par
+image. `?tetes=anciennes` montre les anciennes, qui restent le secours.
+Contrôle : `test/tetes.test.js`.
 
 ### Le visage suit la parole (2026-10-01)
 

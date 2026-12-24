@@ -1019,7 +1019,8 @@ mesh not in the repo — see `people/README.md`).
 - **Hair is locks, not a shell** (characters audit, lot 5, 2026-12-23).
   `coiffures.bin` holds the axis of a few hundred locks per style; `parseHair()`
   makes the strips, `realShader` draws the strands (kind 11). Rebuild with
-  `blender -b -P people/coiffures/coiffures.py` (15 s, reads only people.bin).
+  `blender -b -P people/coiffures/coiffures.py` (27 s, reads people.bin and
+  tetes.bin: after any change to the heads, run it again).
   **(1)** Simon is out of it: "curly", his brows and his goatee are his, the
   shells of people.bin stay, for him and as the fallback (`?cheveux=anciens`).
   **(2)** The hairline is one table in two places, `HL2_*` in the page and
@@ -1028,6 +1029,22 @@ mesh not in the repo — see `people/README.md`).
   strand finer than a pixel is not cut out (`hk`), or it crawls. **(5)** Skin
   under hair (`skinK.w`) neither shines nor takes the bay's rim. **(6)** Anything
   that skips hair must skip 6 AND 11. `node test/cheveux.test.js` checks it all.
+- **Everybody has their own head** (characters audit, lot 6, 2026-12-24).
+  `tetes.bin` holds one common head `N` and nine displacements from it;
+  `parseHeads()` grafts it on the old body, `headFor(rig)` says who wears which
+  (a passer-by: two regulars mixed). Shapes are the sliders of
+  `people/tetes/tetes.json`; rebuild with `blender -b -P people/tetes/tetes.py`,
+  then `peaux.py`, then the hair. **(1)** Not Simon, not the television, not the
+  game: they keep the old head (`T.head` is null), and so does everybody with
+  `?tetes=anciennes` or without the file. **(2)** Paint, expressions and hair
+  are laid out on `N` (the `base` attribute), never on the person's own shape.
+  **(3)** Under the hair and below the collar nobody may differ from `N`: one
+  skull for the locks, one neck for the clothes. **(4)** The locks grew on the
+  new skull: `oldScalp()` lays them on the old one. **(5)** The lids are in the
+  mesh (`lidA`, turned by `uLid`); the old caps stay, unseen, because blinks
+  and glances still move them. **(6)** Skin under hair (`skinK.w`) is out of the
+  dark-skin correction, and its colour is worked out unrounded: a shaved head
+  came out olive. `node test/tetes.test.js` checks it.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
   a shade per heel, per ball of the foot, per hand on a table, one draw call.
   Move a table top and move its line in `BOARDS`; `node test/peau.test.js`
