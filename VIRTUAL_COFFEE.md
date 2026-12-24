@@ -400,6 +400,9 @@ tex/*.png           13 étiquettes cuites — armoire à trophées, diplômes, v
 people.bin          Les corps du cast, vêtements et cheveux compris — un maillage
                     skinné par personne, deux niveaux de détail (~1,1 Mo)
 people/             Le pipeline Blender hors ligne qui écrit people.bin
+simon.bin           Le corps propre de Simon, veste et cheveux compris (1,1 Mo), avec
+                    simon-peau et simon-relief .webp (moitié plus petits en -1k pour
+                    le téléphone), fabriqués par people/simon/ à partir de sources CC0
 person.obj          Corps segmentés retirés (USE_PERSON_MESH=false, jamais chargés)
 three.min.js        three.js r134, vendorisé
 fonts/*.woff2       Space Grotesk · Inter · Caveat, auto-hébergées
@@ -1510,6 +1513,24 @@ selon le côté où elles regardent, moins de 1 % de peau brûlée. Rapport entr
 Simon), jusqu'à 2,6 de profil ; l'audit visait 2 à 3.
 Coût : 0,9 ms par image sur 13 (Mac M4). Les couleurs des vêtements n'ont pas
 changé. Contrôles : `test/peau.test.js` et `tools/vues/personnages.js`.
+
+### Audit des personnages, lot 4 : un corps à Simon (2026-12-23)
+
+Essai sur Simon seul, validé par lui le 23 décembre 2026.
+
+- **Le corps** : un modèle libre (MakeHuman, CC0), réglé sur sa photo. Un vrai
+  crâne, des oreilles, un cou, des mains avec des doigts et des ongles.
+- **Le visage** : sa peau vient d'une photo libre remise à sa teinte. Moustache
+  et bouc pleins, coiffure d'avant posée sur le nouveau crâne, yeux bruns.
+  Les paupières se ferment vraiment et la bouche a un intérieur.
+- **Les vêtements** : la veste est tombée sur lui par simulation, assis. Col,
+  revers, boutons, poignets, plis. Les couleurs n'ont pas changé.
+- **La main droite** tient la tasse sans tremper dans le café.
+
+Poids : 1,6 Mo sur ordinateur, 1,3 Mo sur téléphone, chargés après l'arrivée.
+Coût : 0,6 à 1,1 ms par image assis, 1,4 à 1,6 ms à un mètre (Mac M4, pleine
+résolution). `?simon=ancien` montre l'ancien, qui reste le secours si le fichier
+n'arrive pas. Simon veut le garder : ne pas retirer son code. Contrôle : `test/simon.test.js`.
 
 ### Le visage suit la parole (2026-10-01)
 

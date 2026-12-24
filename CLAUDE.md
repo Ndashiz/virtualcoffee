@@ -1003,6 +1003,19 @@ mesh not in the repo — see `people/README.md`).
   x roundness, y thinness (ears glow against the light), z the hollow of an
   opening on cloth, the hair overhead on skin. **(5)** The television's people
   have no `uAmb` and no `uShade`: another program, its own cache key.
+- **Simon has a body of his own** (characters audit lot 4, 2026-12-23):
+  `simon.bin`, built by `people/simon/construire.sh`. He sits down in the
+  shared body and `adoptSimon()` swaps him when the file lands; if it never
+  does, or with `?simon=ancien`, he keeps the old one. **(1)** Bones 0 to 16
+  keep the cast's names and heights, so every pose moves him; clavicles,
+  forearm twists and fingers are derived in `simonOwn.follow()`. **(2)** His
+  material is the cast's with `SIMON2`: `DRAWN()` turns off what the shader
+  draws on the others' faces and clothes. His hair is still the cast's kind 6;
+  kind 9 is teeth and tongue, kind 10 lashes. **(3)** Moustache, goatee and
+  hair are who he is: do not thin, lighten or restyle them.
+  **(4)** The old Simon stays, at his request: never remove his code nor
+  `?simon=ancien`, even once the new one is live.
+  `node test/simon.test.js` checks the file, his looks, his grip.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
   a shade per heel, per ball of the foot, per hand on a table, one draw call.
   Move a table top and move its line in `BOARDS`; `node test/peau.test.js`

@@ -149,6 +149,9 @@ DIRECTION_ARTISTIQUE_2026.md  The 2026 design brief, space by space (French)
 people.bin          The cast's bodies, clothes and hair — one skinned mesh per person,
                     two levels of detail (~1.1 MB, built by people/)
 people/             The offline Blender pipeline that writes people.bin
+simon.bin           Simon's own body, coat and hair (1.1 MB), and simon-peau / simon-relief
+                    .webp, its colour and relief (half-size -1k for phones), built by
+                    people/simon/ from CC0 sources; the shared body is his fallback
 person.obj          Retired segmented body (USE_PERSON_MESH=false, never fetched)
 fonts.css           @font-face for the three self-hosted families
 fonts/*.woff2       Space Grotesk · Inter · Caveat (latin + latin-ext)

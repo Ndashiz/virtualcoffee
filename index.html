@@ -9619,6 +9619,13 @@ function breathWeights(fw,base,si,sw,nv){
    neck still hides the back of its own collar. */
 const LAYER_VERT="  float layBack=kind<.5?.022*smoothstep(1.16,1.22,base.y)*(1.-smoothstep(1.445,1.49,base.y))*(1.-smoothstep(.24,.28,abs(base.x))):abs(kind-8.)<.5?.010*smoothstep(1.02,1.1,base.y)*(1.-smoothstep(1.46,1.5,base.y))*(1.-smoothstep(.13,.16,abs(base.x))):0.;\n"+
   "  if(layBack>0.){float lz=mvPosition.z-layBack;gl_Position.z=(projectionMatrix[2][2]*lz+projectionMatrix[3][2])/(-lz)*gl_Position.w;}\n";
+/* REAL LIDS (characters audit, lot 4). Simon's own body has eyelids, not two
+   caps on a ball: each point of a lid turns about the middle of its eye by
+   the angle the file gives it (lidA: upper, lower), times how shut the eye
+   is (uLid: his right, his left). Nobody else compiles this. */
+const LID_PARS="#ifdef SIMON2\nattribute vec2 lidA;\nuniform vec2 uLid;\nuniform vec3 uEye;\nfloat lidT(){return base.x<0.?-lidA.x*uLid.x-lidA.y*uLid.x:lidA.x*uLid.y+lidA.y*uLid.y;}\n#endif\n";
+const LID_NORMAL="#ifdef SIMON2\n{float lt=lidA.y!=0.?-lidT():lidT(),lc=cos(lt),ls=sin(lt);objectNormal=vec3(objectNormal.x,objectNormal.y*lc-objectNormal.z*ls,objectNormal.z*lc+objectNormal.y*ls);}\n#endif\n";
+const LID_VERT="#ifdef SIMON2\n{float lt=lidA.y!=0.?-lidT():lidT();if(lt!=0.){float lc=cos(lt),ls=sin(lt),ly=transformed.y-uEye.y,lz=transformed.z-uEye.z;transformed.y=uEye.y+ly*lc-lz*ls;transformed.z=uEye.z+lz*lc+ly*ls;}}\n#endif\n";
 const HEAD0={value:new THREE.Vector4(0,1.66,.005,1)},NONE={value:0},NOTAB={value:new THREE.Vector4(0,0,0,0)},NOTABC={value:new THREE.Color(0,0,0)};
 let PORE_TEX=null;
 function poreTex(){
@@ -9666,6 +9673,11 @@ const headVert=()=>{const H=REAL.hdr.bones.indexOf("head").toFixed(1);return `
    place: a light skin 175 to 211 of 255, a dark one 100 to 125, under 1 %
    burnt. AMB_*: how much of the probes' light cloth, skin and dark skin take. */
 const BODY_PARS=`
+#ifdef SIMON2
+#define DRAWN(c) (false)
+#else
+#define DRAWN(c) (c)
+#endif
 #define PORE_DARK .16
 #define MOTTLE .10
 #define MOTTLE_GLOSS .16
@@ -9700,7 +9712,7 @@ varying vec4 vSkK;
 varying vec3 vHdA;
 varying vec3 vHdB;
 varying vec2 vSh;
-float gBeam=1.,skG=.2,skD=0.,skA=1.;
+float gBeam=1.,skG=.2,skD=0.,skA=1.,skHy=0.;
 /* THE HEAD SHADES WHAT IS UNDER IT, from every lamp, map or no map: how far
    the ray to the light passes from the skull and from the jaw */
 float headShade(vec3 P,vec3 L){
@@ -9765,15 +9777,16 @@ function realShader(shader){
   shader.uniforms.uTabC=ud.uTabC||NOTABC;shader.uniforms.uAmb=ud.uAmb||NONE;
   shader.uniforms.poreMap={value:poreTex()};
   if(sonde){shader.uniforms.uSonde=SONDE.u.uSonde;shader.uniforms.uSondeK=SONDE.u.uSondeK;}
+  if(ud.uLid){shader.uniforms.uLid=ud.uLid;shader.uniforms.uEye=ud.uEye;}
   shader.vertexShader="attribute vec4 skinK;\nuniform vec4 uHead;\nuniform float uShade;\nvarying vec4 vSkK;\nvarying vec3 vHdA;\nvarying vec3 vHdB;\nvarying vec2 vSh;\n"+
-    "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+
-    shader.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\n  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
+    "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+LID_PARS+
+    shader.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n"+LID_NORMAL).replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n"+LID_VERT+"  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
     /* where in the room this vertex stands, once the skeleton has moved it */
     .replace("#include <project_vertex>","#include <project_vertex>\n  vWp=(modelMatrix*vec4(transformed,1.)).xyz;\n"+LAYER_VERT+headVert());
   shader.fragmentShader="uniform sampler2D faceMap;\nuniform float uBay;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\n"+BODY_PARS+(sonde?SONDE_GLSL.pars:"")+
     /* kinds: 0 skin, 1 tee/apron, 2 sweater, 3 trousers, 4 shoes, 5 soles,
-       6 hair, 7 blazer, 8 shirt */
+       6 hair, 7 blazer, 8 shirt, 9 teeth (Simon) */
     "#define K(n) (abs(vKind-float(n))<.5)\n"+
     /* a knit's ribs run DOWN the garment: phase = arc length round the body
        (or round the sleeve), not a plane through space — planes cut a
@@ -9809,7 +9822,7 @@ function realShader(shader){
     skP.b=wide.b;
   }
   if(!K(0))diffuseColor.rgb*=1.-HOLLOW*vSkK.z;       /* the hollow of a collar, a sleeve, a hem */
-  if(vKind<.5&&vRest.y>1.52){
+  if(DRAWN(vKind<.5&&vRest.y>1.52)){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
     /* (lot 5) Off the canvas there is no paint: the canvas covers 200° and
@@ -9838,7 +9851,7 @@ function realShader(shader){
     rfade=1.-smoothstep(.6,1.6,fwidth(rph));
 #endif
     diffuseColor.rgb*=1.+(.13*rb-.065)*rfade;
-  }else if(K(7)){
+  }else if(DRAWN(K(7))){
     /* the blazer: a woven wool, not a knit. Its lapels roll back from the
        opening — the V the shirt shows through, from the collar at ~1.50 m
        to the button at ~1.03 — as a band 6.5 cm wide, a shade darker and
@@ -9849,7 +9862,7 @@ function realShader(shader){
     diffuseColor.rgb*=1.-.1*lap;
     float bt=1.-smoothstep(.009,.011,length(vec2(vRest.x,vRest.y-1.005)));
     if(vRest.z>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.015,.012),bt);
-  }else if(K(8)){
+  }else if(DRAWN(K(8))){
     /* the shirt: a placket down the centre with its buttons, 9 cm apart.
        (characters audit, lot 1) The placket was 6 % darker over 12 mm: on a
        white shirt, nothing. It is a strip of cloth 33 mm wide laid over the
@@ -9863,6 +9876,10 @@ function realShader(shader){
       diffuseColor.rgb*=1.-.34*sk*(1.-smoothstep(.0007,.0019,abs(bd-.0056)))-.1*(1.-smoothstep(.004,.0055,bd));
     }
     diffuseColor.rgb*=.93+.12*vnoise(vRest*vec3(17.,6.,17.)+3.);
+  }else if(K(10)){
+    /* Simon's lashes, cut out by their picture; further off they keep more
+       of themselves, or they thin with the distance */
+    if(diffuseColor.a<mix(.46,.20,smoothstep(.0006,.0030,vcPx)))discard;
   }else if(K(6)){
     /* combed strands: long thin cells along the fall of the hair */
     vec3 d=vRest-vec3(0.,1.665,.012);
@@ -9890,7 +9907,7 @@ function realShader(shader){
     float lw=.5+.5*sin(az*9.+1.7*sin(az*4.));
     if(vEdge<.03+.3*lh*lw+.1*lw+.2*lp*lp+.24*sr*sr)discard;
   }`).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
-  roughnessFactor=K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.74:K(7)?.8:.74;
+  roughnessFactor=K(0)?.62:K(1)?.86:K(2)?.96:K(3)?.82:K(4)?.48:K(5)?.78:K(6)?.74:K(7)?.8:K(9)?.24:.74;
   /* skin shines where it is oiliest — forehead, nose, the top of the
      cheekbones (the T) — and is matte elsewhere */
   if(K(0)&&vRest.y>1.55){
@@ -9910,6 +9927,11 @@ function realShader(shader){
     roughnessFactor=mix(.68,.42,skG);
   }else if(K(0)){skG=.2;roughnessFactor=.62;}
   if(K(0)){skG*=1.-.9*vSkK.z;roughnessFactor=mix(roughnessFactor,.75,vSkK.z);}
+#ifdef SIMON2
+  /* brows, moustache and goatee are painted in his picture: hair does not
+     shine like the skin under it, or black turns to grey against the light */
+  if(K(0)&&vRest.y>1.5){skHy=1.-smoothstep(.03,.17,dot(diffuseColor.rgb,vec3(.333)));skG*=1.-skHy;roughnessFactor=mix(roughnessFactor,.95,skHy);}
+#endif
   if(K(0))roughnessFactor=clamp(roughnessFactor+(.5-skP.b)*MOTTLE_GLOSS+(1.-skP.r)*.25,.3,.9);
   `);
   /* skin keeps its sheen from the lights but takes less of the room's
@@ -9962,7 +9984,7 @@ function realShader(shader){
        bunches over a belt, the lap, the back of the knee — laid on the rest
        pose, so they ride the body like a baked fold map would (DA audit
        phase 3: without a pleat, a garment reads as paint on a body) */
-    "      if(fo>0.&&(K(1)||K(2)||K(3)||K(7)||K(8))){\n"+
+    "      if(DRAWN(fo>0.&&(K(1)||K(2)||K(7)||K(8)))||fo>0.&&K(3)){\n"+
     "        float ax=abs(vRest.x);\n"+
     "        float fe=smoothstep(.07,.0,length(vec2(ax-.197,vRest.y-1.13)*vec2(1.,.8)))*smoothstep(-.085,-.045,vRest.z);\n"+
     "        float fw=smoothstep(.07,.0,abs(vRest.y-1.0))*smoothstep(-.03,.02,vRest.z)*(1.-smoothstep(.135,.165,ax));\n"+
@@ -10018,6 +10040,7 @@ function realShader(shader){
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+bodyAmbient(sonde));
   shader.fragmentShader=shader.fragmentShader.replace("#include <aomap_fragment>",
     "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=mix(ENV_MATTE,ENV_OILY,skG)*(1.+ENV_DARK*skD);\n"+
+
     /* hair: the ring of sheen where the strands run across the view (a
        Kajiya-Kay lobe, lit from the eye), scaled by the room's light so it
        dims with it at closing time */
@@ -10037,7 +10060,10 @@ function realShader(shader){
     "    float tv=dot(Th,normalize(vViewPosition)),sh=sqrt(max(0.,1.-tv*tv));\n"+
     "    float irr=dot(reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.03);\n"+
     "    reflectedLight.indirectSpecular+=(pow(sh,28.)*.17+pow(sh,5.)*.10)*vcHs*min(diffuseColor.rgb*2.+.075,vec3(1.))*irr;\n"+
-    "  }\n"+BAY_EDGE);
+    "  }\n"+BAY_EDGE+
+    /* Simon's own face: where his lips meet nothing shines, and his brows,
+       moustache and goatee keep a tenth of the skin's sheen */
+    "\n#ifdef SIMON2\n  if(K(0)&&vRest.y>1.5){float mz=(1.-.9*skHy)*(vRest.z>.03&&vRest.y<1.6?1.-vSkK.z:1.);reflectedLight.directSpecular*=mz;reflectedLight.indirectSpecular*=mz;}\n  /* no lamp reaches the inside of a mouth */\n  float mo=K(9)?1.:K(0)&&vRest.y<1.618&&vRest.z>.03?vSkK.z*vSkK.z:0.;\n  reflectedLight.directDiffuse*=1.-.85*mo;reflectedLight.indirectDiffuse*=1.-(K(9)?.2:.93)*mo;if(K(9)){reflectedLight.directSpecular*=.05;reflectedLight.indirectSpecular*=.06;}\n#endif\n");
   shader.fragmentShader=shader.fragmentShader.replace("#include <output_fragment>",SKIN_TOE_FIX+"#include <output_fragment>");
   shader.fragmentShader=shader.fragmentShader.replace("#include <output_fragment>",SKIN_KNEE+"#include <output_fragment>");
 }
@@ -10152,6 +10178,11 @@ const BAY_EDGE=`
       float bayS=clamp(dot(geometryNormal,bayL)+.7,0.,1.);
       /* nor on the inside of a collar: a white thread round every neck */
       if(!K(0)&&vRest.y>1.4)bayS*=smoothstep(-.02,.02,dot(vRestN.xz,vRest.xz+vec2(0.,.005)));
+#ifdef SIMON2
+      /* his lips turn in to a real mouth: the bay drew a white thread along them */
+      if(K(0)&&vRest.z>.07)bayS*=smoothstep(.75,1.35,length(vec2(vRest.x/.030,(vRest.y-1.5735)/.0115)));
+      if(K(0))bayS*=.72;
+#endif
       vcG*=vcG;
       reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWp.x+3.4)*.16)*(K(0)?.5:1.3));
     }
@@ -21599,21 +21630,179 @@ function realizeSimon(){
     hands:{L:makeHand(),R:makeHand()},
     feet:{L:{x:-.10,y:0,z:.40,r:.10,lift:0},R:{x:.12,y:0,z:.22,r:.2,lift:0}}};
   simonBody.hands.L.want=SIMON_FREE;simonBody.hands.R.want=HOLD_CUP;
-  simonGlasses(J,simonRig.restJ.head);
+  simonFrames=simonGlasses(J,simonRig.restJ.head);
   simonMouth=simonMouthMesh(J,simonRig.restJ.head);
   simon.updateMatrixWorld(true);
   const v=new THREE.Vector3();simonRig.eyes[0].eg.getWorldPosition(v);SIMON_EYE_Y=v.y;
+  simonOwnBody();
+}
+/* ================= SIMON'S OWN BODY (characters audit, lot 4) =================
+   The cast shares one body (people.bin); Simon, seen at arm's length on every
+   device, has his: simon.bin, built by people/simon/ from MakeHuman's CC0 base
+   mesh, with two pictures (simon-peau: colour; simon-relief: normals). It
+   brings what the shared one cannot have: a skull, a neck and hands with
+   anatomy, lids that shut, a mouth with teeth in it, fingers with joints,
+   collarbones, forearms that twist along their length, a coat with lapels.
+   He sits down in the shared body first and changes into this one when it
+   lands: if it never does, or with ?simon=ancien, he stays as he was.
+   The first seventeen bones keep the cast's names, order and places, so
+   every pose, reach and glance written for the cast moves him too; the rest
+   are children that follow() derives from them. */
+let simonOwn=null;
+function parseSimon(buf){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x31534356)throw new Error("simon.bin: bad magic");
+  const hl=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));
+  const T={i1:Int8Array,u1:Uint8Array,i2:Int16Array,u2:Uint16Array,u4:Uint32Array},p={h:h};
+  for(const k in h.chunks){const c=h.chunks[k];p[k]=new T[c.t](buf,8+hl+c.off,c.n);}
+  return p;
+}
+/* his mesh, and the trousers and shoes he was already wearing: people.bin's,
+   dressed, their hips and ankles are the same */
+function simonGeometry(p,old){
+  const h=p.h,n=p.kind.length,O=old.attributes,K=O.kind.array,ix=old.index.array,map=new Int32Array(K.length).fill(-1),legs=[],low=k=>k>=2&&k<=5;
+  let m=0;
+  for(let f=0;f<ix.length;f+=3)if(low(K[ix[f]])&&low(K[ix[f+1]])&&low(K[ix[f+2]]))for(let c=0;c<3;c++){const v=ix[f+c];if(map[v]<0)map[v]=n+m++;legs.push(map[v]);}
+  const N=n+m,pos=new Float32Array(N*3),nor=new Float32Array(N*3),base=new Float32Array(N*3),uv=new Uint16Array(N*2).fill(65535),
+    col=new Uint16Array(N*3),kin=new Uint8Array(N),si=new Uint8Array(N*4),sw=new Uint8Array(N*4),fw=new Uint8Array(N*4),fx=new Int8Array(N*4),
+    sk=new Uint8Array(N*4),lid=new Float32Array(N*2);
+  for(let i=0;i<n*3;i++)pos[i]=h.lo[i%3]+(p.pos[i]+32768)/65535*h.span[i%3];
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)nor[i*3+k]=p.nrm[i*4+k]/127;
+  const L=new Uint16Array(256);for(let i=0;i<256;i++){const c=i/255;L[i]=65535*(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));}
+  for(let i=0;i<n*3;i++)col[i]=L[p.col[i]];
+  uv.set(p.uv);kin.set(p.kind);si.set(p.si);sw.set(p.sw);fw.set(p.fw);fx.set(p.fx);sk.set(p.sk);
+  for(let i=0;i<n*2;i++)lid[i]=p.lid[i]/32767*h.lid;
+  base.set(pos.subarray(0,n*3));
+  for(let v=0;v<map.length;v++){
+    const q=map[v];if(q<0)continue;
+    for(let k=0;k<3;k++){pos[q*3+k]=O.position.array[v*3+k];nor[q*3+k]=O.normal.array[v*3+k];base[q*3+k]=O.base.array[v*3+k];col[q*3+k]=O.color.array[v*3+k];}
+    kin[q]=K[v];
+    /* what the coat covers steps back from it: seated, the crease of the hip came through the hem */
+    if(K[v]===3){const y=O.base.array[v*3+1],d=.016*Math.min(1,Math.max(0,(y-.76)/.06));for(let k=0;k<3;k++)pos[q*3+k]-=nor[q*3+k]*d;}
+    for(let k=0;k<4;k++){si[q*4+k]=O.skinIndex.array[v*4+k];sw[q*4+k]=O.skinWeight.array[v*4+k];fw[q*4+k]=O.faceW.array[v*4+k];fx[q*4+k]=O.faceX.array[v*4+k];sk[q*4+k]=O.skinK.array[v*4+k];}
+  }
+  const g=new THREE.BufferGeometry(),A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,!!z));
+  A("position",pos,3);A("normal",nor,3);A("base",base,3);A("uv",uv,2,1);A("color",col,3,1);A("kind",kin,1);A("skinIndex",si,4);A("skinWeight",sw,4,1);
+  A("faceW",fw,4,1);A("faceX",fx,4,1);A("skinK",sk,4,1);A("lidA",lid,2);
+  const I=N<65536?new Uint16Array(p.index.length+legs.length):new Uint32Array(p.index.length+legs.length);
+  I.set(p.index);I.set(legs,p.index.length);g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+  return g;
+}
+/* the eye close up: the iris a third of a degree finer than the cast's, its
+   rim soft, the white never white */
+function simonIris(hex,ir){
+  const W=1024,H=512,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const c=cv.getContext("2d"),X=256,Y=256,R=ir/Math.PI*H,q=rng(41);
+  c.fillStyle="#cdc2b6";c.fillRect(0,0,W,H);
+  let g=c.createRadialGradient(X,Y,R,X,Y,R*2.9);g.addColorStop(0,"rgba(120,70,62,0)");g.addColorStop(1,"rgba(120,62,54,.5)");c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.lineCap="round";
+  for(let i=0;i<46;i++){                                         /* veins, from the corners in */
+    const s=i%2?1:-1;let x=X+s*R*(2.6+q()*.5),y=Y+(q()-.5)*R*2,a=s>0?Math.PI:0;
+    c.strokeStyle="rgba(150,50,44,"+(.10+q()*.16)+")";c.lineWidth=.8+q()*1.1;c.beginPath();c.moveTo(x,y);
+    for(let k=0;k<9;k++){a+=(q()-.5)*.8;x+=Math.cos(a)*R*.13;y+=Math.sin(a)*R*.13;c.lineTo(x,y);}c.stroke();
+  }
+  g=c.createRadialGradient(X,Y,R*.2,X,Y,R*1.08);
+  g.addColorStop(0,hexA(hex,1,1.25));g.addColorStop(.55,hexA(hex,1,1.05));g.addColorStop(.84,hexA(hex,1,.55));g.addColorStop(.93,hexA(hex,1,.3));g.addColorStop(1,hexA(hex,0,.3));
+  c.fillStyle=g;c.beginPath();c.arc(X,Y,R*1.08,0,7);c.fill();
+  for(let i=0;i<260;i++){
+    const a=q()*6.2832,u=R*(.34+q()*.12),v=R*(.55+q()*.36),b=a+(q()-.5)*.07;
+    c.strokeStyle=hexA(hex,.18+q()*.3,q()<.45?.4:1.7);c.lineWidth=.7+q()*1.3;c.beginPath();c.moveTo(X+Math.cos(a)*u,Y+Math.sin(a)*u);c.lineTo(X+Math.cos(b)*v,Y+Math.sin(b)*v);c.stroke();
+  }
+  g=c.createRadialGradient(X,Y,0,X,Y,R*.42);g.addColorStop(0,"#060505");g.addColorStop(.84,"#060505");g.addColorStop(1,"rgba(6,5,5,0)");
+  c.fillStyle=g;c.beginPath();c.arc(X,Y,R*.42,0,7);c.fill();
+  /* the upper lid's shade lies on the ball */
+  g=c.createLinearGradient(0,Y-R*2.1,0,Y+R*1.9);g.addColorStop(0,"rgba(30,16,12,.85)");g.addColorStop(.34,"rgba(30,16,12,.42)");g.addColorStop(.52,"rgba(30,16,12,0)");g.addColorStop(.8,"rgba(30,16,12,0)");g.addColorStop(1,"rgba(30,16,12,.35)");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+  return new THREE.MeshPhysicalMaterial({map:t,roughness:.6,metalness:0,envMapIntensity:.3,clearcoat:1,clearcoatRoughness:.02});
+}
+/* HIS HANDS HAVE FINGERS. Bend at each of the three joints, thumb first, in
+   radians: one hand rests, the other closes round his cup (angles solved on
+   the cup's own cone, people/simon/prise.py: no finger in the coffee). */
+const SIMON_FINGERS={
+  L:[[.10,.12,.15],[.16,.28,.18],[.20,.34,.20],[.24,.36,.22],[.28,.36,.24]],
+  R:[[.92,.28,.17],[-.13,.56,.34],[.10,.56,.34],[.11,.42,.25],[-.08,.16,.10]]
+};
+function adoptSimon(p,tex){
+  const rig=simonRig,J=rig.J,h=p.h,P=h.joints,B=h.bones;
+  const mat=realMaterial(rig),F=h.eye;
+  mat.defines=Object.assign({},mat.defines,{SIMON2:""});
+  mat.map=tex[0];mat.normalMap=tex[1];
+  const uLid=mat.userData.uLid={value:new THREE.Vector2(0,0)};mat.userData.uEye={value:new THREE.Vector3(F.x,F.y,F.z)};
+  mat.userData.uHead.value.set(0,1.665,.002,1);
+  const g=simonGeometry(p,rig.body.geometry);
+  /* the joints where this body has them */
+  J.pelvis.position.fromArray(P.pelvis);
+  for(const n in REAL_PARENT){const a=P[n],b=P[REAL_PARENT[n]];J[n].position.set(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
+  pivotJoint(J.head,HEAD_PIVOT[0]-P.head[0],HEAD_PIVOT[1]-P.head[1],HEAD_PIVOT[2]-P.head[2]);
+  pivotJoint(J.neck,NECK_PIVOT[0]-P.neck[0],NECK_PIVOT[1]-P.neck[1],NECK_PIVOT[2]-P.neck[2]);
+  for(const S of["L","R"])J["shoulder"+S].userData.p0=J["shoulder"+S].position.clone();
+  /* the bones that follow */
+  const X={},hang=(n,par,at,from)=>{const o=X[n]=new THREE.Object3D();o.position.set(at[0]-from[0],at[1]-from[1],at[2]-from[2]);par.add(o);return o;};
+  for(const S of["L","R"]){
+    hang("clav"+S,J.chest,P["clav"+S],P.chest);
+    hang("fore"+S,J["elbow"+S],P["elbow"+S],P["elbow"+S]);
+    hang("twist"+S,J["elbow"+S],P["twist"+S],P["elbow"+S]);
+    const m=S==="R"?1:-1;
+    for(let f=1;f<6;f++){
+      const ax=h.flex["f"+f],axis=new THREE.Vector3(ax[0],ax[1]*m,ax[2]*m);let par=J["wrist"+S],at=P["wrist"+S];
+      for(let k=1;k<4;k++){const n="f"+f+k+S,o=hang(n,par,P[n],at);o.quaternion.setFromAxisAngle(axis,SIMON_FINGERS[S][f-1][k-1]);par=o;at=P[n];}
+    }
+  }
+  const bones=B.map(n=>n==="elbowL"?X.foreL:n==="elbowR"?X.foreR:X[n]||J[n]);
+  const skel=new THREE.Skeleton(bones,B.map(n=>new THREE.Matrix4().makeTranslation(-P[n][0],-P[n][1],-P[n][2])));
+  const body=new THREE.SkinnedMesh(g,mat);body.castShadow=body.receiveShadow=true;
+  if(rig.lod)rig.root.remove(rig.lod);else rig.root.remove(rig.body);
+  rig.body.geometry.dispose();if(rig.bodyLo)rig.bodyLo.geometry.dispose();
+  rig.root.add(body);body.bind(skel,new THREE.Matrix4());
+  rig.body=body;rig.bodyLo=rig.lod=null;
+  const H=P.head;rig.restJ=Object.assign({},rig.restJ);for(const n in REAL_PARENT)rig.restJ[n]=P[n];rig.restJ.pelvis=P.pelvis;
+  rig.legLen=P.hipR[1]-P.ankleR[1];
+  /* eyes: a ball a little smaller than the socket, its iris 5.9 mm */
+  const R=F.r*.955,ball=new THREE.SphereGeometry(R,40,28),iris=simonIris(0x55301a,Math.asin(.0061/R))       /* brown, and brown from across the table too */;
+  rig.eyes.forEach((e,i)=>{
+    e.eg.position.set((i?1:-1)*F.x-H[0],F.y-H[1],F.z-H[2]);e.eg.scale.setScalar(1);
+    e.ball.geometry=ball;e.ball.material=iris;e.lid.visible=false;
+  });
+  if(rig.sock){J.head.remove(rig.sock);rig.sock=null;}
+  if(simonMouth){J.head.remove(simonMouth);simonMouth=null;}
+  if(simonFrames)J.head.remove(simonFrames);
+  simonFrames=simonGlasses(J,H,F);
+  const q=new THREE.Quaternion(),v0=new THREE.Vector3(),v1=new THREE.Vector3();
+  const rest={};for(const S of["L","R"])rest[S]=new THREE.Vector3().subVectors(J["shoulder"+S].userData.p0,X["clav"+S].position).normalize();
+  simonOwn={X:X,P:p,body:body,follow:function(){
+    uLid.value.set(clampN(rig.eyes[0].lid.rotation.x/.93,1.02),clampN(rig.eyes[1].lid.rotation.x/.93,1.02));
+    for(const S of["L","R"]){
+      /* a forearm turns along its whole length: hardly at the elbow, all at the wrist */
+      const t=J["elbow"+S].rotation.y;q.copy(J["wrist"+S].quaternion);
+      let w=2*Math.atan2(q.y,q.w);if(w>Math.PI)w-=2*Math.PI;else if(w<-Math.PI)w+=2*Math.PI;
+      X["fore"+S].rotation.y=-.8*t;X["twist"+S].rotation.y=.5*clampN(w,1.2);
+      /* the collarbone points at the shoulder, wherever a long reach took it */
+      v0.copy(J["shoulder"+S].position).sub(X["clav"+S].position).normalize();X["clav"+S].quaternion.setFromUnitVectors(rest[S],v0);
+    }
+  }};
+  simon.updateMatrixWorld(true);
+  rig.eyes[0].eg.getWorldPosition(v1);SIMON_EYE_Y=v1.y;
+}
+let simonFrames=null;
+function simonOwnBody(){
+  if(simonOwn||/[?&]simon=ancien\b/.test(location.search))return;
+  const sfx=TOUCH?"-1k.webp":".webp",L=new THREE.TextureLoader(),pic=(u,c)=>new Promise((ok,no)=>L.load(u,t=>{
+    if(c)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(TOUCH?2:8,renderer.capabilities.getMaxAnisotropy());ok(t);},undefined,()=>no(new Error(u))));
+  Promise.all([fetch("simon.bin").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();}),pic("simon-peau"+sfx,true),pic("simon-relief"+sfx)])
+    .then(a=>adoptSimon(parseSimon(a[0]),[a[1],a[2]]))
+    .catch(e=>console.warn("[vc] simon.bin failed, he keeps the shared body:",e));
 }
 /* Round tortoiseshell frames, on the real eyes: rings 43 mm across set
    ~15 mm in front of the cornea and a hair below the pupils (glasses ride
    on the nose, not on the brows), a keyhole bridge, temples to the ears.
    Lenses are there for the room's reflection in them and nothing else. */
-function simonGlasses(J,H){
+function simonGlasses(J,H,F){
   const g=new THREE.Group();
   const frame=new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.3,metalness:0,envMapIntensity:.7});
   const lens=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.07,
     roughness:.04,metalness:0,envMapIntensity:1.5,depthWrite:false});
-  const EX=.032,EY=1.643,EZ=.113,R=.0215;
+  const EX=F?F.x+.001:.032,EY=1.643,EZ=F?.1165:.113,R=F?.0222:.0215;
   const L=(x,y,z)=>new THREE.Vector3(x-H[0],y-H[1],z-H[2]);
   for(const s of[-1,1]){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(R,.0016,8,40),frame);
@@ -21687,6 +21876,7 @@ function mapSimon(fo,dt){
   J.head.rotation.z+=.055*b.listen;J.neck.rotation.z+=.02*b.listen;
   legsReach(b,1);
   handsLayer(b,b.talkT,dt);
+  if(simonOwn)simonOwn.follow();
   /* every glance in the room is aimed at simonHead: put it on his real head */
   J.head.getWorldPosition(simonHead.position);
 }
