@@ -972,6 +972,22 @@ mesh not in the repo — see `people/README.md`).
   (`underJacket`), nor the hip skin under trousers (`body.legs`).
   `vEdge` rides in `faceX.w`, which is a cheek on a face: read it with the
   kind.
+- **Real bodies hold PLACES, not angles** (`contactLayer()`, characters audit
+  lot 2, 2026-12-23). After `applyPose`, `limbReach()` solves each limb to a
+  point: `HOLDS` (a wrist on a thigh, a table, a chin), `BAR_AT`, `HOLD_KEYS`,
+  `HOLD_CUP`, and the feet in `SITS` and `STANCES`. So: **(1)** move a table,
+  a stool, a cup or the laptop and its hold moves with it, by hand: run
+  `node test/appuis.test.js`, then `tools/vues/appuis.js`. **(2)** An arm is
+  .44 to .50 m long: a hold further than that is a locked elbow.
+  `shoulderGives()` lends 5.5 cm, no more. **(3)** A hand asked for nothing
+  (`want=null`) goes back to the pose layers by its own road, up first; never
+  blend a release joint by joint, the arm takes the long way round.
+  **(4)** The pair at the end of the window bar never lets the inner arm hang
+  (`STANCE_OF`), it would hang inside the wood, and `a.group` is NULL while
+  the silent disco has them. **(5)** `sitterSeat()` wipes the walk (`walkK`):
+  what was left of it pushed the feet 30 cm under the floor. **(6)** Skin
+  under a top and a shirt under a jacket are drawn a little further away
+  (`LAYER_VERT`, depth only), or a raised arm lets them through.
 - **No `step()` in the height of a cloth.** `hh` is a height whose slope is
   taken with `dFdx`: a step is an infinite slope one pixel wide, and that was
   the white dashed line on every thigh and sleeve. The rim lights

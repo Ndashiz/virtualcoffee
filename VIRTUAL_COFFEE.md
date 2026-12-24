@@ -1465,6 +1465,28 @@ Temps d'image inchangé (24 ms assis, M4, 3200 × 1800), environ 55 ms de plus a
 chargement. Contrôles : `test/vetements.test.js` et la planche
 `tools/vues/personnages.js`.
 
+### Audit des personnages, lot 2 : postures et contacts (2026-12-23)
+
+Onze points de l'audit. Avant, une pose était une liste d'angles, et un angle ne
+sait pas où se trouve le comptoir. Maintenant une pose est une liste d'endroits :
+ce poignet sur ce bois, cette semelle sur ce barreau (`contactLayer`, un calcul
+direct à deux os, sans itération).
+
+- **Simon** : une main posée près du CV, l'autre autour de sa tasse, rapprochée
+  de lui. Il se penche un peu en écoutant, et sa main libre accompagne la parole.
+- **La baie** : la dame tient sa tasse et la porte à ses lèvres, l'autre main sur
+  la cuisse ou sur le bois. Les deux du bout du bar s'y accoudent.
+- **Le portable** : avant-bras posés, poignets droits, puis menton dans la main,
+  gorgée ou étirement.
+- **Debout** : six poses, toujours le poids sur une jambe, le buste tourné vers
+  celui qui parle, sans bouger les pieds.
+- **Les clients** s'assoient et se relèvent en une seconde. Avant, ils tombaient
+  d'un coup sur la chaise, les pieds 30 cm sous le plancher.
+- **Vêtements** : la peau et la chemise ne percent plus quand un bras avance.
+
+Coût : 0,03 ms par image. Aucun trajet, aucune place, aucune vitesse n'a changé.
+Contrôles : `test/appuis.test.js` et la planche `tools/vues/appuis.js`.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

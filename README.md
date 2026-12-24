@@ -387,6 +387,12 @@ fetch leaves the old cast in place.
   test/vetements.test.js` measures it on the real `people.bin`, along with
   the skin, hair, eye and shoe colours; `tools/vues/personnages.js` shoots
   the ten regulars for a before and after.
+- **Their hands rest on things** (`contactLayer()`, 2026-12-23): two-bone
+  inverse kinematics puts wrists and soles on the bar, the table, the keys,
+  the cup, a thigh, the ring of a stool. Six ways of standing with the weight
+  on one leg, two or three ways of sitting per person, a cup that goes to the
+  lips in the hand that holds it, customers who sit down and get up. `node
+  test/appuis.test.js` measures it, `tools/vues/appuis.js` shoots every hold.
 - **Who they are.** `fem` and `heavy` are displacement fields applied to
   body, clothes, hair and joints alike (shoulders, waist, hips, bust, jaw,
   brow, nose, lips; belly and limbs). Height shortens the upper body and never
