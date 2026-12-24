@@ -160,6 +160,10 @@ vetements.bin       Clothes cut from patterns and dropped as cloth (1.9 MB): tee
                     folds standing and seated (198 KB, 80 KB on a phone), built by
                     people/vetements/; without them the clothes of people.bin are worn
                     (?vetements=anciens shows them)
+tenues.bin          Seven more garments for whoever is not a regular (2.0 MB): polo, hoodie,
+                    overshirt, coat, dress, wide trousers, shorts; same builder, no picture
+                    of its own, fetched once the room is open; without it they wear the
+                    clothes above
 mains.bin           Hands with nails and three bones a finger, a man's, a woman's and
                     Simon's (98 KB), and mains.jpg, three complexions and a relief
                     (73 KB), built by people/mains/ from CC0 sources; without them the
@@ -423,6 +427,13 @@ fetch leaves the old cast in place.
   someone comes in. Simon listens with his face while you ask.
 - **Hair, aprons, hems and the scarf follow** (2026-12-24), a beat late, on small
   springs; an apron lies on the thigh that lifts it.
+- **Nobody alike** (2026-12-24). Twenty complete outfits, patterns, coats over
+  jumpers, four builds, ages from 19 to 76 that show in the back, the waist, the
+  hair and the step, five ways of walking; watches, glasses, earrings, caps, totes,
+  backpacks, shopping. Two people in sight never wear the same outfit. Passers cast
+  their shadow on the pavement and on the café's wall; the presenter has a face.
+  `node test/population.test.js` draws a few thousand of them,
+  `tools/vues/population.js` shows the twenty.
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and
@@ -439,9 +450,9 @@ fetch leaves the old cast in place.
   a small IK solve, in the navy blazer, round tortoiseshell glasses,
   moustache and goatee of the photo; the old head/eye/mouth handles are read
   back onto him every frame (`mapSimon()`), his voice opens a real mouth.
-- **Cost.** One `MeshStandardMaterial` per person (shared program) with an
-  `onBeforeCompile` for the paint, fabric and skin micro-relief and a hair
-  sheen. LOD1 beyond 6 m and everywhere on touch devices except Simon
+- **Cost.** Three `MeshStandardMaterial`s per person (skin, cloth, hair; shared
+  programs) with an `onBeforeCompile` for the paint, fabric and skin micro-relief
+  and a hair sheen. LOD1 beyond 6 m and everywhere on touch devices except Simon
   (head, neck and hands as LOD0, the rest at ~35 %). Draw calls went 772 → 319 (desktop), triangles
   242 k → ~435 k in the main pass.
 

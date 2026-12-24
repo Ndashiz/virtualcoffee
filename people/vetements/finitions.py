@@ -1,14 +1,14 @@
 """2/3 — what a tailor adds, then two weights of mesh and the folds as a picture.
 In: out/c_<name>.npz. Out: out/v_<name>.npz (both levels) and out/p_<name>.npy (the
 folds: slopes against the light mesh and the shade in the hollows, standing | seated).
-  blender -b -P finitions.py -- tee|sweater|shirt|trousers"""
+  blender -b -P finitions.py -- tee|sweater|shirt|trousers|polo|hoodie|over|coat|dress|wide|shorts"""
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from etoffe import *
 sys.path.insert(0, os.path.join(HERE, "..", "simon")); from carte import raster, blur
 from mathutils.kdtree import KDTree
-NAME = sys.argv[sys.argv.index("--") + 1]; TOP = NAME != "trousers"; t0 = time.time(); log = lambda *a: print("[fin %s %.0fs]" % (NAME, time.time() - t0), *a, flush=True)
+NAME = sys.argv[sys.argv.index("--") + 1]; BASE = KIN.get(NAME, NAME); TOP = BASE != "trousers"; OPEN = OPENS.get(NAME); of = lambda d: d[NAME] if NAME in d else d[BASE]; t0 = time.time(); log = lambda *a: print("[fin %s %.0fs]" % (NAME, time.time() - t0), *a, flush=True)
 C = np.load(os.path.join(OUT, "c_%s.npz" % NAME)); P, t, w, ht, prs, HP, HW = (C[k] for k in ("P", "t", "w", "ht", "prs", "HP", "HW")); n = len(P); M0, M1 = mats(STAND), mats(SEAT)
-WY, SY = J["wristR"][1], J["shoulderR"][1]; HEM = dict(tee=.895, sweater=.900, shirt=.945, trousers=.045)[NAME]; CUFF = dict(tee=SY - .215, sweater=WY + .004, shirt=WY + .030, trousers=0)[NAME]
+WY, SY = J["wristR"][1], J["shoulderR"][1]; HEMS = dict(tee=.895, sweater=.900, shirt=.945, trousers=.045, polo=.880, hoodie=.880, over=.835, shorts=.475, **LONG); CUFFS = dict(tee=SY - .215, sweater=WY + .004, shirt=WY + .030, trousers=0, polo=SY - .225, dress=SY - .200, hoodie=WY, over=WY + .012, coat=WY - .004); HEM, CUFF, HEMT, CUFFT = of(HEMS), of(CUFFS), HEMS[BASE], CUFFS[BASE]      # T: of the picture it borrows
 arm = wb(w, *ARM) > .5
 _t = open(os.path.join(ROOT, "tetes.bin"), "rb").read(); _h = json.loads(_t[8:8 + struct.unpack("<I", _t[4:8])[0]]); _o = 8 + struct.unpack("<I", _t[4:8])[0]
 def head_neck():
@@ -17,7 +17,7 @@ def head_neck():
 # ---------------- the light mesh: the fall without its small folds ----------------
 U0, U1 = unpose(C["stand"], HW, M0), unpose(C["seat"], HW, M1); body = Near(V, T)
 def light(U, it):
-    S = G.laplacian(U, ht, it, .5); b = np.unique(G.boundary_edges(ht)); S[b] = rim(U, ht, 60 if NAME == "tee" else 24)[b]; return S[:n]
+    S = G.laplacian(U, ht, it, .5); b = np.unique(G.boundary_edges(ht)); S[b] = rim(U, ht, 60 if BASE == "tee" else 24)[b]; return S[:n]
 def polar(X, cx, cz, off=0.):
     """how far from an upright axis a surface is, all round and at every height"""
     a = np.arctan2(X[:, 2] - cz, X[:, 0] - cx); rr = np.hypot(X[:, 0] - cx, X[:, 2] - cz); kd = KDTree(len(X)); [kd.insert((np.cos(b) * .12, np.sin(b) * .12, y), i) for i, (b, y) in enumerate(zip(a, X[:, 1]))]; kd.balance()
@@ -38,22 +38,30 @@ if NAME == "shirt":                                                             
         sq = np.maximum(sq, sq[2:4].mean(0) * .97)
         def fn(b, y, sq=sq): b = np.ravel(b) % (2 * np.pi) / (2 * np.pi) * 48; i = b.astype(int) % 48; a = b - np.floor(b); j = np.clip((np.ravel(y) - yy[0]) / (yy[1] - yy[0]), 0, 5.999); q = j.astype(int); e = j - q; v = lambda q: sq[q, i] * (1 - a) + sq[q, (i + 1) % 48] * a; return v(q) * (1 - e) + v(q + 1) * e
         CUFFR[sg] = fn; k = sm(WY + .100, WY + .070, hy) * (wb(HW, *ARM) > .5) * (HP[:, 0] * sg > 0); U0, U1 = [within(U, lambda b, y: fn(b, y) - .002, cx, cz, k) for U in (U0, U1)]
-if NAME == "sweater":                                                                      # ribs hold: hem on the hips, cuffs on the wrists, the knit blouses over them
+if BASE == "sweater":                                                                      # ribs hold: hem on the hips, cuffs on the wrists, the knit blouses over them
     B_ = np.load(os.path.join(OUT, "c_trousers.npz")); k = (B_["HP"][:, 1] > .84); hy = HP[:, 1]; ka = sm(HEM + .085, HEM + .040, hy) * (wb(HW, *ARM) < .5)
     U0, U1 = [within(U, polar(unpose(B_[s_], B_["HW"], M_)[k], 0, CZ, .0115), 0, CZ, ka) for U, s_, M_ in ((U0, "stand", M0), (U1, "seat", M1))]
     for sg in (1, -1): cx, cz = sg * J["shoulderR"][0], J["shoulderR"][2]; m = (wb(W, "elbow", "wrist") > .6) & (V[:, 0] * sg > 0) & (V[:, 1] < WY + .12); f = polar(V[m], cx, cz, .0075); k = sm(WY + .080, WY + .050, hy) * (wb(HW, *ARM) > .5) * (HP[:, 0] * sg > 0); U0, U1 = [within(U, f, cx, cz, k) for U in (U0, U1)]
+if NAME in ("over", "coat"):                                                               # a cuff is buttoned: the sleeve comes in over its last ten centimetres
+    r0 = .0445 if NAME == "over" else .0505; hy = HP[:, 1]
+    for sg in (1, -1):
+        cx, cz = sg * J["wristR"][0], J["wristR"][2]; q = (wb(HW, *ARM) > .5) & (HP[:, 0] * sg > 0); k = sm(CUFF + .125, CUFF + .020, hy) * q
+        for U in (U0, U1): d = U[:, [0, 2]] - [cx, cz]; r = np.maximum(1e-4, np.hypot(*d.T)); s_ = 1 - k * np.clip(1 - r0 / r, 0, 1); U[:, 0], U[:, 2] = cx + d[:, 0] * s_, cz + d[:, 1] * s_
+if NAME == "dress":                                                                        # taken in at the waist
+    k = (V[:, 1] > .86) & (V[:, 1] < 1.2) & (wb(W, *ARM) < .3); f = polar(V[k], 0, CZ, .016); hy = HP[:, 1]; ka = np.exp(-((hy - 1.005) / .045) ** 2) * (wb(HW, *ARM) < .5); U0, U1 = [within(U, f, 0, CZ, ka) for U in (U0, U1)]
 L0, L1 = light(U0, 7), light(U1, 7)
 k = arm if TOP else P[:, 1] < .90; L0 = out_of(L0, body, .0042, k); L1 = out_of(L1, body, .0042, k)                    # the real arm, the real leg, not the form
 if NAME == "shirt":
     for sg in (1, -1): k = sm(WY + .100, WY + .070, P[:, 1]) * arm * (P[:, 0] * sg > 0); L0, L1 = [within(U, lambda b, y: CUFFR[sg](b, y) - .002, sg * J["shoulderR"][0], J["shoulderR"][2], k) for U in (L0, L1)]
-D = G.laplacian(L1 - L0, t, 2, .5); D = np.clip(D, -.049, .049); log("light mesh", n, len(t), "seated differs by mm", (np.percentile(np.linalg.norm(D, axis=1), [50, 90, 99]) * 1000).round(1))
+D = G.laplacian(L1 - L0, t, 2, .5); D = D * sm(.86, .99, P[:, 1])[:, None] if NAME in LONG else D      # on a chair a skirt goes with the thighs, it does not hang through the seat
+D = np.clip(D, -.049, .049); log("light mesh", n, len(t), "seated differs by mm", (np.percentile(np.linalg.norm(D, axis=1), [50, 90, 99]) * 1000).round(1))
 # ---------------- islands of the picture ----------------
 AX, AZ = J["shoulderR"][0], J["shoulderR"][2]
 def flat(P, isl):
     """where on its tile a point of the cut lies, 0..1 both ways, and unwrapped across the seam by faces()"""
     if TOP:
         s = isl > 0; sg = np.where(isl == 2, -1., 1.); fi = np.where(s, np.arctan2(P[:, 2] - AZ, (P[:, 0] * sg - AX)), np.arctan2(P[:, 0], P[:, 2] - .01))      # sleeve: 0 outward, seam inside; trunk: 0 in front, seam down the back
-        ro = np.hypot(P[:, 0], P[:, 2] - .01); yy = np.where(s, P[:, 1], P[:, 1] - .28 * sm(1.275, 1.46, P[:, 1]) * (ro - .08)); lo = np.where(s, CUFF - .012, HEM - .062); hi = np.where(s, 1.340, 1.530); return fi / (2 * np.pi) + .5, (yy - lo) / (hi - lo)
+        ro = np.hypot(P[:, 0], P[:, 2] - .01); yy = np.where(s, P[:, 1], P[:, 1] - .28 * sm(1.275, 1.46, P[:, 1]) * (ro - .08)); lo = np.where(s, CUFFT - .012, HEMT - .062); hi = np.where(s, 1.340, 1.530); return fi / (2 * np.pi) + .5, np.minimum(1, np.abs((yy - lo) / (hi - lo)))      # longer than the picture: back up it
     sg = np.where(isl == 1, -1., 1.); fi = np.arctan2(P[:, 2] - np.interp(P[:, 1], [.06, .5, .8], [-.018, .0, .024]), P[:, 0] * sg - .094); dx = P[:, 0] * sg - .094; ro = np.hypot(dx, P[:, 2] - np.interp(P[:, 1], [.06, .5, .8], [-.018, .0, .024])); return fi / (2 * np.pi) + .5, (P[:, 1] + .6 * np.maximum(ro - .065, 0) * sm(.3, -.6, dx / np.maximum(ro, 1e-4)) - .03) / (1.075 - .03)      # the fork is level: it would be a line
 TILE = [(0, 576), (576, 800), (800, 1024)] if TOP else [(0, 512), (512, 1024)]; PAD = .075
 def islands(P, tri, w):
@@ -111,7 +119,7 @@ N0 = G.vnormals(L0, t); T0 = frame(N0); pic = np.zeros((wh * 2, wt, 3), np.float
 hs, he = halve(tri2, len(src)); HN, HTt = N0[src], T0[src]; mid = lambda A: finer(A, he); Hsrc = np.r_[src, np.full(len(he), -1)]
 look_ = {tuple(sorted(k)): i + n for i, k in enumerate(prs.tolist())}; Hsrc[len(src):] = [look_[tuple(sorted((src[a], src[b])))] for a, b in he]                       # the doubled fine mesh, back to the one that fell
 huv = mid(uv) * [wt, wh]; hw_ = HW[Hsrc]; Xc = HP[Hsrc]
-for k, (F, M) in enumerate(((C["stand"], M0), (C["seat"], M1))):
+for k, (F, M) in enumerate(((C["stand"], M0), (C["seat"], M1)) if NAME not in KIN else ()):
     F = G.taubin(F, ht, 2); Nf = G.vnormals(F, ht); ao = shade(F, ht); ao = G.smooth_field(ao[:, None], ht, 1, .5)[:, 0]
     nl, tl = turn(mid(HN), hw_, M), turn(mid(HTt), hw_, M); cov, known, (a, b, c, e, x_) = raster(huv, hs, [Nf[Hsrc], nl, tl, ao[Hsrc][:, None], np.c_[Xc, wb(hw_, *ARM)]], wt, wh, pad=10)
     b = unit(b); c = unit(c - (c * b).sum(2, keepdims=True) * b); d = np.cross(b, c); a = unit(a); nz = np.maximum((a * b).sum(2), .25); s = np.stack([(a * c).sum(2), (a * d).sum(2)], 2) / nz[..., None]
@@ -122,7 +130,7 @@ for k, (F, M) in enumerate(((C["stand"], M0), (C["seat"], M1))):
     gu[ok] = ((hu * A22 - hv * A12) / np.where(ok, de, 1))[ok]; gv[ok] = ((hv * A11 - hu * A21) / np.where(ok, de, 1))[ok]; g2 = np.clip(np.stack([gu, gv], 2), -.9, .9); s = s - g2 * cov[..., None]                                                          # past the edge of the cut a seam does not smear
     fade = calm(s, uv, src, x_)[..., None]; s = s * fade; e = 1 - (1 - e) * fade
     l = 1 / np.sqrt(1 + (s ** 2).sum(2)); q = np.dstack([s[..., 0] * l, s[..., 1] * l, (.35 + .65 * e[..., 0]) * np.where(cov, K0, 1)]); q[~known] = [0, 0, 1]; pic[k * wh:(k + 1) * wh] = q; log("folds", k, "mean slope", np.abs(s[cov]).mean().round(3), "covered %.2f" % cov.mean())
-np.save(os.path.join(OUT, "p_%s.npy" % NAME), pic)
+if NAME not in KIN: np.save(os.path.join(OUT, "p_%s.npy" % NAME), pic)
 # ---------------- parts: the cloth and what is sewn on it ----------------
 PARTS = []                                                                                # name, P (cut), L (rest), D, W, tri, uv or None, slot, sub, edge
 def bends(X, w):
@@ -179,5 +187,5 @@ for lod in (0, 1):
     for p in PARTS:
         for k in A: A[k].append(p[k] + o if k in ("tri", "rep") else np.full(len(p["L"]), p["slot"]) if k == "slot" else p[k])
         o += len(p["L"])
-    A = {k: np.concatenate(v) for k, v in A.items()}; A["bend"] = bends(A["X"], A["W"]); A["inn"] = tuck_in(A) if not TOP else np.zeros(o); log("level", lod, {p["name"]: len(p["tri"]) for p in PARTS if p["name"] != "button"}, "total", o, len(A["tri"])); [res.__setitem__("%s%d" % (k, lod), v) for k, v in A.items()]
+    A = {k: np.concatenate(v) for k, v in A.items()}; A["bend"] = bends(A["X"], A["W"]); A["inn"] = tuck_in(A) if not TOP or NAME == "dress" else np.zeros(o); log("level", lod, {p["name"]: len(p["tri"]) for p in PARTS if p["name"] != "button"}, "total", o, len(A["tri"])); [res.__setitem__("%s%d" % (k, lod), v) for k, v in A.items()]
 np.savez(os.path.join(OUT, "v_%s.npz" % NAME), **res); log("done")

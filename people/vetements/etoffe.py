@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 sys.path.insert(0, os.path.join(HERE, "..")); import garmentlib as G
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+# ---------------- who is cut like whom (characters audit, lot 10) ----------------
+KIN = dict(polo="tee", dress="tee", hoodie="sweater", over="shirt", coat="shirt", wide="trousers", shorts="trousers")   # and borrows its folds: no picture of its own
+OPENS = {"over": lambda y: .034 + .030 * sm(1.42, 1.10, y), "coat": lambda y: .040 + .034 * sm(1.42, 1.05, y)}           # half the gap down the front
+LONG = dict(coat=.600, dress=.500)                                                         # below the fork there is no body to cut it from: the hem is carried on down
 # ---------------- the body ----------------
 raw = open(os.path.join(ROOT, "people.bin"), "rb").read(); _hl = struct.unpack("<I", raw[4:8])[0]; H = json.loads(raw[8:8 + _hl])
 def chunk(k): c = H["chunks"][k]; return np.frombuffer(raw, {"i2": "<i2", "u2": "<u2", "u1": "u1"}[c["t"]], c["n"], 8 + _hl + c["off"]), c

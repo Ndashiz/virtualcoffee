@@ -77,7 +77,7 @@ check('no colour of clothes changed', () => {
   const had = { standA: ['7d3b3b', '4a3b28'], standB: ['51606e', '17171b'], standC: ['9a7a22', '24282d'], barista: ['35543f', '18181b'], worker: ['b0a68c', '3a3a30'], drinker: ['3d291f', '4b4440'], reader: ['9c7447', '1c2a44'] };
   for (const k in had) assert(html.includes('makeAgent("' + k + '",') && new RegExp('makeAgent\\("' + k + '","\\w+",\\{shirt:0x' + had[k][0] + ',pants:0x' + had[k][1]).test(html), k + ' was given another colour');
   assert(/shirt:0xbdbab3,pants:0x2b2e37/.test(html), 'Simon');
-  assert(/FOLD_AO\)\*\(K\(3\)\?1\.055:K\(1\)\?1\.09:1\.035\)/.test(html), 'the hollow of the folds is no longer made up for: the clothes come out 5 % darker');
+  assert(/FOLD_AO(?:\*wT)?\)\*\(K\(3\)\?1\.055:K\(1\)\?1\.09:1\.035\)/.test(html), 'the hollow of the folds is no longer made up for: the clothes come out 5 % darker');
 });
 check('Simon keeps his coat and shirt; the old one, everything', () => {
   assert(/mine=n=>!!\(WD&&WD\.g\[n\]&&\(rig\.id!=="simon"\|\|n===out\.bottom\|\|n===out\.shoes\)\)/.test(html), 'he was given somebody else\'s shirt');

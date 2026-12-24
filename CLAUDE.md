@@ -934,11 +934,16 @@ mesh not in the repo — see `people/README.md`).
   `#include <lights_fragment_begin>` stays: `streetInject` hangs the street's
   sun on it for the flying man and the rider. The lookup is still wasted in every
   other material of the room that does not receive (`NO_RECEIVE`): not
-  measured, not touched. Measured on the people and left: the hair in a
-  program of its own, so its `discard` stops costing the others the GPU's
-  hidden-surface removal (about 0.1 ms at .61, 0.5 at scale 1, same
-  picture, but `rig.body.material` becomes two things for the flying man,
-  the rider and the television's people).
+  measured, not touched.
+- **A person is painted by three programs** (`partSkins()`, characters audit,
+  lot 10, 2026-12-24): `PART` 1 skin and teeth, 2 cloth and shoes, 3 whatever is
+  cut out (hair, lashes). Same shader text, same picture; `K(n)` is a constant 0
+  for what a part does not hold and only part 3 has a `discard`, so the GPU drops
+  a chest under a coat before painting it. **(1)** `body.material` is an ARRAY for
+  them, and it carries `userData` (one object, shared by the three): read the dials
+  there, never on `material[0]`. The flying man, the rider and the television keep
+  one material (`rig.split`). **(2)** A new kind of surface belongs to a part in
+  `partOf()`, or it is drawn by none.
 - **A LOD2 was built, measured and NOT kept** (2026-12-20; the numbers
   are under "Where the people's cost really is"). It was a second body
   (`body@2`, 5.2 k triangles against LOD1's 11.5 k, head and hands
@@ -1101,6 +1106,30 @@ mesh not in the repo — see `people/README.md`).
   `GO_RISE`, turn at `TURN_MAX` and slow down in a turn (`facing()`): a route is
   walked about 5% slower than `speed`. `node test/marche.test.js` checks it,
   `tools/vues/marche.js` shows it.
+- **Everybody else is dressed whole** (characters audit, lot 10, 2026-12-24).
+  `tenues.bin` (`python3 people/vetements/paquet.py tenues`) holds seven more
+  garments: polo, hoodie, overshirt, coat, dress, wide trousers, shorts. No picture
+  of its own: each borrows the folds of its `KIN`. Asked for after the street is
+  dressed (`REAL.rack`); until then, or without it, `fitOut()` gives the plain
+  garment. **(1)** `OUTFITS` are twenty people's clothes, not a list of tops and a
+  list of trousers. `pickOutfit()`, `pickHair()`, `pickSkin()` look at who is there:
+  add an outfit with its ages and its sex, and `node test/population.test.js` says
+  whether somebody is left with nothing to wear. **(2)** A skirt, a dress and a coat
+  are for people who stay on their feet (`STANDING`): on a chair the thigh comes
+  through. **(3)** One garment over another: `layerUnder()` drops what is covered
+  and `LAYER_VERT` pushes back the rest. An open front shows what is under it, so
+  never hide by garment, always by point. **(4)** Patterns are `uPat`/`uPatC`
+  (`PAT`), drawn in the garment's own cloth coordinates, no picture. **(5)** Things
+  people wear are meshes laid on the DRESSED body by `adorn()`: a new thing is a
+  line there, a name in `extrasFor()` or `streetExtras()`, and one of the matters
+  9 metal, 10 glass, 11 canvas. `g.userData.extra` says where they begin: the hands
+  that go round a hip must not go round a bag. **(6)** Age is a number (`rig.age`,
+  `rollAge()`): it bends the back, thickens the waist, greys the hair, shortens the
+  step (`ageLayer()`, `WALKS.aged`). `calm` is the walk lot 9 measured: keep it
+  empty. **(7)** `redress()` runs in two frames, the light body first: do not read
+  `rig.body.geometry` right after and expect the full one. A passer-by has the
+  light body only. **(8)** The street's sun reaches a passer through `peopleCast()`
+  (ground and wall, one instanced mesh), not through the room's shadow map.
 - **Springs move `hairT.w`, and nothing else** (same lot). One number per vertex:
   how loose. Positive on hair (`hairFree()`) and on an apron (`clothFree()`),
   negative on a top's hem. `swayLayer()` runs two or three springs per person and

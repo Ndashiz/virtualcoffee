@@ -25,6 +25,8 @@ any change to a hand, a cuff, a cup or `fingersLayer()`.
 
 `marche.js` is one whole stride in eight pictures, side and front. Do it after
 any change to the walk, an apron, long hair or what an arm does while walking.
+`population.js` stands the twenty outfits in front of the bar, five at a time
+(`Q='&rang=0'` to 3). Do it after touching a garment, a hat or a bag.
 
 `SCRIPT=file.js` runs a file inside the scene, and writes what it leaves in
 `window.__dump` to `DUMP` (that is how `gi/tools/export.js` gets the room out).

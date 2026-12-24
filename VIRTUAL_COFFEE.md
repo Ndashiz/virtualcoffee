@@ -408,6 +408,8 @@ vetements.bin       Les vêtements coupés sur patron (1,9 Mo) et plis.webp, leu
 tetes.bin           Une tête par habitué (420 Ko) et peaux.jpg, le grain de quatre peaux
                     (52 Ko), fabriqués par people/tetes/ à partir de sources CC0 ; sans
                     eux, l'ancienne tête commune (?tetes=anciennes la montre)
+tenues.bin          Sept vêtements de plus pour ceux qui ne sont pas des habitués
+                    (2,0 Mo), sans image à eux, chargés une fois la salle ouverte
 mains.bin           Les mains, avec ongles et trois os par doigt : d'homme, de femme et
                     de Simon (98 Ko), et mains.jpg, leur peau (73 Ko), fabriqués par
                     people/mains/ à partir de sources CC0 ; sans eux, les anciennes
@@ -1669,6 +1671,45 @@ correction elle y entrait de 21 mm.
 Coût, M4, plan assis, lot 8 contre lot 9 : 17,5 ms et 17,4 ms, aucune
 différence mesurable. Pas vérifié : un vrai téléphone. Pas fait : l'essai d'un
 mouvement enregistré sur un acteur (point 161), qui demande un téléchargement.
+
+### Audit des personnages, lot 10 : population, rue et mesures (2026-12-24)
+
+Dernier lot de l'audit. Les couleurs des neuf habitués n'ont pas changé.
+
+- **Vingt tenues complètes** pour l'invité, les clients de passage et les
+  passants : polo, sweat à capuche, surchemise, manteau, robe, jupe, pantalon
+  large et short en plus, avec rayures, carreaux et chevrons. Deux personnes
+  visibles n'ont jamais la même tenue, et presque jamais la même coiffure.
+- **Des corps et des âges** : quatre carrures, de 19 à 76 ans. L'âge se voit au
+  dos, à la taille, aux cheveux et au pas. Cinq démarches : normale, pressée,
+  flâneuse, âgée, chargée.
+- **Des affaires** : montres, bagues, boucles d'oreilles, lunettes, casquette,
+  bonnet, téléphone, cabas, sac à dos, sac en papier. Un manteau et un cartable
+  attendent au comptoir.
+- **Les habitués** : surchemise ouverte pour le jeune collègue, lunettes pour le
+  télétravailleur et l'habituée du matin, pantalon de travail et grosses bottes
+  pour le livreur. Une fiche par personne est proposée à Simon.
+- **La rue** : les passants ont une ombre au sol et sur le mur du café, dans le
+  sens du soleil.
+- **La télévision** : la présentatrice a un vrai visage, un vrai col et une
+  lumière plus douce ; l'homme volant a une tête.
+
+Chargement en trois temps : Simon, les habitués, puis la rue une personne à la
+fois. `tenues.bin` (2,0 Mo) ne part qu'ensuite ; s'il manque, chacun garde les
+vêtements du lot 7. Un changement de tenue se fait en deux images au lieu d'une.
+
+Mesuré sur ce Mac (M4, 2400 × 1350, plan sur le comptoir, tout le monde), chaque
+image comparée à la même sans les gens : 1,6 ms au lot 1, 6,0 au lot 9, 4,7 au
+lot 10. L'objectif de l'audit (1,5 ms de plus que le lot 1) **n'est pas tenu : il
+y a 3,1 ms de plus**. Aucun bloc ne domine : même sans aucune lumière, le tissu ne
+rendrait qu'environ 1 ms. Aller plus loin enlèverait de l'image. Téléphone :
+45 Mo de textures pour les gens, contre 21 au lot 1 et 49 au lot 9 (plafond de
+l'audit : 25 de plus, tenu).
+
+`test/population.test.js` tire quelques milliers de personnes et vérifie les
+tenues, les âges, les couleurs et le poids. Pas vérifié : un vrai téléphone. Pas
+fait : un corps de femme distinct (point 177) et le mouvement enregistré (point
+161), qui demandent un téléchargement ; la laisse et le parapluie des passants.
 
 ### Le visage suit la parole (2026-10-01)
 
