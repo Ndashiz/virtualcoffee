@@ -419,8 +419,9 @@ fetch leaves the old cast in place.
   leaves: heel, sole, ball, toes, with a shoe that bends. The pelvis rides over
   the leg that carries, shoulders turn against hips, no two people swing their
   arms alike, and a hand goes round the hip instead of through it. They look
-  where they are going before they go. `node test/marche.test.js` measures it,
-  `tools/vues/marche.js` shows a stride.
+  where they are going before they go. In a turn the feet lead: an about-face goes
+  round on both soles, any other takes a step, and nothing crosses. `node
+  test/marche.test.js` measures it, `tools/vues/marche.js` shows a stride.
 - **Faces that answer each other** (2026-12-24). Whoever speaks moves lips, brows
   and hands on the words that matter (fifteen gestures); the others look at the
   eyes, then the mouth, then away, nod, smile, laugh. The room looks up when

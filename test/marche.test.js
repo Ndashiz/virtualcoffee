@@ -69,7 +69,7 @@ vm.runInContext(`
 var RM=false,HEAVY=0,FEM=false,guest=null,CAM={};
 const traitsFor=()=>({heavy:HEAVY,fem:FEM,head:1}),outfitFor=()=>({apronC:1}),steerAgents=(a,x,z)=>[x,z],steerAround=(a,x,z)=>[x,z],courierGround=()=>0;
 const zLip=()=>.105,WK={TYPE:0,THINK:1,SIP:2,STRETCH:3},DEG=Math.PI/180,FING0=17;
-${['TOE0', 'smooth01', 'clamp2', 'clampN', 'damp', 'angleDamp', 'easeInOut', 'pulse', 'jit', 'GO_LAG', 'TURN_MAX', 'paceUp', 'turnTo', 'facing', 'walkLayer', 'MAX_RATE', 'FLEX_MAX',
+${['TOE0', 'smooth01', 'clamp2', 'clampN', 'damp', 'angleDamp', 'easeInOut', 'pulse', 'jit', 'GO_LAG', 'TURN_MAX', 'paceUp', 'turnTo', 'facing', 'GUEST_ACC', 'pushOn', 'dragged', 'overFeet', 'walkLayer', 'MAX_RATE', 'FLEX_MAX',
     'makePoseBuffer', 'clearPose', 'addPose', 'applyPose', '_sw', 'spring3', 'swayLayer', 'PONY_AT', 'hairFree', 'clothFree', 'wardrobe', 'legsUnder', 'hk'].map(grab).join('\n')}
 ${span('\nconst JOINT_NAMES=', '\nfunction makePoseBuffer(')}
 ${span('\nconst LIMITS={', '\n};')}
@@ -123,7 +123,9 @@ const WHO = [['small', { scale: .95, arm: .95, speed: .9 }], ['middle', {}], ['t
 /* off, three metres, a stop, a right angle, a stop, a half turn */
 const TRIP = [[[0, 3], 5], [null, 1.5], [[2, 3], 4], [null, 1], [[-1, 3], 5], [null, 1.5]];
 /* the sole under one ankle, as the shoe was measured: its lowest point now */
-const HEEL = [0, -.072, -.05], BALL = [0, -.072, .132];
+const SH = vm.runInContext('SHOE', box), HEEL = [0, -SH.h, -SH.heel], BALL = [0, -SH.h, SH.ball], TIP = SH.tip - SH.ball;
+/* the tip of the shoe, folded at the ball: the last thing on the floor when the heel is high */
+const tipOf = (a, S) => { const t = a.rig.toe ? a.rig.toe[S] : 0, c = Math.cos(t), d = Math.sin(t); return a.rig.J['ankle' + S].localToWorld(V(0, .012 - SH.h - .012 * c - TIP * d, SH.ball + TIP * c - .012 * d)); };
 const under = (a, S) => { const k = a.rig.J['ankle' + S], h = k.localToWorld(V(...HEEL)), b = k.localToWorld(V(...BALL)); return h.y < b.y ? ['heel', h, b] : ['ball', b, h]; };
 
 test('the foot that carries stays where it was put, to the centimetre', () => {
@@ -134,7 +136,7 @@ test('the foot that carries stays where it was put, to the centimetre', () => {
       let down = 0;
       for (const S of ['L', 'R']) {
         const G = a.gait, u = under(a, S); low = Math.min(low, u[1].y);
-        if (u[1].y < .006) down++;
+        if (Math.min(u[1].y, tipOf(a, S).y) < .006) down++;
         if (!G || !G[S].on) { at[S] = null; continue; }
         /* flat, or turning on the heel, or on the ball: the point it turns on */
         const p = G[S].a > .02 ? 'ball' : 'heel', q = p === u[0] ? u[1] : u[2];
@@ -148,6 +150,28 @@ test('the foot that carries stays where it was put, to the centimetre', () => {
   assert(steps > 60, 'only ' + steps + ' steps were seen'); assert(worst < .010, 'a foot slid ' + mm(worst) + ' (' + where + ')');
   assert(low > -.004, 'a sole ' + mm(-low) + ' under the floor'); assert(!air, air + ' frames with nobody on the floor');
   return steps + ' steps, worst ' + mm(worst) + ', ' + where + '; lowest ' + mm(low);
+});
+
+/* the visitor under the arrows (Simon, 2026-12-24): left, right, left, or anywhere. He did the splits, knelt, and
+   his feet crossed by 80 cm: 40 to 60 % of the frames */
+test('the visitor turns on his feet: they do not cross, he does not sink', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, any = Array.from({ length: 80 }, () => rnd() * 6.283);
+  const zig = (p) => (t) => [Math.floor(t / p) % 2 ? 1 : -1, 0], PLAY = [[zig(.3), 8], [zig(.5), 8], [zig(.8), 8], [zig(1.5), 9], [(t) => [[0, 1], [1, 0], [0, -1], [-1, 0]][Math.floor(t / .7) % 4], 8],
+    [(t) => { const y = any[Math.floor(t / .45)]; return [Math.sin(y), Math.cos(y)]; }, 30]];
+  let low = 0, near = 9, across = 0, n = 0, slid = 0;
+  for (const dt of [1 / 60, 1 / 30]) for (const [ctl, sec] of PLAY) {
+    const a = agent({ id: 'guest', kind: 'guest', speed: 1.2 }), at = {}; box.guest = a; for (let i = 0; i < 20; i++) frame(a, dt);
+    for (let t = 0; t < sec; t += dt) {
+      a.ctl = ctl(t); frame(a, dt); const G = a.gait; if (!G) continue; n++;
+      const L = a.rig.J.ankleL.getWorldPosition(V(0, 0, 0)), R = a.rig.J.ankleR.getWorldPosition(V(0, 0, 0)), lat = (R.x - L.x) * Math.cos(a.yaw) - (R.z - L.z) * Math.sin(a.yaw);
+      low = Math.max(low, G.drop); near = Math.min(near, lat); if (lat < 0) across++;
+      for (const S of ['L', 'R']) { const b = G[S].on ? [G[S].x + Math.sin(G[S].r) * SH.ball, G[S].z + Math.cos(G[S].r) * SH.ball] : null; if (b && at[S]) slid = Math.max(slid, Math.hypot(b[0] - at[S][0], b[1] - at[S][1])); at[S] = b; }
+    }
+  }
+  box.guest = null;
+  assert(low < .065, 'the pelvis went down ' + mm(low)); assert(near > -.06, 'one foot was ' + mm(-near) + ' across the other'); assert(across / n < .02, (100 * across / n).toFixed(1) + ' % of the frames with the feet crossed');
+  assert(slid < .045, 'a planted foot slid ' + mm(slid) + ' in a frame');
+  return 'pelvis ' + mm(low) + ' down at most, feet across in ' + (100 * across / n).toFixed(1) + ' % of ' + n + ' frames, by ' + mm(Math.max(0, -near)) + ' at most';
 });
 
 /* how far the hand is out of the clothes, over a walk. `alone`: handsClear() sees no hand, the control */

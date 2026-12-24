@@ -1104,8 +1104,25 @@ mesh not in the repo — see `people/README.md`).
   cost nothing, a new loose garment on the hips must have a kind of .5 to 8.5 to
   be seen. A hand that holds or gestures is not touched. **(5)** People start in
   `GO_RISE`, turn at `TURN_MAX` and slow down in a turn (`facing()`): a route is
-  walked about 5% slower than `speed`. `node test/marche.test.js` checks it,
-  `tools/vues/marche.js` shows it.
+  walked about 5% slower than `speed`. **(6)** A turn waits for the feet
+  (2026-12-24: under the arrows he did the splits). `turnTo()` goes round by the foot
+  that is behind and stops where a leg would go through the other; `must` in
+  `gaitStep()` then steps at once; a planted shoe swivels on its ball
+  (`GAIT.twist`); the pelvis never goes lower than `GAIT.squat` for a foot left
+  behind, its heel comes up instead; `dragged()` holds the body back and
+  `overFeet()` keeps it above the line between them. The feet
+  follow the distance really covered, after `a.collide`. **(7)** Feet are brought
+  in by `FOOT_IN` in `morphPoint()` (28 cm by 11 shod for 1.75 m); `SHOE` is measured
+  after it, `toeWeights()` works before it: change them together. `node
+  test/marche.test.js` checks it, `tools/vues/marche.js` shows it,
+  `tools/vues/visite.js` plays the arrows.
+- **The camera never turns the arrows** (2026-12-24: it spun, 950° in four seconds
+  with "down" held). The keys are camera-relative and the camera recentres behind
+  him: closed, that is a loop. `CAM.auto` is what the lens turned by itself since
+  the keys changed, and `guestCtl()` takes it off; anything new that turns
+  `CAM.yaw` while he walks must add to it, unless it is the player's own hand.
+  Under the arrows `recentre()` keeps still, except with its back to a wall
+  (`lensRoom()`) or after a while sideways. `node test/camera.test.js`.
 - **Everybody else is dressed whole** (characters audit, lot 10, 2026-12-24).
   `tenues.bin` (`python3 people/vetements/paquet.py tenues`) holds seven more
   garments: polo, hoodie, overshirt, coat, dress, wide trousers, shorts. No picture

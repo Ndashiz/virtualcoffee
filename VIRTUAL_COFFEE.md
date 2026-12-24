@@ -107,7 +107,9 @@ au-dessus, assez reculée pour montrer la salle, et :
 - **orbite librement** — glissez à la souris (ou au doigt) pour tourner
   autour du personnage, molette pour rapprocher ou reculer ;
 - **se recentre toute seule** dans son dos après une seconde sans regard, en
-  dérive amortie, jamais d'un coup ;
+  dérive amortie, jamais d'un coup, quand il va vers un point touché ou suit le
+  pilote ; sous les flèches elle reste tranquille, sauf dos à un mur, ou
+  lentement quand il marche longtemps de côté ;
 - **traîne** derrière ses virages : le cadre a du poids au lieu d'être soudé
   aux épaules, et un coup de souris relâché en pleine course continue sur son
   élan avant de s'éteindre ;
@@ -117,12 +119,13 @@ au-dessus, assez reculée pour montrer la salle, et :
   1,25 m n'est plus qu'une nuque.
 
 Le déplacement est **relatif à la caméra** : « en avant » veut dire « loin de
-l'objectif », pas « au nord ». Le recentrage vise **strictement le plein dos**,
-et ce n'est pas une préférence : avec des touches relatives à la caméra, le
-pencher vers le côté habillé de la salle fait une boucle — la caméra dérive,
-« en avant » tourne avec elle, le personnage tourne, la caméra dérive encore ;
-une direction tenue s'incurve toute seule. Le plein dos est le seul point
-fixe. Contrepartie assumée : le café est un décor habillé pour être vu depuis
+l'objectif », pas « au nord ». La direction est **prise quand la touche
+s'enfonce** : ce que la caméra tourne d'elle-même ensuite ne la change pas, ce que
+la main du joueur tourne, si. Sans cela les deux se courent après : « en
+arrière » veut dire « vers l'objectif », le personnage se retourne, la caméra
+repasse dans son dos, « en arrière » change de sens, et tout tourne sans fin
+(vu par Simon le 24/12/2026 : 950° en quatre secondes). Le recentrage vise
+**strictement le plein dos**. Contrepartie assumée : le café est un décor habillé pour être vu depuis
 la chaise du client, donc en tournant franchement l'objectif on finit par
 apercevoir les coulisses.
 
@@ -1710,6 +1713,30 @@ l'audit : 25 de plus, tenu).
 tenues, les âges, les couleurs et le poids. Pas vérifié : un vrai téléphone. Pas
 fait : un corps de femme distinct (point 177) et le mouvement enregistré (point
 161), qui demandent un téléchargement ; la laisse et le parapluie des passants.
+
+### Pieds, demi-tours et caméra (2026-12-24)
+
+Trois défauts relevés par Simon sur la version en ligne, en jouant aux flèches.
+
+- **Pieds trop grands.** Une chaussure faisait 32 cm sur 14 pour quelqu'un
+  de 1,75 m. Elle fait 28 sur 11, pour tout le monde, Simon compris ; la cheville
+  ne bouge pas.
+- **Jambes qui se croisent.** Il tournait plus vite que ses pieds : de gauche à
+  droite, un pied restait loin derrière et le bassin descendait le chercher,
+  jusqu'au grand écart. Un demi-tour se fait maintenant du côté du pied arrière,
+  sur les deux semelles ; un autre virage attend un pas ; le talon se lève au
+  lieu que le bassin plonge. Contre une chaise, il s'arrête au lieu de marcher sur
+  place, penché en arrière.
+- **Caméra folle.** Elle tournait sans fin quand il marchait vers elle : voir « La
+  caméra est une vraie caméra de jeu ».
+
+Mesuré, mêmes touches avant et après (gauche/droite toutes les 0,5 s, 60 images
+par seconde) : pieds croisés de 57 % des images à moins de 1 %, bassin de 33 cm
+plus bas à 6. « En arrière » tenu quatre secondes au milieu de la salle : la
+caméra tournait de 950°, elle fait une seule fois le tour qu'il faut quand
+elle touche la vitrine. Un demi-tour prend environ 0,1 s de plus. Tests :
+`test/marche.test.js`, `test/camera.test.js` (nouveau) ;
+`tools/vues/visite.js` rejoue les touches. Pas vérifié : un vrai téléphone.
 
 ### Le visage suit la parole (2026-10-01)
 

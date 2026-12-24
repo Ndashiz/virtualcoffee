@@ -8290,7 +8290,7 @@ const handBone=(S,f,k)=>FING0+(S==="R"?0:15)+(f-1)*3+k-1;
 /* and the front of each shoe (lot 9): it stays on the ground when the heel leaves
    it. SHOE, from the ankle: the sole under it, where the heel rolls, where the
    ball of the foot is, the tip. */
-const TOE0=FING0+30,SHOE={h:.072,heel:.050,ball:.132,tip:.232};
+const TOE0=FING0+30,SHOE={h:.072,heel:.044,ball:.1168,tip:.205};
 function parseHands(buf,img){
   const dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x314D4356)throw new Error("mains.bin: bad magic");
@@ -9160,6 +9160,12 @@ const bumpR=(d,R)=>{const q=d/R;return q*q>=1?0:(1-q*q)*(1-q*q);};      /* q*q: 
    woman, before `fem` and `heavy` have their say. The joints ride the same
    field, so it runs for EVERYBODY, traits or none. */
 const SHOULDER_IN=.017,ARM_SLIM=.08;
+/* And its feet are a swimmer's: 28.4 cm by 11 bare, 32 by 14 in the shoes built on
+   them, on somebody of 1.75 m (Simon, 2026-12-24: "the feet are too big"). A shoe
+   that size is 28 by 11. They come in about the ankle, whole under FOOT_TOP[0],
+   not at all above FOOT_TOP[1]: the collar still goes round the same ankle.
+   [width, length]; SHOE is measured after it, toeWeights() works before it. */
+const FOOT_IN=[.77,.885],FOOT_TOP=[.066,.125];
 /* w: weights by region, summed from the skin — arm (shoulder/elbow),
    hand (wrist), leg (hip/knee), foot (ankle), head (head/neck). cloth: the
    field is draped for garments (a shirt falls FROM a bust or a belly). */
@@ -9183,8 +9189,8 @@ function morphPoint(p,w,cloth,T,J,joint){
     x=sx*c[0]+(x-sx*c[0])*k;y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k;
   }
   if(w.foot>0){
-    const c=J.ankleR,k=1-.08*f*w.foot;
-    x=sx*c[0]+(x-sx*c[0])*k;y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k;
+    const c=J.ankleR,k=1-.08*f*w.foot,low=w.foot*smooth01(FOOT_TOP[1],FOOT_TOP[0],y);
+    x=sx*c[0]+(x-sx*c[0])*k*(1-(1-FOOT_IN[0])*low);y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k*(1-(1-FOOT_IN[1])*low);
   }
   /* shoulders come in, and the arms with them */
   x-=sx*(.024*f+SHOULDER_IN-.012*b)*Math.min(1,arm);
@@ -10493,7 +10499,7 @@ function toeWeights(base,kin,si,sw,nv){
   const B=REAL.hdr.bones,L=B.indexOf("ankleL"),R=B.indexOf("ankleR"),A=REAL.hdr.joints.ankleR;
   for(let i=0;i<nv;i++){
     if(base[i*3+1]>.16)continue;
-    const t=smooth01(SHOE.ball-.018,SHOE.ball+.018,base[i*3+2]-A[2]);if(!t)continue;
+    const ball=SHOE.ball/FOOT_IN[1],t=smooth01(ball-.018,ball+.018,base[i*3+2]-A[2]);if(!t)continue;
     for(let k=0;k<4;k++){
       const b=si[i*4+k],w=sw[i*4+k];if(!w||b!==L&&b!==R)continue;
       const v=Math.round(w*t),to=TOE0+(b===R?0:1);
@@ -17481,7 +17487,7 @@ function touchFeet(rig,ground){
   for(const s of[-1,1]){
     const M=rig.J[s<0?"ankleL":"ankleR"].matrixWorld,e=M.elements;
     _tf.set(e[8],0,e[10]);const l=_tf.length()||1,fx=e[8]/l,fz=e[10]/l;
-    for(const q of[[.001,-.022,.24,.27,.78],[.016,.150,.26,.36,.72]]){
+    for(const q of[[.001,-.020,.195,.24,.78],[.012,.133,.21,.32,.72]]){
       _tp.set(q[0]*s,-.0722,q[1]).applyMatrix4(M);
       const k=q[4]*Math.exp(-Math.max(0,_tp.y-ground-.006)/.022);
       touchPut(_tp.x,ground+.0065,_tp.z,fz*q[2],-fx*q[2],fx*q[3],fz*q[3],k);
@@ -20206,13 +20212,17 @@ function guestCtl(){
   if(guest.state!=="walk")return null;
   let x=0,z=0;
   guestKeys.forEach(k=>{x+=GUEST_KEYMAP[k][0];z+=GUEST_KEYMAP[k][1];});
+  if(x+z*3!==CAM.keys){CAM.keys=x+z*3;CAM.auto=0;}
   if(!x&&!z)return null;
   /* CAMERA-RELATIVE, because the camera turns now: "up" has to mean
      "away from the lens", not "north". Screen-forward is the direction
      the camera looks (−dir); screen-right is that turned a quarter with
      three.js's handedness. Feed world axes back, the walk layer is
      written in them. */
-  const fx=-Math.sin(CAM.yaw),fz=-Math.cos(CAM.yaw);
+  /* The direction is taken when the key goes down. What the player turns
+     the camera by hand turns it too; what the camera turns BY ITSELF (CAM.auto)
+     does not, or the two chase each other: see recentre(). */
+  const y=CAM.yaw-CAM.auto,fx=-Math.sin(y),fz=-Math.cos(y);
   const rx=-fz,rz=fx;
   return [rx*x+fx*(-z),rz*x+fz*(-z)];
 }
@@ -21267,29 +21277,66 @@ function paceUp(a,dt){
 /* a body turns no faster than its feet can follow: half a turn took one tenth of
    a second, elbows at 6 m/s. The rate itself takes a moment to come. */
 const TURN_MAX=4.0,TURN_GUEST=7,TURN_RISE=22;
+/* And no further than its feet allow (Simon, 2026-12-24: left then right, the feet
+   crossed). Half a turn goes round towards the foot that is behind, the way anybody
+   does an about-face: both soles turn on the ball and nothing crosses. Any other
+   turn that would bring one leg through the other waits for a step. */
 function turnTo(a,yaw,dt){
-  const to=angleDamp(a.yaw,yaw,.14,dt);
   a.toYaw=yaw;if(!(dt>0))return;       /* two frames in the same millisecond: 0/0, and he is nowhere for good */
-  if(!a.rig.real||RM){a.yaw=to;return;}
-  const top=a===guest?TURN_GUEST:TURN_MAX,w=clampN((to-a.yaw)/dt,Math.min(top,Math.abs(a.turnV||0)+TURN_RISE*dt*(a===guest?2:1)));
+  if(!a.rig.real||RM){a.yaw=angleDamp(a.yaw,yaw,.14,dt);return;}
+  let e=turnOf(yaw,a.yaw),gap=9,fore=0;const G=a.gait,was=a.turnV||0;
+  if(G){const dx=G.R.x-G.L.x,dz=G.R.z-G.L.z,c=Math.cos(a.yaw),d=Math.sin(a.yaw);gap=dx*c-dz*d;fore=dx*d+dz*c;}
+  if(Math.abs(e)>2.2){const to=Math.abs(was)>1?Math.sign(was):Math.abs(fore)>.05?-Math.sign(fore):Math.sign(e);if(to*e<0)e+=to*Math.PI*2;}
+  a.toGo=e;
+  const top=a===guest?TURN_GUEST:TURN_MAX;
+  let w=clampN(e*(1-Math.pow(1-.14,dt*60))/dt,Math.min(top,Math.abs(was)+TURN_RISE*dt*(a===guest?2:1)));
+  if(w*fore>0)w=clampN(w,Math.max(.4,(gap-GAIT.apart*.6*a.rig.root.scale.x)/(Math.abs(fore)*.09+1e-4)));
   a.turnV=w;a.yaw+=w*dt;
+}
+/* nor goes on without a foot that is still on the floor, a full step behind */
+function dragged(a){
+  const G=a.gait;if(!G||!a.rig.real||RM)return 1;
+  let far=0,near=9;
+  for(const S of["L","R"]){const d=((a.pos.x-G[S].x)*G.dx+(a.pos.z-G[S].z)*G.dz)/(a.rig.legLen*a.rig.root.scale.x);near=Math.min(near,d);if(G[S].on)far=Math.max(far,d);}
+  return (1-.85*smooth01(.46,.60,far))*(1-LAG*smooth01(.12,.32,near));
 }
 /* and nobody walks off backwards while they turn: the pace waits for the shoulders */
 function facing(a,x,z){
   if(!a.rig.real||RM)return 1;
-  const e=Math.abs(turnOf(Math.atan2(x,z),a.yaw)),low=a===guest?.55:.18;
-  return low+(1-low)*smooth01(1.9,.55,e);
+  const e=Math.abs(turnOf(Math.atan2(x,z),a.yaw)),low=a===guest?.05:.18;
+  return low+(1-low)*smooth01(a===guest?1.6:1.9,.55,e);
+}
+/* the guest under the arrows has a weight: left then right is braking, turning and
+   going again. At once, his feet were still where he had been, and he did the
+   splits (Simon, 2026-12-24). m/s of change in a second. */
+const GUEST_ACC=9,OVER=5,LAG=.6,_ov={x:0,z:0};
+function pushOn(a,vx,vz,dt){
+  const p=a.push||(a.push={x:0,z:0,t:-9});if(a.clock-p.t>.12)p.x=p.z=0;p.t=a.clock;
+  const dx=vx-p.x,dz=vz-p.z,d=Math.hypot(dx,dz),k=d>GUEST_ACC*dt?GUEST_ACC*dt/d:1;p.x+=dx*k;p.z+=dz*k;return p;
+}
+/* and a body stays over its feet: out of the line between them it stops going
+   further out, and comes back. Otherwise a sharp turn left both feet on one side
+   of him, 35 cm away, and he looked thrown out of a car. Nothing in a straight
+   walk, where it is never 5 cm off, nor ahead of them on the way he wants to go,
+   dx, dz: that is how anybody sets off. Changes v, a speed {x,z}. */
+function overFeet(a,v,dx,dz){
+  const G=a.gait;if(!G||!a.rig.real||RM)return v;
+  const ux=G.R.x-G.L.x,uz=G.R.z-G.L.z,q=Math.max(0,Math.min(1,((a.pos.x-G.L.x)*ux+(a.pos.z-G.L.z)*uz)/(ux*ux+uz*uz+1e-6)));
+  const x=a.pos.x-G.L.x-ux*q,z=a.pos.z-G.L.z-uz*q,off=Math.hypot(x,z);if(off<.06)return v;
+  const out=(v.x*x+v.z*z)/off,k=1-smooth01(.2,.7,(x*dx+z*dz)/off/(Math.hypot(dx,dz)||1)),d=-(Math.max(0,out)*smooth01(.06,.18,off)+OVER*(off-.06))*k;
+  v.x+=x/off*d;v.z+=z/off*d;return v;
 }
 function walkLayer(a,buf,ac,dt){
   let v=0,steered=false,going=false,hx=0,hz=0,left=9;
   const px=a.pos.x,pz=a.pos.z;     /* where this step began: collideGuest may refuse it */
   if(a.ctl){                       /* the guest, under arrow-key control */
     const cl=Math.hypot(a.ctl[0],a.ctl[1]);
-    const sp=a.speed*(a===guest&&CAM.sprint?1.45:1)*paceUp(a,dt)*facing(a,a.ctl[0],a.ctl[1]);going=true;
-    const vx=a.ctl[0]/cl*sp,vz=a.ctl[1]/cl*sp;hx=vx;hz=vz;
-    a.pos.x+=vx*dt;a.pos.z+=vz*dt;
-    turnTo(a,Math.atan2(vx,vz),dt);
-    v=sp;
+    const sp=a.speed*(a===guest&&CAM.sprint?1.45:1)*paceUp(a,dt)*facing(a,a.ctl[0],a.ctl[1])*dragged(a);going=true;
+    let vx=a.ctl[0]/cl*sp,vz=a.ctl[1]/cl*sp;
+    if(a.rig.real&&!RM){const p=overFeet(a,pushOn(a,vx,vz,dt),a.ctl[0],a.ctl[1]);vx=p.x;vz=p.z;}
+    hx=vx;hz=vz;a.pos.x+=vx*dt;a.pos.z+=vz*dt;
+    turnTo(a,Math.atan2(a.ctl[0],a.ctl[1]),dt);
+    v=Math.hypot(vx,vz);
   /* `!(vPauseT>0)` and not `vPauseT<=0`: only the stroller and the guest
      ever set that field, so on every other agent it is undefined — and
      `undefined<=0` is false, which silently pinned the whole cast to the
@@ -21311,13 +21358,13 @@ function walkLayer(a,buf,ac,dt){
       const piloted=a===guest&&a.mode==="auto";
       let h=(a.collide&&!piloted)?steerAround(a,dx/d,dz/d,d):[dx/d,dz/d];
       if(!piloted){h=steerAgents(a,h[0],h[1],dt);steered=true;}   /* and round each other */
-      const pace=a.speed*arrive*paceUp(a,dt)*facing(a,h[0],h[1]);going=true;left=d;
-      const vx=h[0]*pace,vz=h[1]*pace;hx=vx;hz=vz;
-      a.pos.x+=vx*dt;a.pos.z+=vz*dt;
+      const pace=a.speed*arrive*paceUp(a,dt)*facing(a,h[0],h[1])*dragged(a);going=true;left=d;
+      const vx=h[0]*pace,vz=h[1]*pace,p=_ov;p.x=vx;p.z=vz;overFeet(a,p,h[0],h[1]);hx=p.x;hz=p.z;
+      a.pos.x+=hx*dt;a.pos.z+=hz*dt;
       /* standing aside (steerAgents' [0,0]) he keeps his heading:
          atan2(0,0) would swing him round to face +z */
       if(vx||vz)turnTo(a,Math.atan2(vx,vz),dt);
-      v=Math.hypot(vx,vz);
+      v=Math.hypot(hx,hz);
     }
   }
   /* the guest collides in BOTH modes — the autopilot's straight line back
@@ -21332,8 +21379,16 @@ function walkLayer(a,buf,ac,dt){
      encounter is over. Kept, a count past STUCK_MAX rode into the next
      walk, and the stroller back from the menu walked straight at the guest. */
   if(!steered)a.detour=null;
-  if(a.collide&&a.state==="walk")a.collide(a,px,pz);
-  if(!going){a.goT=a.turnV=0;a.toYaw=undefined;if(a.gaze&&a.gaze.ahead)a.gazeT=Math.min(a.gazeT,.25);}
+  if(a.collide&&a.state==="walk"){
+    a.collide(a,px,pz);
+    /* the feet go as far as he went, not as far as he meant to: against a chair he
+       walked on the spot, his feet ahead of him, leaning back */
+    if(dt>0&&v>0){
+      const ux=(a.pos.x-px)/dt,uz=(a.pos.z-pz)/dt,u=Math.hypot(ux,uz);
+      if(u<v*.98){v=u;hx=ux;hz=uz;if(a.push&&a.ctl){a.push.x=ux;a.push.z=uz;}}
+    }
+  }
+  if(!going){a.goT=a.turnV=a.toGo=0;a.toYaw=undefined;if(a.gaze&&a.gaze.ahead)a.gazeT=Math.min(a.gazeT,.25);}
   else if(a.rig.real&&!a.went&&!(a.gaze&&a.gaze.ahead)){a.gaze={ahead:true};a.gazeT=jit(1.4,.3);}      /* the look leaves first (lot 9) */
   a.went=going;
   a.walkK=damp(a.walkK,Math.min(1,v/.25),.12,dt);
@@ -22204,7 +22259,10 @@ const STAND_L={home:[-HANG_FOOT[0],0,HANG_FOOT[2],HANG_FOOT[3]],free:[-FREE_FOOT
    the pelvis 2 cm over the leg that carries, 4 cm of rise and fall.
    When the pace is gone, whichever foot is not where standing wants it takes one
    more step; then the stance has the feet. Turning on the spot steps too. */
-const GAIT={off:.62,step:.74,ahead:.56,side:.050,bob:.015,low:.013};
+/* twist: how far a planted shoe may point from its owner, radians; apart: ankle to
+   ankle when one foot passes the other; squat: the lowest the pelvis goes for a
+   foot that stayed behind (a plain walk takes 4 cm) */
+const GAIT={off:.62,step:.74,ahead:.56,side:.050,bob:.015,low:.013,twist:.65,apart:.088,squat:.058};
 /* FOUR WAYS OF WALKING (characters audit, lot 10), and the plain one. `pace` and
    `step` against the plain ones, `arm` how much they swing, `lean` of the trunk,
    `elbow` how bent, `side` how far apart the feet, `load` the side a bag pulls on. */
@@ -22278,11 +22336,24 @@ function gaitStep(a,buf,ac,dt,v,hx,hz,going,dist){
   a.walkPhase+=v/len*dt*Math.PI;
   const hd=Math.atan2(G.dx,G.dz),cy=Math.cos(a.yaw),sy=Math.sin(a.yaw),ch=Math.cos(hd),sh=Math.sin(hd);
   let err=0;
+  /* the way he will face when the foot lands, and how much of the step goes ahead:
+     nobody strides sideways or backwards out of a turn */
+  const toGo=going?a.toGo||0:0,turning=Math.abs(toGo)>.6,rate=Math.max(2,Math.abs(a.turnV||0)),stretch=S=>Math.hypot(G[S].x-a.pos.x,G[S].z-a.pos.z)/leg;
   if(moving&&!G.was){                                   /* off again: the foot in the air goes on, or the one further back starts */
     const b=S=>(G[S].x-a.pos.x)*G.dx+(G[S].z-a.pos.z)*G.dz;
     if(G.idle)gaitLead(a,!G.L.on?"L":!G.R.on?"R":Math.abs(b("L")-b("R"))>.04?(b("L")<b("R")?"L":"R"):(a.stSide||1)>0?"L":"R");
   }
   G.was=moving;G.idle=!moving&&!going;
+  /* a turn that waits for a step: the foot that has the furthest to go takes it */
+  let must="";
+  if((turning||moving)&&G.L.on&&G.R.on){
+    const y=a.yaw+clampN(toGo,1.1),c=Math.cos(y),d=Math.sin(y),dx=G.R.x-G.L.x,dz=G.R.z-G.L.z,b=GAIT.side*2*s;
+    const lat=dx*cy-dz*sy,back=f=>(a.pos.x-f.x)*G.dx+(a.pos.z-f.z)*G.dz,bL=back(G.L),bR=back(G.R);
+    if(moving&&Math.min(bL,bR)>.10*s)must=bL>bR?"L":"R";      /* he has left without them */
+    else     if(lat<.045*s||turning&&lat<GAIT.apart*.9*s&&(dx*sy+dz*cy)*toGo>0){
+      const far=m=>{const f=m>0?G.R:G.L;return Math.hypot(f.x-a.pos.x-c*b*m,f.z-a.pos.z+d*b*m);};must=far(1)>far(-1)?"R":"L";
+    }
+  }
   for(const S of["L","R"]){
     const f=G[S],o=G[S==="L"?"R":"L"],m=S==="R"?1:-1,ph=gaitPhase(a,S),n=Math.floor(ph),u=ph-n;
     const h=standSpot(a,S),wx=a.pos.x+cy*h[0]+sy*h[1],wz=a.pos.z-sy*h[0]+cy*h[1];
@@ -22290,9 +22361,14 @@ function gaitStep(a,buf,ac,dt,v,hx,hz,going,dist){
       const far=Math.hypot(f.x-a.pos.x,f.z-a.pos.z),e=Math.hypot(f.x-wx,f.z-wz),t=Math.abs(turnOf(f.r,a.yaw+h[2]));
       if(!moving&&(e>.045||t>.30))err=1;
       const late=f.n<n-1&&u<.40;                    /* its turn came while the other was still in the air */
-      if(o.on&&(moving?u>=GAIT.off&&u<.97&&f.n!==n||late||far>.53*leg||t>1.05:e>.045&&(e>=G.worst-.001)||t>.30)){
-        f.on=false;f.q=0;f.n=u>.5?n:Math.max(f.n,n-1);f.f0=!moving?.62:u>.5?Math.min(.9,Math.max(GAIT.off,u)):.72;f.fx=f.x;f.fz=f.z;f.fr=f.r;f.fa=f.a;f.fy=f.y;
-      }else f.a=damp(f.a,moving?big*(-.34*(1-smooth01(0,.085,u))*(f.go?1:0)+.16*smooth01(.33,.47,u)+.78*smooth01(.46,.66,u))*(u<.75?1:0):0,moving?.6:.22,dt);
+      if(o.on&&(must?must===S:turning&&!moving?t>1.5||far>.50*leg:moving?u>=GAIT.off&&u<.97&&f.n!==n||late||far>.53*leg||t>1.05:e>.045&&(e>=G.worst-.001)||t>.30)){
+        f.on=false;f.q=0;f.hop=!!must;f.n=u>.5?n:Math.max(f.n,n-1);f.f0=!moving?.62:u>.5?Math.min(.9,Math.max(GAIT.off,u)):.72;f.fx=f.x;f.fz=f.z;f.fr=f.r;f.fa=f.a;f.fy=f.y;
+      }else{
+        f.a=damp(f.a,moving?big*(-.34*(1-smooth01(0,.085,u))*(f.go?1:0)+.16*smooth01(.33,.47,u)+.78*smooth01(.46,.66,u))*(u<.75?1:0):0,moving?.6:.22,dt);
+        /* a shoe turned too far from its owner swivels on its ball, heel up */
+        const x=turnOf(a.yaw+h[2],f.r),t=clampN(Math.abs(x)>GAIT.twist?x-Math.sign(x)*GAIT.twist:0,9*dt);
+        if(t){f.a=Math.max(f.a,.14);const B=SHOE.ball*s;f.x+=(Math.sin(f.r)-Math.sin(f.r+t))*B;f.z+=(Math.cos(f.r)-Math.cos(f.r+t))*B;f.r+=t;}
+      }
     }
     if(!f.on){
       err=1;
@@ -22300,14 +22376,24 @@ function gaitStep(a,buf,ac,dt,v,hx,hz,going,dist){
         const q=f.q;f.fx=f.x;f.fz=f.z;f.fr=f.r;f.fy=f.y;f.fa=f.a;f.u0=f.up;f.q=0;f.f0=moving?Math.max(f.f0,.70+.2*q):f.f0;f.n=Math.max(f.n,moving&&u>.5?n:n-1);
       }
       f.mv=moving;
-      f.q=Math.min(1,f.q+(moving?Math.max(v/stride*dt/(1-f.f0),dt/.66):dt/.40));
+      const pace=Math.min(1/.15,Math.max(turning||f.hop?1/.24:0,moving?Math.max(v/stride/(1-f.f0),1/.66):1/.40)*(1+2.5*smooth01(.36,.54,stretch(S==="L"?"R":"L"))));      /* the other leg is out of reach: put this one down */
+      f.q=Math.min(1,f.q+pace*dt);
       let tx=wx,tz=wz,tr=a.yaw+h[2];
-      if(moving){
+      if(moving||turning){
         /* the last step does not go past the place: he would have to come back */
-        const left=Math.min((1-f.q)*(1-f.f0)*stride+GAIT.ahead*len,dist+.055),b=GAIT.side*s*m*(way.side||1);
-        tx=a.pos.x+G.dx*left+ch*b;tz=a.pos.z+G.dz*left-sh*b;tr=a.yaw+clampN(turnOf(hd,a.yaw),.8)+.10*m;
+        const left=Math.min((1-f.q)*(1-f.f0)*stride+GAIT.ahead*len,dist+.055),b=GAIT.side*s*(way.side||1);
+        const yl=a.yaw+clampN(toGo,rate*(1-f.q)/pace),cl=Math.cos(yl),sl=Math.sin(yl),off=turnOf(hd,yl),ah=left*(.30+.70*Math.max(0,Math.cos(off)));
+        /* on his own side of the body, and of the other foot */
+        const fw=ah*Math.cos(off),sd=Math.max(b*.45,b+ah*Math.sin(off)*m);
+        tx=a.pos.x+sl*fw+cl*sd*m;tz=a.pos.z+cl*fw-sl*sd*m;tr=yl+clampN(turnOf(hd,yl),.35)+.10*m;
+        const gap=((tx-o.x)*cl-(tz-o.z)*sl)*m,miss=clampN(Math.max(0,GAIT.apart*s-gap),.34);tx+=cl*miss*m;tz-=sl*miss*m;
+        /* and no longer a step than a step, from where the other foot is */
+        const over=(tx-o.x)*sh+(tz-o.z)*ch-len*1.02;if(o.on&&over>0){tx-=sh*over;tz-=ch*over;}
       }
       const e=easeInOut(f.q);f.x=f.fx+(tx-f.fx)*e;f.z=f.fz+(tz-f.fz)*e;f.r=f.fr+turnOf(tr,f.fr)*e;
+      /* round the leg that carries, not through it, and never across it */
+      {const dx=f.x-o.x,dz=f.z-o.z,d=(dx*cy-dz*sy)*m,l=Math.abs(dx*sy+dz*cy),room=GAIT.apart*s*(1-.55*smooth01(.16,.34,l)),c=Math.max(0,room-d)*smooth01(0,.40,f.q);
+        f.x+=cy*c*m;f.z-=sy*c*m;}
       f.y=f.fy+(groundAt(a,tx)-f.fy)*e;
       const span=Math.min(1,Math.hypot(tx-f.fx,tz-f.fz)/.35);
       f.a=f.fa*(1-smooth01(0,.55,f.q))-(moving?.34*big:.05*span)*smooth01(.50,.93,f.q)+(moving?0:.30*span*Math.sin(Math.PI*Math.min(1,f.q/.7)));
@@ -22322,11 +22408,20 @@ function gaitStep(a,buf,ac,dt,v,hx,hz,going,dist){
   const reach=(Math.hypot(J.kneeR.position.y,J.kneeR.position.z)+Math.hypot(J.ankleR.position.y,J.ankleR.position.z))*s*.994;
   let need=-1;G.worst=0;
   for(const S of["L","R"]){
-    const f=G[S],m=S==="R"?1:-1,A=ankleOver(f.a,s,bodyShell(a.rig).sole),x=f.x+Math.sin(f.r)*A[0],z=f.z+Math.cos(f.r)*A[0];
+    const f=G[S],m=S==="R"?1:-1,sole=bodyShell(a.rig).sole;
     const lx=(a.rig.restJ.hipR[0]*m)*s+(a.pelX||0),lz=a.rig.restJ.hipR[2]*s,hxw=a.pos.x+cy*lx+sy*lz,hzw=a.pos.z-sy*lx+cy*lz;
     f.py+=clampN(turnOf(a.yaw+clampN(turnOf(f.r,a.yaw),1.2)*.55,f.py),9*dt);     /* the way the knee points */
-    f.ax=x;f.az=z;f.ay=f.y+A[1]+f.up;f.toe=A[2];
-    need=Math.max(need,top-f.ay-Math.sqrt(Math.max(.02,reach*reach-(x-hxw)**2-(z-hzw)**2)));
+    /* he never sits down for a foot left behind: first its heel comes up, as anybody's
+       does; past GAIT.squat the foot comes along the floor */
+    let od=0,room=0;
+    for(let i=0;i<24;i++){
+      const A=ankleOver(f.a,s,sole);f.ax=f.x+Math.sin(f.r)*A[0];f.az=f.z+Math.cos(f.r)*A[0];f.ay=f.y+A[1]+f.up;f.toe=A[2];
+      od=Math.hypot(f.ax-hxw,f.az-hzw);room=Math.sqrt(Math.max(1e-4,reach*reach-Math.max(0,top-GAIT.squat*s-f.ay)**2));
+      if(od<=room||!f.on||f.a>.98)break;
+      f.a=Math.max(0,f.a)+.04;
+    }
+    if(od>room){const p=1-room/od,ox=(f.ax-hxw)*p,oz=(f.az-hzw)*p;f.x-=ox;f.z-=oz;f.ax-=ox;f.az-=oz;od=room;}
+    need=Math.max(need,top-f.ay-Math.sqrt(Math.max(.02,reach*reach-od*od)));
     const h=standSpot(a,S);G.worst=Math.max(G.worst,Math.hypot(f.x-(a.pos.x+cy*h[0]+sy*h[1]),f.z-(a.pos.z-sy*h[0]+cy*h[1])));
   }
   const psi=2*gaitPhase(a,"R"),curve=moving?(GAIT.low+GAIT.bob*Math.cos(2*Math.PI*(psi-.12)))*s*go:0;
@@ -26473,7 +26568,7 @@ function startEntrance(how){
      swings while the player is already holding a direction — and since
      the keys are camera-relative, a swinging camera bends his path. */
   CAM.yaw=guest.yaw+Math.PI;
-  CAM.pitch=.19;CAM.yawV=0;CAM.idle=0;
+  CAM.pitch=.19;CAM.yawV=0;CAM.idle=0;CAM.turn=CAM.auto=0;
   CAM.dist=2.7;CAM.distNow=2.7;CAM.sprint=false;
   CAM.sideNew=true;CAM.rayT=0;     /* the first frame is already over his shoulder */
   camColliders=null;              /* the model may have landed since */
@@ -26929,9 +27024,8 @@ const SHOTS={
    · slides in when a wall, the counter or the fridge gets between the
      lens and him, rather than filling the frame with plaster.
    The one liberty the room cannot give is a full 360°: the café is a SET,
-   dressed to be seen from the customer's chair. So the ORBIT is free but
-   the RECENTRE is biased — left alone, the camera always drifts back to
-   the side that has a café on it. */
+   dressed to be seen from the customer's chair. The ORBIT is free all the
+   same; how it comes back by itself is recentre()'s business. */
 const CAM={
   yaw:0,pitch:.19,           /* world-space orbit, radians */
   yawV:0,                    /* look velocity, for the inertia tail */
@@ -26941,6 +27035,8 @@ const CAM={
   minDist:1.7,maxDist:4.2,
   sens:.0052,                /* rad per pixel dragged */
   idle:0,recentreAfter:1.0,  /* seconds of no looking before it drifts back */
+  turn:0,round:1.5,steady:0,off:0,   /* recentre(): its speed now, its limit, how long he has kept one direction */
+  auto:0,keys:0,             /* what it turned by itself since the arrows last changed: guestCtl() */
   sprint:false,
   /* xmax must clear the player's own limit (6.85) or the lens ends up
      inside him at the door; the shopfront glass is at ~6.95 */
@@ -26967,26 +27063,44 @@ function cameraColliders(){
   return camColliders;
 }
 const _camDir=new THREE.Vector3(),_camPivot=new THREE.Vector3(),_camSide=new THREE.Vector3();
+/* How fast the camera comes round behind him, radians a second.
+   Sent somewhere (a tap, the pilot), his heading owes nothing to the camera:
+   straight behind his back is a fixed point, and it goes there, never faster
+   than CAM.round.
+   Under the ARROWS his heading WAS the camera's, and the two chased each other:
+   "down" is towards the lens, so he turned to face it, so it went round behind
+   him, so "down" was the other way: a full turn every 1.6 s (Simon, 2026-12-24).
+   guestCtl() keeps its direction now, and the camera keeps still: down, he comes
+   to the lens and it backs away; left then right then left moves nothing. It
+   turns in two cases. Its back is to a wall (it climbed to the ceiling and looked
+   at the top of his head): round to where there is room, by the side that has
+   more. He has been going one way across the picture for a while: slowly, so that
+   nobody needs a mouse to see the whole café. */
+/* how far from the nearest wall the lens would hang at that angle, under 0 beyond it */
+function lensRoom(yaw){
+  const x=guest.pos.x+Math.sin(yaw)*2.4,z=guest.pos.z+Math.cos(yaw)*2.4;
+  return Math.min(CAM.xmax-x,x-CAM.xmin,CAM.zmax-z,z-CAM.zmin);
+}
+function recentre(moving,dt){
+  if(!moving||CAM.idle<CAM.recentreAfter){CAM.steady=0;return 0;}
+  let d=turnOf(guest.yaw+Math.PI,CAM.yaw);
+  if(!guest.ctl){CAM.steady=0;return clampN(d*1.7,CAM.round);}
+  CAM.steady=Math.abs(turnOf(guest.yaw,CAM.off))>.35?0:CAM.steady+dt;if(!CAM.steady)CAM.off=guest.yaw;
+  const tight=smooth01(.7,.1,lensRoom(CAM.yaw));
+  if(tight>0&&Math.abs(d)>2){
+    const to=Math.abs(CAM.turn)>.15?Math.sign(CAM.turn):Math.sign(lensRoom(CAM.yaw+.6)-lensRoom(CAM.yaw-.6))||1;
+    if(to*d<0)d+=to*Math.PI*2;
+  }
+  return clampN(d*1.7,CAM.round)*tight+(1-tight)*.35*Math.sin(d)*smooth01(-.5,.1,Math.cos(d))*smooth01(1.2,2.4,CAM.steady);
+}
 function updateFollowShot(dt){
   const s=SHOTS.follow;
   /* --- recentring: only while he is actually going somewhere, and only
          once the player has stopped steering the camera --- */
   const moving=guest.walkK>.35;
   CAM.idle+=dt;
-  if(moving&&CAM.idle>CAM.recentreAfter){
-    /* STRICTLY behind him, with no scenic bias — and that is not a
-       preference, it is the only stable answer. The keys are
-       camera-relative, so biasing the recentre toward the dressed side
-       turns the camera, which turns "forward", which turns him, which
-       moves the camera again: hold one arrow and you slowly curve away
-       on your own. Pure behind-the-back is a fixed point: once the
-       camera is there, forward is his heading and nothing drifts. */
-    const want=guest.yaw+Math.PI;
-    let d=want-CAM.yaw;
-    while(d>Math.PI)d-=Math.PI*2;
-    while(d<-Math.PI)d+=Math.PI*2;
-    CAM.yaw+=d*(1-Math.pow(1-.028,dt*60));      /* slow, deliberate drift */
-  }
+  CAM.turn=CAM.idle<.1?0:damp(CAM.turn,recentre(moving||!!guest.ctl,dt),.08,dt);
+  CAM.yaw+=CAM.turn*dt;CAM.auto+=CAM.turn*dt;
   /* --- inertia: the tail of a flick keeps travelling and dies out --- */
   if(Math.abs(CAM.yawV)>1e-4){
     CAM.yaw+=CAM.yawV*dt;
