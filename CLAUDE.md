@@ -1066,6 +1066,27 @@ mesh not in the repo — see `people/README.md`).
   `SIMON2` keeps them for his coat. **(6)** `?vetements=anciens`, or a missing
   file, gives the old clothes to the last bit. Television, game and
   `?simon=ancien` always wear them. `node test/patrons.test.js` checks it.
+- **Hands have fingers, and fingers find what they hold** (characters audit,
+  lot 8, 2026-12-24). `mains.bin` + `mains.jpg` (`people/mains/README.md`)
+  replace the hand 5 mm above the wrist in `parseHands()`; `rig.fing` says who
+  has them (whoever has a head of the lot 6, and Simon: shape `S`). **(1)**
+  Fingers are bones 17 to 46, computed when the skeleton is read
+  (`fingerWorld()`), NOT objects of the scene: nothing hangs on them, and
+  `people.bin` cannot take an 18th bone without moving `FING0`. **(2)** A pose
+  of `FINGERS` is only a start: `touchOf()` says what is under the hand, in the
+  wrist's frame, and `layHand()` / `wrapHand()` bend each joint until the flesh
+  touches. Move a table, a key, a cup: nothing to redo by hand. A new thing to
+  hold is a new line in `touchOf()`. **(3)** A cup's place in the hand is found
+  too (`gripOf()`), once per person: do not tune `side` and `back` for one hand.
+  **(4)** The new skin lies ON the old arm for 6 cm, same bones, same normals,
+  or the wrist opens when it twists; in a long sleeve the old forearm is not
+  drawn at all. **(5)** Palms: the normal of a typing hand leans IN (`h.N`),
+  or thumbs go through the laptop: it looked right in pictures and was 3 cm
+  wrong. Trust the test. **(6)** `?mains=anciennes`, `?tetes=anciennes` or a
+  missing file give the old hands. `node test/mains.test.js` checks it;
+  `tools/vues/mains.js` shows it.
+- **No edge light on a normal that looks away.** Cloth stretched in an armpit
+  or a crotch has some: `vcG` read them as an outline and they shone white.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
   a shade per heel, per ball of the foot, per hand on a table, one draw call.
   Move a table top and move its line in `BOARDS`; `node test/peau.test.js`

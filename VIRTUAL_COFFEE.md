@@ -408,6 +408,10 @@ vetements.bin       Les vêtements coupés sur patron (1,9 Mo) et plis.webp, leu
 tetes.bin           Une tête par habitué (420 Ko) et peaux.jpg, le grain de quatre peaux
                     (52 Ko), fabriqués par people/tetes/ à partir de sources CC0 ; sans
                     eux, l'ancienne tête commune (?tetes=anciennes la montre)
+mains.bin           Les mains, avec ongles et trois os par doigt : d'homme, de femme et
+                    de Simon (98 Ko), et mains.jpg, leur peau (73 Ko), fabriqués par
+                    people/mains/ à partir de sources CC0 ; sans eux, les anciennes
+                    mains (?mains=anciennes les montre)
 simon.bin           Le corps propre de Simon, veste et cheveux compris (1,1 Mo), avec
                     simon-peau et simon-relief .webp (moitié plus petits en -1k pour
                     le téléphone), fabriqués par people/simon/ à partir de sources CC0
@@ -1603,6 +1607,34 @@ plus au premier chargement. `?vetements=anciens`, ou un fichier absent, rend
 les anciens vêtements à l'identique (vérifié point par point). Pas vérifié : un
 vrai téléphone. Reste : un pli un peu froissé sous l'aisselle quand le bras est
 levé, et le bord du tablier qu'une cuisse effleure au plus grand du pas.
+
+### Audit des personnages, lot 8 : les mains (2026-12-24)
+
+Pour tout le monde, Simon compris. Les anciennes étaient d'une seule pièce,
+sans ongles, pliées une fois pour toutes.
+
+- **La main** : ongles avec leur reflet, jointures, plis des doigts, lignes de
+  la paume, veines et taches sur les mains âgées. Une forme d'homme, une de
+  femme, et celle de Simon avec sa propre peau. 2 900 triangles de près, 720 de
+  loin.
+- **Les doigts** : trois articulations chacun. Ils se posent sur l'objet
+  lui-même : la page cherche où chaque doigt touche la table, le clavier, la
+  tasse, le livre, la cuisse ou l'autre bras, et l'arrête là.
+- **Les gestes** : repos, clavier (un doigt frappe à la fois), tasse, livre et
+  page tournée, table, poche, comptoir, plateau, menton, mains dans le dos. La
+  barista salue d'un signe de la main quand un client entre.
+- **Les poignets** : la main rejoint l'avant-bras sans raccord visible, et les
+  manches n'ont plus de peau qui dépasse.
+
+Mesuré par `test/mains.test.js` avec la vraie peau : sur une table, 3 mm d'air
+au plus et 1 mm d'enfoncement ; sur une tasse, le pouce et trois à quatre doigts
+touchent, 3 mm d'enfoncement au plus (la chair s'écrase d'autant).
+
+Coût, M4, plan assis, lot 7 contre lot 8 : 17,4 ms et 17,5 ms, aucune
+différence mesurable. Poids : 171 Ko de plus au premier chargement.
+`?mains=anciennes`, ou un fichier absent, rend les anciennes mains. Pas
+vérifié : un vrai téléphone. Reste : la télévision et le jeu gardent leurs
+mains d'avant.
 
 ### Le visage suit la parole (2026-10-01)
 

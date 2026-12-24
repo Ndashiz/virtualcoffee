@@ -54,7 +54,7 @@ function mesh(name) {
 box.REAL = { hdr, meshes: {} };
 const body = mesh('body'), tee = mesh('tee');
 box.REAL.meshes.body = body;
-vm.runInContext([line('const smooth01='), fn('regionWeights'), fn('skinMarks'), line('const HAND_SQ='), fn('handPrint'),
+vm.runInContext([line('const smooth01='), line('const FING0='), fn('regionWeights'), fn('skinMarks'), line('const HAND_SQ='), fn('handPrint'),
   line('const TOUCH_N='), line('const BOARDS='), fn('boardUnder'),
   'let touchMesh=null;const _tm=new THREE.Matrix4(),_tp=new THREE.Vector3(),_tf=new THREE.Vector3(),_tz=new THREE.Vector3();',
   fn('touchPut'), fn('touchFeet'), fn('touchHands'),

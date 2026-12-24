@@ -160,6 +160,10 @@ vetements.bin       Clothes cut from patterns and dropped as cloth (1.9 MB): tee
                     folds standing and seated (198 KB, 80 KB on a phone), built by
                     people/vetements/; without them the clothes of people.bin are worn
                     (?vetements=anciens shows them)
+mains.bin           Hands with nails and three bones a finger, a man's, a woman's and
+                    Simon's (98 KB), and mains.jpg, three complexions and a relief
+                    (73 KB), built by people/mains/ from CC0 sources; without them the
+                    old hands are worn (?mains=anciennes shows them)
 simon.bin           Simon's own body, coat and hair (1.1 MB), and simon-peau / simon-relief
                     .webp, its colour and relief (half-size -1k for phones), built by
                     people/simon/ from CC0 sources; the shared body is his fallback
