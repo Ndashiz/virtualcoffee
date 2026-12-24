@@ -1,0 +1,300 @@
+"""Everybody's hair but Simon's, as locks (characters audit, lot 5, 2026-12-23).
+
+The styles of pp_hair.py are closed shells: eight caps with one hairline, so
+the whole room wore one bowl cut. Here a style is a few hundred LOCKS. Each
+starts on the scalp, follows a flow (from the whorl, away from a parting,
+toward an elastic), is pushed out of the skull, the ears, the neck and the
+jumper as it goes, and is then cut to length.
+
+A lock is stored as its axis: per row a centre, half a width (a vector) and two
+bytes. index.html (parseHair) makes the two edges, the normals and the light
+version from that, so seven styles weigh about what one used to.
+
+  blender -b -P coiffures.py            writes ../../coiffures.bin
+Reads only ../../people.bin: the body and the jumper the hair lies on.
+Simon is not in here and must not be: his hair is the old curly shell, his choice."""
+import bpy, os, sys, json, struct, time
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", ".."); t0 = time.time()
+log = lambda *a: print("[hair %.1fs]" % (time.time() - t0), *a, flush=True)
+sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+dot = lambda a, b: (a * b).sum(-1, keepdims=True)
+
+# ---------------- the body ----------------
+raw = open(os.path.join(ROOT, "people.bin"), "rb").read(); hl = struct.unpack("<I", raw[4:8])[0]; H = json.loads(raw[8:8 + hl]); TY = {"i2": "<i2", "u2": "<u2", "u1": "u1", "f4": "<f4"}
+def chunk(k): c = H["chunks"][k]; return np.frombuffer(raw, TY[c["t"]], c["n"], 8 + hl + c["off"]), c
+def mesh(k): q, c = chunk(k + ".pos"); return np.array(c["lo"]) + (q.reshape(-1, 3).astype(float) + 32768) / 65535 * np.array(c["span"]), chunk(k + ".index")[0].reshape(-1, 3).astype(int)
+def vnormals(V, T):
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V)
+    for k in range(3): np.add.at(N, T[:, k], f)
+    return unit(N)
+B, BT = mesh("body"); k = (B[BT][:, :, 1].min(1) > 1.26) & (np.abs(B[BT][:, :, 0]).max(1) < .20); BT = BT[k]
+EAR = lambda P: (np.abs(P[:, 0]) > .070) & (P[:, 1] > 1.588) & (P[:, 1] < 1.658) & (P[:, 2] > -.030) & (P[:, 2] < .021)
+def no_ears(V, T):
+    """the skull with its ears ironed flat: what hair that covers them is laid on"""
+    V = V.copy(); e = np.unique(np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); m = EAR(V)
+    for _ in range(400):
+        a, c = np.zeros_like(V), np.zeros(len(V))
+        for i, j in ((0, 1), (1, 0)): np.add.at(a, e[:, i], V[e[:, j]]); np.add.at(c, e[:, i], 1)
+        V[m] = (a / np.maximum(c, 1)[:, None])[m]
+    return V
+class Near:
+    def __init__(s, V, T): s.V, s.T, s.N = V, T, vnormals(V, T); s.t = BVHTree.FromPolygons([Vector(p) for p in V], T.tolist())
+    def __call__(s, P):
+        L, M = np.zeros_like(P), np.zeros_like(P)
+        for i, p in enumerate(P):
+            q, fn, f, d = s.t.find_nearest(Vector(p)); q = np.array(q); a, b, c = s.T[f]; A = s.V[a]; u, v, w = s.V[b] - A, s.V[c] - A, q - A
+            uu, uv, vv, wu, wv = u @ u, u @ v, v @ v, w @ u, w @ v; e = uu * vv - uv * uv or 1e-15; x, y = (vv * wu - uv * wv) / e, (uu * wv - uv * wu) / e
+            k = np.clip([1 - x - y, x, y], 0, 1); m = k @ s.N[[a, b, c]]; L[i], M[i] = q, m / (np.linalg.norm(m) or 1)
+        return L, M, ((P - L) * M).sum(1)
+SV, ST = mesh("sweater"); k = (SV[ST][:, :, 1].min(1) > 1.26) & (np.abs(SV[ST][:, :, 0]).max(1) < .24); ST = ST[k]
+V0 = no_ears(B, BT); SK = Near(V0, BT); m = EAR(B); SK.N[m] = unit(np.c_[np.sign(B[m, 0]), (B[m, 1] - 1.64) * 4, B[m, 2] * 5])     # ironed flat, an ear is still creased: its normals are the temple's
+SW = Near(np.vstack([V0, SV]), np.vstack([BT, ST + len(B)]))                             # and what she wears, for hair that reaches it
+BODY = Near(B, BT); C = np.array([0, 1.665, .012])
+WI = np.vstack([chunk(m + ".skinIndex")[0].reshape(-1, 4) for m in ("body", "sweater")]); WW = np.vstack([chunk(m + ".skinWeight")[0].reshape(-1, 4) for m in ("body", "sweater")]).astype(float); HEAD = H["bones"].index("head")
+def moved_by(q, hd):
+    """a lock that hangs goes with the cloth it lies on: what is not the head's share is shared as the jumper is there"""
+    d = ((SW.V[None] - q[:, None]) ** 2).sum(2); near4 = np.argsort(d, 1)[:, :6]; W = np.zeros((len(q), len(H["bones"])))
+    for i, js in enumerate(near4):
+        for j in js: np.add.at(W[i], WI[j], WW[j] / (d[i, j] + 1e-5))
+    W[:, HEAD] = 0; W /= W.sum(1, keepdims=True) + 1e-12; o = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, o, 1); w = w / (w.sum(1, keepdims=True) + 1e-12) * (1 - hd)[:, None]
+    w = np.c_[hd, w]; k = np.floor(w * 255).astype(int); k[np.arange(len(k)), np.argmax(w, 1)] += 255 - k.sum(1); return np.c_[np.full(len(q), HEAD), o].astype(np.uint8), k.astype(np.uint8)
+rng = np.random.default_rng(7)
+
+# ---------------- where it grows ----------------
+# elevation of the hairline by azimuth from the nose, degrees about the skull's
+# middle. index.html has the same table (HL2_AZ, HL2_EL): change both.
+HL_AZ = [0, 22, 40, 54, 64, 69, 80, 86, 92, 115, 121, 130, 150, 180]
+HL_EL = [33, 34, 33, 25, 12, -12, -18, -6, -3, -3, -16, -36, -50, -57]
+def polar(P): d = P - C; return np.degrees(np.arctan2(d[:, 0], d[:, 2])), np.degrees(np.arcsin(np.clip(d[:, 1] / np.linalg.norm(d, axis=1), -1, 1)))
+def inside(P): az, el = polar(P); return el - np.interp(np.abs(az), HL_AZ, HL_EL)
+tri = V0[BT]; area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1); hd = tri[:, :, 1].mean(1) > 1.52
+def roots(gap, mask, n=26000):
+    """points on the scalp no closer than gap (a number, or a function of the points)"""
+    p = area * hd; f = rng.choice(len(BT), n, p=p / p.sum()); a, b = rng.random(n), rng.random(n); s = a + b > 1; a[s], b[s] = 1 - a[s], 1 - b[s]
+    P = tri[f, 0] + (tri[f, 1] - tri[f, 0]) * a[:, None] + (tri[f, 2] - tri[f, 0]) * b[:, None]; P = P[mask(P)]; g = np.broadcast_to(gap(P) if callable(gap) else gap, len(P)); out, og = np.zeros((0, 3)), np.zeros(0); keep = []
+    for i, q in enumerate(P):
+        if not len(keep) or (((out - q) ** 2).sum(1) > (np.minimum(og, g[i])) ** 2).all(): keep.append(i); out = np.vstack([out, q]); og = np.r_[og, g[i]]
+    return out
+tang = lambda v, n: v - dot(v, n) * n
+def turn(d, n, a): return d * np.cos(a)[:, None] + np.cross(n, d) * np.sin(a)[:, None]
+
+# ---------------- a lock grows ----------------
+def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0., stiff=.5, near=SK, cling=0., jitter=0., face=False, ears=0., stop=None, fall=None, hug=1.605):
+    """R roots. flow(P, N) the way it is combed. h(P, s) how far off the skin it rides,
+    s metres from the root. length each lock's own, or end(P) True where it is cut.
+    lift: radians off the scalp at the root. weight: how much it falls. cling: how
+    much it is held down. face: kept off the face. ears: how far it stands off them.
+    fall: a push of its own, once it hangs."""
+    n = len(R); L, N, _ = near(R); P = L + N * .0008; J = rng.normal(0, 1, n) * jitter; f = turn(unit(tang(flow(P, N), N)), N, J); lf = np.broadcast_to(lift, n)[:, None]
+    d = unit(f * np.cos(lf) + N * np.sin(lf)); path = [P.copy()]; nor = [N.copy()]; s = np.zeros(n); alive = np.ones(n, bool); cnt = np.ones(n, int); dl = np.full(n, ds) if length is None else length / (steps - 1)
+    for k in range(1, steps):
+        L, N, D = near(P); f = turn(unit(tang(flow(P, N), N)), N, J * np.exp(-s / .05)); g = np.array([[0, -1., 0]])
+        w = np.broadcast_to(weight(P, s) if callable(weight) else weight, n)[:, None]; want = unit(f * np.maximum(0, 1 - w) + g * w)
+        if face:                                                                    # beside the face, not over it
+            az, el = polar(P); sd = np.where(az < 0, -1., 1.); lim = np.interp(P[:, 1], [1.50, 1.56, 1.62, 1.68, 1.72, 1.735], [70, 66, 63, 58, 40, 0]); q = sm(6, -4, np.abs(az) - lim) * (P[:, 2] > 0)
+            want = unit(want + np.c_[sd * 1.6 * q, 0 * q, -.5 * q])
+        if fall is not None: want = unit(want + fall(P))                             # over a shoulder or behind it
+        d = unit(d * stiff + want * (1 - stiff)); Q = P + d * dl[:, None]; L, N, D = near(Q); hh = h(Q, s + dl)
+        if ears: e = np.exp(-(((Q[:, 1] - 1.625) / .036) ** 2 + ((Q[:, 2] + .004) / .034) ** 2)) * (np.abs(Q[:, 0]) > .05); hh = hh + ears * e
+        low = D < hh; Q[low] += (N * (hh - D)[:, None])[low]
+        if cling: hi = ~low; Q[hi] -= (N * ((D - hh) * cling * sm(hug - .02, hug + .02, Q[:, 1]))[:, None])[hi]          # below the jaw it hangs, it does not hug the neck
+        d = unit(Q - P); m = alive.copy()
+        if stop is not None: m &= ~stop(Q)
+        if end is not None: m &= ~end(Q)
+        P = np.where(m[:, None], Q, P); s = s + np.where(m, dl, 0); alive = m; cnt[m] = k + 1; path.append(P.copy()); nor.append(N.copy())
+        if not alive.any(): break
+    P, N = np.array(path).transpose(1, 0, 2), np.array(nor).transpose(1, 0, 2)
+    if fall is not None:                                                            # a collar's rim makes a lock stumble: evened, then laid back on top
+        for i in range(n):
+            q = P[i, :cnt[i]]
+            for _ in range(14): q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
+        L, M, D = near(P.reshape(-1, 3)); q = P.reshape(-1, 3); hh = h(q, np.full(len(q), .2)) * .8; low = D < hh; q[low] += (M * (hh - D)[:, None])[low]; P = q.reshape(P.shape)
+        # a lock that found its way into the collar is cut where it goes in
+        neck = (P[..., 1] < 1.535) & ((P[..., 0] / .060) ** 2 + ((P[..., 2] - .004) / .066) ** 2 < 1)
+        for i in np.where(neck.any(1))[0]: cnt[i] = min(cnt[i], np.argmax(neck[i]))
+    return P, N, cnt
+def cards(name, res, width, rows, ao, tip=.45, root=.7, roll=.25, sparse=False, both=False, wave=0., mn=.012, rigid=None, wfun=None, shade=.62):
+    """paths to rows: evened, given a width that swells and thins, and a little roll"""
+    P, N, cnt = res; out = []
+    for i in range(len(P)):
+        p, nn = P[i, :cnt[i]], N[i, :cnt[i]]
+        if len(p) < 3: continue
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        if s[-1] < mn: continue
+        m = max(3, min(rows, int(np.ceil(s[-1] / .008)) + 1)); t = np.linspace(0, 1, m); u = t * s[-1]; q = np.stack([np.interp(u, s, p[:, j]) for j in range(3)], 1); nn = unit(np.stack([np.interp(u, s, nn[:, j]) for j in range(3)], 1))
+        T = unit(np.gradient(q, axis=0)); nn = unit(tang(nn, T)); lat = np.cross(T, nn); a = rng.normal(0, roll); lat = lat * np.cos(a) + nn * np.sin(a)
+        if wave: ph = rng.random() * 6.28; q = q + lat * (wave * sm(.02, .10, u) * np.sin(u * rng.uniform(38, 62) + ph))[:, None]
+        w = width * rng.uniform(.8, 1.2); prof = (root + (1 - root) * sm(0, .3, t)) * (1 - (1 - tip) * sm(.45, 1, t)); w = w * prof
+        if wfun is not None: w = w * wfun(q)
+        out.append(dict(q=q, lat=lat * w[:, None] / 2, ao=np.broadcast_to(ao(q, t) if callable(ao) else ao, m) * (shade + (1 - shade) * sm(0, .30, t)), rigid=rigid, sparse=sparse, both=both, kind=name))
+    return out
+
+def comb(cs):
+    """what goes against its neighbours, above the jaw, is taken out: combed hair has no such lock"""
+    M, D, O = [], [], []
+    for i, c in enumerate(cs): d = np.diff(c["q"], axis=0); M.append((c["q"][1:] + c["q"][:-1]) / 2); D.append(unit(d)); O.append(np.full(len(d), i))
+    M, D, O = np.vstack(M), np.vstack(D), np.concatenate(O); out = set()
+    for i in np.where((M[:, 1] > 1.60) & (M[:, 1] < 1.735) & (np.abs(M[:, 0]) > .045))[0]:
+        m = (((M - M[i]) ** 2).sum(1) < .012 ** 2) & (O != O[i])
+        if m.sum() > 5 and D[m].mean(0) @ D[i] < .60: out.add(O[i])
+    return [c for i, c in enumerate(cs) if i not in out]
+# ---------------- the flows ----------------
+WH = np.array([.006, 1.742, -.048])                                                     # the whorl
+def from_whorl(swirl=.35, side=.0, back=0.):
+    def f(P, N):
+        d = unit(tang(P - WH, N)); d = unit(d + np.cross(N, d) * swirl); az, el = polar(P); q = (sm(60, 25, np.abs(az)) * sm(20, 40, el))[:, None]
+        return d + q * np.array([[side, 0, -back]])
+    return f
+def from_part(px, back=.25):
+    """combed away from a line on the top of the head, then down"""
+    def f(P, N):
+        z = P[:, 2]; k = sm(-.055, -.02, z)[:, None]; sd = np.where(P[:, 0] - px * sm(-.06, .0, z) < 0, -1., 1.)[:, None]
+        a = sd * np.array([[1., 0, 0]]) + np.array([[0, 0, -back]]); b = unit(tang(P - WH, N)); return tang(unit(a) * k + b * (1 - k), N)
+    return f
+def toward(T):
+    def f(P, N): return T - P
+    return f
+above = lambda e: (lambda P: inside(P) > e)
+noear = lambda P: ~EAR(P + np.sign(P[:, :1]) * [[.004, 0, 0]])
+STY = {}
+
+def fuzz(n_gap=.0050, lo=-2.5, hi=4., L=(.008, .015), flow=None, amin=0, amax=180):
+    """the fine short hairs of the hairline, thin and lying flat"""
+    m = lambda P: (inside(P) > lo) & (inside(P) < hi) & (np.abs(polar(P)[0]) >= amin) & (np.abs(polar(P)[0]) <= amax) & noear(P); R = roots(n_gap, m); fl = flow or from_whorl(.3, .5)
+    return cards("fuzz", grow(R, fl, lambda P, s: .0012 + s * .06, length=rng.uniform(*L, len(R)), steps=5, lift=.10, jitter=.45, stiff=.8), .0020, 3, .9, tip=.4, root=.8, sparse=True, mn=.004, shade=.9)
+
+def parting(px, flow, z0=-.035):
+    """both banks of a parting: fine locks, close together, so that the line is a line and not a clearing"""
+    m = lambda P: (np.abs(P[:, 0] - px * sm(-.06, 0, P[:, 2])) < .013) & (P[:, 2] > z0) & above(1)(P); R = roots(.0042, m, 60000)
+    return cards("part", grow(R, flow, lambda P, s: .0020 + .07 * s, length=rng.uniform(.045, .075, len(R)), steps=9, lift=.18, jitter=.06, stiff=.5), .0065, 6, .85, tip=.4, root=.7, shade=.75)
+def edge(flow, H, amax=76, **kw):
+    """the first two centimetres of combed hair: many fine locks, so that no root shows as a tooth"""
+    m = lambda P: (inside(P) > .2) & (inside(P) < 11) & (np.abs(polar(P)[0]) < amax) & noear(P); R = roots(.0052, m)
+    return cards("edge", grow(R, flow, H, length=rng.uniform(.030, .055, len(R)), steps=9, jitter=.07, stiff=.55, cling=.6, **kw), .0085, 6, .8, tip=.3, root=.6, sparse=True)
+# ---- short: a textured crop, longer on top, its edge soft on temples and nape
+def short():
+    fl = from_whorl(.35, .55); top = lambda P: sm(22, 46, polar(P)[1]); edge = lambda P: sm(-1, 14, inside(P)); out = []
+    R = roots(.0074, lambda P: above(1)(P) & noear(P)); t = top(R); L = (.011 + .012 * t) * (.55 + .45 * edge(R))
+    out += cards("under", grow(R, fl, lambda P, s: .0014 + s * .10, length=L, steps=6, lift=.12 + .1 * t, jitter=.15, stiff=.75), .0085, 3, .68, tip=.5, mn=.004, shade=.85)
+    R = roots(.0047, lambda P: above(1.2)(P) & noear(P), 60000); t = top(R); L = (.014 + .021 * t) * (.45 + .55 * edge(R)) * rng.uniform(.7, 1.25, len(R)); cl = np.sin(R @ [[310.], [190.], [270.]])[:, 0] * .16
+    out += cards("top", grow(R, lambda P, N: turn(unit(tang(fl(P, N), N)), N, cl), lambda P, s: .0016 + s * (.07 + .15 * top(P)), length=L, steps=8, lift=.10 + .42 * t, weight=.10, jitter=.13, stiff=.72), .0033, 4, .9, tip=.25, root=.7, mn=.004, shade=.85)
+    R = roots(.0105, lambda P: polar(P)[1] > 42); out += cards("tuft", grow(R, fl, lambda P, s: .003 + s * .25, length=rng.uniform(.024, .036, len(R)), steps=8, lift=.65, weight=.14, jitter=.32, stiff=.72), .0026, 4, 1., tip=.25, shade=.85)
+    return out + fuzz()
+# ---- fade: nothing but a shadow on the sides (painted), a block of texture on top
+def fade():
+    fl = from_whorl(.3, .7); e0 = lambda P: polar(P)[1] - np.interp(np.abs(polar(P)[0]), [0, 45, 70, 180], [33, 33, 34, 38]); out = []; m = lambda P: (e0(P) > 0) & above(1.5)(P)
+    R = roots(.0066, m); k = sm(0, 18, e0(R)); out += cards("under", grow(R, fl, lambda P, s: .0014 + s * .2, length=.006 + .011 * k, steps=6, lift=.35 + .3 * k, jitter=.5, stiff=.8), .0080, 3, .65, tip=.6, mn=.003, shade=.85)
+    R = roots(.0043, m, 60000); k = sm(0, 18, e0(R)); out += cards("top", grow(R, fl, lambda P, s: .0026 + s * .3, length=(.007 + .017 * k) * rng.uniform(.75, 1.25, len(R)), steps=8, lift=.5 + .5 * k, jitter=.7, stiff=.78, weight=.05), .0029, 4, .9, tip=.3, root=.7, wave=.0014, mn=.003, shade=.85)
+    return out + fuzz(amax=36)
+# ---- bob: parted on her left, to the jaw, tucked in at the ends
+def bob():
+    fl = from_part(.026, .22); W = lambda P, s: .10 + .72 * sm(.03, .11, s); out = []; cut = lambda y: (lambda P: P[:, 1] < y + .005 * np.sin(np.arange(len(P)) * 2.4) + .010 * sm(.03, .07, P[:, 2]) * -1)
+    H = lambda b, r: (lambda P, s: b * sm(0, .025, s) + r * sm(1.70, 1.62, P[:, 1]) * sm(1.575, 1.60, P[:, 1]) + .0012)
+    gr = dict(ds=.0085, steps=34, weight=W, stiff=.62, face=True, ears=.0085, hug=1.56)
+    R = roots(.0115, lambda P: above(1)(P)); out += cards("under", grow(R, fl, H(.0035, .002), end=cut(1.594), cling=.5, jitter=.04, **gr), .019, 7, .42, tip=.75, both=True)
+    R = roots(.0098, lambda P: above(2)(P)); out += cards("mid", grow(R, fl, H(.0070, .004), end=cut(1.583), cling=.45, jitter=.05, lift=.25, **gr), .0145, 9, .72, tip=.6, both=True, wave=.0012)
+    R = roots(.0092, lambda P: above(12)(P) & (polar(P)[1] > 20)); out += cards("top", grow(R, fl, H(.0105, .005), end=cut(1.578), cling=.4, jitter=.06, lift=.4, **gr), .0085, 10, 1., tip=.45, both=True, wave=.0022)
+    R = roots(.022, lambda P: (polar(P)[1] > 40) & above(14)(P)); out += cards("loose", grow(R, fl, H(.0135, .006), end=cut(1.584), cling=.40, jitter=.05, lift=.5, **gr), .0040, 9, 1., tip=.3, both=True, wave=.004, sparse=True)
+    return comb(out + parting(.026, fl) + edge(fl, lambda P, s: .0022 + .05 * s, ears=.0125) + fuzz(amax=70, flow=fl))
+def over_shoulders(P0):
+    """long hair does not run down a shoulder: it goes behind it, or in front of it, and which is settled at the root"""
+    az = np.abs(polar(P0)[0]); front = rng.random(len(P0)) < .62 * sm(88, 62, az); sd = np.where(P0[:, 0] < 0, -1., 1.)
+    def f(P):
+        k = sm(1.635, 1.555, P[:, 1]); x = np.abs(P[:, 0]); tx = np.where(front, np.clip(x, .064, .098), np.minimum(x, .092)); tz = np.where(front, np.maximum(P[:, 2], .060), np.minimum(P[:, 2], -.078 - .026 * sm(1.53, 1.46, P[:, 1])))
+        return np.clip(np.c_[sd * (tx - x), 0 * x, tz - P[:, 2]] / .035, -1.1, 1.1) * k[:, None]
+    return f
+# ---- long: parted near the middle, behind the shoulders at the back, over them in front
+def long():
+    fl = from_part(-.012, .30); W = lambda P, s: .08 + .80 * sm(.03, .12, s); out = []; Hh = lambda b, r: (lambda P, s: b * sm(0, .03, s) + r * sm(1.68, 1.58, P[:, 1]) + .0055 * sm(1.54, 1.49, P[:, 1]) + .0014)
+    cut = lambda y, j: (lambda P: (P[:, 1] < y + .022 * sm(-.03, .05, P[:, 2]) + 1.7 * j * np.sin(np.arange(len(P)) * 2.4)) | (np.abs(P[:, 0]) > .128)); gr = dict(ds=.0115, steps=44, weight=W, stiff=.62, face=True, ears=.0125, near=SW)
+    R = roots(.0118, lambda P: above(1)(P)); out += cards("under", grow(R, fl, Hh(.0035, .003), end=cut(1.415, .010), cling=.35, fall=over_shoulders(R), jitter=.04, **gr), .021, 10, .40, tip=.7, both=True, wave=.002)
+    R = roots(.0104, lambda P: above(2)(P)); out += cards("mid", grow(R, fl, Hh(.0070, .006), end=cut(1.398, .014), cling=.30, fall=over_shoulders(R), jitter=.05, lift=.25, **gr), .0165, 12, .70, tip=.5, both=True, wave=.0035)
+    R = roots(.0098, lambda P: above(12)(P) & (polar(P)[1] > 18)); out += cards("top", grow(R, fl, Hh(.0110, .008), end=cut(1.388, .018), cling=.25, fall=over_shoulders(R), jitter=.07, lift=.4, **gr), .0100, 13, 1., tip=.35, both=True, wave=.005)
+    R = roots(.022, lambda P: (polar(P)[1] > 25) & above(16)(P)); out += cards("loose", grow(R, fl, Hh(.0140, .010), end=cut(1.40, .03), cling=.12, fall=over_shoulders(R), jitter=.16, lift=.5, **gr), .0042, 11, 1., tip=.3, both=True, wave=.008, sparse=True)
+    return comb(out + parting(-.012, fl) + edge(fl, lambda P, s: .0022 + .05 * s, ears=.0125) + fuzz(amax=70, flow=fl))
+# ---- pulled back: to an elastic, every lock running from the hairline to it
+def pulled(T, h0=.0030):
+    d = lambda P: np.linalg.norm(P - T, axis=1); fl = toward(T); near_t = lambda P: sm(.075, .015, d(P)); H = lambda b: (lambda P, s: (b * sm(0, .02, s)) + .0055 * near_t(P) + .0010); wf = lambda q: .42 + .58 * sm(.012, .075, d(q)); out = []
+    gr = dict(ds=.0075, steps=34, stiff=.35, cling=.85, stop=lambda P: d(P) < .0085)
+    ok = lambda P: noear(P) & (d(P) > .02)
+    R = roots(.0090, lambda P: above(.5)(P) & ok(P)); out += cards("under", grow(R, fl, H(h0 * .6), jitter=.03, **gr), .0165, 7, .55, tip=.8, wfun=wf, root=.85)
+    R = roots(.0088, lambda P: above(1.5)(P) & ok(P)); out += cards("top", grow(R, fl, H(h0), jitter=.05, lift=.1, **gr), .0090, 8, 1., tip=.7, wfun=wf, wave=.0006)
+    R = roots(.020, lambda P: above(2)(P) & ok(P)); out += cards("loose", grow(R, fl, H(h0 * 1.9), jitter=.12, lift=.2, **gr), .0036, 8, 1., tip=.5, wfun=wf, wave=.0015, sparse=True)
+    # wisps the elastic missed: at the temples and on the nape
+    R = roots(.013, lambda P: (np.abs(inside(P) - 1) < 3) & noear(P) & ((np.abs(polar(P)[0]) > 146) | (np.abs(np.abs(polar(P)[0]) - 66) < 7))); out += cards("wisp", grow(R, lambda P, N: np.array([[0, -1., -.2]]) + 0 * P, lambda P, s: .0015 + .02 * s, length=rng.uniform(.018, .040, len(R)), steps=8, lift=.35, jitter=.5, stiff=.75), .0026, 5, 1., tip=.25, sparse=True, wave=.003, both=True)
+    return out + edge(fl, H(h0 * .9), amax=84) + fuzz(flow=fl, amax=180)
+def ring(c, ax, r, w, n=13):
+    """the elastic itself: one lock that goes round (kind 'band': never frays)"""
+    ax = unit(ax); x = unit(np.cross(ax, [1., 0, 0])); y = np.cross(ax, x); a = np.linspace(0, 2 * np.pi, n); q = c + (x * np.cos(a)[:, None] + y * np.sin(a)[:, None]) * r; return [dict(q=q, lat=np.broadcast_to(-ax * w / 2, q.shape).copy(), ao=np.ones(n), rigid=1., sparse=False, both=True, kind="band")]
+def tail(T, L=.185, n=54):
+    out = []; path = [T.copy()]; d = unit(np.array([0, .10, -1.])); ds = L / 15
+    for k in range(15): d = unit(d * .74 + np.array([0, -1., .02]) * .26 * (1 + k * .06)); path.append(path[-1] + d * ds)
+    A = np.array(path); t = np.linspace(0, 1, 16); D = unit(np.gradient(A, axis=0)); X = np.broadcast_to([1., 0, 0], A.shape); Y = unit(np.cross(D, X)); rad = .0062 + .0125 * sm(0, .30, t) - .0085 * sm(.5, 1, t)
+    for i in range(n):
+        lay = i % 3; a = rng.random() * 6.28; r = rad * (.45, .78, 1.)[lay] * rng.uniform(.92, 1.10); tw = a + (t - .2) * rng.normal(0, .5); o = X * np.cos(tw)[:, None] + Y * np.sin(tw)[:, None]; e = rng.uniform(.80, 1.02); m = 11; u = np.linspace(0, e, m)
+        q = A + o * r[:, None]; q = np.stack([np.interp(u, t, q[:, j]) for j in range(3)], 1); nn = unit(np.stack([np.interp(u, t, o[:, j]) for j in range(3)], 1)); TT = unit(np.gradient(q, axis=0)); nn = unit(tang(nn, TT)); lat = np.cross(TT, nn); v = u / e
+        w = (.013, .0105, .008)[lay] * (.55 + .45 * sm(0, .25, v)) * (1 - .6 * sm(.55, 1, v)); q = q + lat * (.0022 * sm(.2, .6, v) * np.sin(v * 9 + a))[:, None]
+        out.append(dict(q=q, lat=lat * w[:, None] / 2, ao=np.full(m, (.45, .75, 1.)[lay]), rigid=1., sparse=False, both=True, kind="tail"))
+    return out
+def pony():
+    T = np.array([0, 1.712, -.0905]); L, N, _ = SK(T[None]); T = L[0] + N[0] * .010; return pulled(T) + ring(T + N[0] * .004, N[0], .0088, .0085) + tail(T + N[0] * .004)
+def bun():
+    T = np.array([0, 1.742, -.070]); L, N, _ = SK(T[None]); T = L[0] + N[0] * .009; ax = N[0]; R0 = .0265; c = T + ax * .0185; out = pulled(T) + ring(T + ax * .001, ax, .0125, .0070)
+    x = unit(np.cross(ax, [1., 0, 0])); y = np.cross(ax, x)
+    for i in range(64):                                                                 # wound round: each lock circles the knot and dives under the next
+        lay = 0 if i < 22 else 1; r = R0 * (.86 if lay == 0 else rng.uniform(.96, 1.07)); a0 = rng.random() * 6.28; span = rng.uniform(1.5, 2.6); m = 10; v = np.linspace(0, 1, m); a = a0 + span * v; la = rng.uniform(-.95, 1.15); lt = la + rng.uniform(-.5, .5) * (v - .5)
+        o = (x * np.cos(a)[:, None] + y * np.sin(a)[:, None]) * np.cos(lt)[:, None] + ax * np.sin(lt)[:, None]; rr = r * (1 - .12 * sm(.7, 1, v) - .12 * sm(.3, 0, v)); q = c + o * (rr * (1 - .16 * np.sin(np.abs(lt)) ** 2))[:, None]
+        TT = unit(np.gradient(q, axis=0)); nn = unit(tang(o, TT)); lat = np.cross(TT, nn); w = (.018 if lay == 0 else .0105) * (.7 + .3 * np.sin(np.pi * v)); out.append(dict(q=q, lat=lat * w[:, None] / 2, ao=np.full(m, .5 if lay == 0 else 1.), rigid=1., sparse=False, both=False, kind="knot"))
+    for i in range(9):
+        a = rng.random() * 6.28; m = 5; v = np.linspace(0, 1, m); o = x * np.cos(a) + y * np.sin(a); q = c + (o * .8 + ax * .4) * R0 + (o * .7 + ax * .5) * (v * rng.uniform(.010, .020))[:, None] + np.array([0, -1, 0]) * (v ** 2 * .008)[:, None]; TT = unit(np.gradient(q, axis=0)); lat = unit(np.cross(TT, ax)); out.append(dict(q=q, lat=lat * .0020, ao=np.ones(m), rigid=1., sparse=True, both=True, kind="wisp"))
+    return out
+# ---- brows and a full beard: a relief over what paintFace draws (same shapes there: browY, beardAt)
+def brow(fem):
+    P, D, W = [], [], []
+    for sd in (-1, 1):
+        for i in range(50 if fem else 74):
+            t = rng.random() ** .85; u = rng.uniform(-1, 1); hw = (.0036 if fem else .0055) * (1 - .62 * t) * .5; x = .012 + .043 * t; y = 1.6615 + (.0072 if fem else .0052) * np.exp(-((t - .62) / .36) ** 2) - .0035 * t + u * hw
+            if t < .16 and rng.random() < .55: continue
+            a = np.interp(t, [0, .14, .4, .75, 1], [1.35, .95, .42, .02, -.38]) - .28 * u + rng.normal(0, .13); P.append([sd * x, y, .1152 - .42 * max(0, x - .01)]); D.append([sd * np.cos(a), np.sin(a), 0]); W.append(rng.uniform(.0042, .0070) * (1 - .3 * t))
+    P, D, W = np.array(P), np.array(D), np.array(W); L, N, _ = BODY(P); D = unit(tang(D, N)); out = []
+    for p, n, d, w in zip(L, N, D, W):
+        t = np.linspace(0, 1, 3)[:, None]; q = p + d * w * t + n * (.0003 + .0011 * np.sin(t * 2.2)); out.append(dict(q=q, lat=np.cross(d, n) * np.array([[.8], [1.], [.45]]) * .00052, ao=np.array([.8, 1., 1.]), rigid=None, sparse=True, both=False, kind="brow"))
+    return out
+def beard():
+    a = lambda P: np.abs(np.arctan2(P[:, 0], P[:, 2])); top = lambda P: np.interp(a(P), [0, .3, .55, 1.0, 1.2], [1.560, 1.562, 1.580, 1.598, 1.625]); m = lambda P: (P[:, 1] < top(P) - .004) & (P[:, 1] > 1.532 + .03 * a(P)) & (a(P) < 1.28) & (P[:, 2] > .005)
+    R = roots(.0033, m, 60000); fl = lambda P, N: np.array([[0, -1., .25]]) + P * [[2.5, 0, 0]]
+    return cards("beard", grow(R, fl, lambda P, s: .0004 + .35 * s, length=rng.uniform(.0045, .0095, len(R)), steps=4, lift=.45, jitter=.45, stiff=.8, near=BODY), .0014, 3, .9, tip=.35, root=.7, sparse=True, mn=.002, roll=.5)
+# ---- buzz: no lock at all, the cut is on the scalp (index.html paints and grains it)
+STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pony, bun=bun, brow_f=lambda: brow(True), brow_m=lambda: brow(False), beard=beard)
+
+# ---------------- written ----------------
+def skullT(y, z): y1 = 1.5645 - .425 * z; t = np.clip((y - (y1 - .065)) / .065, 0, 1); return t * t * (3 - 2 * t)
+hdr = dict(v=1, hw=.012, styles={}, chunks={}); blob = b""
+def put(name, a):
+    global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
+only = os.environ.get("ONLY"); names = [s for s in STY if not only or s in only.split(",")]
+for nm in names:
+    rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()
+    if not cs: hdr["styles"][nm] = dict(cards=0, rows=0, tris=0); log(nm, "no lock"); continue
+    # the headset's band goes over the crown and its cups over the ears: nothing may stand higher there
+    tris = 0; NR, SD, Q, LT, A, HD = [], [], [], [], [], []; order = rng.permutation(len(cs)); under = [i for i in order if cs[i]["kind"] == "under"]; order = under + [i for i in order if cs[i]["kind"] != "under"]
+    for i in order:
+        c = cs[i]; m = len(c["q"]); q = c["q"].copy()
+        bz = np.exp(-((q[:, 2] - .006) / .020) ** 2); q[:, 1] = np.where(c["kind"] not in ("knot", "tail"), q[:, 1] - np.maximum(0, q[:, 1] - 1.7725) * bz, q[:, 1])
+        cu = np.exp(-(((q[:, 1] - 1.655) / .040) ** 2 + ((q[:, 2] - .006) / .040) ** 2)); ax_ = np.abs(q[:, 0]); q[:, 0] = np.sign(q[:, 0]) * (ax_ - np.maximum(0, ax_ - .0985) * cu)
+        L, N, D = BODY(q); f = 1 - np.clip((np.linalg.norm(q - L, axis=1) - .02) / .015, 0, 1); own = skullT(q[:, 1], np.full(m, -.02)); hdv = skullT(L[:, 1], L[:, 2]) * f + own * (1 - f)
+        if c["rigid"] is not None: hdv = np.full(m, c["rigid"])
+        NR.append(m | (128 if c["both"] else 0)); SD.append(0 if c["kind"] == "band" else int(rng.integers(201, 255)) if c["sparse"] else int(rng.integers(1, 200))); Q.append(q); LT.append(c["lat"]); A.append(c["ao"]); HD.append(hdv); tris += 2 * (m - 1) * (2 if c["both"] else 1)
+    Q = np.vstack(Q); assert np.isfinite(Q).all(), nm; lo = Q.min(0) - 1e-4; sp = Q.max(0) + 1e-4 - lo; LT = np.vstack(LT)
+    put(nm + ".n", np.array(NR, np.uint8)); put(nm + ".seed", np.array(SD, np.uint8)); put(nm + ".axis", np.round((Q - lo) / sp * 65535 - 32768).astype(np.int16)); put(nm + ".half", np.clip(np.round(LT / hdr["hw"] * 127), -127, 127).astype(np.int8))
+    share = np.round(np.clip(np.concatenate(HD), 0, 1) * 255) / 255; low = share < 1
+    if low.any(): a, b = moved_by(Q[low], share[low]); put(nm + ".bones", a); put(nm + ".share", b)
+    put(nm + ".ao", np.round(np.concatenate(A) * 255).astype(np.uint8)); put(nm + ".head", (share * 255).round().astype(np.uint8))
+    hdr["styles"][nm] = dict(cards=len(NR), rows=len(Q), tris=int(tris), lo=[round(float(v), 6) for v in lo], span=[round(float(v), 6) for v in sp])
+    from collections import Counter
+    log(nm, dict(Counter(cs[i]["kind"] for i in order)), "rows", len(Q), "tris", tris, "y %.3f-%.3f" % (Q[:, 1].min(), Q[:, 1].max()), "x %.3f" % np.abs(Q[:, 0]).max(), "z %.3f-%.3f" % (Q[:, 2].min(), Q[:, 2].max()))
+j = json.dumps(hdr, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); out = os.environ.get("OUT_BIN", os.path.join(ROOT, "coiffures.bin")); open(out, "wb").write(b"VCH1" + struct.pack("<I", len(j)) + j + blob); log("done", len(blob) + len(j) + 8, "bytes")

@@ -471,14 +471,17 @@ check('the page turns every real neck about NECK_PIVOT, and gives it the same sh
 // beard's density are run here straight out of the page, on the real mesh.
 const h0 = html.indexOf('let HEAD_R=null;'), h1 = html.indexOf('function paintFace(rig){');
 assert(h0 > 0 && h1 > h0, 'headRadius block not found in index.html');
-const bm = /const beardAt=(\(th,y\)=>\{[\s\S]*?\n    \});\n    const U=/.exec(html);
-assert(bm, 'beardAt not found in paintFace');
+// Two beards since the characters audit (lot 5): everybody's, and the one of the old Simon, kept as it was.
+const beards = html.match(/const beardAt=\(th,y\)=>\{[\s\S]*?\n    \};/g);
+assert(beards && beards.length === 2, 'paintFace should hold two beardAt, everybody\'s and Simon\'s');
 const fade = num(/BEARD_FADE=(\.\d+);/, 'BEARD_FADE');
+const wob = /const wob=[^\n]*\n\s*const lerp=[^\n]*/.exec(html); assert(wob, 'the wander of the beard\'s line is gone');
 const paintBox = { REAL: { meshes: { body: { pos: FILE_POS() } } }, Math, Float32Array };
 function FILE_POS() { return mesh('body').pos; }
 vm.createContext(paintBox);
-vm.runInContext(html.slice(h0, h1) + '\nconst BEARD_FADE=' + fade + ';\nthis.headRadius=headRadius;this.beardAt=' + bm[1] + ';', paintBox);
-const { headRadius, beardAt } = paintBox;
+vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};\n' + html.slice(h0, h1) + '\nconst BEARD_FADE=' + fade +
+  ';\nthis.headRadius=headRadius;{const ph=.7;' + wob[0] + beards[0] + 'this.beardAt=beardAt;}{' + beards[1] + 'this.beardSimon=beardAt;}', paintBox);
+const { headRadius, beardAt, beardSimon } = paintBox;
 check('control — the head is not a 10 cm cylinder: the jaw\'s angle and the chin differ by more than 3 cm', () => {
   const chin = headRadius(0, 1.55), jaw = headRadius(1.25, 1.585);
   assert(chin > 0.11 && jaw < 0.09, 'chin ' + (chin * 1000).toFixed(0) + ' mm, jaw angle ' + (jaw * 1000).toFixed(0) + ' mm: a fixed radius would do, or the grid is wrong');
@@ -487,23 +490,32 @@ check('control — the head is not a 10 cm cylinder: the jaw\'s angle and the ch
     assert(r > 0.05 && r < 0.16, 'no skin found at angle ' + th.toFixed(2) + ', height ' + y.toFixed(3) + ' (' + r + ')');
   }
 });
-check('the beard is whole on the cheek, gone above it, and its edge is soft', () => {
-  assert(beardAt(0.8, 1.57) > 0.99 && beardAt(-0.8, 1.57) > 0.99, 'no beard in the middle of the cheek');
-  assert.strictEqual(beardAt(0.8, 1.66), 0, 'beard on the cheekbone');
-  assert.strictEqual(beardAt(1.6, 1.58), 0, 'beard behind the ear');
+check('everybody\'s beard thins over a centimetre or more on the cheek, along a line that wanders, and joins the sideburn', () => {
+  const edge = (th) => { let hi = null, lo = null; for (let y = 1.578; y < 1.66; y += 0.0005) { const k = beardAt(th, y); if (k > 0.65) hi = y; if (lo === null && k < 0.05) lo = y; } return [hi, lo]; };
+  const E = []; for (let th = 0.6; th <= 1; th += 0.05) { const e = edge(th); assert(e[1] - e[0] >= 0.009, 'at ' + th.toFixed(2) + ' the edge is ' + ((e[1] - e[0]) * 1000).toFixed(1) + ' mm wide'); E.push(e[1]); }
+  let turns = 0; for (let i = 2; i < E.length; i++) if ((E[i] - E[i - 1]) * (E[i - 1] - E[i - 2]) < 0) turns++;
+  assert(turns >= 1, 'the beard stops on a ruler\'s line');
+  assert(beardAt(1.3, 1.65) > 0.4 && beardAt(-1.3, 1.65) > 0.4, 'the beard does not reach the sideburn');
+  assert.strictEqual(beardAt(0.8, 1.66), 0, 'beard on the cheekbone'); assert.strictEqual(beardAt(1.6, 1.58), 0, 'beard behind the ear');
+  assert.strictEqual(beardAt(0, 1.5745), 0, 'beard between the lips'); assert(beardAt(0, 1.594) > 0.6 && beardAt(0, 1.548) > 0.7, 'no moustache, or no beard on the chin');
+});
+check('Simon\'s old beard: whole on the cheek, gone above it, and its edge is soft', () => {
+  assert(beardSimon(0.8, 1.57) > 0.99 && beardSimon(-0.8, 1.57) > 0.99, 'no beard in the middle of the cheek');
+  assert.strictEqual(beardSimon(0.8, 1.66), 0, 'beard on the cheekbone');
+  assert.strictEqual(beardSimon(1.6, 1.58), 0, 'beard behind the ear');
   // walk up the cheek across the outline: from more than .9 to less than .1 must take 4 mm or more
   // (the page's 8 mm smoothstep gives 5; a hard outline gives none)
   let hi = null, lo = null;
-  for (let y = 1.58; y < 1.66; y += 0.0005) { const k = beardAt(0.8, y); if (k > 0.9) hi = y; if (lo === null && k < 0.1) lo = y; }
+  for (let y = 1.58; y < 1.66; y += 0.0005) { const k = beardSimon(0.8, y); if (k > 0.9) hi = y; if (lo === null && k < 0.1) lo = y; }
   assert(lo - hi >= 0.004, 'the beard\'s edge is ' + ((lo - hi) * 1000).toFixed(1) + ' mm wide: a mask, not a beard');
 });
-check('the mouth is a hole the shape of a mouth, and the moustache runs the whole lip', () => {
-  assert.strictEqual(beardAt(0, 1.5745), 0, 'beard between the lips');
-  assert.strictEqual(beardAt(0.12, 1.5745), 0, 'beard on the lips');
-  assert(beardAt(0, 1.596) > 0.8, 'no moustache under the nose');
-  assert(beardAt(0.18, 1.596) > 0.8 && beardAt(-0.18, 1.596) > 0.8, 'the moustache stops short of the lip\'s corners: a toothbrush');
-  assert(beardAt(0.33, 1.5745) > 0.8, 'the beard does not come round the corner of the mouth');
-  assert(beardAt(0, 1.545) > 0.8, 'no beard on the chin');
+check('Simon\'s old beard: the mouth is a hole the shape of a mouth, and the moustache runs the whole lip', () => {
+  assert.strictEqual(beardSimon(0, 1.5745), 0, 'beard between the lips');
+  assert.strictEqual(beardSimon(0.12, 1.5745), 0, 'beard on the lips');
+  assert(beardSimon(0, 1.596) > 0.8, 'no moustache under the nose');
+  assert(beardSimon(0.18, 1.596) > 0.8 && beardSimon(-0.18, 1.596) > 0.8, 'the moustache stops short of the lip\'s corners: a toothbrush');
+  assert(beardSimon(0.33, 1.5745) > 0.8, 'the beard does not come round the corner of the mouth');
+  assert(beardSimon(0, 1.545) > 0.8, 'no beard on the chin');
 });
 check('the page paints nothing off the canvas, keeps the fade to the crown and the jaw, and doubles the canvas off a phone', () => {
   assert(/float fe=smoothstep\(0\.,\.02,fu\.x\)\*\(1\.-smoothstep\(\.98,1\.,fu\.x\)\)\*smoothstep\(0\.,\.02,fu\.y\)\*\(1\.-smoothstep\(\.98,1\.,fu\.y\)\);/.test(html), 'the shader no longer masks the paint off the canvas');
@@ -517,12 +529,12 @@ check('the page paints nothing off the canvas, keeps the fade to the crown and t
 // here on every hairstyle of the file, with white skin and black hair: tint = 1 - colour.
 const s0 = html.indexOf('const HL_AZ=['), s1 = html.indexOf('function dressGeometry(');
 assert(s0 > 0 && s1 > s0, 'the hairline helpers were not found in index.html');
-const l0 = html.indexOf('      const hc=[HAIR[0]*.55,'), l1 = html.indexOf('\n    }\n  }\n  /* HAIR SHADES THE SKIN');
+const l0 = html.indexOf('      const deep=!locks'), l1 = html.indexOf('\n    }\n  }\n  /* HAIR SHADES THE SKIN');
 assert(l0 > s1 && l1 > l0, 'the scalp loop was not found in dressGeometry');
 const scalpBox = { Math };
 vm.createContext(scalpBox);
 vm.runInContext(html.slice(s0, s1) + '\nthis.scalpGrows=scalpGrows;this.hairlineEl=hairlineEl;this.HL_C=HL_C;' +
-  'this.run=function(pos,si,sw,col,hs,he,bs,be,HAIR,REAL,all){const grows=scalpGrows;' +
+  'this.run=function(pos,si,sw,col,hs,he,bs,be,HAIR,REAL,all){const grows=scalpGrows,out={hair:""},locks=false,grain=null,base0=null;' +
   '{const HB=REAL.hdr.bones.indexOf("head"),scalpGrows=all?function(){return 1;}:grows;' + html.slice(l0, l1) + '}};', scalpBox);
 function scalp(style, everywhere) {
   const b = REAL.meshes.body, h = REAL.meshes['hair_' + style], nb = b.pos.length / 3, nh = h.pos.length / 3;

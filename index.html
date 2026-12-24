@@ -8475,6 +8475,68 @@ function openEdges(m){
   }
   return x;
 }
+/* HAIR IS LOCKS (characters audit, lot 5, 2026-12-23). The shells of
+   people.bin were eight caps on one hairline: the whole room wore the same
+   bowl cut over a bare nape. coiffures.bin (people/coiffures/coiffures.py)
+   has the axis of a few hundred locks per style; here each becomes a strip,
+   its normals rounded across so that light turns on it, its strands drawn by
+   realShader (kind 11). If the file is missing, or a style is not in it, the
+   shell is worn as before: that is the case of "curly", Simon's own, which
+   nobody is to touch.
+   The far level (and a phone's) is the same head with one lock in two or
+   three, half the rows and wider strips. Per vertex: uva = across, along, the lock's
+   seed (0 the elastic, over 200 a stray), how open to the light. */
+const HAIR_LO_WIDE=[1.75,2.4];              /* one lock in two, one in three */
+function parseHair(buf){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x31484356)throw new Error("coiffures.bin: bad magic");
+  const hl=dv.getUint32(4,true),base=8+hl,h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));
+  const T={i2:Int16Array,i1:Int8Array,u1:Uint8Array},B=REAL.hdr.bones,HB=B.indexOf("head");
+  const get=n=>{const c=h.chunks[n];return new T[c.t](buf,base+c.off,c.n);},out={};
+  for(const st in h.styles){
+    const S=h.styles[st],empty=!S.cards;
+    const nR=empty?[]:get(st+".n"),seed=empty?[]:get(st+".seed"),ax=empty?[]:get(st+".axis"),hf=empty?[]:get(st+".half"),ao=empty?[]:get(st+".ao"),hd=empty?[]:get(st+".head");
+    /* what hangs below the skull goes with the cloth it lies on */
+    const bones=h.chunks[st+".bones"]?get(st+".bones"):null,share=bones&&get(st+".share"),hang=new Int32Array(hd.length).fill(-1);
+    for(let i=0,k=0;i<hd.length;i++)if(hd[i]<255)hang[i]=4*k++;
+    const keep=/long|bob/.test(st)?2:3;
+    for(const lod of[0,1]){
+      const pos=[],nrm=[],tan=[],uva=[],si=[],sw=[],idx=[];
+      let r0=0;
+      for(let c=0;c<nR.length;c++){
+        const n=nR[c]&127,both=nR[c]&128,at=r0;r0+=n;
+        if(lod&&seed[c]&&(c%keep||seed[c]>200))continue;
+        const rows=[];
+        for(let r=0;r<n;r+=lod?2:1)rows.push(r);
+        if(rows[rows.length-1]!==n-1)rows.push(n-1);
+        const P=rows.map(r=>[0,1,2].map(k=>S.lo[k]+(ax[(at+r)*3+k]+32768)/65535*S.span[k]));
+        const wide=h.hw/127*(lod&&seed[c]?HAIR_LO_WIDE[keep-2]:1),v0=pos.length/3;
+        rows.forEach((r,j)=>{
+          const a=P[Math.max(0,j-1)],b=P[Math.min(rows.length-1,j+1)],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],tl=Math.hypot(t[0],t[1],t[2])||1;
+          t[0]/=tl;t[1]/=tl;t[2]/=tl;
+          const q=(at+r)*3,l=[hf[q]*wide,hf[q+1]*wide,hf[q+2]*wide],ll=Math.hypot(l[0],l[1],l[2])||1;
+          /* out of the head: the edge vector was laid so that l x t points there */
+          const o=[(l[1]*t[2]-l[2]*t[1])/ll,(l[2]*t[0]-l[0]*t[2])/ll,(l[0]*t[1]-l[1]*t[0])/ll];
+          const hg=hang[at+r];
+          for(const e of[-1,1]){
+            pos.push(P[j][0]+l[0]*e,P[j][1]+l[1]*e,P[j][2]+l[2]*e);
+            const m=[o[0]+l[0]/ll*e*.42,o[1]+l[1]/ll*e*.42,o[2]+l[2]/ll*e*.42],ml=Math.hypot(m[0],m[1],m[2])||1;
+            nrm.push(m[0]/ml,m[1]/ml,m[2]/ml);tan.push(t[0]*127,t[1]*127,t[2]*127,0);
+            uva.push(e<0?0:255,Math.round(r/(n-1)*255),seed[c],ao[at+r]);
+            for(let k=0;k<4;k++){si.push(hg<0?(k?0:HB):bones[hg+k]);sw.push(hg<0?(k?0:255):share[hg+k]);}
+          }
+          if(j){
+            const i=v0+j*2;idx.push(i-2,i-1,i,i-1,i+1,i);
+            if(both)idx.push(i-2,i,i-1,i-1,i,i+1);
+          }
+        });
+      }
+      out[st+(lod?"@1":"")]={locks:true,pos:new Float32Array(pos),nrm:new Float32Array(nrm),tan:Int8Array.from(tan),uva:Uint8Array.from(uva),
+        si:Uint8Array.from(si),sw:Uint8Array.from(sw),idx:Uint16Array.from(idx),part:null};
+    }
+  }
+  REAL.locks=out;
+}
 /* how far each hair vertex stands from the shell's free edge, 127 = HAIR_EDGE
    or more: the shader ends the locks there instead of the shell */
 const HAIR_EDGE=.02;
@@ -8702,6 +8764,23 @@ function hairlineEl(az){
   for(let i=1;i<HL_AZ.length;i++)if(v<=HL_AZ[i]){const t=(v-HL_AZ[i-1])/(HL_AZ[i]-HL_AZ[i-1]);return HL_EL[i-1]+t*(HL_EL[i]-HL_EL[i-1]);}
   return HL_EL[HL_EL.length-1];
 }
+/* the hairline of the locks (coiffures.py has the same table): lower on the
+   nape and behind the ear, where a head is not shaved in a bowl */
+const HL2_AZ=[0,22,40,54,64,69,80,86,92,115,121,130,150,180],HL2_EL=[33,34,33,25,12,-12,-18,-6,-3,-3,-16,-36,-50,-57];
+function hairline2El(az){
+  const v=Math.abs(az);
+  for(let i=1;i<HL2_AZ.length;i++)if(v<=HL2_AZ[i]){const t=(v-HL2_AZ[i-1])/(HL2_AZ[i]-HL2_AZ[i-1]);return HL2_EL[i-1]+t*(HL2_EL[i]-HL2_EL[i-1]);}
+  return HL2_EL[HL2_EL.length-1];
+}
+/* How much hair stands on a point of the scalp, 0 to 1, per style. Short cuts
+   thin out over three centimetres round the ears and on the nape; a fade has
+   nothing left at the ear; the rest stops in a centimetre. */
+const HAIR_SOFT={short:[-4,9],fade:[2,40],buzz:[-3,9]};
+function hairDensity(x,y,z,style){
+  const dx=x-HL_C[0],dy=y-HL_C[1],dz=z-HL_C[2],el=Math.asin(dy/(Math.hypot(dx,dy,dz)||1))*180/Math.PI,az=Math.atan2(dx,dz)*180/Math.PI;
+  const s=HAIR_SOFT[style]||[-4,3],d=el-hairline2El(az),front=smooth01(66,48,Math.abs(az));
+  return smooth01(s[0],s[1]+(4-s[1])*front,d);
+}
 /* how much of the hair's colour a scalp vertex takes (see THE SCALP UNDER THE
    HAIR): by how far sideways the nearest shell vertex over it is, and by how
    far inside the hairline it stands — all of it SCALP_IN degrees above,
@@ -8833,14 +8912,17 @@ function dressGeometry(rig,lod){
   const parts=[{m:M.body,F:keep,kind:"body"}];
   for(const g of worn)parts.push({m:M[g],F:g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
   if(out.apronC){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
-  const hm=M["hair_"+out.hair];
+  const hm=REAL.locks&&REAL.locks[out.hair+sfx]||M["hair_"+out.hair],locks=!!hm.locks;
   parts.push({m:hm,F:hm.idx,kind:"hair"});
+  /* a relief on the brows, and on a full beard; near only, and never on Simon */
+  if(locks&&!lod&&rig.id!=="simon")for(const n of[o.fem?"brow_f":"brow_m",out.beard>=.9?"beard":null])if(REAL.locks[n])parts.push({m:REAL.locks[n],F:REAL.locks[n].idx,kind:"hair",face:true});
   let nv=0,ni=0;
   for(const p of parts){nv+=p.m.pos.length/3;ni+=p.F.length;}
   const pos=new Float32Array(nv*3),si=new Uint8Array(nv*4),sw=new Uint8Array(nv*4);
   /* in full precision: a dark skin is 26,10,5 of 255 in linear light, and
      each shade below used to round it down — coloured threads at the hairline */
   let shd=null;                                     /* hair over the skin, per body vertex */
+  const grain=new Float32Array(REAL.meshes["body"+sfx].pos.length/3);   /* cropped hair on the scalp, the same */
   const col=new Float32Array(nv*3),kin=new Uint8Array(nv),idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const c=new THREE.Color();
   const rgb=h=>{c.setHex(h);return [c.r*255,c.g*255,c.b*255];};
@@ -8866,7 +8948,7 @@ function dressGeometry(rig,lod){
       /* 7 blazer and 8 shirt get their own shading (realShader): the file
          files the blazer with the sweater and the shirt with the tee, and a
          tailored jacket in rib-knit read as a cardigan (DA audit phase 3) */
-      kin[v0+i]=p.kind==="hair"?6:C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:p.kind==="band"?1:KIND[p.kind];
+      kin[v0+i]=p.kind==="hair"?(locks?11:6):C===SOLE?5:p.kind==="blazer"?7:p.kind==="shirt"?8:p.kind==="band"?1:KIND[p.kind];
       /* a sock, not a bare ankle, between the trousers and the shoe */
       if(p.kind==="body"&&out.bottom&&m.pos[i*3+1]<.24){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=BOT[k]*.45;}
     }
@@ -8938,12 +9020,19 @@ function dressGeometry(rig,lod){
       vv+=cnt;}
     if(hs>=0&&bs>=0){
       const HB=REAL.hdr.bones.indexOf("head");
-      const hc=[HAIR[0]*.55,HAIR[1]*.55,HAIR[2]*.55];
+      const deep=!locks||out.hair==="buzz"||out.hair==="fade"?.55:.26+.44*smooth01(8,70,(HAIR[0]+HAIR[1]+HAIR[2])/3),    /* under locks a scalp is in their shade, less so under grey ones */
+        hc=[HAIR[0]*deep,HAIR[1]*deep,HAIR[2]*deep],full=out.hair==="buzz"?.80:out.hair==="fade"?.86:.94;
       for(let i=bs;i<be;i++){
         const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];
         if(y<1.55)continue;
         let hw=0;for(let k=0;k<4;k++)if(si[i*4+k]===HB)hw+=sw[i*4+k]/255;
         if(hw<.5)continue;
+        /* locks: by where the style grows, not by what hangs near */
+        if(locks){
+          const b=base0,t=full*hairDensity(b[i*3],b[i*3+1],b[i*3+2],out.hair);
+          if(t>0&&!(Math.abs(b[i*3])>.0725&&b[i*3+1]<1.656&&b[i*3+2]>-.028&&b[i*3+2]<.019)){grain[i]=t;for(let k=0;k<3;k++)col[i*3+k]+=(hc[k]-col[i*3+k])*t;}
+          continue;
+        }
         const g=scalpGrows(x,y,z);
         if(g<=0)continue;
         let rx=x-HL_C[0],ry=y-HL_C[1],rz=z-HL_C[2];const rl=Math.hypot(rx,ry,rz)||1;rx/=rl;ry/=rl;rz/=rl;
@@ -9145,7 +9234,7 @@ function dressGeometry(rig,lod){
     let vv=0;
     for(const p of parts){
       const cnt=p.m.pos.length/3;
-      if(p.kind==="body")for(let i=0;i<cnt;i++){
+      if(p.kind==="body"||p.face)for(let i=0;i<cnt;i++){
         const v=vv+i,x=base[v*3],y=base[v*3+1],z=base[v*3+2];
         if(y<1.49||z<-.05)continue;
         const ax=Math.abs(x),sd=x<0?-1:1;
@@ -9186,6 +9275,12 @@ function dressGeometry(rig,lod){
   g.setAttribute("base",new THREE.BufferAttribute(base,3));
   g.setIndex(new THREE.BufferAttribute(idx,1));
   g.computeVertexNormals();
+  if(locks){                                          /* locks bring their own normals, and which way they run */
+    const T4=new Int8Array(nv*4);
+    let vv=0;
+    for(const p of parts){if(p.m.locks){g.attributes.normal.array.set(p.m.nrm,vv*3);T4.set(p.m.tan,vv*4);}vv+=p.m.pos.length/3;}
+    g.setAttribute("hairT",new THREE.BufferAttribute(T4,4,true));
+  }
   /* area-weighted like three's own, from the relaxed copy */
   for(const sp of softParts){
     const N=g.attributes.normal.array,S=sp.S,F=sp.F,A=new Float32Array(sp.cnt*3);
@@ -9200,7 +9295,10 @@ function dressGeometry(rig,lod){
       const o=(sp.v0+i)*3;N[o]=A[i*3]/l;N[o+1]=A[i*3+1]/l;N[o+2]=A[i*3+2]/l;
     }
   }
-  g.setAttribute("skinK",new THREE.BufferAttribute(skinMarks(g.attributes.normal.array,pos,base,kin,idx,nv,si,sw,shd),4,true));
+  const marks=skinMarks(g.attributes.normal.array,pos,base,kin,idx,nv,si,sw,shd);
+  for(let i=0;i<grain.length;i++)marks[i*4+3]=255*grain[i];
+  {let vv=0;for(const p of parts){if(p.m.locks)marks.set(p.m.uva,vv*4);vv+=p.m.pos.length/3;}}
+  g.setAttribute("skinK",new THREE.BufferAttribute(marks,4,true));
   g.computeBoundingSphere();
   return g;
 }
@@ -9395,7 +9493,22 @@ function paintFace(rig){
   const browY=t=>1.6615+(fem?.0072:.0052)*Math.exp(-(((t-.62)/.36)**2))-.0035*t;
   const browW=t=>(fem?.0036:.0055)*(1-.62*t);
   const bc=o.hair===0xb9b3aa||age>.9?0x8a8580:o.hair;
-  for(const s of[-1,1]){
+  /* (lot 5) Finer hairs, laid the way a brow grows: up at the inner end, out
+     along the arch, down at the tail, the upper row leaning on the lower one;
+     fewer of them toward the nose, on a light tint. Simon's are his own. */
+  const own=rig.id==="simon",worn=!own&&REAL.locks&&REAL.locks[out.hair];
+  if(!own)for(const s of[-1,1]){
+    for(let k=0;k<=9;k++){const t=.06+.9*k/9,x=s*(.012+.043*t);blob(x,browY(t),zBrow(x),browW(t)*(.8+.25*Math.sin(t*3.1)),hexA(bc,1,.7),.17+.10*Math.sin(t*3.1));}
+    for(let i=0;i<(fem?150:210);i++){
+      const t=Math.pow(rnd(),.85),u=rnd()*2-1;
+      if(t<.18&&rnd()<.6)continue;
+      const x=s*(.0115+.0445*t),y=browY(t)+u*browW(t)*.5*(1.05-.25*t);
+      const a0=t<.14?1.35-t*2.86:t<.4?.95-(t-.14)*2.04:t<.75?.42-(t-.4)*1.14:.02-(t-.75)*1.6,ang=a0-.30*u+(rnd()-.5)*.34;
+      const len=(.0036+rnd()*.0030)*(1-.35*t),dx=s*Math.cos(ang)*len,dy=Math.sin(ang)*len;
+      stroke([[x,y,zBrow(x)],[x+dx*.55,y+dy*.62,zBrow(x+dx*.55)],[x+dx,y+dy*.92,zBrow(x+dx)]],.00030+rnd()*.00016,hexA(bc,.40+rnd()*.42,.45+rnd()*.35));
+    }
+  }
+  if(own)for(const s of[-1,1]){
     const base=[];
     for(let k=0;k<=12;k++){const t=k/12,x=s*(.011+.044*t);base.push([x,browY(t),zBrow(x)]);}
     stroke(base,browW(.3)*.95,hexA(bc,.38,.7));
@@ -9436,7 +9549,54 @@ function paintFace(rig){
      edge, cheek, neck and lips alike); an even ground of that density, the
      shadow a beard is from three metres; then fewer hairs, twice as long
      and wide enough to be one texel, thinning with the same density. */
-  if(out.beard>0){
+  if(out.beard>0&&!own){
+    /* (lot 5) A beard has no outline. Here it thins over one and a half to
+       two centimetres on the cheek and on the neck, along a line that
+       wanders, climbs into the sideburn and the hair above it; and its hairs
+       differ, in length, in direction, in tint. (It stopped on a ruler's
+       line and was hatched like a drawing.) */
+    const d=out.beard,U=th=>(th/FACE_TH+.5)*FACE_CW,Vy=y=>(1-(y-FACE_Y0)/FACE_YH)*FACE_CH,ph=(o.skin%97)*.13;
+    const wob=(th,y)=>.5*Math.sin(th*9.+ph+y*61.)+.3*Math.sin(th*23.-y*140.+ph*2.)+.2*Math.sin(th*41.+y*330.);
+    const lerp=(v,X,Y)=>{for(let i=1;i<X.length;i++)if(v<=X[i])return Y[i-1]+(Y[i]-Y[i-1])*(v-X[i-1])/(X[i]-X[i-1]);return Y[Y.length-1];};
+    const beardAt=(th,y)=>{
+      const a=Math.abs(th);
+      if(a>1.52)return 0;
+      const n=wob(th,y),cheek=smooth01(.28,.55,a),burn=smooth01(1.08,1.20,a);
+      const top=lerp(a,[0,.24,.42,.75,1.05,1.20,1.32,1.52],[1.6015,1.600,1.594,1.592,1.606,1.632,1.672,1.672]);
+      let k=smooth01(-.004-.004*cheek,.004+.015*cheek*(1-.6*burn),top-y+n*.0035*cheek);
+      k*=smooth01(-.002,.016,y-(1.529+a*.034)+n*.004);
+      k*=smooth01(1.47,1.36,a+n*.015)*(1-.35*burn*smooth01(1.60,1.64,y));
+      const lens=.0165*Math.pow(Math.max(0,1-(a/.25)*(a/.25)),.6);
+      if(lens>.002)k*=smooth01(-.0015,.0035,Math.abs(y-1.5745)-lens);
+      /* thinner on the cheek than on the chin, and bare beside the lower lip */
+      k*=1-.38*Math.exp(-(((a-.17)/.075)**2+((y-1.5585)/.0075)**2));
+      return k*(1-.22*cheek*smooth01(1.575,1.60,y)*(1-burn));
+    };
+    const gw=172,gh=80,gt=1.55,gy0=1.52,gyh=.16,gc=document.createElement("canvas");
+    gc.width=gw;gc.height=gh;
+    const gx=gc.getContext("2d"),im=gx.createImageData(gw,gh),hr=((o.hair>>16)&255)*.6,hg=((o.hair>>8)&255)*.6,hb=(o.hair&255)*.6;
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){
+      const th=((i+.5)/gw*2-1)*gt,y=gy0+gyh*(1-(j+.5)/gh),k=beardAt(th,y),q=(i+j*gw)*4;
+      im.data[q]=hr;im.data[q+1]=hg;im.data[q+2]=hb;im.data[q+3]=255*Math.pow(k,1.25)*(.05+.44*d)*(.93+.10*wob(th*2.3,y*1.7));
+    }
+    gx.putImageData(im,0,0);
+    c.imageSmoothingEnabled=true;
+    c.drawImage(gc,U(-gt),Vy(gy0+gyh),U(gt)-U(-gt),Vy(gy0)-Vy(gy0+gyh));
+    c.lineCap="round";
+    const grey=age>0?.16:.02,px=FACE_CH/FACE_YH;
+    for(let i=0;i<1500+5200*d;i++){
+      const th=(rnd()-.5)*3.04,y=1.528+rnd()*.15,k=beardAt(th,y),a=Math.abs(th),sd=th<0?-1:1;
+      if(rnd()>Math.pow(k,.8))continue;
+      const R=headRadius(th,y),neck=smooth01(1.556,1.540,y)*smooth01(.1,.4,a),mou=y>1.578&&a<.3?1:0;
+      const len=(.0011+Math.pow(rnd(),1.6)*.0050)*(.35+.65*d)*(.55+.45*k);
+      const ang=(mou?-.95-.3*rnd():-1.35-.25*a)+neck*.9+(rnd()+rnd()-1)*.75,bend=(rnd()-.5)*.7;
+      const t=rnd(),lt=t<grey?2.6:t<.3?.95+rnd()*.35:.42+rnd()*.3;
+      c.strokeStyle=hexA(t<grey?0x8f8880:o.hair,(.20+.55*rnd())*(.30+.70*d),t<grey?1:lt);c.lineWidth=Math.max(.6,(.00022+rnd()*(.00012+.00018*d))*px);
+      const x1=th+Math.cos(ang)*len*.5/R*sd,y1=y+Math.sin(ang)*len*.5;
+      c.beginPath();c.moveTo(U(th),Vy(y));c.quadraticCurveTo(U(x1),Vy(y1),U(x1+Math.cos(ang+bend)*len*.5/R*sd),Vy(y1+Math.sin(ang+bend)*len*.5));c.stroke();
+    }
+  }
+  if(out.beard>0&&own){
     const d=out.beard,bh=hexA(o.hair,1,.55),BEARD_FADE=.008;
     const beardAt=(th,y)=>{
       const a=Math.abs(th);
@@ -9517,7 +9677,20 @@ function paintFace(rig){
     }
   }
   /* the hairline: fine hair thinning onto the skin, so the cap has an edge */
-  if(out.hair!=="buzz"){
+  if(worn){
+    /* (lot 5) the small hairs before the first locks: combed the same way,
+       thinning over the last eight millimetres, a different length each */
+    const back=/pony|bun/.test(out.hair),part=/long|bob/.test(out.hair),px=FACE_CH/FACE_YH,crop=out.hair==="buzz"||out.hair==="fade";
+    for(let i=0;i<1500;i++){
+      const az=(rnd()-.5)*184,off=-3.2+rnd()*9.,k=smooth01(-3.2,4.,off+(rnd()-.5)*2.5);
+      if(rnd()>k||(Math.abs(az)>84&&off<1))continue;
+      const el=(hairline2El(az)+off)*DEG,a=az*DEG,R=HL_C[3],x=R*Math.cos(el)*Math.sin(a),y=HL_C[1]+R*Math.sin(el),z=HL_C[2]+R*Math.cos(el)*Math.cos(a);
+      const side=smooth01(50,66,Math.abs(az)),sd=x<0?-1:1,len=(crop?.0012:.0028)+rnd()*(crop?.0014:.0046);
+      const ang=(back?1.35-.9*side:part?.75-1.9*side:-1.2)+(rnd()-.5)*.8,p=faceUV(x,y,z),q=faceUV(x+Math.cos(ang)*len*sd,y+Math.sin(ang)*len,z);
+      c.strokeStyle=hexA(o.hair,(.16+.42*rnd())*(.35+.65*k),.6+.4*rnd());c.lineWidth=Math.max(.6,(.00026+rnd()*.0002)*px);
+      c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();
+    }
+  }else if(out.hair!=="buzz"){
     for(let k=0;k<2;k++){
       const pts=[];
       for(let az=-112;az<=112;az+=4){
@@ -9664,9 +9837,12 @@ const headVert=()=>{const H=REAL.hdr.bones.indexOf("head").toFixed(1);return `
   {
     mat4 hbm=modelViewMatrix*bindMatrixInverse*getBoneMatrix(${H})*bindMatrix;
     vHdA=(hbm*vec4(uHead.xyz,1.)).xyz;vHdB=(hbm*vec4(uHead.x,uHead.y-.078*uHead.w,uHead.z+.047*uHead.w,1.)).xyz;
-    float onHead=kind<.5?smoothstep(-.012,.006,base.y-1.537-max(0.,.10-base.z)*.22)*step(1.45,base.y):abs(kind-6.)<.5?1.:0.;
+    float onHead=kind<.5?smoothstep(-.012,.006,base.y-1.537-max(0.,.10-base.z)*.22)*step(1.45,base.y):abs(kind-6.)<.5||kind>10.5?1.:0.;
     vSh.y=(1.-onHead)*smoothstep(.9,1.1,base.y);
     vSh.x=uShade*(1.-smoothstep(4.5,7.,-mvPosition.z))*mix(1.,.55,onHead);
+#ifdef USE_SKINNING
+    if(kind>10.5)vRestN=normalize(normalMatrix*(skinMatrix*vec4(hairT.xyz,0.)).xyz+1e-5);   /* a lock has no use for its rest normal: the way it runs, in view */
+#endif
   }
 `;};
 /* THE DIALS OF THE SKIN (characters audit, lot 3), set on every face in
@@ -9778,7 +9954,7 @@ function realShader(shader){
   shader.uniforms.poreMap={value:poreTex()};
   if(sonde){shader.uniforms.uSonde=SONDE.u.uSonde;shader.uniforms.uSondeK=SONDE.u.uSondeK;}
   if(ud.uLid){shader.uniforms.uLid=ud.uLid;shader.uniforms.uEye=ud.uEye;}
-  shader.vertexShader="attribute vec4 skinK;\nuniform vec4 uHead;\nuniform float uShade;\nvarying vec4 vSkK;\nvarying vec3 vHdA;\nvarying vec3 vHdB;\nvarying vec2 vSh;\n"+
+  shader.vertexShader="attribute vec4 skinK;\nattribute vec4 hairT;\nuniform vec4 uHead;\nuniform float uShade;\nvarying vec4 vSkK;\nvarying vec3 vHdA;\nvarying vec3 vHdB;\nvarying vec2 vSh;\n"+
     "attribute float kind;\nattribute vec3 base;\nattribute vec4 faceW;\nattribute vec4 faceX;\nuniform vec4 uFaceA;\nuniform vec4 uFaceB;\nuniform vec4 uFaceC;\nvarying float vKind;\nvarying vec3 vRest;\nvarying vec3 vRestN;\nvarying vec3 vWp;\nvarying float vEdge;\nuniform float uBreath;\n"+LID_PARS+
     shader.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n"+LID_NORMAL).replace("#include <begin_vertex>",
       "#include <begin_vertex>\n"+LID_VERT+"  vKind=kind;vRest=base;vRestN=normal;vEdge=faceX.w;\n"+FACE_VERT+BREATH_VERT)
@@ -9820,8 +9996,16 @@ function realShader(shader){
     diffuseColor.rgb*=1.-PORE_DARK*(1.-skP.r);
     diffuseColor.rgb*=1.+(wide.b-.5)*MOTTLE*vec3(.55,1.,1.05);
     skP.b=wide.b;
+#ifndef SIMON2
+    /* cropped hair (vSkK.w): the scalp is not painted, it is stippled */
+    if(vSkK.w>.01&&vRest.y>1.5){
+      vec2 gc=vec2(atan(vRest.x,vRest.z)*.09,vRest.y)*vec2(1050.,620.);
+      float gk=1.-smoothstep(.0008,.0024,vcPx),gr=fract(sin(dot(floor(gc+vec2(0.,.5*mod(floor(gc.x),2.))),vec2(12.9898,78.233)))*43758.5453);
+      diffuseColor.rgb*=1.+gk*(gr-.5)*.85*min(1.,vSkK.w*1.6);
+    }
+#endif
   }
-  if(!K(0))diffuseColor.rgb*=1.-HOLLOW*vSkK.z;       /* the hollow of a collar, a sleeve, a hem */
+  if(!K(0)&&!K(11))diffuseColor.rgb*=1.-HOLLOW*vSkK.z;       /* the hollow of a collar, a sleeve, a hem */
   if(DRAWN(vKind<.5&&vRest.y>1.52)){
     vec2 fu=vec2(atan(vRest.x,vRest.z)*${(1/FACE_TH).toFixed(6)}+.5,(vRest.y-${FACE_Y0.toFixed(3)})/${FACE_YH.toFixed(3)});
     vec4 fp=texture2D(faceMap,fu);
@@ -9880,6 +10064,27 @@ function realShader(shader){
     /* Simon's lashes, cut out by their picture; further off they keep more
        of themselves, or they thin with the distance */
     if(diffuseColor.a<mix(.46,.20,smoothstep(.0006,.0030,vcPx)))discard;
+  }else if(K(11)){
+    /* a lock (lot 5): u across, v along, its seed, how open it is. Near, its
+       strands part, end one by one and leave gaps toward the tips; when a
+       pixel covers several of them (hk 0) the lock is one tapering shape, so
+       that nothing smaller than a pixel is left to crawl. */
+    float hu=vSkK.x*2.-1.,hv=vSkK.y,hs=floor(vSkK.z*255.+.5),he=abs(hu),stray=step(200.5,hs);
+    float hk=1.-smoothstep(.0006,.0019,vcPx),nS=stray>.5?6.:15.;
+    if(hs>.5){
+      float hq=(hu*.5+.5)*nS+.55*sin(hv*4.3+hs*1.7)+.3*sin(hv*11.+hs),id=floor(hq);
+      float h1=fract(sin(id*12.9898+hs*4.137)*43758.5453),h2=fract(sin(id*39.346+hs*11.135)*24634.6345);
+      float lim=(1.-mix(.80,.42,hk)*smoothstep(.45,1.,hv))*mix(.55,1.,smoothstep(0.,.14,hv));
+      if(he>lim*mix(.90,.66+.44*h1,hk))discard;
+      if(hv>mix(.965,.66+.36*h1,hk)||hv<hk*.09*h2)discard;
+      if(h2<hk*(stray>.5?.42:.05+.38*smoothstep(.35,1.,hv)*smoothstep(.5,.9,vSkK.w)))discard;
+      diffuseColor.rgb=max(diffuseColor.rgb,vec3(.030,.023,.018));
+      vcHs=mix(1.,.45+.75*h1+.35*h2,.25+.75*hk);
+      float cy=.78+.22*sin(fract(hq)*3.1416);
+      diffuseColor.rgb*=mix(.92,(.60+.55*h1*h1+.28*h2)*cy,.30+.70*hk);
+      diffuseColor.rgb*=mix(.36,1.,vSkK.w);
+      vcHs*=vSkK.w*vSkK.w;
+    }else{diffuseColor.rgb=vec3(.012,.011,.012);vcHs=.2;}
   }else if(K(6)){
     /* combed strands: long thin cells along the fall of the hair */
     vec3 d=vRest-vec3(0.,1.665,.012);
@@ -9926,6 +10131,9 @@ function realShader(shader){
     skG=mix(.18,1.,tz)*(1.-.75*smoothstep(.055,.085,gx)*gf);
     roughnessFactor=mix(.68,.42,skG);
   }else if(K(0)){skG=.2;roughnessFactor=.62;}
+#ifndef SIMON2
+  if(K(0)){skG*=1.-vSkK.w;roughnessFactor=mix(roughnessFactor,.96,vSkK.w);}      /* cropped hair does not shine like skin */
+#endif
   if(K(0)){skG*=1.-.9*vSkK.z;roughnessFactor=mix(roughnessFactor,.75,vSkK.z);}
 #ifdef SIMON2
   /* brows, moustache and goatee are painted in his picture: hair does not
@@ -10040,10 +10248,24 @@ function realShader(shader){
   shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_end>","#include <lights_fragment_end>\n"+bodyAmbient(sonde));
   shader.fragmentShader=shader.fragmentShader.replace("#include <aomap_fragment>",
     "#include <aomap_fragment>\n  if(K(0))reflectedLight.indirectSpecular*=mix(ENV_MATTE,ENV_OILY,skG)*(1.+ENV_DARK*skD);\n"+
+    "#ifndef SIMON2\n  if(K(0)){reflectedLight.indirectSpecular*=1.-.92*vSkK.w;reflectedLight.directSpecular*=1.-.8*vSkK.w;}   /* a scalp under hair is not a dark skin: it does not shine */\n#endif\n"+
 
     /* hair: the ring of sheen where the strands run across the view (a
        Kajiya-Kay lobe, lit from the eye), scaled by the room's light so it
        dims with it at closing time */
+    /* a lock's sheen: two lobes along its own length, under the lamps and the
+       eye together. The first is the light on the outside of the hair, pale
+       and narrow, a little toward the root; the second went through it and
+       comes back broader, further down and in the hair's own colour. */
+    "  if(K(11)){\n"+
+    "    vec3 hV=normalize(vViewPosition),hU=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),hH=normalize(hV+normalize(hV*.55+hU));\n"+
+    "    vec3 hT=normalize(vRestN);if(dot(hT,hU)>0.)hT=-hT;\n"+
+    "    float sj=(vcHs-.9)*.10,a1=dot(normalize(hT+normal*(.07+sj)),hH),a2=dot(normalize(hT-normal*(.20-sj)),hH);\n"+
+    "    float irr=dot(reflectedLight.indirectDiffuse,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),.02);\n"+
+    "    vec3 hc=min(diffuseColor.rgb*2.6+.02,vec3(1.));\n"+
+    "    reflectedLight.indirectSpecular=reflectedLight.indirectSpecular*.35+(pow(sqrt(max(0.,1.-a1*a1)),70.)*vec3(.13)+pow(sqrt(max(0.,1.-a2*a2)),13.)*.26*hc)*vcHs*irr;\n"+
+    "    reflectedLight.directSpecular*=.45*vcHs;\n"+
+    "  }\n"+
     "  if(K(6)){\n"+
     /* the silhouette frays into strands instead of ending as a shell:
        whole strands, one azimuth and one distance from the head's axis,
@@ -10173,7 +10395,7 @@ const BAY_EDGE=`
     /* not on hair, whose shell is all edges and frays there; and less than
        half on skin, where a nose, a nostril's rim and an ear turn away
        within two millimetres and wore the line as a white thread */
-    if(bayK>0.&&!K(6)){
+    if(bayK>0.&&!K(6)&&!K(11)){
       vec3 bayL=normalize((viewMatrix*vec4(-1.,.3,0.,0.)).xyz);
       float bayS=clamp(dot(geometryNormal,bayL)+.7,0.,1.);
       /* nor on the inside of a collar: a white thread round every neck */
@@ -10182,6 +10404,8 @@ const BAY_EDGE=`
       /* his lips turn in to a real mouth: the bay drew a white thread along them */
       if(K(0)&&vRest.z>.07)bayS*=smoothstep(.75,1.35,length(vec2(vRest.x/.030,(vRest.y-1.5735)/.0115)));
       if(K(0))bayS*=.72;
+#else
+      if(K(0))bayS*=1.-.75*vSkK.w;                       /* hair, even cropped, is no rim of skin */
 #endif
       vcG*=vcG;
       reflectedLight.indirectSpecular+=vec3(.78,.88,1.)*(vcG*vcG*bayS*bayS*bayK*exp(-(vWp.x+3.4)*.16)*(K(0)?.5:1.3));
@@ -10514,7 +10738,7 @@ function scarfGeometry(rig){
   const N=48,Y0=rig.restJ.neck[1]-.045,R=new Float32Array(N),cz=-.004,P=[],F=[];
   const front=new Float32Array(24).fill(-1);
   for(let i=0;i<K.length;i++){
-    if(K[i]===6)continue;
+    if(K[i]===6||K[i]===11)continue;
     const x=V[i*3],y=V[i*3+1],z=V[i*3+2],q=Math.hypot(x,z-cz);
     if(Math.abs(y-Y0)<.035&&q<(z<cz?.092:.082)){const a=Math.floor((Math.atan2(x,z-cz)/Math.PI*.5+.5)*N)%N;if(q>R[a])R[a]=q;}
     const b=Math.floor((Y0-y)/.015);
@@ -10658,11 +10882,16 @@ function realizeRig(rig){
   realEyes(rig);
   realProps(rig);
 }
+/* the locks come with the people; without them everybody keeps the shells */
+const HAIR_FILE=USE_REAL_PEOPLE&&!/[?&]cheveux=anciens\b/.test(location.search)?fetch("coiffures.bin").then(r=>{
+  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
+}).catch(e=>{console.warn("[vc] coiffures.bin failed — the old hair it is:",e);return null;}):Promise.resolve(null);
 if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
   if(!r.ok)throw new Error("HTTP "+r.status);
   return bootBytes(r,"people",1.2e6);
-}).then(function(buf){
-  parsePeople(buf);
+}).then(b=>HAIR_FILE.then(c=>[b,c])).then(function(got){
+  parsePeople(got[0]);
+  if(got[1])try{parseHair(got[1]);}catch(e){REAL.locks=null;console.warn("[vc] coiffures.bin unread:",e);}
   REAL.ready=true;
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
@@ -13796,7 +14025,7 @@ function heroSuit(g){
   const rgb=function(h){const c=new THREE.Color(lin(h));return [c.r*65535|0,c.g*65535|0,c.b*65535|0];};   /* 16 bits, like dressGeometry */
   const RED=rgb(0xa31f1c);
   for(let i=0;i<K.length;i++){
-    const k=K[i];if(k===6)continue;
+    const k=K[i];if(k===6||k===11)continue;
     const x=B[i*3],y=B[i*3+1];let c;
     if(k===0){
       const b=SI[i*4];

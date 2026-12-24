@@ -400,6 +400,9 @@ tex/*.png           13 étiquettes cuites — armoire à trophées, diplômes, v
 people.bin          Les corps du cast, vêtements et cheveux compris — un maillage
                     skinné par personne, deux niveaux de détail (~1,1 Mo)
 people/             Le pipeline Blender hors ligne qui écrit people.bin
+coiffures.bin       Les cheveux de tous sauf Simon, en mèches, avec les sourcils et la barbe
+                    longue (555 Ko), fabriqués par people/coiffures/ ; sans lui, les
+                    anciennes coiffures (?cheveux=anciens les montre)
 simon.bin           Le corps propre de Simon, veste et cheveux compris (1,1 Mo), avec
                     simon-peau et simon-relief .webp (moitié plus petits en -1k pour
                     le téléphone), fabriqués par people/simon/ à partir de sources CC0
@@ -1531,6 +1534,23 @@ Poids : 1,6 Mo sur ordinateur, 1,3 Mo sur téléphone, chargés après l'arrivé
 Coût : 0,6 à 1,1 ms par image assis, 1,4 à 1,6 ms à un mètre (Mac M4, pleine
 résolution). `?simon=ancien` montre l'ancien, qui reste le secours si le fichier
 n'arrive pas. Simon veut le garder : ne pas retirer son code. Contrôle : `test/simon.test.js`.
+
+### Audit des personnages, lot 5 : cheveux, sourcils et barbe (2026-12-23)
+
+Pour tout le monde sauf Simon, dont rien ne change.
+
+- **De vraies mèches** : tout le monde portait la même coupe au bol. Chaque
+  coiffure est faite de mèches qui partent du crâne et retombent sur le cou et
+  les épaules : cheveux longs, carré, queue de cheval, chignon.
+- **Trois coupes courtes distinctes** : courte, en dégradé, rasée. La nuque et
+  le tour des oreilles ne sont plus nus.
+- **Les sourcils** : des poils plus fins, dans leur sens, avec un léger relief.
+- **La barbe** s'estompe sur un à deux centimètres et rejoint les pattes.
+- **Le casque** de la silent disco passe sur toutes les coiffures.
+
+Poids : 555 Ko de plus, chargés avec les personnages. Coût : environ 0,4 ms par
+image. `?cheveux=anciens` montre les anciennes, qui restent le secours.
+Contrôle : `test/cheveux.test.js`.
 
 ### Le visage suit la parole (2026-10-01)
 

@@ -1016,6 +1016,18 @@ mesh not in the repo — see `people/README.md`).
   **(4)** The old Simon stays, at his request: never remove his code nor
   `?simon=ancien`, even once the new one is live.
   `node test/simon.test.js` checks the file, his looks, his grip.
+- **Hair is locks, not a shell** (characters audit, lot 5, 2026-12-23).
+  `coiffures.bin` holds the axis of a few hundred locks per style; `parseHair()`
+  makes the strips, `realShader` draws the strands (kind 11). Rebuild with
+  `blender -b -P people/coiffures/coiffures.py` (15 s, reads only people.bin).
+  **(1)** Simon is out of it: "curly", his brows and his goatee are his, the
+  shells of people.bin stay, for him and as the fallback (`?cheveux=anciens`).
+  **(2)** The hairline is one table in two places, `HL2_*` in the page and
+  `HL_*` in the script. **(3)** A lock below the skull takes the weights of the
+  cloth it lies on, or it dives under the jumper when she leans. **(4)** A
+  strand finer than a pixel is not cut out (`hk`), or it crawls. **(5)** Skin
+  under hair (`skinK.w`) neither shines nor takes the bay's rim. **(6)** Anything
+  that skips hair must skip 6 AND 11. `node test/cheveux.test.js` checks it all.
 - **What a person lays on the room is one instanced mesh** (`peopleTouch()`):
   a shade per heel, per ball of the foot, per hand on a table, one draw call.
   Move a table top and move its line in `BOARDS`; `node test/peau.test.js`
