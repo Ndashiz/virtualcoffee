@@ -176,7 +176,7 @@ fonts.css           @font-face for the three self-hosted families
 fonts/*.woff2       Space Grotesk · Inter · Caveat (latin + latin-ext)
 three.min.js        three.js r134, vendored
 audio/en/*.mp3      The narration, one file per clip (see "Voice")
-audio/en/visitor/   The visitor's questions, m/ and f/ — not in Git yet (see "Voice")
+audio/en/visitor/   The visitor's questions, m/ and f/, by character (see "Voice")
 audio/en/v1/*.mp3   The retired v1 recordings — kept, never loaded
 audio/music/*      The jukebox's four tracks — Simon's own songs; lazy-loaded,
                     never fetched before someone presses play
@@ -1647,9 +1647,14 @@ one element per use. Chrome and Firefox do not need it and do not notice.
 Simon's own `languages.mp3` cut between two mp3 frames, in his pauses, without
 re-encoding; the whole take stays, `?solo` plays it. The visitor's lines are
 `audio/en/visitor/{m,f}/<key>.mp3`, one woman's and one man's voice, picked from the
-character. **They are not recorded yet**: on Simon's Mac stand provisional system
-voices, kept out of Git, and without files the browser's voice reads the lines.
-`test/scene.test.js` says so. A silence in the script is what is *heard*: the clips
+character: Kokoro again, `bf_emma` and `bm_daniel` — British like his, never `bm_george`,
+or he interviews himself. Three things that model needs told. Two sentences in one go
+are run together (< .1 s), and a longer pause *inside* one go is filled with an "uh": say
+them one by one and put the silence between (.32-.34 s here). A two-word question comes
+out falling: "Ten years?" and "And Dutch?" had the pitch of that one word raised by 3.5
+and 2.5 semitones *before* the vocoder, not on the sound. And level them to the ear
+(K-weighted, voice on) with his clips, not to the peak. A missing file fails
+`test/scene.test.js`: the browser's voice would read the line. A silence in the script is what is *heard*: the clips
 carry .17 s of air between them (`CLIP_AIR`), which is taken off.
 
 The **v1 recordings are parked in `audio/en/v1/`** rather than deleted. They

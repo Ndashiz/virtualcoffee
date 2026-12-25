@@ -1795,8 +1795,16 @@ répliques après un seul clic. Téléphone tenu droit et mouvement réduit : m�
 cadre de l'entretien. Tests : `test/scene.test.js` (nouveau) ; `tools/vues/scene.mjs`
 rejoue la scène.
 
-**À faire avant la mise en ligne : les voix du visiteur.** Celles du Mac sont
-provisoires, hors de Git. Pas vérifié : un vrai téléphone. Connu : dans le cadre à deux,
+**Les voix du visiteur** (2026-12-25) : une femme et un homme, faites par Kokoro comme
+celle de Simon mais avec d'autres voix (`bf_emma`, `bm_daniel`), au même niveau à
+l'oreille (écart d'un demi-décibel). Les deux questions courtes, « And Dutch? » et
+« Ten years? », descendaient comme des affirmations : leur mélodie a été relevée. Un
+vrai silence d'un tiers de seconde sépare les deux phrases d'une même réplique. **Les
+sous-titres** comptent maintenant le souffle de chaque point : dans l'échange, la
+deuxième phrase s'affichait jusqu'à une demi-seconde trop tôt, elle est à moins de
+0,2 s ; dans les monologues, l'écart moyen passe de 0,48 à 0,44 s.
+
+Pas vérifié : un vrai téléphone. Connu : dans le cadre à deux,
 la tête du client du bar est juste à côté de celle de Simon.
 
 ### Le visage suit la parole (2026-10-01)

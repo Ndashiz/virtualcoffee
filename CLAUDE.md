@@ -1148,9 +1148,9 @@ mesh not in the repo — see `people/README.md`).
   start the next one. `tableShot()` picks the shot, hard cuts only, no zoom;
   the phone upright and reduced motion keep `gameplay`. `?solo` is the interview as
   it was. `node tools/vues/scene.mjs OUT` plays it for real and times the silences.
-  **The visitor's clips (`audio/en/visitor/{m,f}/`) are not in Git**: the ones on the
-  Mac are the system's voices, for the rhythm only, never to be published. Without
-  the real ones a visitor hears the browser's voice: do not put this live before.
+  **A visitor's line needs two clips**, `audio/en/visitor/m/` and `f/` (`bm_daniel`,
+  `bf_emma`; how to make them: README, "Scenes"). Without them the browser's voice
+  reads it, and the test fails.
 - **The visitor's chair is `GUEST_SIT`, the ring on the floor `GUEST_SEAT`**, 8 cm
   apart: the walk aims at the second, the body sits on the first. His cup is
   `GUEST_CUP_AT`, in two places (the model's parts, the china).

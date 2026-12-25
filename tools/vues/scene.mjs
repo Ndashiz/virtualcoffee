@@ -9,6 +9,7 @@
      SKIP=2 …   presses Skip during line 2: what is left standing afterwards
      TWICE=1 …  asks a second time
      RM=1 …     reduced motion
+     WHO=f …    the visitor is a woman, or a man (m), with that voice; else drawn, as in life
      Q=solo …   anything for the address bar
 
    Needs Chrome and node >= 22, like vues.mjs. Unwanted silence between two
@@ -56,6 +57,7 @@ try{
   if(!ok)throw new Error('the room never finished loading');
   await sleep(2500);
   await click('#enterBtn');await until('guest.state==="seated"||reading',40000,'seated');await sleep(1500);
+  if(process.env.WHO){await E(`reskin(guest,${process.env.WHO==='f'})`);await sleep(1500);}
   await click('#skipBtn');await until('talkOpen',5000,'the menu');await sleep(2500);await shot('0-choix');
   const one=async pass=>{
     /* every frame of the scene */

@@ -25385,17 +25385,23 @@ const promptEl=document.getElementById("prompt");
 /* ---- GTA-style subtitles ----
    The mp3s carry no cue track: sentences are spread pro-rata by
    character count over audioEl.duration (±0.4 s — fine for captions).
+   A full stop is worth CUE_BREATH characters: he slows down and breathes
+   there. Without it the second half of a short line was on screen half a
+   second before it was said (measured on every clip, 2026-12-25: .5 s →
+   under .2 s in the exchange, .48 → .44 on average in the monologues).
    TTS captions per uttered sentence. Also an accessibility fix the
    README asks for: sound-off visitors used to get nothing. */
 const subsEl=document.getElementById("subs");
 let cues=[],cueIdx=-1;
+const CUE_BREATH=8;
 function buildCues(text,duration){
   const parts=text.match(/[^.!?…]+[.!?…]+["']?|\S[^.!?…]*$/g)||[text];
-  const total=parts.reduce((a,p)=>a+p.length,0)||1;
+  const last=parts.length-1,w=(p,i)=>p.length+(i<last?CUE_BREATH:0);
+  const total=parts.reduce((a,p,i)=>a+w(p,i),0)||1;
   let acc=0;
-  return parts.map(p=>{
+  return parts.map((p,i)=>{
     const start=acc/total*duration;
-    acc+=p.length;
+    acc+=w(p,i);
     return {start:start,end:acc/total*duration,text:p.trim()};
   });
 }

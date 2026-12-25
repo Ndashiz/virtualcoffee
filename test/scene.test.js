@@ -78,7 +78,7 @@ test('the script: his words are the recording, every line can be played, filmed 
     for (const c of new Set(L.map((l) => l.cam))) assert(sights.includes('"' + c + '"'), c + ' is not in SIGHTS: somebody can walk in front of it');
   }
   const V = KEYS.flatMap((k) => Array.from(S.SCENES[k])).filter((l) => l.who === 'v'), gone = V.flatMap((l) => ['m', 'f'].map((g) => S.AUDIO.en[l.key].replace('{g}', g))).filter((f) => !fs.existsSync(path.join(root, f)));
-  if (gone.length) console.log('NOT READY TO GO LIVE: ' + gone.length + ' visitor clips are missing, the browser would read them (' + gone[0] + '…)');
+  assert(!gone.length, gone.length + ' visitor clips are missing, the browser would read them (' + gone[0] + '…)');
   return KEYS.length + ' scene, ' + n + ' lines';
 });
 
