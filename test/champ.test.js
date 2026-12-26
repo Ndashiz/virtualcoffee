@@ -37,13 +37,13 @@ const aim = pick(/camTarget\.set\(portrait\?0:(-?[\d.]+),portrait\?([\d.]+):([\d
 const side = +pick(/pos=\[portrait\?0:([\d.]+),/)[1], fov = pick(/fov=portrait\?(\d+):(\d+)/).slice(1).map(Number);
 const shot = (p) => p ? { pos: [0, cam[0], cam[2]], look: [0, aim[1], aim[3]], fov: fov[0] } : { pos: [side, cam[1], cam[3]], look: [aim[0], aim[2], aim[3]], fov: fov[1] };
 
-/* and the three of the exchange (lot 2), opened as applyStaging() opens them on a narrow frame */
+/* and the five of the exchange (lots 2 and 3), opened as applyStaging() opens them on a narrow frame */
 const TWO = {};
-for (const n of ['duo', 'overV', 'overS']) {
-  const m = new RegExp('\\n  ' + n + ':\\s*\\{two:1,pos:\\[([^\\]]+)\\],\\s*look:\\[([^\\]]+)\\],\\s*lens:(\\d+)').exec(html); assert(m, n + ' not found in SHOTS');
-  TWO[n] = { pos: m[1].split(',').map(Number), look: m[2].split(',').map(Number), lens: +m[3] };
+for (const n of ['duo', 'overV', 'overS', 'soloV', 'soloS']) {
+  const m = new RegExp('\\n  ' + n + ':\\s*\\{two:1,pos:\\[([^\\]]+)\\],\\s*look:\\[([^\\]]+)\\],\\s*lens:(\\d+),fov:\\d+,fit:([\\d.]+)').exec(html); assert(m, n + ' not found in SHOTS');
+  TWO[n] = { pos: m[1].split(',').map(Number), look: m[2].split(',').map(Number), lens: +m[3], fit: +m[4] };
 }
-const shots = (k) => { const o = { gameplay: shot(k < .75) }; for (const n in TWO) o[n] = Object.assign({ fov: Math.atan(Math.tan(TWO[n].lens * Math.PI / 360) * Math.max(1, 1.7 / k)) * 360 / Math.PI }, TWO[n]); return o; };
+const shots = (k) => { const o = { gameplay: shot(k < .75) }; for (const n in TWO) o[n] = Object.assign({ fov: Math.atan(Math.tan(TWO[n].lens * Math.PI / 360) * Math.max(1, TWO[n].fit / k)) * 360 / Math.PI }, TWO[n]); return o; };
 
 const box = { console, Math, speaking: false, ACT: null, camera: { aspect: 16 / 9 }, SHOTS: shots(16 / 9), sitters: [],
   guest: { state: 'off', mode: 'manual', pos: { x: 0, z: 0 } }, readerMakeRoom() { box.moved = true; }, moved: false };

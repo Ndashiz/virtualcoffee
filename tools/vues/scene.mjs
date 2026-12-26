@@ -10,6 +10,7 @@
      TWICE=1 …  asks a second time
      RM=1 …     reduced motion
      WHO=f …    the visitor is a woman, or a man (m), with that voice; else drawn, as in life
+     HEARD=1 …  the five topics of the resume are behind him: the other five are on the menu
      Q=solo …   anything for the address bar
 
    Needs Chrome and node >= 22, like vues.mjs. Unwanted silence between two
@@ -56,9 +57,11 @@ try{
   let ok=false;for(let i=0;i<120&&!ok;i++){await sleep(500);ok=await ev('!!(window.__ev&&__ev("CAFE.ready&&REAL.ready&&!!simonRig&&bootWait===0"))');}
   if(!ok)throw new Error('the room never finished loading');
   await sleep(2500);
+  /* the lines of a scene come from memory (Take), not from an element: same log */
+  await E(`{const p0=Take.prototype.play;Take.prototype.play=function(){const n=this.src.split('/en/')[1],end=this.onended;this.addEventListener('playing',()=>__log.push(['playing',n,performance.now(),0,this.duration]));this.onended=()=>{__log.push(['ended',n,performance.now(),this.currentTime,this.duration]);end();};const r=p0.call(this);r.catch(()=>__log.push(['error',n,performance.now(),0,0]));return r;};0}`);
   await click('#enterBtn');await until('guest.state==="seated"||reading',40000,'seated');await sleep(1500);
   if(process.env.WHO){await E(`reskin(guest,${process.env.WHO==='f'})`);await sleep(1500);}
-  await click('#skipBtn');await until('talkOpen',5000,'the menu');await sleep(2500);await shot('0-choix');
+  await click('#skipBtn');await until('talkOpen',5000,'the menu');if(process.env.HEARD)await E('TALK.tier1.forEach(o=>heard.add(o[0]));renderTalk();0');await sleep(2500);await shot('0-choix');
   const one=async pass=>{
     /* every frame of the scene */
     await E(`window.__f=[];window.__stop=false;(function f(){if(window.__stop)return;const A=ACT;window.__f.push([performance.now(),shotName,A?A.i:-1,speaking?(guestSays()?"v":"s"):"",guest.faceO?guest.faceO.jaw:0,jawOpen,guest.askW||0,simonBody.talk,subsEl.classList.contains("on")?(subsEl.dataset.who||"-")+"|"+subsEl.textContent:"",A&&A.lines[A.i]?A.lines[A.i].key:""]);requestAnimationFrame(f);})();__log.length=0;0`);
@@ -66,11 +69,11 @@ try{
     await click(`[data-k="${TOPIC}"]`);await sleep(180);await shot(pass+'1-vol');
     if(!n){await sleep(4000);await shot(pass+'monologue');console.log('monologue, shot '+await E('shotName'));await click('#skipBtn');await sleep(900);await shot(pass+'apres');return;}
     let last=-1,skipAt=process.env.SKIP;
-    for(let i=0;i<900;i++){const q=JSON.parse(await E('JSON.stringify({i:ACT?ACT.i:-1,s:speaking,a:!!ACT})'));if(!q.a)break;
+    for(let i=0;i<3000;i++){const q=JSON.parse(await E('JSON.stringify({i:ACT?ACT.i:-1,s:speaking,a:!!ACT})'));if(!q.a)break;
       if(q.s&&q.i!==last){last=q.i;await sleep(1100);await shot(pass+'2-ligne'+q.i);if(skipAt!==undefined&&+skipAt===q.i){await click('#skipBtn');await sleep(1200);await shot(pass+'saute');break;}}
       await sleep(40);}
     await sleep(900);await shot(pass+'3-fin');
-    const r=JSON.parse(await E('window.__stop=true;JSON.stringify({f:window.__f,log:window.__log,lines:SCENES["'+TOPIC+'"].map(l=>[l.key,l.gap||0,l.who]),heard:[...heard],act:!!ACT,speaking,cls:document.body.className,shot:shotName,air:CLIP_AIR,primed:Object.keys(PRIMED).filter(k=>PRIMED[k].length)})'));
+    const r=JSON.parse(await E('window.__stop=true;JSON.stringify({f:window.__f,log:window.__log,lines:SCENES["'+TOPIC+'"].flatMap(l=>l.pick?l.pick.flat():[l]).map(l=>[l.key,l.gap||0,l.who]),heard:[...heard],act:!!ACT,speaking,cls:document.body.className,shot:shotName,air:CLIP_AIR,primed:Object.keys(PRIMED).filter(k=>PRIMED[k].length)})'));
     const f=r.f,dt=f.slice(1).map((q,i)=>q[0]-f[i][0]).sort((a,b)=>a-b);
     console.log((pass||'')+`${f.length} frames, median ${dt[dt.length>>1].toFixed(1)} ms, p95 ${dt[dt.length*.95|0].toFixed(1)}, worst ${dt[dt.length-1].toFixed(0)}`);
     const ls=r.log.filter(q=>q[0]!=='playing'||q[3]<.2),short=n=>n.replace(/^.*\//,'').replace(/\.mp3.*/,'');

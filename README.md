@@ -442,13 +442,16 @@ fetch leaves the old cast in place.
   outside, the police chase waits for a silence, and the television dims a little.
   Over forty simulated minutes: 165 s of people crossing the picture, now none.
   `node test/champ.test.js`, `tools/vues/champ.js`.
-- **The two of them talk** (2026-12-24, one topic so far: languages). The button is
+- **The two of them talk** (2026-12-25, every topic and the goodbye). The button is
   a question in your own words; click it and the sentence leaves the menu, your
   character says it, Simon listens, answers, gets a second question, thinks before
-  the hard one. Three fixed shots, both people in each, hard cuts, no zoom; the
-  subtitles carry a name and stand on the side of whoever speaks. The silences are
-  written and kept to a few milliseconds. `?solo` gives the old monologue.
-  `node test/scene.test.js`, `node tools/vues/scene.mjs OUT`.
+  the hard one, and asks one back. Thirty to sixty seconds each, with some humour:
+  the croissant is decorative, the chair is version one. **The camera is on whoever
+  speaks**, and turns to them in the silence before the first word: five fixed shots,
+  hard cuts, no zoom, and on an upright phone one face at a time. The subtitles carry
+  a name. The silences are written and kept to a few milliseconds. Your answer to
+  Simon's question is drawn among three, and changes the next time. `?solo` gives the
+  old monologues. `node test/scene.test.js`, `node tools/vues/scene.mjs OUT [topic]`.
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and
@@ -1643,19 +1646,34 @@ click that leads to it, and paused before a sample is heard (`primeClips()`);
 `speak()` takes that element instead of building a new one (`takePrimed()`),
 one element per use. Chrome and Firefox do not need it and do not notice.
 
-**Scenes.** `SCENES` turns a topic into an exchange. `languages_a1` to `a3` are
-Simon's own `languages.mp3` cut between two mp3 frames, in his pauses, without
-re-encoding; the whole take stays, `?solo` plays it. The visitor's lines are
-`audio/en/visitor/{m,f}/<key>.mp3`, one woman's and one man's voice, picked from the
-character: Kokoro again, `bf_emma` and `bm_daniel` — British like his, never `bm_george`,
-or he interviews himself. Three things that model needs told. Two sentences in one go
-are run together (< .1 s), and a longer pause *inside* one go is filled with an "uh": say
-them one by one and put the silence between (.32-.34 s here). A two-word question comes
-out falling: "Ten years?" and "And Dutch?" had the pitch of that one word raised by 3.5
-and 2.5 semitones *before* the vocoder, not on the sound. And level them to the ear
-(K-weighted, voice on) with his clips, not to the peak. A missing file fails
-`test/scene.test.js`: the browser's voice would read the line. A silence in the script is what is *heard*: the clips
-carry .17 s of air between them (`CLIP_AIR`), which is taken off.
+**Lines from memory.** The lines of a scene do not use an `<audio>` element. In WebKit
+an element that goes through the audio graph is *heard* .6 s after `play()`, while its
+`currentTime` runs from the start (measured on every clip, primed or not): a silence
+written .35 s was heard 1 s, and the mouth was ahead of the voice. A `Take` decodes the
+clip and starts it on the sample; silences heard in WebKit are now within .06 s of the
+script (.12 at worst). The questions on the menu are loaded when it opens, the rest at the click, and a
+line is let go once said. The monologues still use an element.
+
+**Scenes.** `SCENES` is every topic as an exchange. A clip is named by its place:
+`audio/en/talk/<topic>_<n>.mp3` for Simon, `audio/en/visitor/{m,f}/<topic>_<n>.mp3`
+for the visitor (one man's and one woman's voice, picked from the character), and
+`_c1q` / `_c1a` for the three answers to Simon's question and what he says back.
+`test/talk-lines.json` is written with the clips: the words in each file, its length,
+its checksum. `test/scene.test.js` compares it with `SCENES`, so a line changed without
+its clip made again fails, and so does a clip nobody says. The old whole takes stay,
+`?solo` plays them.
+All of it is Kokoro: `bm_george` for Simon, `bf_emma` and `bm_daniel` for the visitor —
+British like his, never his, or he interviews himself. What that model needs told: two
+sentences in one go are run together (< .1 s), and a longer pause *inside* one go is
+filled with an "uh", so say them one by one and put the silence between (.30-.32 s here,
+.55 before the sentence that matters). A question answered by yes or no, or a word said
+back, comes out falling: the pitch of its last word is raised by 2 to 3.5 semitones
+*before* the vocoder, not on the sound. A two-word sentence comes out louder or fainter
+than its neighbours. Level everything to the ear (K-weighted, voice on), not to the
+peak. "Read" in the present and "resume" are read wrong. A silence in the script is what
+is *heard*: the clips carry .17 s of air between them (`CLIP_AIR`), which is taken off.
+Clips made again under the same name after a release need `?v=2` in the loop under
+`SCENES`.
 
 The **v1 recordings are parked in `audio/en/v1/`** rather than deleted. They
 carry the older, shorter scripts under the same filenames: left where they

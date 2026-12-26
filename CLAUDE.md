@@ -1136,21 +1136,26 @@ mesh not in the repo — see `people/README.md`).
   **One clock, one name**: `a.stT` is the state clock of the waiter, the courier
   and the sitters; the stance's is `a.stNext`. Shared, they kept the waiter
   standing at a table for up to 12 s instead of 1.35.
-- **A topic with a scene is played by two people** (dialogue audit, lot 2,
-  2026-12-24; only `languages` so far). `SCENES[topic]` is the script: who, clip, shot,
-  silence before (as heard: `CLIP_AIR` is taken off), face in that silence, intention,
-  look, hand. Simon's lines put end to end are `speech[topic]`, word for word, cut
-  from his recording (`node test/scene.test.js` holds it). **Ask `busy()`, not
-  `speaking`**, for whatever must last the whole exchange (menu, letterbox, room,
-  jukebox): between two lines `speaking` is false and `ACT` is not null.
-  `simonSays()` / `guestSays()` say whose mouth, hands and ears. A line ends ONCE:
-  `endSpeech()` moves `speechGen`, or the clip's own `ended` and the watchdog both
-  start the next one. `tableShot()` picks the shot, hard cuts only, no zoom;
-  the phone upright and reduced motion keep `gameplay`. `?solo` is the interview as
-  it was. `node tools/vues/scene.mjs OUT` plays it for real and times the silences.
-  **A visitor's line needs two clips**, `audio/en/visitor/m/` and `f/` (`bm_daniel`,
-  `bf_emma`; how to make them: README, "Scenes"). Without them the browser's voice
-  reads it, and the test fails.
+- **Every topic is played by two people** (dialogue audit, lots 2 and 3, 2026-12-25).
+  `SCENES[topic]` is the script: who, shot, silence before (as heard: `CLIP_AIR` is
+  taken off), face in that silence, intention per sentence, look, hand; `pick` is the
+  visitor's answer, three to draw from. **Words and voice change together**:
+  `test/talk-lines.json` says which words are in which clip and `node
+  test/scene.test.js` compares (how to make a clip: README, "Scenes"). A visitor's line
+  needs two, `audio/en/visitor/m/` and `f/`. **The camera shows whoever speaks**
+  (Simon, 2026-12-25): `soloV` / `overS` for the visitor, `soloS` / `overV` for Simon,
+  and the test refuses the rest; it cuts in the silence before the line (`CUT_AT`),
+  never on the first word. **Ask `busy()`, not `speaking`**, for whatever must last the
+  whole exchange (menu, letterbox, room, jukebox): between two lines `speaking` is
+  false and `ACT` is not null. `simonSays()` / `guestSays()` say whose mouth, hands and
+  ears. A line ends ONCE: `endSpeech()` moves `speechGen`, or the clip's own `ended`
+  and the watchdog both start the next one. `tableShot()` picks the shot, hard cuts
+  only, no zoom; an upright phone uses the two solos, reduced motion keeps `gameplay`.
+  The lines are played from memory (`Take`, `loadTake`), not from an `<audio>`: in WebKit
+  an element in the audio graph is heard .6 s late. Do not put them back on elements.
+  A piece of chrome over the table must be in the list at the top of the canvas
+  `pointerdown`, or pressing it also taps Simon. `?solo` is the interview as it was.
+  `node tools/vues/scene.mjs OUT topic` plays it for real and times the silences.
 - **The visitor's chair is `GUEST_SIT`, the ring on the floor `GUEST_SEAT`**, 8 cm
   apart: the walk aims at the second, the body sits on the first. His cup is
   `GUEST_CUP_AT`, in two places (the model's parts, the china).

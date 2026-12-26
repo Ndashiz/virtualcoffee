@@ -1,0 +1,1610 @@
+{
+"experience_1": {
+"who": "v",
+"text": "So, what do you actually do for a living?",
+"sig": "c6f8406d04",
+"s": {
+"m": 2.07,
+"f": 1.97
+},
+"sha": {
+"m": "6e784e752c",
+"f": "e2b6b89557"
+}
+},
+"experience_2": {
+"who": "s",
+"text": "I'm a product manager, in private banking. I take messy processes and make them boring. Boring is a compliment.",
+"sig": "dc46bcc13d",
+"s": {
+"s": 8.32
+},
+"sha": {
+"s": "fff7ce2cf8"
+}
+},
+"experience_3": {
+"who": "v",
+"text": "Messy how?",
+"sig": "81fd238cb3",
+"s": {
+"m": 1.08,
+"f": 0.95
+},
+"sha": {
+"m": "2163dd308d",
+"f": "8dd685df8a"
+}
+},
+"experience_4": {
+"who": "s",
+"text": "In 2020, I was the one checking the files. Anti-money laundering, at Degroof Petercam. So I know exactly where it hurts. I was the one feeling it.",
+"sig": "61e269b10d",
+"s": {
+"s": 11.5
+},
+"sha": {
+"s": "6584fe25cc"
+}
+},
+"experience_5": {
+"who": "v",
+"text": "And you came back for more?",
+"sig": "e5ff7d45d9",
+"s": {
+"m": 1.51,
+"f": 1.47
+},
+"sha": {
+"m": "132ebe10be",
+"f": "212bd51ff9"
+}
+},
+"experience_6": {
+"who": "s",
+"text": "After three years at EY, yes. I learned to fix things properly. Then I came back, to own the fix.",
+"sig": "deb413088b",
+"s": {
+"s": 7.39
+},
+"sha": {
+"s": "e6d5cdec29"
+}
+},
+"experience_7": {
+"who": "v",
+"text": "So what did you fix?",
+"sig": "3f6d2df2ee",
+"s": {
+"m": 1.45,
+"f": 1.38
+},
+"sha": {
+"m": "62370f7cd3",
+"f": "ace0d92c63"
+}
+},
+"experience_8": {
+"who": "s",
+"text": "Opening an account. It's one paperless flow now. Under twenty minutes, and you're a client.",
+"sig": "2373a4148d",
+"s": {
+"s": 6.92
+},
+"sha": {
+"s": "86ebe813eb"
+}
+},
+"experience_9": {
+"who": "v",
+"text": "At a private bank? I've waited longer for a croissant.",
+"sig": "3da062df37",
+"s": {
+"m": 3.66,
+"f": 3.38
+},
+"sha": {
+"m": "2f540d06dc",
+"f": "16b03f75f3"
+}
+},
+"experience_10": {
+"who": "s",
+"text": "That one's decorative, I'm afraid. The twenty minutes are real. Have you ever opened an account on paper?",
+"sig": "6fb8f1979d",
+"s": {
+"s": 7.83
+},
+"sha": {
+"s": "c6d7460822"
+}
+},
+"experience_c1q": {
+"who": "v",
+"text": "Sadly, yes.",
+"sig": "76b5153158",
+"s": {
+"m": 1.24,
+"f": 1.08
+},
+"sha": {
+"m": "6b38ebd11b",
+"f": "75caa3d795"
+}
+},
+"experience_c1a": {
+"who": "s",
+"text": "Then you've met the photocopier. Every form twice, and somebody typing it all in again.",
+"sig": "5146f93655",
+"s": {
+"s": 6.19
+},
+"sha": {
+"s": "97807cb821"
+}
+},
+"experience_c2q": {
+"who": "v",
+"text": "No, never.",
+"sig": "9fda9703bf",
+"s": {
+"m": 1.15,
+"f": 1.0
+},
+"sha": {
+"m": "a2cb24541a",
+"f": "91a0d920fc"
+}
+},
+"experience_c2a": {
+"who": "s",
+"text": "Lucky you. Somebody had to type all of it in again. By hand. With feelings.",
+"sig": "8150f36b55",
+"s": {
+"s": 6.44
+},
+"sha": {
+"s": "7fc369fb1c"
+}
+},
+"experience_c3q": {
+"who": "v",
+"text": "Isn't it all online now?",
+"sig": "5ebc21616b",
+"s": {
+"m": 1.78,
+"f": 1.62
+},
+"sha": {
+"m": "03d69fed0e",
+"f": "ab4c5f4471"
+}
+},
+"experience_c3a": {
+"who": "s",
+"text": "You'd think so. Some of it is a PDF, wearing a tie.",
+"sig": "b52707a514",
+"s": {
+"s": 4.47
+},
+"sha": {
+"s": "f4215d1fd2"
+}
+},
+"education_1": {
+"who": "v",
+"text": "Economics, then a coding bootcamp. Why?",
+"sig": "33eee92a90",
+"s": {
+"m": 2.95,
+"f": 2.83
+},
+"sha": {
+"m": "ca89844e09",
+"f": "bc017a577f"
+}
+},
+"education_2": {
+"who": "s",
+"text": "The economics is easy. I'm genuinely a fan of macro, of geopolitics. At parties, I'm a delight.",
+"sig": "7337c83d2b",
+"s": {
+"s": 8.41
+},
+"sha": {
+"s": "a74c2057db"
+}
+},
+"education_3": {
+"who": "v",
+"text": "I can imagine. And the maths?",
+"sig": "4db360302b",
+"s": {
+"m": 2.49,
+"f": 2.33
+},
+"sha": {
+"m": "d2e2899e6e",
+"f": "c2b82c8860"
+}
+},
+"education_4": {
+"who": "s",
+"text": "Not always a fun game. But a real one.",
+"sig": "42e13d00c6",
+"s": {
+"s": 3.49
+},
+"sha": {
+"s": "4078e08936"
+}
+},
+"education_5": {
+"who": "v",
+"text": "So where does the coding come in?",
+"sig": "323e00edeb",
+"s": {
+"m": 1.89,
+"f": 1.69
+},
+"sha": {
+"m": "2099cb7df9",
+"f": "c36f15018c"
+}
+},
+"education_6": {
+"who": "s",
+"text": "I had this nagging feeling I should do something about it. So I went to Amsterdam. Le Wagon, nine weeks, backend and frontend.",
+"sig": "9d84fca649",
+"s": {
+"s": 9.02
+},
+"sha": {
+"s": "a293804651"
+}
+},
+"education_7": {
+"who": "v",
+"text": "Nine weeks? I have yoghurt older than that.",
+"sig": "008f0455ae",
+"s": {
+"m": 3.29,
+"f": 3.04
+},
+"sha": {
+"m": "f198b21d9a",
+"f": "0551952eab"
+}
+},
+"education_8": {
+"who": "s",
+"text": "Exactly. It doesn't make you a developer. It makes you someone engineers can't bluff. Do you code?",
+"sig": "ec06de35f2",
+"s": {
+"s": 8.0
+},
+"sha": {
+"s": "9ffe9d4264"
+}
+},
+"education_c1q": {
+"who": "v",
+"text": "A little.",
+"sig": "07450de3ca",
+"s": {
+"m": 0.91,
+"f": 0.74
+},
+"sha": {
+"m": "786ec01b70",
+"f": "7217fc0473"
+}
+},
+"education_c1a": {
+"who": "s",
+"text": "Dangerous. A little is exactly enough to ask the right question.",
+"sig": "b4930f9eda",
+"s": {
+"s": 4.71
+},
+"sha": {
+"s": "7bda033a90"
+}
+},
+"education_c2q": {
+"who": "v",
+"text": "Not at all.",
+"sig": "7f8af7312c",
+"s": {
+"m": 1.16,
+"f": 0.99
+},
+"sha": {
+"m": "2ccf35a305",
+"f": "e94d5e13dc"
+}
+},
+"education_c2a": {
+"who": "s",
+"text": "You'd be surprised. It changes how you listen to engineers. And how they look at you.",
+"sig": "a27281f8a6",
+"s": {
+"s": 6.13
+},
+"sha": {
+"s": "9e9fc8268e"
+}
+},
+"education_c3q": {
+"who": "v",
+"text": "For a living.",
+"sig": "5683ed60f5",
+"s": {
+"m": 1.05,
+"f": 0.97
+},
+"sha": {
+"m": "e5f1b5b89c",
+"f": "318f94ab08"
+}
+},
+"education_c3a": {
+"who": "s",
+"text": "Ah. Then I'll stop talking about my nine weeks.",
+"sig": "8506142ffb",
+"s": {
+"s": 3.91
+},
+"sha": {
+"s": "536b98b8d9"
+}
+},
+"skills_1": {
+"who": "v",
+"text": "Skip the list. What are you actually good at?",
+"sig": "127d213543",
+"s": {
+"m": 3.06,
+"f": 2.81
+},
+"sha": {
+"m": "5164bf699c",
+"f": "1ad1aa486f"
+}
+},
+"skills_2": {
+"who": "s",
+"text": "Translating. Business people describe an outcome. Engineers describe a constraint. The two rarely match.",
+"sig": "938641ce98",
+"s": {
+"s": 8.94
+},
+"sha": {
+"s": "6389f2164b"
+}
+},
+"skills_3": {
+"who": "v",
+"text": "Give me an example.",
+"sig": "f44d9761ee",
+"s": {
+"m": 1.55,
+"f": 1.39
+},
+"sha": {
+"m": "ca4115badc",
+"f": "fdb5d9bec4"
+}
+},
+"skills_4": {
+"who": "s",
+"text": "Take this chair. The business says: I want to feel welcome. The engineer says: how many legs? I write the bit in between.",
+"sig": "3be5a75ad2",
+"s": {
+"s": 9.33
+},
+"sha": {
+"s": "15b1d46653"
+}
+},
+"skills_5": {
+"who": "v",
+"text": "So, honestly, you pass messages along?",
+"sig": "28b93f68a3",
+"s": {
+"m": 2.48,
+"f": 2.34
+},
+"sha": {
+"m": "e1c7ac2d4c",
+"f": "961c6d5df5"
+}
+},
+"skills_6": {
+"who": "s",
+"text": "No. Then everybody builds the wrong thing, politely. I push back, with a reason.",
+"sig": "3e7284ac03",
+"s": {
+"s": 6.29
+},
+"sha": {
+"s": "1008a0fc40"
+}
+},
+"skills_7": {
+"who": "v",
+"text": "And when nobody agrees, who wins?",
+"sig": "3c8dd48feb",
+"s": {
+"m": 2.15,
+"f": 1.91
+},
+"sha": {
+"m": "b6a03c67b2",
+"f": "f4fc84a8e8"
+}
+},
+"skills_8": {
+"who": "s",
+"text": "The data. One SQL query beats three days of opinions. And it's a lot quieter. And you? Business side, or engineering?",
+"sig": "40f3b8d154",
+"s": {
+"s": 10.29
+},
+"sha": {
+"s": "6ae9d3a00e"
+}
+},
+"skills_c1q": {
+"who": "v",
+"text": "Business.",
+"sig": "3fbf846a95",
+"s": {
+"m": 0.91,
+"f": 0.77
+},
+"sha": {
+"m": "d0fad00149",
+"f": "e365d1871d"
+}
+},
+"skills_c1a": {
+"who": "s",
+"text": "Then I'll ask you why. Five times. Politely.",
+"sig": "7988b1f06e",
+"s": {
+"s": 3.98
+},
+"sha": {
+"s": "8c2554b860"
+}
+},
+"skills_c2q": {
+"who": "v",
+"text": "Engineering.",
+"sig": "3737155757",
+"s": {
+"m": 1.16,
+"f": 1.05
+},
+"sha": {
+"m": "ce9d8aad5d",
+"f": "c45786224d"
+}
+},
+"skills_c2a": {
+"who": "s",
+"text": "Then you'll get real acceptance criteria. I'll wait while you sit down.",
+"sig": "d15dee0d36",
+"s": {
+"s": 5.23
+},
+"sha": {
+"s": "cfaecd0675"
+}
+},
+"skills_c3q": {
+"who": "v",
+"text": "Neither.",
+"sig": "1a2df415fe",
+"s": {
+"m": 0.87,
+"f": 0.74
+},
+"sha": {
+"m": "994ec99bc3",
+"f": "ea7b01c886"
+}
+},
+"skills_c3a": {
+"who": "s",
+"text": "Neutral ground. You could run the meeting.",
+"sig": "0335246d5b",
+"s": {
+"s": 3.48
+},
+"sha": {
+"s": "c5f91a571d"
+}
+},
+"certifications_1": {
+"who": "v",
+"text": "Four certifications. Do they prove anything?",
+"sig": "ea4157ceb2",
+"s": {
+"m": 3.38,
+"f": 2.99
+},
+"sha": {
+"m": "81effb5d56",
+"f": "b7c04de44f"
+}
+},
+"certifications_2": {
+"who": "s",
+"text": "That I'm good at the job? No. That I did the homework? Yes. And that I own four frames.",
+"sig": "669f0bb40d",
+"s": {
+"s": 7.95
+},
+"sha": {
+"s": "296435ee03"
+}
+},
+"certifications_3": {
+"who": "v",
+"text": "Why Scrum, then?",
+"sig": "00fe4da7b6",
+"s": {
+"m": 1.38,
+"f": 1.24
+},
+"sha": {
+"m": "36598f6d69",
+"f": "ca33dab6f4"
+}
+},
+"certifications_4": {
+"who": "s",
+"text": "It's the language the squads speak. I wanted the theory straight, before arguing about it.",
+"sig": "6b4602c25f",
+"s": {
+"s": 5.79
+},
+"sha": {
+"s": "285e8f047a"
+}
+},
+"certifications_5": {
+"who": "v",
+"text": "And Microsoft?",
+"sig": "d711ce69e9",
+"s": {
+"m": 1.39,
+"f": 1.21
+},
+"sha": {
+"m": "36991dc040",
+"f": "c1db704bfe"
+}
+},
+"certifications_6": {
+"who": "s",
+"text": "I owned a platform built on Dynamics. It seemed polite to know what it was.",
+"sig": "338f0731b4",
+"s": {
+"s": 5.46
+},
+"sha": {
+"s": "c932b865bf"
+}
+},
+"certifications_7": {
+"who": "v",
+"text": "Plenty of people wouldn't bother.",
+"sig": "f0be192e1e",
+"s": {
+"m": 2.01,
+"f": 1.73
+},
+"sha": {
+"m": "ef4ef35a38",
+"f": "7ed4bffb50"
+}
+},
+"certifications_8": {
+"who": "s",
+"text": "They learn by osmosis. I'd love to. But a manual doesn't work through a pillow. Do you have any yourself?",
+"sig": "d2130bd879",
+"s": {
+"s": 8.51
+},
+"sha": {
+"s": "60704d70ee"
+}
+},
+"certifications_c1q": {
+"who": "v",
+"text": "A drawer full.",
+"sig": "43d1f56499",
+"s": {
+"m": 1.35,
+"f": 1.12
+},
+"sha": {
+"m": "f84b9669a3",
+"f": "9690b7d9d1"
+}
+},
+"certifications_c1a": {
+"who": "s",
+"text": "A drawer? I built mine a cabinet. With lighting.",
+"sig": "53aa3fe88a",
+"s": {
+"s": 4.64
+},
+"sha": {
+"s": "9888cd6ab9"
+}
+},
+"certifications_c2q": {
+"who": "v",
+"text": "None.",
+"sig": "7ede869194",
+"s": {
+"m": 0.79,
+"f": 0.66
+},
+"sha": {
+"m": "c10a08893e",
+"f": "c2eb72979b"
+}
+},
+"certifications_c2a": {
+"who": "s",
+"text": "Refreshing. Then we can talk about the job instead.",
+"sig": "da5c3b2f43",
+"s": {
+"s": 3.94
+},
+"sha": {
+"s": "e834c5d126"
+}
+},
+"certifications_c3q": {
+"who": "v",
+"text": "A driving licence.",
+"sig": "77b3a4b0c9",
+"s": {
+"m": 1.49,
+"f": 1.39
+},
+"sha": {
+"m": "e5cebce609",
+"f": "d0e0e2f027"
+}
+},
+"certifications_c3a": {
+"who": "s",
+"text": "That one, at least, has a practical test.",
+"sig": "6093c7790c",
+"s": {
+"s": 2.83
+},
+"sha": {
+"s": "33092f285e"
+}
+},
+"languages_1": {
+"who": "v",
+"text": "So, which languages do you actually work in?",
+"sig": "168f3e77b2",
+"s": {
+"m": 2.57,
+"f": 2.33
+},
+"sha": {
+"m": "51286b1826",
+"f": "8b6a3747bf"
+}
+},
+"languages_2": {
+"who": "s",
+"text": "French is my mother tongue. English is for work: meetings, documentation, technical teams. And coffee, apparently.",
+"sig": "cbdf3f6e41",
+"s": {
+"s": 9.09
+},
+"sha": {
+"s": "7e7d768665"
+}
+},
+"languages_3": {
+"who": "v",
+"text": "And Dutch? This is Brussels, after all.",
+"sig": "61fa4016f3",
+"s": {
+"m": 3.15,
+"f": 2.81
+},
+"sha": {
+"m": "da7043ebe0",
+"f": "801e8a3adb"
+}
+},
+"languages_4": {
+"who": "s",
+"text": "Intermediate. I studied it for ten years. I follow a meeting without difficulty. I just nod a second late.",
+"sig": "6b8d8951ce",
+"s": {
+"s": 8.87
+},
+"sha": {
+"s": "53e29427f3"
+}
+},
+"languages_5": {
+"who": "v",
+"text": "Ten years? That's commitment.",
+"sig": "de4345de91",
+"s": {
+"m": 2.54,
+"f": 2.31
+},
+"sha": {
+"m": "1a683a5815",
+"f": "5375cb7b06"
+}
+},
+"languages_6": {
+"who": "s",
+"text": "That's Belgium. We have three official languages, and one shared look of panic. What do you speak at work?",
+"sig": "27beb99649",
+"s": {
+"s": 7.77
+},
+"sha": {
+"s": "aa009bd879"
+}
+},
+"languages_c1q": {
+"who": "v",
+"text": "English, all day.",
+"sig": "dfe5e7c7a3",
+"s": {
+"m": 1.42,
+"f": 1.28
+},
+"sha": {
+"m": "aecaeb8acd",
+"f": "67afe331b9"
+}
+},
+"languages_c1a": {
+"who": "s",
+"text": "Same here. Mostly the word 'stakeholder'.",
+"sig": "bbcce4a39f",
+"s": {
+"s": 3.69
+},
+"sha": {
+"s": "edca78e5fe"
+}
+},
+"languages_c2q": {
+"who": "v",
+"text": "French, mostly.",
+"sig": "ab4b04273f",
+"s": {
+"m": 1.36,
+"f": 1.19
+},
+"sha": {
+"m": "d3e33fe166",
+"f": "39232939ed"
+}
+},
+"languages_c2a": {
+"who": "s",
+"text": "Ah. We could have done all of this in French.",
+"sig": "19317cd054",
+"s": {
+"s": 3.62
+},
+"sha": {
+"s": "95568c8204"
+}
+},
+"languages_c3q": {
+"who": "v",
+"text": "Whatever works.",
+"sig": "54bfa5178a",
+"s": {
+"m": 1.2,
+"f": 1.16
+},
+"sha": {
+"m": "8508db928e",
+"f": "c6d2e13f13"
+}
+},
+"languages_c3a": {
+"who": "s",
+"text": "Very Brussels of you. You'd fit right in.",
+"sig": "db73a4c2f9",
+"s": {
+"s": 3.28
+},
+"sha": {
+"s": "51bb9ad00a"
+}
+},
+"personal_1": {
+"who": "v",
+"text": "And when you're not working?",
+"sig": "b89da63ff4",
+"s": {
+"m": 1.59,
+"f": 1.53
+},
+"sha": {
+"m": "8f282ce837",
+"f": "dccda5339d"
+}
+},
+"personal_2": {
+"who": "s",
+"text": "I renovate. I own a place in Brussels, four floors. Two of them are done.",
+"sig": "918109ad09",
+"s": {
+"s": 5.91
+},
+"sha": {
+"s": "ea63ed1677"
+}
+},
+"personal_3": {
+"who": "v",
+"text": "And the other two?",
+"sig": "f2b739f1af",
+"s": {
+"m": 1.3,
+"f": 1.19
+},
+"sha": {
+"m": "6b415e0611",
+"f": "fe65eae9f5"
+}
+},
+"personal_4": {
+"who": "s",
+"text": "Let's say they're in the backlog.",
+"sig": "93509b6efd",
+"s": {
+"s": 2.16
+},
+"sha": {
+"s": "ba7bbf5ad2"
+}
+},
+"personal_5": {
+"who": "v",
+"text": "I thought weekends were for resting.",
+"sig": "ccc12e331e",
+"s": {
+"m": 2.11,
+"f": 1.97
+},
+"sha": {
+"m": "7e50f4d21f",
+"f": "49f66c5472"
+}
+},
+"personal_6": {
+"who": "s",
+"text": "I'm also the volunteer syndic of the building. It's unpaid, and occasionally thankless. It taught me more about stakeholders than any course ever did.",
+"sig": "2024bd5457",
+"s": {
+"s": 10.46
+},
+"sha": {
+"s": "c79b118154"
+}
+},
+"personal_7": {
+"who": "v",
+"text": "You really don't like sitting down, do you?",
+"sig": "cd02011983",
+"s": {
+"m": 2.13,
+"f": 1.97
+},
+"sha": {
+"m": "26d7d937a3",
+"f": "3c703d01a4"
+}
+},
+"personal_8": {
+"who": "s",
+"text": "I've been in this chair since you arrived. It's a personal record. Usually I'm in a race, up to the knees in mud. Would you try one?",
+"sig": "acd99b0b0c",
+"s": {
+"s": 9.7
+},
+"sha": {
+"s": "4dcf77b081"
+}
+},
+"personal_c1q": {
+"who": "v",
+"text": "Gladly.",
+"sig": "448e2cdf41",
+"s": {
+"m": 0.89,
+"f": 0.77
+},
+"sha": {
+"m": "ca8dec2861",
+"f": "287c865007"
+}
+},
+"personal_c1a": {
+"who": "s",
+"text": "Careful. I'll remember you said that.",
+"sig": "5e3ce60243",
+"s": {
+"s": 3.14
+},
+"sha": {
+"s": "beb092c742"
+}
+},
+"personal_c2q": {
+"who": "v",
+"text": "Never.",
+"sig": "640a14e024",
+"s": {
+"m": 0.82,
+"f": 0.88
+},
+"sha": {
+"m": "55c72edb01",
+"f": "154e764d43"
+}
+},
+"personal_c2a": {
+"who": "s",
+"text": "Very sensible. Somebody has to hold the towels.",
+"sig": "aec54afe2e",
+"s": {
+"s": 3.81
+},
+"sha": {
+"s": "e6423ab07d"
+}
+},
+"personal_c3q": {
+"who": "v",
+"text": "Is there coffee at the end?",
+"sig": "00772d53a5",
+"s": {
+"m": 1.59,
+"f": 1.52
+},
+"sha": {
+"m": "02351e3bec",
+"f": "3849367918"
+}
+},
+"personal_c3a": {
+"who": "s",
+"text": "There's mud at the end. It looks similar.",
+"sig": "7c98f6cb77",
+"s": {
+"s": 3.35
+},
+"sha": {
+"s": "f4d4da26f5"
+}
+},
+"ai_1": {
+"who": "v",
+"text": "So, AI. Revolution, or noise?",
+"sig": "d043d6787c",
+"s": {
+"m": 3.12,
+"f": 2.83
+},
+"sha": {
+"m": "327813664c",
+"f": "1153913307"
+}
+},
+"ai_2": {
+"who": "s",
+"text": "Revolution. Honestly, one of the biggest my generation will live through.",
+"sig": "efa05bf70f",
+"s": {
+"s": 5.0
+},
+"sha": {
+"s": "b369793f49"
+}
+},
+"ai_3": {
+"who": "v",
+"text": "Everyone says that. Usually to sell me something.",
+"sig": "ab40f2121b",
+"s": {
+"m": 3.45,
+"f": 3.15
+},
+"sha": {
+"m": "e8c6e4ea10",
+"f": "966664237e"
+}
+},
+"ai_4": {
+"who": "s",
+"text": "Fair. I've got nothing to sell. Even the coffee is free.",
+"sig": "02d67539a8",
+"s": {
+"s": 4.66
+},
+"sha": {
+"s": "2e6aaab5d0"
+}
+},
+"ai_5": {
+"who": "v",
+"text": "The coffee isn't real.",
+"sig": "e53c3f9386",
+"s": {
+"m": 1.63,
+"f": 1.32
+},
+"sha": {
+"m": "ab4f6ab371",
+"f": "3569ce1609"
+}
+},
+"ai_6": {
+"who": "s",
+"text": "Neither are most AI demos. What I care about is the fifty small manual steps that quietly disappear.",
+"sig": "4e74e94adf",
+"s": {
+"s": 7.91
+},
+"sha": {
+"s": "ddfd228b05"
+}
+},
+"ai_7": {
+"who": "v",
+"text": "And the people who did those steps?",
+"sig": "9271cf3f27",
+"s": {
+"m": 1.92,
+"f": 1.82
+},
+"sha": {
+"m": "318c2757d5",
+"f": "8c34910f88"
+}
+},
+"ai_8": {
+"who": "s",
+"text": "They lose the boring part, the one that eats the day. And they put their brain juice where it counts. Do you use it yourself?",
+"sig": "e762a29b99",
+"s": {
+"s": 7.87
+},
+"sha": {
+"s": "6e097375bf"
+}
+},
+"ai_c1q": {
+"who": "v",
+"text": "Every day.",
+"sig": "2bce8fa090",
+"s": {
+"m": 1.06,
+"f": 0.91
+},
+"sha": {
+"m": "586c67d7f2",
+"f": "8a90ab11b9"
+}
+},
+"ai_c1a": {
+"who": "s",
+"text": "Then you know. It's a brilliant intern, with far too much confidence.",
+"sig": "542a1d43b7",
+"s": {
+"s": 5.13
+},
+"sha": {
+"s": "4c5b61d0ed"
+}
+},
+"ai_c2q": {
+"who": "v",
+"text": "I don't trust it.",
+"sig": "b2637640a7",
+"s": {
+"m": 1.26,
+"f": 1.24
+},
+"sha": {
+"m": "b451da86f6",
+"f": "234593b607"
+}
+},
+"ai_c2a": {
+"who": "s",
+"text": "Good instinct. I test everything it gives me. Twice, if it sounds sure.",
+"sig": "5cb40d80db",
+"s": {
+"s": 5.72
+},
+"sha": {
+"s": "3ba1d9ab76"
+}
+},
+"ai_c3q": {
+"who": "v",
+"text": "My boss does.",
+"sig": "8124ae4955",
+"s": {
+"m": 1.3,
+"f": 1.17
+},
+"sha": {
+"m": "0555bbfc90",
+"f": "dc5b475b94"
+}
+},
+"ai_c3a": {
+"who": "s",
+"text": "Then ask for the fifty steps. Not the demo.",
+"sig": "000655de4e",
+"s": {
+"s": 3.71
+},
+"sha": {
+"s": "00e3136737"
+}
+},
+"banking_1": {
+"who": "v",
+"text": "Be honest. Who dreams of working in a bank?",
+"sig": "071ec8b5be",
+"s": {
+"m": 3.19,
+"f": 2.82
+},
+"sha": {
+"m": "68c6cf403a",
+"f": "e366b35454"
+}
+},
+"banking_2": {
+"who": "s",
+"text": "It started with Monopoly. Slightly embarrassing, but there it is.",
+"sig": "e1150cdd27",
+"s": {
+"s": 4.59
+},
+"sha": {
+"s": "6bc3823d08"
+}
+},
+"banking_3": {
+"who": "v",
+"text": "Monopoly? Really?",
+"sig": "9b3b3873dc",
+"s": {
+"m": 1.99,
+"f": 2.45
+},
+"sha": {
+"m": "eb2d2305fd",
+"f": "007f1f17e5"
+}
+},
+"banking_4": {
+"who": "s",
+"text": "You don't build anything on that board without the bank. And whoever holds the money is quietly having the best time.",
+"sig": "ae5b9446fd",
+"s": {
+"s": 7.71
+},
+"sha": {
+"s": "491be45d97"
+}
+},
+"banking_5": {
+"who": "v",
+"text": "Most children wanted to be astronauts.",
+"sig": "7a0d81294d",
+"s": {
+"m": 2.38,
+"f": 2.27
+},
+"sha": {
+"m": "bc26710701",
+"f": "6463a6736d"
+}
+},
+"banking_6": {
+"who": "s",
+"text": "Astronauts don't get to set the interest rate.",
+"sig": "33064feda2",
+"s": {
+"s": 2.83
+},
+"sha": {
+"s": "3182935037"
+}
+},
+"banking_7": {
+"who": "v",
+"text": "And that never wore off?",
+"sig": "f22fde73a9",
+"s": {
+"m": 1.68,
+"f": 1.48
+},
+"sha": {
+"m": "cc2da32da6",
+"f": "fef5cb3ee4"
+}
+},
+"banking_8": {
+"who": "s",
+"text": "Never. I still read central bank decisions on a Thursday evening. I'm told that's not normal. Which one were you, at Monopoly?",
+"sig": "ab774c242e",
+"s": {
+"s": 9.98
+},
+"sha": {
+"s": "e9f90ab218"
+}
+},
+"banking_c1q": {
+"who": "v",
+"text": "The bank.",
+"sig": "26c03ccec9",
+"s": {
+"m": 0.9,
+"f": 0.78
+},
+"sha": {
+"m": "f1cc6dd5e5",
+"f": "f49112df0b"
+}
+},
+"banking_c1a": {
+"who": "s",
+"text": "I knew it. We'll get along.",
+"sig": "ed775335fe",
+"s": {
+"s": 2.62
+},
+"sha": {
+"s": "d1b0cdac12"
+}
+},
+"banking_c2q": {
+"who": "v",
+"text": "The one who quit.",
+"sig": "cca6c64975",
+"s": {
+"m": 1.26,
+"f": 1.19
+},
+"sha": {
+"m": "b7bb0d4e77",
+"f": "e9a14798b4"
+}
+},
+"banking_c2a": {
+"who": "s",
+"text": "There's one at every table. Usually near the board.",
+"sig": "670ab626af",
+"s": {
+"s": 4.06
+},
+"sha": {
+"s": "feedbb44a4"
+}
+},
+"banking_c3q": {
+"who": "v",
+"text": "The one who won.",
+"sig": "45eb15e3b8",
+"s": {
+"m": 1.22,
+"f": 1.11
+},
+"sha": {
+"m": "b68477ff8b",
+"f": "6be3833415"
+}
+},
+"banking_c3a": {
+"who": "s",
+"text": "Then somebody at that table still hasn't forgiven you.",
+"sig": "34481e5411",
+"s": {
+"s": 3.5
+},
+"sha": {
+"s": "af4f34483f"
+}
+},
+"howibuilt_1": {
+"who": "v",
+"text": "You're not a developer. So how does this café exist?",
+"sig": "05ff14e7de",
+"s": {
+"m": 3.87,
+"f": 3.58
+},
+"sha": {
+"m": "48f91d8b4b",
+"f": "dc38b6cdac"
+}
+},
+"howibuilt_2": {
+"who": "s",
+"text": "Evenings. Mostly sitting with my family, with the TV on.",
+"sig": "91dae7abbc",
+"s": {
+"s": 4.47
+},
+"sha": {
+"s": "d59ffa61d2"
+}
+},
+"howibuilt_3": {
+"who": "v",
+"text": "You must be an IT guy, then.",
+"sig": "dd131e2798",
+"s": {
+"m": 1.99,
+"f": 1.81
+},
+"sha": {
+"m": "a1b460ad3b",
+"f": "3b41d23f4c"
+}
+},
+"howibuilt_4": {
+"who": "s",
+"text": "No. But I know how to prompt.",
+"sig": "4021fa7378",
+"s": {
+"s": 2.94
+},
+"sha": {
+"s": "1fdbf6702d"
+}
+},
+"howibuilt_5": {
+"who": "v",
+"text": "And that's enough?",
+"sig": "97cd46da68",
+"s": {
+"m": 1.34,
+"f": 1.23
+},
+"sha": {
+"m": "c9893df064",
+"f": "5bfee0b89b"
+}
+},
+"howibuilt_6": {
+"who": "s",
+"text": "Not on its own. It's the day job, really. User stories, acceptance criteria, and tests it has to pass.",
+"sig": "b345baa379",
+"s": {
+"s": 8.21
+},
+"sha": {
+"s": "970d0b7283"
+}
+},
+"howibuilt_7": {
+"who": "v",
+"text": "User stories. For a café.",
+"sig": "f0749b7fbe",
+"s": {
+"m": 2.64,
+"f": 2.46
+},
+"sha": {
+"m": "77c1f70693",
+"f": "6d2941f51e"
+}
+},
+"howibuilt_8": {
+"who": "s",
+"text": "As a guest, I want a chair. You're sitting on version one. Did you find the jukebox?",
+"sig": "17319e68ce",
+"s": {
+"s": 6.42
+},
+"sha": {
+"s": "ace2874aef"
+}
+},
+"howibuilt_c1q": {
+"who": "v",
+"text": "Of course.",
+"sig": "7fab663d6d",
+"s": {
+"m": 1.04,
+"f": 0.89
+},
+"sha": {
+"m": "091d8cd733",
+"f": "0bb793164d"
+}
+},
+"howibuilt_c1a": {
+"who": "s",
+"text": "Then you've heard my songs. And you still sat down. Thank you.",
+"sig": "1b2a0e6949",
+"s": {
+"s": 5.0
+},
+"sha": {
+"s": "43b338c713"
+}
+},
+"howibuilt_c2q": {
+"who": "v",
+"text": "There's a jukebox?",
+"sig": "8b321f9ba3",
+"s": {
+"m": 1.48,
+"f": 1.34
+},
+"sha": {
+"m": "11dee22835",
+"f": "4423324c99"
+}
+},
+"howibuilt_c2a": {
+"who": "s",
+"text": "There is. Four songs, all mine. The regulars dance to it. I pay them in croissants.",
+"sig": "e8ad7a593b",
+"s": {
+"s": 7.48
+},
+"sha": {
+"s": "075bc2495b"
+}
+},
+"howibuilt_c3q": {
+"who": "v",
+"text": "I was reading your CV.",
+"sig": "73909390df",
+"s": {
+"m": 1.85,
+"f": 1.64
+},
+"sha": {
+"m": "748db15793",
+"f": "35e94ad0c9"
+}
+},
+"howibuilt_c3a": {
+"who": "s",
+"text": "The professional answer. The jukebox is better.",
+"sig": "b201c8de8e",
+"s": {
+"s": 3.99
+},
+"sha": {
+"s": "22400de6a3"
+}
+},
+"outro_1": {
+"who": "v",
+"text": "Right. I should let you get back to work.",
+"sig": "99b548bc84",
+"s": {
+"m": 2.83,
+"f": 2.61
+},
+"sha": {
+"m": "70d43d5cb3",
+"f": "dc29fb3253"
+}
+},
+"outro_2": {
+"who": "s",
+"text": "Already? You've been more patient than most. And you never once complained about the coffee.",
+"sig": "4cee7d32bb",
+"s": {
+"s": 6.52
+},
+"sha": {
+"s": "71e31a9b00"
+}
+},
+"outro_3": {
+"who": "v",
+"text": "What coffee? How do I reach you?",
+"sig": "3c9265abdf",
+"s": {
+"m": 2.65,
+"f": 2.41
+},
+"sha": {
+"m": "ae19f99b95",
+"f": "094e461842"
+}
+},
+"outro_4": {
+"who": "s",
+"text": "Two ways. There's a button to download the resume. And my LinkedIn, right beside it.",
+"sig": "c513e1f4e5",
+"s": {
+"s": 6.53
+},
+"sha": {
+"s": "48ef34bde0"
+}
+},
+"outro_5": {
+"who": "v",
+"text": "And the next one? A real one?",
+"sig": "dece4bc3e4",
+"s": {
+"m": 2.49,
+"f": 2.34
+},
+"sha": {
+"m": "8942c86e33",
+"f": "ce3b93b380"
+}
+},
+"outro_6": {
+"who": "s",
+"text": "I'd like that. I'm a social animal. The more people around me, the more alive I am. So get in touch. I'll bring cups that work.",
+"sig": "04e1c7ef8d",
+"s": {
+"s": 9.94
+},
+"sha": {
+"s": "824806792d"
+}
+},
+"outro_7": {
+"who": "v",
+"text": "I might.",
+"sig": "4d9d7d8d6e",
+"s": {
+"m": 0.92,
+"f": 0.79
+},
+"sha": {
+"m": "ab372829ff",
+"f": "6cdd2aff6f"
+}
+},
+"outro_8": {
+"who": "s",
+"text": "Good. The chair isn't going anywhere. It isn't finished.",
+"sig": "630971de01",
+"s": {
+"s": 4.85
+},
+"sha": {
+"s": "caf67893b7"
+}
+}
+}

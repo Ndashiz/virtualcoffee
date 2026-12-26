@@ -1768,8 +1768,7 @@ qui contourne un client frôle l'objectif. Ce cadre a été reculé au lot 2. Te
 ### Un premier vrai échange, sur les langues (2026-12-24, audit du dialogue, lot 2)
 
 Simon : « à chaque fois qu'on clique sur une question on voit les deux personnages
-discuter ensemble ». Un seul sujet pour juger, « Languages » ; les huit autres sont
-encore des monologues.
+discuter ensemble ». Un seul sujet pour juger, « Languages » (les autres : lot 3, plus bas).
 
 - **Le bouton est une phrase du visiteur** (« So, which languages do you actually work
   in? »), le mot du CV reste en petit à droite. Au clic, la phrase quitte le menu et
@@ -1806,6 +1805,39 @@ deuxième phrase s'affichait jusqu'à une demi-seconde trop tôt, elle est à mo
 
 Pas vérifié : un vrai téléphone. Connu : dans le cadre à deux,
 la tête du client du bar est juste à côté de celle de Simon.
+
+### Tous les sujets à deux, avec de l'humour (2026-12-25, audit du dialogue, lot 3)
+
+Simon : « propose les dialogues sur bases de ce que tu connais en ajoutant de l'humour
+et ajuste la caméra en fonction de qui parle ».
+
+- **Dix échanges au lieu de neuf monologues et un au revoir** : quatre ou cinq questions
+  du visiteur, dont une qui dérange, et une question de Simon à la fin. De 38 à 63
+  secondes, contre 27 à 191 pour les monologues. La réponse du visiteur est tirée parmi
+  trois et change la fois suivante ; la laisser choisir est le lot 6.
+- **L'humour part du vrai** : le croissant décoratif, le café qu'on ne peut pas boire, la
+  chaise « version one », les étages « in the backlog ». Aucun événement inventé.
+- **La caméra montre toujours celui qui parle**, et se tourne vers lui dans le silence,
+  0,25 s après le dernier mot de l'autre. Deux cadres en plus, `soloV` et `soloS` : une
+  personne, à mi-corps. Le téléphone tenu droit a maintenant la caméra qui suit, une
+  personne à la fois ; le mouvement réduit garde le cadre de l'entretien.
+- **Le poste chez Degroof Petercam est au passé** dans la voix. Le CV et le panneau du
+  mur disent encore « 2024 – Present » : à décider par Simon.
+- **Les textes et les voix sont liés** : `test/talk-lines.json` dit quel texte est dans
+  quel fichier, et `test/scene.test.js` refuse une réplique changée sans sa voix.
+- **Le menu à dix sujets** : ce qui a été entendu redevient un mot, sinon la liste
+  couvrait la table et les trois derniers passaient sous les liens sur un téléphone.
+- **Un défaut corrigé** : cliquer « Why banking », qui se trouve devant la veste de Simon
+  dans le menu en bande, lançait « Off the clock », la réponse au clic sur Simon.
+
+- **Un retard corrigé dans WebKit** (Safari, DuckDuckGo sur Mac, tous les iPhone) : chaque
+  voix sortait 0,6 s après la bouche. Un silence écrit 0,35 s durait 1 s. Les répliques
+  sont maintenant décodées en mémoire et partent à l'instant voulu (`Take`).
+
+Mesuré, chaque sujet joué en vrai dans Chrome : écart avec les silences écrits de 0 à
+21 ms, plan le plus court 1,1 s, 40 minutes simulées et 24 arrivées sans personne devant
+dans les six cadres. WebKit : silences entendus à 0,12 s près au pire. Pas vérifié : un
+vrai téléphone, l'avis d'une oreille humaine.
 
 ### Le visage suit la parole (2026-10-01)
 

@@ -13,10 +13,10 @@
    fifty. Zero second is the only pass mark for `devant`. */
 (async()=>{await REAL.rack;window.__dump=[];const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;clock.getDelta=()=>{clock.elapsedTime+=1/20;return 1/20;};
 const MIN=window.__min||40,WALKS=window.__arrivees===undefined?24:window.__arrivees,NEW=typeof onAir==="function";
-/* what the interview is filmed from: its own shot, and the three of the exchange (lot 2) as
+/* what the interview is filmed from: its own shot, and the five of the exchange (lots 2 and 3) as
    index.html has them. On an older page there is only the first */
 const live=(n,m)=>SHOTS[n]&&SHOTS[n].two?{[n]:[SHOTS[n].pos,SHOTS[n].look,SHOTS[n].lens,m]}:{};
-const SH=window.__cadres||Object.assign({actuel:null},live("duo","sv"),live("overV","s"),live("overS","v"));
+const SH=window.__cadres||Object.assign({actuel:null},live("duo","sv"),live("overV","s"),live("overS","v"),live("soloV","v"),live("soloS","s"));
 const V=new THREE.Vector3(),W=new THREE.Vector3(),Q0=new THREE.Quaternion(),draw=renderer.render,mute=()=>{renderer.render=function(){};},show=()=>{renderer.render=draw;};
 const snap=(name)=>{show();animate();const s=renderer.domElement,c=document.createElement("canvas");c.width=1280;c.height=Math.round(1280*s.height/s.width);c.getContext("2d").drawImage(s,0,0,c.width,c.height);window.__dump.push({name:name+".jpg",b64:c.toDataURL("image/jpeg",.9).split(",")[1]});mute();};
 const hush=()=>{abortChain();stopSpeaking();if(reading)endReading();};

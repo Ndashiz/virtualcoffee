@@ -476,6 +476,12 @@
   /* a question in the visitor's own words, the resume's word for it at the end */
   .topt .tword{margin-left:auto;padding-left:12px;font-size:11px;letter-spacing:.3px;color:#8fa2b0;white-space:nowrap;}
   .topt.say .tmark{margin-left:0;}
+  /* ten questions written out hid the table, and on a phone the last three were
+     under the links. Once the second five are there, what has been heard goes
+     back to its one word */
+  .topts.full .topt.say.done .tlbl{display:none;}
+  .topts.full .topt.say.done .tword{margin-left:0;padding-left:0;font-size:inherit;letter-spacing:0;color:inherit;}
+  .topts.full .topt.say.done .tmark{margin-left:auto;}
   /* THE TWO OF THEM STAY IN VIEW (dialogue audit, 109). The list ran down the
      left, over the visitor. Where the table is filmed from the side it lies in a
      band under them, over the dock; margins, not a transform, which flashTalk()
@@ -488,17 +494,22 @@
     body.band .topts{flex-direction:row;flex-wrap:wrap;justify-content:center;}
     body.band .topt{width:auto;padding:9px 14px;}
     body.band .topt:hover{transform:translateY(-2px);}
-    body.band .topt.done .tmark{margin-left:2px;}
+    body.band .topt.done .tmark,body.band .topts.full .topt.say.done .tmark{margin-left:2px;}
     body.band .topt:not(.done) .tmark{display:none;}
-    body.band .thead{flex-basis:100%;text-align:center;margin:3px 0 0;}
+    body.band .thead{flex-basis:100%;text-align:center;margin:3px 0 0;color:#f3e6cf;text-shadow:0 1px 4px #000,0 0 10px #000;}
     body.band .tlinks{margin-top:0;justify-content:center;}
     body.band.talking:not(.scene) .subs{bottom:calc(max(var(--bar) + 22px,112px) + env(safe-area-inset-bottom));}
     body.band.sheet .talk{opacity:0;pointer-events:none;}
   }
   .tlinks{transition:opacity .3s ease;}
   body.scene .tlinks{opacity:0;pointer-events:none;}
-  @media(max-width:640px),(max-height:560px) and (max-width:1024px){ .topt.say{grid-column:1/-1;} }
+  @media(max-width:640px),(max-height:560px) and (max-width:1024px){ .topt.say{grid-column:1/-1;} .topts.full .topt.say.done{grid-column:auto;} }
+  @media(max-width:640px){ .topts.full .topt.say:not(.done) .tword{display:none;} }      /* one line each: the ten hold above the links */
   @media(max-height:560px) and (min-width:641px) and (max-width:1024px){ .topt.say{grid-column:span 2;} }      /* beside the fourth: two rows, not three */
+  @media(max-height:560px) and (min-width:641px) and (max-width:1024px){      /* a phone on its side has no room for ten sentences: ten words */
+    .topts.full .topt.say{grid-column:auto;} .topts.full .topt.say .tlbl{display:none;}
+    .topts.full .topt.say .tword{margin-left:0;padding-left:0;font-size:inherit;letter-spacing:0;color:inherit;}
+  }
 
   /* the last button of the dock's row, and only while he talks */
   .skip{display:none;}
@@ -2210,7 +2221,9 @@ const DATA={
    they carry the old, shorter scripts. Same filenames, different words —
    left in place they would have played under v2 subtitles. Drop the new
    ElevenLabs clips straight into audio/en/ and each key stops falling
-   back, one at a time, with nothing else to change. */
+   back, one at a time, with nothing else to change.
+   The topics' own files are the monologues ?solo still plays; the clips of the
+   exchanges are named by their place in SCENES and added below it. */
 const AUDIO={
  en:{
   welcome_hi:"audio/en/welcome_hi.mp3",
@@ -2225,13 +2238,6 @@ const AUDIO={
   skills:"audio/en/skills.mp3",
   certifications:"audio/en/certifications.mp3",
   languages:"audio/en/languages.mp3",
-  languages_a1:"audio/en/languages_a1.mp3",       /* the same take, cut on its own mp3 frames at two breaths */
-  languages_a2:"audio/en/languages_a2.mp3",
-  languages_a3:"audio/en/languages_a3.mp3",
-  /* the visitor, {g}: m or f, as he or she was dressed at the door (clipOf) */
-  languages_q1:"audio/en/visitor/{g}/languages_q1.mp3",
-  languages_q2:"audio/en/visitor/{g}/languages_q2.mp3",
-  languages_q3:"audio/en/visitor/{g}/languages_q3.mp3",
   personal:"audio/en/personal.mp3",
   ai:"audio/en/ai.mp3",
   banking:"audio/en/banking.mp3",
@@ -2254,16 +2260,19 @@ const TALK={
  outro:["outro","And to wrap up… ☕"]
 };
 /* ── The scenes ──────────────────────────────────────────────────────
-   A TOPIC TWO PEOPLE TALK THROUGH (dialogue audit, lot 2, 2026-12-24;
+   EVERY TOPIC IS TWO PEOPLE TALKING (dialogue audit, lots 2 and 3, 2026-12-25;
    Simon: « à chaque fois qu'on clique sur une question on voit les deux
-   personnages discuter ensemble »). A topic named here is not a monologue
-   any more: the visitor asks, out loud, and Simon answers. The visitor is
-   somebody curious and polite with a job and a little hurry: short
-   questions, no compliments, and a reaction when an answer deserves one.
+   personnages discuter ensemble », then « en ajoutant de l'humour et ajuste la
+   caméra en fonction de qui parle »). The visitor asks, out loud, and Simon
+   answers. The visitor is somebody curious and polite with a job and a little
+   hurry: short questions, no compliments, and a dry remark when an answer
+   deserves one. The jokes come from what is true or in the room (the croissant,
+   the chair, the coffee nobody can drink): nothing that did not happen to Simon.
    A line:
      who   v the visitor, s Simon
-     key   its clip (AUDIO)
-     cam   the shot it is filmed from (SHOTS): cut when the line starts
+     cam   the shot it is filmed from (SHOTS), and it is always the face of
+           whoever speaks: soloV / soloS, or overS / overV over the shoulder of
+           the other. The cut lands in the silence before the line (CUT_AT)
      gap   the silence BEFORE it, seconds, as the ear counts it. .2-.4
            before an easy answer, .8-1.2 when the question wants thinking,
            .6-1 between two ideas
@@ -2272,25 +2281,321 @@ const TALK={
            not guessed: the word lists of FACE only serve when it is absent
      look  "away": the eyes leave for a moment on the first words
      hand  how far the visitor's hand goes with the words, 0 to 1
-   Simon's lines are his recording, word for word: put end to end they are
-   speech[topic], and test/scene.test.js holds them to it.
+     pick  Simon asked something back: three answers a visitor may give, each
+           with what Simon says to it. One is drawn, and the next time it is the
+           next one (playScene). Letting him choose is lot 6
+   Its clip is its place: topic_1, topic_2…, topic_c1q and topic_c1a for the
+   first answer and the reply to it (the loop below). test/talk-lines.json says
+   which words are in which file, and test/scene.test.js compares: change a line,
+   make its clip again. Texts and voices are made together, outside the repo.
    The first line is also the button that asks it (optButton). */
 const SCENES={
+ experience:[
+  {who:"v",cam:"soloV",mood:["professional"],hand:.8,
+   text:`So, what do you actually do for a living?`},
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+   text:`I'm a product manager, in private banking. I take messy processes and make them boring. Boring is a compliment.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.3,
+   text:`Messy how?`},
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","professional","emphatic","attentive"],
+   text:`In 2020, I was the one checking the files. Anti-money laundering, at Degroof Petercam. So I know exactly where it hurts. I was the one feeling it.`},
+  {who:"v",cam:"overS",gap:.6,take:"amused",mood:["amused"],hand:.7,
+   text:`And you came back for more?`},
+  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused","professional","emphatic"],
+   text:`After three years at EY, yes. I learned to fix things properly. Then I came back, to own the fix.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
+   text:`So what did you fix?`},
+  {who:"s",cam:"soloS",gap:.4,take:"warm",mood:["professional","professional","enthusiastic"],
+   text:`Opening an account. It's one paperless flow now. Under twenty minutes, and you're a client.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:1,
+   text:`At a private bank? I've waited longer for a croissant.`},
+  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["amused","emphatic","warm"],
+   text:`That one's decorative, I'm afraid. The twenty minutes are real. Have you ever opened an account on paper?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Sadly, yes.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Then you've met the photocopier. Every form twice, and somebody typing it all in again.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`No, never.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],
+     text:`Lucky you. Somebody had to type all of it in again. By hand. With feelings.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Isn't it all online now?`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`You'd think so. Some of it is a PDF, wearing a tie.`}]]}
+ ],
+ education:[
+  {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.8,
+   text:`Economics, then a coding bootcamp. Why?`},
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","enthusiastic","amused"],
+   text:`The economics is easy. I'm genuinely a fan of macro, of geopolitics. At parties, I'm a delight.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused","attentive"],hand:.4,
+   text:`I can imagine. And the maths?`},
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional"],
+   text:`Not always a fun game. But a real one.`},
+  {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.7,
+   text:`So where does the coding come in?`},
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","warm","professional"],
+   text:`I had this nagging feeling I should do something about it. So I went to Amsterdam. Le Wagon, nine weeks, backend and frontend.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.9,
+   text:`Nine weeks? I have yoghurt older than that.`},
+  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","professional","emphatic","warm"],
+   text:`Exactly. It doesn't make you a developer. It makes you someone engineers can't bluff. Do you code?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`A little.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Dangerous. A little is exactly enough to ask the right question.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Not at all.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+     text:`You'd be surprised. It changes how you listen to engineers. And how they look at you.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`For a living.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Ah. Then I'll stop talking about my nine weeks.`}]]}
+ ],
+ skills:[
+  {who:"v",cam:"soloV",mood:["amused","attentive"],hand:.9,
+   text:`Skip the list. What are you actually good at?`},
+  {who:"s",cam:"overV",gap:.8,take:"thoughtful",look:"away",mood:["professional","professional","professional","amused"],
+   text:`Translating. Business people describe an outcome. Engineers describe a constraint. The two rarely match.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.4,
+   text:`Give me an example.`},
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["warm","professional","amused","kindly"],
+   text:`Take this chair. The business says: I want to feel welcome. The engineer says: how many legs? I write the bit in between.`},
+  {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.8,
+   text:`So, honestly, you pass messages along?`},
+  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["emphatic","amused","professional"],
+   text:`No. Then everybody builds the wrong thing, politely. I push back, with a reason.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.7,
+   text:`And when nobody agrees, who wins?`},
+  {who:"s",cam:"overV",gap:.7,take:"thoughtful",mood:["emphatic","professional","amused","warm","warm"],
+   text:`The data. One SQL query beats three days of opinions. And it's a lot quieter. And you? Business side, or engineering?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Business.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+     text:`Then I'll ask you why. Five times. Politely.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Engineering.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Then you'll get real acceptance criteria. I'll wait while you sit down.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Neither.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Neutral ground. You could run the meeting.`}]]}
+ ],
+ certifications:[
+  {who:"v",cam:"soloV",mood:["thoughtful","amused"],hand:.8,
+   text:`Four certifications. Do they prove anything?`},
+  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["thoughtful","professional","thoughtful","professional","amused"],
+   text:`That I'm good at the job? No. That I did the homework? Yes. And that I own four frames.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
+   text:`Why Scrum, then?`},
+  {who:"s",cam:"soloS",gap:.35,take:"warm",mood:["professional","amused"],
+   text:`It's the language the squads speak. I wanted the theory straight, before arguing about it.`},
+  {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.3,
+   text:`And Microsoft?`},
+  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","amused"],
+   text:`I owned a platform built on Dynamics. It seemed polite to know what it was.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.5,
+   text:`Plenty of people wouldn't bother.`},
+  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","warm","amused","warm"],
+   text:`They learn by osmosis. I'd love to. But a manual doesn't work through a pillow. Do you have any yourself?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`A drawer full.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+     text:`A drawer? I built mine a cabinet. With lighting.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`None.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Refreshing. Then we can talk about the job instead.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`A driving licence.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],
+     text:`That one, at least, has a practical test.`}]]}
+ ],
  languages:[
-  {who:"v",key:"languages_q1",cam:"duo",mood:["professional"],hand:.85,
+  {who:"v",cam:"soloV",mood:["professional"],hand:.85,
    text:`So, which languages do you actually work in?`},
-  {who:"s",key:"languages_a1",cam:"overV",gap:.35,take:"warm",mood:["warm","professional"],
-   text:`French is my mother tongue, so no issues there. English I use daily at work — meetings, documentation, technical teams — so it's a working language for me, not a school subject.`},
-  {who:"v",key:"languages_q2",cam:"duo",gap:.75,take:"amused",mood:["thoughtful","amused"],hand:1,
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+   text:`French is my mother tongue. English is for work: meetings, documentation, technical teams. And coffee, apparently.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:1,
    text:`And Dutch? This is Brussels, after all.`},
-  {who:"s",key:"languages_a2",cam:"duo",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","attentive"],
-   text:`Dutch is intermediate. I studied it for ten years, so my comprehension is solid — I follow a conversation or a meeting without difficulty.`},
-  {who:"v",key:"languages_q3",cam:"overS",gap:.6,take:"acknowledge",mood:["enthusiastic","amused"],hand:.5,
+  {who:"s",cam:"soloS",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","professional","professional","amused"],
+   text:`Intermediate. I studied it for ten years. I follow a meeting without difficulty. I just nod a second late.`},
+  {who:"v",cam:"overS",gap:.6,take:"acknowledge",mood:["enthusiastic","amused"],hand:.5,
    text:`Ten years? That's commitment.`},
-  {who:"s",key:"languages_a3",cam:"duo",gap:.4,take:"amused",mood:["attentive"],
-   text:`And working in Brussels, in a bank with clients across the country, it keeps getting used.`}
+  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["amused","amused","warm"],
+   text:`That's Belgium. We have three official languages, and one shared look of panic. What do you speak at work?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`English, all day.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Same here. Mostly the word 'stakeholder'.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`French, mostly.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Ah. We could have done all of this in French.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Whatever works.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Very Brussels of you. You'd fit right in.`}]]}
+ ],
+ personal:[
+  {who:"v",cam:"soloV",mood:["warm"],hand:.6,
+   text:`And when you're not working?`},
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+   text:`I renovate. I own a place in Brussels, four floors. Two of them are done.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.5,
+   text:`And the other two?`},
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["amused"],
+   text:`Let's say they're in the backlog.`},
+  {who:"v",cam:"overS",gap:.6,take:"amused",mood:["amused"],hand:.7,
+   text:`I thought weekends were for resting.`},
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional","emphatic"],
+   text:`I'm also the volunteer syndic of the building. It's unpaid, and occasionally thankless. It taught me more about stakeholders than any course ever did.`},
+  {who:"v",cam:"soloV",gap:.6,take:"thoughtful",mood:["amused"],hand:.8,
+   text:`You really don't like sitting down, do you?`},
+  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","amused","enthusiastic","warm"],
+   text:`I've been in this chair since you arrived. It's a personal record. Usually I'm in a race, up to the knees in mud. Would you try one?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Gladly.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Careful. I'll remember you said that.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Never.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Very sensible. Somebody has to hold the towels.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Is there coffee at the end?`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`There's mud at the end. It looks similar.`}]]}
+ ],
+ ai:[
+  {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.9,
+   text:`So, AI. Revolution, or noise?`},
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["emphatic","enthusiastic"],
+   text:`Revolution. Honestly, one of the biggest my generation will live through.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.7,
+   text:`Everyone says that. Usually to sell me something.`},
+  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["acknowledge","professional","amused"],
+   text:`Fair. I've got nothing to sell. Even the coffee is free.`},
+  {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.4,
+   text:`The coffee isn't real.`},
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","emphatic"],
+   text:`Neither are most AI demos. What I care about is the fifty small manual steps that quietly disappear.`},
+  {who:"v",cam:"soloV",gap:.6,take:"concerned",mood:["concerned"],hand:.6,
+   text:`And the people who did those steps?`},
+  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","warm","warm"],
+   text:`They lose the boring part, the one that eats the day. And they put their brain juice where it counts. Do you use it yourself?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Every day.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Then you know. It's a brilliant intern, with far too much confidence.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`I don't trust it.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+     text:`Good instinct. I test everything it gives me. Twice, if it sounds sure.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`My boss does.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`Then ask for the fifty steps. Not the demo.`}]]}
+ ],
+ banking:[
+  {who:"v",cam:"soloV",mood:["amused","amused"],hand:.9,
+   text:`Be honest. Who dreams of working in a bank?`},
+  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["amused","amused"],
+   text:`It started with Monopoly. Slightly embarrassing, but there it is.`},
+  {who:"v",cam:"soloV",gap:.6,take:"laugh",mood:["amused","amused"],hand:.5,
+   text:`Monopoly? Really?`},
+  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["professional","amused"],
+   text:`You don't build anything on that board without the bank. And whoever holds the money is quietly having the best time.`},
+  {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.7,
+   text:`Most children wanted to be astronauts.`},
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["professional"],
+   text:`Astronauts don't get to set the interest rate.`},
+  {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
+   text:`And that never wore off?`},
+  {who:"s",cam:"overV",gap:.4,take:"warm",mood:["emphatic","enthusiastic","amused","warm"],
+   text:`Never. I still read central bank decisions on a Thursday evening. I'm told that's not normal. Which one were you, at Monopoly?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`The bank.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`I knew it. We'll get along.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`The one who quit.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`There's one at every table. Usually near the board.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`The one who won.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],
+     text:`Then somebody at that table still hasn't forgiven you.`}]]}
+ ],
+ howibuilt:[
+  {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.9,
+   text:`You're not a developer. So how does this café exist?`},
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["amused","warm"],
+   text:`Evenings. Mostly sitting with my family, with the TV on.`},
+  {who:"v",cam:"soloV",gap:.6,take:"thoughtful",mood:["professional"],hand:.6,
+   text:`You must be an IT guy, then.`},
+  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["professional","amused"],
+   text:`No. But I know how to prompt.`},
+  {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
+   text:`And that's enough?`},
+  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","warm","professional"],
+   text:`Not on its own. It's the day job, really. User stories, acceptance criteria, and tests it has to pass.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.4,
+   text:`User stories. For a café.`},
+  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","amused","warm"],
+   text:`As a guest, I want a chair. You're sitting on version one. Did you find the jukebox?`},
+  {pick:[
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`Of course.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+     text:`Then you've heard my songs. And you still sat down. Thank you.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`There's a jukebox?`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],
+     text:`There is. Four songs, all mine. The regulars dance to it. I pay them in croissants.`}],
+   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+     text:`I was reading your CV.`},
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+     text:`The professional answer. The jukebox is better.`}]]}
+ ],
+ outro:[
+  {who:"v",cam:"soloV",mood:["kindly","kindly"],hand:.6,
+   text:`Right. I should let you get back to work.`},
+  {who:"s",cam:"overV",gap:.4,take:"warm",mood:["thoughtful","warm","amused"],
+   text:`Already? You've been more patient than most. And you never once complained about the coffee.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused","warm"],hand:.7,
+   text:`What coffee? How do I reach you?`},
+  {who:"s",cam:"soloS",gap:.6,take:"laugh",mood:["warm","professional","professional"],
+   text:`Two ways. There's a button to download the resume. And my LinkedIn, right beside it.`},
+  {who:"v",cam:"overS",gap:.6,take:"warm",mood:["attentive","amused"],hand:.6,
+   text:`And the next one? A real one?`},
+  {who:"s",cam:"soloS",gap:.5,take:"warm",mood:["warm","warm","enthusiastic","warm","amused"],
+   text:`I'd like that. I'm a social animal. The more people around me, the more alive I am. So get in touch. I'll bring cups that work.`},
+  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.3,
+   text:`I might.`},
+  {who:"s",cam:"overV",gap:.5,take:"warm",mood:["warm","kindly","amused"],
+   text:`Good. The chair isn't going anywhere. It isn't finished.`}
  ]
 };
+/* v: these names will hold other words one day, and a returning browser would
+   play the old take under the new subtitles. Raise it with the first re-recording
+   that follows a release */
+for(const k in SCENES){
+  const file=(l,key)=>{l.key=key;AUDIO.en[key]="audio/en/"+(l.who==="v"?"visitor/{g}/":"talk/")+key+".mp3?v=1";};      /* {g}: m or f, as the visitor was dressed at the door (clipOf) */
+  let n=0;
+  for(const l of SCENES[k])if(l.pick)l.pick.forEach((p,i)=>{file(p[0],k+"_c"+(i+1)+"q");file(p[1],k+"_c"+(i+1)+"a");});else file(l,k+"_"+(++n));
+}
 /* ?solo: the interview as it was, one shot and one voice. Kept until the
    exchange is approved; it goes when it is */
 const STAGED=!/[?&]solo\b/.test(location.search);
@@ -19187,7 +19492,7 @@ const SIT_LANE=[[6.52,.75],[5.60,1.00],[3.10,1.05]];
    shot to the interview and name it here: the room follows, no seat is typed.
    It shuts from TABLE_NEAR out, not when he sits down: three seconds is what
    somebody already on his way needs to turn round. */
-const SIGHTS=["gameplay","duo","overV","overS"],TABLE_NEAR=3.5,SIGHT_BODY=.3;
+const SIGHTS=["gameplay","duo","overV","overS","soloV","soloS"],TABLE_NEAR=3.5,SIGHT_BODY=.3;
 const AIR={t:0};
 function atTable(){return guest.state==="sit"||guest.state==="seated";}
 function tableSoon(){
@@ -25353,8 +25658,11 @@ addEventListener("pointerdown",e=>{
      hush the line, drop the sheet, or hand pick() a raycast that happens to
      land on Simon and starts a section. It only became load-bearing when
      the bar rose above the zoom: the pills now sit over a full-screen
-     layer, so every tap on them bubbles out here with the café listening. */
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto"))return;
+     layer, so every tap on them bubbles out here with the café listening.
+     The questions too since they lie in a band across the table (2026-12-26):
+     « Why banking » is in front of Simon's jacket, and pressing it started
+     « Off the clock », the topic he answers when he is tapped himself. */
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto,.topt,.tlinks"))return;
   /* The reading beat: the sheet is up across the whole frame. Clicking
      the sheet itself does nothing — you are reading it — but a click or
      tap BESIDE it puts it down, hushes the line and brings the options
@@ -26083,7 +26391,7 @@ function attachAnalyser(el){
   /* one source + analyser per speak(); without this the old branches
      stay wired to the master gain for the life of the page */
   if(lipAnalyser){try{lipAnalyser.disconnect();}catch(_){}}
-  const src=lipCtx.createMediaElementSource(el);
+  const src=el.out||lipCtx.createMediaElementSource(el);      /* a Take brings its own end of the wire */
   lipAnalyser=lipCtx.createAnalyser();
   lipAnalyser.fftSize=256;
   lipAnalyser.smoothingTimeConstant=.55;
@@ -26168,7 +26476,7 @@ function unlocked(){return TALK.tier1.every(o=>heard.has(o[0]));}
    different people: one who has heard the education section and one who
    has not. Everything else is a single clip. */
 function sectionClips(key){
-  if(sceneOf(key))return sceneOf(key).map(l=>l.key);
+  if(sceneOf(key))return sceneOf(key).flatMap(l=>l.pick?l.pick.flat():[l]).map(l=>l.key);
   if(key==="experience")
     return [heard.has("education")?"experience_open_b":"experience_open_a","experience_body"];
   return [key];
@@ -26213,27 +26521,47 @@ const sceneOf=key=>STAGED&&SCENES[key]||null;
    measured): the script counts silences as they are heard. END: the picture
    holds a moment on the last word before the questions come back */
 const CLIP_AIR=.17,SCENE_END=.8;
+/* the camera turns to whoever is about to speak, and it gets there first: .25 s
+   after the last word, or halfway through a shorter silence. We see him take the
+   question before he answers it. A cut on the first word is late, and the ear
+   hears it as a mistake of the camera's */
+const CUT_AT=.25,PICKED={};
+function sceneLines(key){
+  return sceneOf(key).flatMap(l=>{
+    if(!l.pick)return [l];
+    const n=PICKED[key]===undefined?Math.random()*l.pick.length|0:(PICKED[key]+1)%l.pick.length;
+    return l.pick[PICKED[key]=n];
+  });
+}
 function playScene(key,done){
-  const lines=sceneOf(key).slice();
+  const lines=sceneLines(key);
   /* asked twice: he says so, once the question is out */
-  if(heard.has(key))lines.splice(1,0,{who:"s",key:"reclick",cam:"duo",gap:.3,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick});
-  lines.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});   /* all of it inside the click: loaded, and allowed to play (primeClips) */
-  const A=ACT={key,lines,i:-1,cam:"duo",timer:0,done};
+  if(heard.has(key))lines.splice(1,0,{who:"s",key:"reclick",cam:"soloS",gap:.4,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick});
+  /* all of it now, inside the click: loaded, and where there is no graph allowed to play (primeClips) */
+  if(canTake())lines.forEach(l=>loadTake(clipOf(l.key)).catch(()=>{}));
+  else lines.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});
+  /* an iPhone with its side switch on silent cuts what comes from memory and not
+     an element: he pressed a question, it is meant to be heard (the page has its
+     own mute) */
+  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(_){}
+  const A=ACT={key,lines,i:-1,cam:lines[0].cam,who:"v",timer:0,done};
   sceneLine(A);                                       /* the first one IS the click */
 }
 function sceneLine(A){
   clearTimeout(A.timer);
   const l=A.lines[++A.i];
   if(!l){A.timer=setTimeout(()=>{if(ACT!==A)return;ACT=null;A.done();},SCENE_END*1000);return;}
+  const film=()=>{if(ACT===A){A.cam=l.cam;A.who=l.who;}};
   const say=()=>{
     if(ACT!==A)return;
-    A.cam=l.cam;cueWho=l.who;
+    film();cueWho=l.who;
     const at=acrossOf(l.cam,l.who==="v"?GUEST_SIT.x:0,l.who==="v"?GUEST_SIT.z:-1.08);
     subsEl.style.setProperty("--at",(100*Math.max(.30,Math.min(.70,at))).toFixed(1)+"%");
     speak(l.text,l.key,l);
   };
   if(!A.i){say();return;}
   if(l.take)(l.who==="v"?castFace(guest)||NOBODY:FACE.simon).react(l.take,Math.max(.9,l.gap+.5));
+  setTimeout(film,Math.max(0,Math.min(CUT_AT,l.gap/2)-.1)*1000);       /* .1: what the clip that just ended carries of silence */
   A.timer=setTimeout(say,Math.max(0,l.gap-CLIP_AIR)*1000);
 }
 /* the sentence he picked leaves the menu and becomes his line: the subtitle
@@ -26292,26 +26620,77 @@ function takePrimed(k){
   return el;
 }
 
+/* ---- a line from memory ----
+   In WebKit an <audio> element that goes through the graph (attachAnalyser:
+   the lips read the sound there) is heard .6 s AFTER play(), while its
+   currentTime runs from the start and then waits: measured 2026-12-26, .60 to
+   .70 s on every clip, primed or not. A monologue loses it once and nobody
+   notices. An exchange loses it at every line: a silence written .35 s was
+   heard 1 s, and the mouth was that far ahead of the voice. Decoded in memory
+   the same clip starts on the sample, in every browser, and needs no priming:
+   the context was woken by the click.
+   A Take is what speak() expects of an element, no more: play, pause,
+   currentTime, duration, ended, onended, `loadedmetadata`, `timeupdate`. Only the
+   lines of a scene go through it. No AudioContext: the element, primed, as before. */
+const TAKES=new Map();
+const canTake=()=>!!(window.AudioContext||window.webkitAudioContext)&&!!window.fetch;
+function loadTake(f){
+  let p=TAKES.get(f);if(p)return p;
+  if(!lipCtx)lipCtx=new (window.AudioContext||window.webkitAudioContext)();
+  p=fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,no)=>{lipCtx.decodeAudioData(b,ok,no);}));      /* the callbacks: old Safari returns nothing */
+  TAKES.set(f,p);
+  p.catch(()=>{TAKES.delete(f);});
+  return p;
+}
+class Take{
+  constructor(f){this.src=f;this.out=lipCtx.createGain();this.readyState=0;this.duration=NaN;this.ended=false;this.muted=false;this.t0=-1;this.on={};}
+  addEventListener(n,fn){(this.on[n]=this.on[n]||[]).push(fn);}
+  tell(n){(this.on[n]||[]).forEach(fn=>fn());}
+  get currentTime(){return this.t0<0?0:Math.min(this.duration,Math.max(0,lipCtx.currentTime-this.t0));}
+  play(){
+    return loadTake(this.src).then(b=>{
+      if(this.dead)return;
+      this.duration=b.duration;this.readyState=4;this.tell("loadedmetadata");
+      const n=this.node=lipCtx.createBufferSource();n.buffer=b;n.connect(this.out);
+      n.onended=()=>{clearInterval(this.beat);if(this.dead)return;this.ended=true;if(this.onended)this.onended();};
+      if(lipCtx.state!=="running")lipCtx.resume();
+      this.t0=lipCtx.currentTime;n.start();
+      TAKES.delete(this.src);                        /* ten topics decoded are 100 MB: a line is let go as it is said */
+      this.beat=setInterval(()=>this.tell("timeupdate"),60);this.tell("playing");this.tell("timeupdate");
+    });
+  }
+  pause(){this.dead=true;clearInterval(this.beat);if(this.node)try{this.node.stop();}catch(_){}}
+}
+/* the questions on the menu, ready before the finger: the first line has no
+   silence to load in. What a skipped topic left behind goes */
+function readyAsks(){
+  if(!canTake()||!STAGED)return;
+  const keep=new Set(Array.from(talkOpts.querySelectorAll("[data-k]"),b=>SCENES[b.dataset.k]&&clipOf(SCENES[b.dataset.k][0].key)));
+  for(const f of TAKES.keys())if(!keep.has(f))TAKES.delete(f);
+  keep.forEach(f=>{if(f)loadTake(f).catch(()=>{});});
+}
+
 function playSection(key){
   if(reading)endReading();           /* a peeked sheet goes down — he's talking now */
   setBeerMode(key==="personal");     /* off the clock: two beers on the table */
   abortChain();
   const scene2=sceneOf(key),b2=scene2&&talkOpen?talkOpts.querySelector('[data-k="'+key+'"] .tlbl'):null;
-  const from=b2&&b2.getBoundingClientRect();
+  const from=b2&&(b2.offsetWidth?b2:b2.parentNode).getBoundingClientRect();      /* a topic already heard shows its word, not the question */
   if(!scene2)FACE.simon.react("acknowledge",1.1);  /* "sure" — brows up, a nod, before the line; in a scene he has not been asked yet */
   current=key;drawResume();          /* the sheet lights the matching block */
   promptEl.style.display="none";
   /* Fires before the audio chain starts, and covers the keyboard shortcuts too — every way
      of choosing a section goes through playSection. */
   PING.tap("section",key);
-  const done=()=>{heard.add(key);current=null;drawResume();renderTalk();saveVisit();};
+  /* the outro reveals nothing any more: LinkedIn opens with the rest of
+     the row (see the liLink block), so this only records that he wrapped */
+  if(key==="outro")outroSeen=true;
+  const done=()=>{heard.add(key);current=null;drawResume();renderTalk();saveVisit();if(scene2&&key==="outro"&&!RM)startClosing();};      /* the monologue's goodbye closes from endSpeech */
   if(scene2){playScene(key,done);flyAsk(key,from);renderTalk();return;}
   const clips=sectionClips(key);
   /* "Ah, you weren't listening" — only ever in front of a repeat */
   if(heard.has(key))clips.unshift("reclick");
-  /* the outro reveals nothing any more: LinkedIn opens with the rest of
-     the row (see the liLink block), so this only records that he wrapped */
-  if(key==="outro")outroSeen=true;
   playChain(clips,done);
   renderTalk();
 }
@@ -26332,8 +26711,8 @@ function optButton(key,label,n,late){
   b.dataset.k=key;
   b.innerHTML='<span class="tnum">'+(n||"")+'</span><span class="tlbl"></span>'+
               '<span class="tmark" aria-hidden="true">●</span>';
-  /* a topic with a scene is asked in the visitor's own words, the resume's
-     word small beside them; the others keep the heading until their lot */
+  /* a topic is asked in the visitor's own words, the resume's word small beside
+     them (?solo keeps the heading) */
   const ask=sceneOf(key)&&SCENES[key][0].text;
   b.querySelector(".tlbl").textContent=ask||label;
   if(ask){
@@ -26351,7 +26730,7 @@ function renderTalk(){
   talkLead.textContent=tier2
     ?(outroSeen?"Anything you want to hear again?":"That's the resume covered. Now the person behind it.")
     :"Pick a section and I'll fill in the gaps.";
-  talkOpts.innerHTML="";
+  talkOpts.innerHTML="";talkOpts.classList.toggle("full",tier2);
   let n=0;
   TALK.tier1.forEach(o=>talkOpts.appendChild(optButton(o[0],o[1],++n,false)));
   if(tier2){
@@ -26362,6 +26741,7 @@ function renderTalk(){
     TALK.tier2.forEach(o=>talkOpts.appendChild(optButton(o[0],o[1],++n,!wasTier2)));
     talkOpts.appendChild(optButton(TALK.outro[0],TALK.outro[1],"0",!wasTier2));
   }
+  if(!busy())readyAsks();
 }
 function openTalk(){
   if(talkOpen)return;
@@ -26571,7 +26951,7 @@ function speak(text,key,line){
   const gen=++speechGen;
   const f=key&&clipOf(key);
   if(f){
-    audioEl=takePrimed(key)||new Audio(f);
+    audioEl=line&&canTake()?new Take(f):takePrimed(key)||new Audio(f);
     try{attachAnalyser(audioEl);audioRouted=true;}catch(_){lipAnalyser=null;audioRouted=false;}
     applyMute();
     talker.start(text,{audio:audioEl,mood:line&&line.mood,look:line&&line.look});     /* the face reads the line with him */
@@ -26663,6 +27043,7 @@ function stopSpeaking(){speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer
 setInterval(function(){
   if(!speaking)return;
   if(audioEl){                                   /* the mp3 path, same idea */
+    if(audioEl.out&&lipCtx.state!=="running")lipCtx.resume();      /* a phone call stopped the clock a Take runs on */
     if(audioEl.ended)endSpeech(true);
     return;
   }
@@ -27027,7 +27408,9 @@ function askSimon(){
   }
   if(guest.state!=="walk")return;
   closeZoom(true);
-  (heard.has(k)?["reclick"]:[]).concat(sectionClips(k)).forEach(c=>primeUpTo(c,1));
+  const clips=(heard.has(k)?["reclick"]:[]).concat(sectionClips(k));
+  if(sceneOf(k)&&canTake())clips.forEach(c=>loadTake(clipOf(c)).catch(()=>{}));      /* loaded while they walk */
+  else clips.forEach(c=>primeUpTo(c,1));
   tourEnd();goToChair();
   ASK.topic=k;                       /* after goToChair: a pilot it had to stop would have cleared it */
   const o=TALK.tier1.concat(TALK.tier2).find(q=>q[0]===k);
@@ -27351,8 +27734,8 @@ const clock=new THREE.Clock();
 const camTarget=new THREE.Vector3(0,1.08,-.95);
 /* One shot only, by request (August 2026): the camera keeps a fixed seat-level
    angle on Simon — no coverage cuts, no zoom changes. Letterbox and subtitles
-   still mark the spoken moments. Since December the topics with a scene have
-   three of their own, fixed too (`two`, below); the rest still holds. */
+   still mark the spoken moments. Since December the exchanges at the table have
+   five of their own, fixed too (`two`, below); the rest still holds. */
 const SHOTS={
   /* Pulled back from the table (z 1.62 → 2.6, fov 47 → 52): the café —
      counter, register, chalkboard, window bar — is part of the shot now,
@@ -27373,15 +27756,22 @@ const SHOTS={
      duo is the main one, the picture you choose your question in: from the
      street side, level with their eyes, visitor left, Simon right. overV is
      over the visitor's shoulder, overS over Simon's: each keeps the other's
-     back in the frame. All three stay on the same side of the line between
-     the two faces, so nobody changes side at a cut. No zoom, no close-up,
-     cuts only (`two`: updateDirection, updateCamera).
-     `lens` is the field for a 16:9 frame, applyStaging() opens it on narrower
-     ones. Placed by tools/vues/champ.js for what crosses them, and named in
+     back in the frame. soloV and soloS (lot 3; Simon: « ajuste la caméra en
+     fonction de qui parle ») are the one who speaks, waist up, for most lines.
+     All five stay on the same side of the line between the two faces, so nobody
+     changes side at a cut. No zoom, cuts only (`two`: updateDirection,
+     updateCamera). soloV stands where it does for the reader on her window
+     stool: from closer to Simon she sits exactly behind the visitor's head.
+     `lens` is the field for a 16:9 frame and `fit` the narrowest one it still
+     fits in as it is: applyStaging() opens it below that. The two solos are also
+     the shots of a phone held upright, aimed `low` cm down to leave the sentence
+     its place. Placed by tools/vues/champ.js for what crosses them, and named in
      SIGHTS: change a number here and run it again. */
-  duo:   {two:1,pos:[1.85,1.30,.18], look:[-.30,1.06,-.20],lens:40,fov:40,focus:2.1,range:14, roll:0, shake:.6},
-  overV: {two:1,pos:[.30,1.42,1.80], look:[-.10,1.13,-1.08],lens:34,fov:34,focus:2.8,range:14, roll:0, shake:.6},
-  overS: {two:1,pos:[.95,1.40,-1.95],look:[-.52,1.10,.52], lens:34,fov:34,focus:2.8,range:14, roll:0, shake:.6},
+  duo:   {two:1,pos:[1.85,1.30,.18], look:[-.30,1.06,-.20],lens:40,fov:40,fit:1.7,focus:2.1,range:14, roll:0, shake:.6},
+  overV: {two:1,pos:[.30,1.42,1.80], look:[-.10,1.13,-1.08],lens:34,fov:34,fit:1.7,focus:2.8,range:14, roll:0, shake:.6},
+  overS: {two:1,pos:[.95,1.40,-1.95],look:[-.52,1.10,.52], lens:34,fov:34,fit:1.7,focus:2.8,range:14, roll:0, shake:.6},
+  soloV: {two:1,pos:[1.00,1.27,-.16],look:[-.62,1.14,.36], lens:30,fov:30,fit:.8,low:.09,focus:1.65,range:14, roll:0, shake:.6},
+  soloS: {two:1,pos:[.72,1.27,.62],  look:[.02,1.17,-1.08],lens:30,fov:30,fit:.8,low:.09,focus:1.80,range:14, roll:0, shake:.6},
   /* Third-person chase for the walk in — the arrays below are rewritten
      every frame by updateFollowShot(). Nothing else changes: the same
      damping that used to blend between fixed setups now trails the
@@ -28341,17 +28731,17 @@ function cutTo(name,hard){
     dofMat.uniforms.uFocus.value=shot.focus;dofMat.uniforms.uRange.value=shot.range;
   }
 }
-/* Which picture the table is filmed in. The exchange has its shots; the choice
-   between two topics is made in the two-shot, both faces in view; the resume is
-   read, and the topics that are still monologues are told, from the interview's
-   own. A frame taller than it is wide cannot hold two people side by side: it
-   keeps that one all the time (the phone is a lot of its own), and reduced
-   motion has no cuts. */
-const twoShots=()=>STAGED&&!RM&&camera.aspect>=.9;
+/* Which picture the table is filmed in. An exchange is filmed line by line, on
+   whoever speaks; the choice between two topics is made in the two-shot, both
+   faces in view; the resume is read from the interview's own shot. A frame taller
+   than it is wide cannot hold two people side by side: it keeps the interview's
+   shot for the choice, and one face at a time for the rest. Reduced motion has no
+   cuts at all. */
+const filmed=()=>STAGED&&!RM,twoShots=()=>filmed()&&camera.aspect>=.9;
 function tableShot(){
-  if(!twoShots()||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
-  if(ACT)return ACT.cam;
-  return speaking||!talkOpen?"gameplay":"duo";
+  if(!filmed()||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
+  if(ACT)return twoShots()?ACT.cam:ACT.who==="v"?"soloV":"soloS";
+  return speaking||!talkOpen||!twoShots()?"gameplay":"duo";
 }
 /* where somebody's head is across the picture of a shot, 0 left edge to 1 right:
    from the shot's own numbers, before the camera has got there */
@@ -28486,8 +28876,12 @@ function applyStaging(){
   SHOTS.gameplay.look=[camTarget.x,camTarget.y,camTarget.z];
   SHOTS.gameplay.fov=portrait?62:40;
   /* the exchange keeps its WIDTH: two faces that fit 16:9 have to fit 4:3 */
-  for(const n in SHOTS){const s=SHOTS[n];if(s.two)s.fov=Math.atan(Math.tan(s.lens*Math.PI/360)*Math.max(1,1.7/camera.aspect))*360/Math.PI;}
-  if(shot.two){camFov=shot.fov;camera.fov=camFov;camera.updateProjectionMatrix();}
+  for(const n in SHOTS){
+    const s=SHOTS[n];if(!s.two)continue;
+    s.fov=Math.atan(Math.tan(s.lens*Math.PI/360)*Math.max(1,s.fit/camera.aspect))*360/Math.PI;
+    if(s.low){s.lookY=s.lookY||s.look[1];s.look[1]=s.lookY-(camera.aspect<.9?s.low:0);}
+  }
+  if(shot.two){camLook.fromArray(shot.look);camFov=shot.fov;camera.fov=camFov;camera.updateProjectionMatrix();}
   if(shotName==="gameplay"){
     camPos.fromArray(SHOTS.gameplay.pos);
     camLook.fromArray(SHOTS.gameplay.look);
