@@ -458,7 +458,7 @@ check('a head that bows goes forward and does not rise', () => {
 check('the page turns every real neck about NECK_PIVOT, and gives it the same share of a turn everywhere', () => {
   assert(/pivotJoint\(J\.neck,np\[0\]-P\.neck\[0\],np\[1\]-P\.neck\[1\],np\[2\]-P\.neck\[2\]\);/.test(html), 'applyRest no longer installs the neck pivot');
   assert.strictEqual(JN[2], HEAD_PIVOT[2], 'neck and head no longer share a vertical axis: a glance moves the skull sideways');
-  const others = html.match(/(?:simonHead\.rotation\.y|fo\.headY|co\.headY)\*(\.\d+)/g) || [];
+  const others = html.match(/(?:\(simonHead\.rotation\.y-op\)|fo\.headY|co\.headY)\*(\.\d+)/g) || [];
   assert.strictEqual(others.length, 6, 'expected Simon, the presenter and her guest to split a turn in six places, found ' + others.length);
   for (const o of others) {
     const v = Number(o.split('*')[1]);

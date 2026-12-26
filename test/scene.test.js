@@ -6,16 +6,19 @@
  * endSpeech, the watchdog) and plays a scene on a clock of its own (dialogue audit, lot 2, 2026-12-24):
  *
  *   1. every line has a clip made from the very words on the screen (test/talk-lines.json, written with
- *      the voices), an expression that exists, a silence in the range the ear takes for a conversation,
- *      and a shot that shows the face of whoever speaks, long enough to be looked at;
+ *      the voices), the moment each of its sentences begins, an expression that exists, a gesture on a
+ *      word that is said, a silence in the range the ear takes for a conversation, and a shot that
+ *      shows the face of whoever speaks, long enough to be looked at;
  *   2. the lines come in order, one at a time, with the written silence between them, the right mouth
- *      moves, the camera is on the speaker before the first word, and the menu waits .8 s after the last;
+ *      moves, the camera is on the speaker before the first word, and the menu waits a second after the last;
  *   3. a clip that ends twice (the event and the watchdog) moves the scene on by one line, not two;
  *   4. Skip, at any moment, silences included: nothing plays afterwards and the topic is not heard;
  *   5. asked again, he says so once the question is out;
  *   6. what a visitor answers changes from one time to the next, and the goodbye closes the café;
  *   7. all of it again with the lines played from memory, which is what a real browser does;
- *   8. ?solo is the monologues they were.
+ *   8. no network, no sound: the exchange goes on in silence, subtitles at the pace of speech, and
+ *      the browser's own voice never sits at the table;
+ *   9. ?solo is the monologues they were.
  *
  * What it looks and sounds like is tools/vues/scene.mjs. No dependencies. Exit code 0 means green.
  */
@@ -32,15 +35,16 @@ const span = (a, b) => { const i = html.indexOf(a); assert(i >= 0, a + ' not fou
 /* promises that answer at once: the clock below is ours, nothing may wait outside of it */
 class Now {
   constructor(f) { this.v = undefined; this.bad = false; f((v) => { this.v = v; }, (e) => { this.v = e; this.bad = true; }); }
-  then(ok) { if (this.bad) return this; const v = ok(this.v); return v instanceof Now ? v : new Now((r) => r(v)); }
+  then(ok) { if (this.bad) return this; let v; try { v = ok(this.v); } catch (e) { if (!/^audio\//.test(e.message)) throw e; return new Now((r, no) => no(e)); } return v instanceof Now ? v : new Now((r) => r(v)); }
   catch(no) { if (!this.bad) return this; no(this.v); return new Now((r) => r()); }
 }
+Now.resolve = (v) => new Now((r) => r(v));
 /* memory: the page has an AudioContext, the lines are played from memory (Take); else from elements, primed */
 function stage(query, memory) {
   let now = 0, n = 0; const T = new Map(), log = [];
   const at = (f, ms, every) => { T.set(++n, { f, t: now + (ms || 0), every }); return n; };
   const el = () => ({ dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, appendChild() {}, insertBefore() {}, setAttribute() {}, addEventListener() {}, querySelector: () => null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) });
-  class Performer { constructor(id) { this.id = id; } start(t, s) { this.active = true; log.push([now, 'mouth', this.id, t, s.mood, s.look]); } stop() { this.active = false; } react(x) { log.push([now, 'react', this.id, x]); } mark() {} }
+  class Performer { constructor(id) { this.id = id; } start(t, s) { this.active = true; log.push([now, 'mouth', this.id, t, s.mood, s.look]); } stop() { this.active = false; } react(x) { log.push([now, 'react', this.id, x]); } mark() {} inhale() {} beat() {} }
   const LEN = 1000;
   class Audio {
     constructor(f) { this.src = f; this.readyState = 4; this.duration = LEN / 1000; this.currentTime = 0; }
@@ -53,9 +57,9 @@ function stage(query, memory) {
     setTimeout: (f, ms) => at(f, ms), clearTimeout: (i) => T.delete(i), setInterval: (f) => { box.dog = f; }, window: {}, document: { getElementById: el, createElement: el },
     Audio, FACE: { simon: new Performer('simon'), Performer }, castFace: (a) => a.face, RM: false, everSat: true, reading: false, current: null, speaking: false, audioEl: null, queue: [], lastKey: null, lang: 'en',
     muted: false, ttsInterrupt: false, speechGen: 0, ttsTimer: 0, ttsAt: 0, ttsCode: '', ttsVoice: null, audioRouted: false, lipAnalyser: null, cueWho: '', cueIdx: -1, cues: [], subsEl: el(), promptEl: el(), GUEST_SIT: { x: 0, z: 0 },
-    attachAnalyser() {}, applyMute() {}, clearCues() {}, showCue() {}, buildCues: () => [], endReading() {}, setBeerMode() {}, drawResume() {}, saveVisit() {}, acrossOf: () => .5, startClosing() {}, PING: { tap() {} } };
+    simonBody: null, clock: { get elapsedTime() { return now / 1000; } }, performance: { now: () => now }, attachAnalyser() {}, sideOf() {}, applyMute() {}, clearCues() {}, showCue() {}, buildCues: (t, d, at) => { log.push([now, 'cues', t, d, at]); return []; }, endReading() {}, setBeerMode() {}, drawResume() {}, saveVisit() {}, acrossOf: () => .5, startClosing() {}, PING: { tap() {} } };
   if (memory) {
-    const ctx = { state: 'running', get currentTime() { return now / 1000; }, createGain: () => ({}), resume() {}, decodeAudioData(b, ok) { ok({ duration: LEN / 1000, f: b }); },
+    const ctx = { state: 'running', get currentTime() { return now / 1000; }, createGain: () => ({ gain: {}, connect() {}, disconnect() {} }), resume() {}, decodeAudioData(b, ok) { ok({ duration: LEN / 1000, f: b }); },
       createBufferSource() { const n = { connect() {}, start() { log.push([now, 'play', n.buffer.f]); n.t = at(() => { log.push([now, 'end', n.buffer.f]); n.onended(); if (box.late) { box.late = false; box.dog(); box.late = true; } }, LEN); }, stop() { T.delete(n.t); } }; return n; } };
     Object.assign(box, { lipCtx: ctx, Promise: Now, Error, clearInterval: (i) => T.delete(i), navigator: {} });
     box.setInterval = (f, ms) => { if (!ms || ms >= 400) box.dog = f; else return at(function again() { f(); }, ms); };
@@ -78,14 +82,16 @@ const S = stage().box, KEYS = Object.keys(S.SCENES), MADE = JSON.parse(fs.readFi
 const flat = (k) => Array.from(S.SCENES[k]).flatMap((l) => l.pick ? Array.from(l.pick).flatMap((p) => Array.from(p)) : [l]);
 /* one way through a topic: the nth answer */
 const path1 = (k, n) => Array.from(S.SCENES[k]).flatMap((l) => l.pick ? Array.from(l.pick[n]) : [l]);
+const MORE = Object.keys(S.MORE).flatMap((k) => Object.values(S.MORE[k]).flatMap((p) => Array.from(p))), BITS = Object.values(S.BITS), EVERY = KEYS.flatMap(flat).concat(MORE, BITS);
 const FACE_OF = { soloV: 'v', overS: 'v', soloS: 's', overV: 's' }, file = (l, g) => S.AUDIO.en[l.key].replace('{g}', g).replace(/\?.*$/, '');
 
 test('the script: every line can be played, filmed and felt, and is said in its own words', () => {
   const EXPR = span('const EXPR={', '/* THE VISEMES'), sights = /const SIGHTS=\[([^\]]+)\]/.exec(html)[1]; let n = 0;
   assert.deepStrictEqual(KEYS, Array.from(S.TALK.tier1).concat(Array.from(S.TALK.tier2), [S.TALK.outro]).map((o) => o[0]), 'a topic of the menu has no scene');
-  for (const k of KEYS) {
-    const L = flat(k);
-    assert(L[0].who === 'v' && L[L.length - 1].who === 's', k + ': the visitor opens, Simon has the last word');
+  const HANDS = span('const HANDS={', '};'), told = (t) => t.split(/(?<=[.?!])\s+/).length;
+  for (const L of KEYS.map(flat).concat(Object.keys(S.MORE).flatMap((k) => Object.values(S.MORE[k]).map((p) => Array.from(p))), [BITS])) {
+    const k = L[0].key;
+    if (L !== BITS && L[0].key !== BITS[0].key) assert(L[0].who === 'v' && L[L.length - 1].who === 's', k + ': the visitor opens, Simon has the last word');
     for (const l of L) {
       n++;
       assert(/^[vs]$/.test(l.who) && l.text, l.key);
@@ -95,15 +101,21 @@ test('the script: every line can be played, filmed and felt, and is said in its 
       assert.strictEqual(FACE_OF[l.cam], l.who, l.key + ': ' + l.cam + ' does not show the face of who speaks');
       assert(new RegExp('\\n  ' + l.cam + ':\\s*\\{two:1,').test(html) && sights.includes('"' + l.cam + '"'), l.cam + ' is not a shot of the table, or not in SIGHTS: somebody can walk in front of it');
       for (const m of Array.from(l.mood).concat(l.take || [])) assert(new RegExp('[\\s{]' + m + ':\\{').test(EXPR), l.key + ': no expression called ' + m);
-      assert.strictEqual(l.mood.length, l.text.split(/(?<=[.?!])\s+/).length, l.key + ': one intention per sentence');
-      if (l !== L[0]) assert(l.gap >= .2 && l.gap <= 1.2, l.key + ': a silence of ' + l.gap + ' s');
+      assert.strictEqual(l.mood.length, told(l.text), l.key + ': one intention per sentence');
+      for (const g of G) if (told(l.text) > 1) {
+        const at = l.who === 'v' ? S.TIMES[l.key][g] : S.TIMES[l.key];
+        assert.deepStrictEqual(Array.from(at), M.at[g], l.key + ': the page does not have the times of this recording'); assert(at.length === told(l.text) && at.every((t, i) => t > (i ? at[i - 1] + .3 : 0) && t < M.s[g] - .2), l.key + ': ' + at);
+      }
+      for (const [h, w] of l.do || []) assert(l.who === 's' && HANDS.includes('\n  ' + h + ':') && new RegExp('\\b' + w + '\\b').test(l.text), l.key + ': the hand waits for "' + w + '" to do "' + h + '"');
+      assert(!l.rx || /^(smile|laugh|surprise)$/.test(l.rx), l.key); assert(!l.see || l.do.some((d) => d[0] === l.see), l.key + ': shown, but not pointed at');
+      if (l !== L[0]) assert(l.gap >= -.1 && l.gap <= 1.2, l.key + ': a silence of ' + l.gap + ' s');
       if (l.who === 'v') { assert(l.text.length <= 70, l.key + ' is a speech, not a question'); assert(l.hand >= 0 && l.hand <= 1); }
       else assert(Math.max(...l.text.split(/(?<=[.?!])\s+/).map((s) => s.split(' ').length)) <= 17, l.key + ': a sentence nobody would say in one breath');
     }
   }
-  const kept = new Set(KEYS.flatMap(flat).flatMap((l) => (l.who === 'v' ? ['m', 'f'] : ['s']).map((g) => file(l, g))));
+  const kept = new Set(EVERY.flatMap((l) => (l.who === 'v' ? ['m', 'f'] : ['s']).map((g) => file(l, g))));
   for (const d of ['talk', 'visitor/m', 'visitor/f']) for (const f of fs.readdirSync(path.join(root, 'audio/en', d))) assert(kept.has('audio/en/' + d + '/' + f), 'audio/en/' + d + '/' + f + ' is said by nobody');
-  assert.deepStrictEqual(Object.keys(MADE).sort(), KEYS.flatMap(flat).map((l) => l.key).sort());
+  assert.deepStrictEqual(Object.keys(MADE).sort(), EVERY.map((l) => l.key).sort());
   return KEYS.length + ' topics, ' + n + ' lines';
 });
 
@@ -133,7 +145,7 @@ for (const k of KEYS) {
     });
     assert.strictEqual(s.log.filter((q) => q[1] === 'primed').length, L.length - 1, 'WebKit: a line that was not played inside the click is refused');
     assert(s.box.heard.has(k) && !s.box.busy());
-    const back = s.log.filter((q) => q[1] === 'menu').pop()[0] - E[E.length - 1][0]; assert.strictEqual(back, 800);
+    const back = s.log.filter((q) => q[1] === 'menu').pop()[0] - E[E.length - 1][0]; assert.strictEqual(back, 1100);
     return 'menu back after ' + back + ' ms';
   });
   test(k + ': a clip that ends twice moves on by one line', () => {
@@ -161,8 +173,8 @@ test('from memory (every browser with an AudioContext): same order, same silence
     const L = path1(k, 0), s = stage('', true); s.box.PICKED[k] = 2; s.box.late = late; s.box.playSection(k); s.run(60000);
     assert.deepStrictEqual(s.plays(), L.map((l) => l.key)); assert.strictEqual(s.log.filter((q) => q[1] === 'primed').length, 0);
     const P = s.log.filter((q) => q[1] === 'play'), E = s.log.filter((q) => q[1] === 'end');
-    L.forEach((l, i) => { if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - Math.max(0, l.gap - s.box.CLIP_AIR) * 1000) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0])); });
-    assert(s.box.heard.has(k) && !s.box.busy() && s.box.TAKES.size === 0, s.box.TAKES.size + ' lines still in memory'); n++;
+    L.forEach((l, i) => { if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - (l.gap - s.box.CLIP_AIR) * 1000) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0])); });
+    assert(s.box.heard.has(k) && !s.box.busy() && [...s.box.TAKES.keys()].every((f) => /x_mm\d/.test(f)), [...s.box.TAKES.keys()].join(' ') + ' still in memory');      /* the three small words of whoever listens stay for the next topic */ n++;
   }
   for (let t = 50; t < 14000; t += 170) {
     const s = stage('', true); s.box.playSection('ai'); s.run(t); const p = s.plays().length; s.box.abortChain(); s.box.stopSpeaking(); s.run(60000);
@@ -177,6 +189,13 @@ test('what the visitor answers: three ways, never the same twice in a row; the g
   assert.strictEqual(new Set(seen.slice(0, 3)).size, 3, seen.join(' ')); assert.strictEqual(seen[3], seen[0]); assert.strictEqual(shut, 0);
   s.box.playSection('outro'); s.run(1000); s.box.abortChain(); s.box.stopSpeaking(); s.run(60000); assert.strictEqual(shut, 0, 'Skip is not a goodbye');
   s.box.playSection('outro'); s.run(60000); assert.strictEqual(shut, 1); assert(s.box.outroSeen);
+});
+
+test('no sound to be had: the exchange goes on in silence, at the pace of speech, never in the browser\'s voice', () => {
+  const s = stage('', true); let robot = 0; s.box.offline = true; s.box.ttsStart = () => { robot++; }; s.box.PICKED.ai = 2; s.box.playSection('ai'); s.run(120000);
+  const L = path1('ai', 0), C = s.log.filter((q) => q[1] === 'cues'); assert.strictEqual(robot, 0); assert.strictEqual(s.plays().length, 0);
+  assert.deepStrictEqual([...new Set(C.map((q) => q[2]))], L.map((l) => l.text)); assert(s.box.heard.has('ai') && !s.box.busy());
+  C.forEach((q) => { const M = MADE[L.find((l) => l.text === q[2]).key], real = M.s[M.s.s ? 's' : 'f']; assert(q[3] > real * .7 && q[3] < real * 1.45 + .5, q[2] + ': ' + q[3].toFixed(1) + ' s of silence for ' + real + ' s of speech'); });
 });
 
 test('?solo: one voice, one clip after the other', () => {

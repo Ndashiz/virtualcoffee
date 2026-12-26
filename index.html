@@ -1280,7 +1280,7 @@ window.VCBoot=(function(){
   <button class="pill icon" id="helpBtn" hidden aria-haspopup="dialog"
           aria-label="How the café works" title="How the café works">?</button>
   <button class="pill icon" id="muteBtn" hidden aria-pressed="false"
-          aria-label="Mute Simon's voice" title="Mute the voice (M)">
+          aria-label="Mute the voices" title="Mute the voices (M)">
     <svg class="on" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none"
          stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M4 7.6h2.6L10 4.6v10.8L6.6 12.4H4z"/>
@@ -2284,6 +2284,14 @@ const TALK={
      pick  Simon asked something back: three answers a visitor may give, each
            with what Simon says to it. One is drawn, and the next time it is the
            next one (playScene). Letting him choose is lot 6
+     do    what his free hand does, and on which word (HANDS)
+     see   what he shows: his eyes go to it with the hand, the visitor's follow
+     rx    what it does to whoever listens, once it is said: smile, laugh, surprise
+   MORE, below: the questions a topic can still be asked, one answer each. BITS:
+   the short lines that belong to no topic (arriving, being interrupted, coming
+   back, leaving). TIMES: when each sentence begins in its recording, written with
+   the voices; subtitles and lips read it (they were spread over the letters
+   before: half a second out on 55 joins of 137).
    Its clip is its place: topic_1, topic_2…, topic_c1q and topic_c1a for the
    first answer and the reply to it (the loop below). test/talk-lines.json says
    which words are in which file, and test/scene.test.js compares: change a line,
@@ -2293,309 +2301,525 @@ const SCENES={
  experience:[
   {who:"v",cam:"soloV",mood:["professional"],hand:.8,
    text:`So, what do you actually do for a living?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],do:[["me","product"],["offer","Boring"]],rx:"smile",
    text:`I'm a product manager, in private banking. I take messy processes and make them boring. Boring is a compliment.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.3,
    text:`Messy how?`},
-  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","professional","emphatic","attentive"],
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","professional","emphatic","attentive"],do:[["cv","2020"],["me","exactly"]],see:"cv",
    text:`In 2020, I was the one checking the files. Anti-money laundering, at Degroof Petercam. So I know exactly where it hurts. I was the one feeling it.`},
   {who:"v",cam:"overS",gap:.6,take:"amused",mood:["amused"],hand:.7,
    text:`And you came back for more?`},
-  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused","professional","emphatic"],
+  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused","professional","emphatic"],do:[["point","own"]],
    text:`After three years at EY, yes. I learned to fix things properly. Then I came back, to own the fix.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
    text:`So what did you fix?`},
-  {who:"s",cam:"soloS",gap:.4,take:"warm",mood:["professional","professional","enthusiastic"],
+  {who:"s",cam:"soloS",gap:.4,take:"warm",mood:["professional","professional","enthusiastic"],do:[["offer","paperless"]],rx:"surprise",
    text:`Opening an account. It's one paperless flow now. Under twenty minutes, and you're a client.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:1,
    text:`At a private bank? I've waited longer for a croissant.`},
-  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["amused","emphatic","warm"],
+  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["amused","emphatic","warm"],do:[["cut","real"]],
    text:`That one's decorative, I'm afraid. The twenty minutes are real. Have you ever opened an account on paper?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Sadly, yes.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["weigh","Every"]],rx:"laugh",
      text:`Then you've met the photocopier. Every form twice, and somebody typing it all in again.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`No, never.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],do:[["point","hand"]],rx:"laugh",
      text:`Lucky you. Somebody had to type all of it in again. By hand. With feelings.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Isn't it all online now?`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","PDF"]],rx:"laugh",
      text:`You'd think so. Some of it is a PDF, wearing a tie.`}]]}
  ],
  education:[
   {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.8,
    text:`Economics, then a coding bootcamp. Why?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","enthusiastic","amused"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","enthusiastic","amused"],do:[["me","genuinely"]],rx:"smile",
    text:`The economics is easy. I'm genuinely a fan of macro, of geopolitics. At parties, I'm a delight.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused","attentive"],hand:.4,
    text:`I can imagine. And the maths?`},
-  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional"],
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional"],do:[["weigh","always"]],
    text:`Not always a fun game. But a real one.`},
   {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.7,
    text:`So where does the coding come in?`},
-  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","warm","professional"],
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["thoughtful","warm","professional"],do:[["cv","Amsterdam"]],see:"cv",rx:"surprise",
    text:`I had this nagging feeling I should do something about it. So I went to Amsterdam. Le Wagon, nine weeks, backend and frontend.`},
-  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.9,
+  {who:"v",cam:"soloV",gap:-.05,take:"amused",mood:["thoughtful","amused"],hand:.9,
    text:`Nine weeks? I have yoghurt older than that.`},
-  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","professional","emphatic","warm"],
+  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","professional","emphatic","warm"],do:[["point","bluff"]],
    text:`Exactly. It doesn't make you a developer. It makes you someone engineers can't bluff. Do you code?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.5,take:"thoughtful",mood:["amused"],hand:.4,
      text:`A little.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.45,take:"amused",mood:["warm","amused"],do:[["point","exactly"]],rx:"laugh",
      text:`Dangerous. A little is exactly enough to ask the right question.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Not at all.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],do:[["offer","listen"]],rx:"smile",
      text:`You'd be surprised. It changes how you listen to engineers. And how they look at you.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`For a living.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["me","nine"]],rx:"laugh",
      text:`Ah. Then I'll stop talking about my nine weeks.`}]]}
  ],
  skills:[
   {who:"v",cam:"soloV",mood:["amused","attentive"],hand:.9,
    text:`Skip the list. What are you actually good at?`},
-  {who:"s",cam:"overV",gap:.8,take:"thoughtful",look:"away",mood:["professional","professional","professional","amused"],
+  {who:"s",cam:"overV",gap:.8,take:"thoughtful",look:"away",mood:["professional","professional","professional","amused"],do:[["weigh","outcome"]],
    text:`Translating. Business people describe an outcome. Engineers describe a constraint. The two rarely match.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.4,
    text:`Give me an example.`},
-  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["warm","professional","amused","kindly"],
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["warm","professional","amused","kindly"],do:[["offer","chair"],["point","bit"]],rx:"smile",
    text:`Take this chair. The business says: I want to feel welcome. The engineer says: how many legs? I write the bit in between.`},
-  {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.8,
+  {who:"v",cam:"overS",gap:.6,take:"sceptical",mood:["amused"],hand:.8,
    text:`So, honestly, you pass messages along?`},
-  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["emphatic","amused","professional"],
+  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["emphatic","amused","professional"],do:[["cut","Then"],["point","reason"]],
    text:`No. Then everybody builds the wrong thing, politely. I push back, with a reason.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.7,
    text:`And when nobody agrees, who wins?`},
-  {who:"s",cam:"overV",gap:.7,take:"thoughtful",mood:["emphatic","professional","amused","warm","warm"],
+  {who:"s",cam:"overV",gap:.7,take:"thoughtful",mood:["emphatic","professional","amused","warm","warm"],do:[["point","SQL"],["offer","you"]],
    text:`The data. One SQL query beats three days of opinions. And it's a lot quieter. And you? Business side, or engineering?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.5,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Business.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],do:[["point","Five"]],rx:"laugh",
      text:`Then I'll ask you why. Five times. Politely.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Engineering.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","wait"]],rx:"laugh",
      text:`Then you'll get real acceptance criteria. I'll wait while you sit down.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.5,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Neither.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.45,take:"amused",mood:["warm","amused"],do:[["offer","could"]],rx:"smile",
      text:`Neutral ground. You could run the meeting.`}]]}
  ],
  certifications:[
-  {who:"v",cam:"soloV",mood:["thoughtful","amused"],hand:.8,
+  {who:"v",cam:"soloV",mood:["sceptical","amused"],hand:.8,
    text:`Four certifications. Do they prove anything?`},
-  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["thoughtful","professional","thoughtful","professional","amused"],
+  {who:"s",cam:"overV",gap:.6,take:"amused",mood:["thoughtful","professional","thoughtful","professional","amused"],do:[["cut","job"],["offer","frames"]],rx:"laugh",
    text:`That I'm good at the job? No. That I did the homework? Yes. And that I own four frames.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
    text:`Why Scrum, then?`},
-  {who:"s",cam:"soloS",gap:.35,take:"warm",mood:["professional","amused"],
+  {who:"s",cam:"soloS",gap:.35,take:"warm",mood:["professional","amused"],do:[["roll","theory"]],
    text:`It's the language the squads speak. I wanted the theory straight, before arguing about it.`},
   {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.3,
    text:`And Microsoft?`},
-  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","amused"],
+  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","amused"],do:[["cv","Dynamics"]],see:"cv",
    text:`I owned a platform built on Dynamics. It seemed polite to know what it was.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.5,
    text:`Plenty of people wouldn't bother.`},
-  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","warm","amused","warm"],
+  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","warm","amused","warm"],do:[["roll","osmosis"]],rx:"smile",
    text:`They learn by osmosis. I'd love to. But a manual doesn't work through a pillow. Do you have any yourself?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`A drawer full.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],do:[["offer","cabinet"]],rx:"laugh",
      text:`A drawer? I built mine a cabinet. With lighting.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.55,take:"thoughtful",mood:["amused"],hand:.4,
      text:`None.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["warm","amused"],do:[["offer","Then"]],rx:"smile",
      text:`Refreshing. Then we can talk about the job instead.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`A driving licence.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],do:[["point","practical"]],rx:"laugh",
      text:`That one, at least, has a practical test.`}]]}
  ],
  languages:[
   {who:"v",cam:"soloV",mood:["professional"],hand:.85,
    text:`So, which languages do you actually work in?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],do:[["me","mother"]],rx:"smile",
    text:`French is my mother tongue. English is for work: meetings, documentation, technical teams. And coffee, apparently.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:1,
    text:`And Dutch? This is Brussels, after all.`},
-  {who:"s",cam:"soloS",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","professional","professional","amused"],
+  {who:"s",cam:"soloS",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","professional","professional","amused"],do:[["weigh","Intermediate"]],rx:"laugh",
    text:`Intermediate. I studied it for ten years. I follow a meeting without difficulty. I just nod a second late.`},
   {who:"v",cam:"overS",gap:.6,take:"acknowledge",mood:["enthusiastic","amused"],hand:.5,
    text:`Ten years? That's commitment.`},
-  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["amused","amused","warm"],
+  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["amused","amused","warm"],do:[["offer","three"]],rx:"laugh",
    text:`That's Belgium. We have three official languages, and one shared look of panic. What do you speak at work?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`English, all day.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["roll","Mostly"]],rx:"laugh",
      text:`Same here. Mostly the word 'stakeholder'.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`French, mostly.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","could"]],rx:"laugh",
      text:`Ah. We could have done all of this in French.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Whatever works.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","fit"]],rx:"smile",
      text:`Very Brussels of you. You'd fit right in.`}]]}
  ],
  personal:[
   {who:"v",cam:"soloV",mood:["warm"],hand:.6,
    text:`And when you're not working?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["warm","professional","amused"],do:[["offer","four"]],
    text:`I renovate. I own a place in Brussels, four floors. Two of them are done.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.5,
    text:`And the other two?`},
-  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["amused"],
+  {who:"s",cam:"soloS",gap:.7,take:"thoughtful",look:"away",mood:["amused"],do:[["roll","backlog"]],rx:"laugh",
    text:`Let's say they're in the backlog.`},
   {who:"v",cam:"overS",gap:.6,take:"amused",mood:["amused"],hand:.7,
    text:`I thought weekends were for resting.`},
-  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional","emphatic"],
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","professional","emphatic"],do:[["me","volunteer"],["weigh","stakeholders"]],
    text:`I'm also the volunteer syndic of the building. It's unpaid, and occasionally thankless. It taught me more about stakeholders than any course ever did.`},
   {who:"v",cam:"soloV",gap:.6,take:"thoughtful",mood:["amused"],hand:.8,
    text:`You really don't like sitting down, do you?`},
-  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","amused","enthusiastic","warm"],
+  {who:"s",cam:"overV",gap:.5,take:"laugh",mood:["amused","amused","enthusiastic","warm"],do:[["cut","knees"]],rx:"surprise",
    text:`I've been in this chair since you arrived. It's a personal record. Usually I'm in a race, up to the knees in mud. Would you try one?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.5,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Gladly.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.45,take:"amused",mood:["warm","amused"],do:[["point","remember"]],rx:"laugh",
      text:`Careful. I'll remember you said that.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Never.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","towels"]],rx:"laugh",
      text:`Very sensible. Somebody has to hold the towels.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Is there coffee at the end?`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["weigh","similar"]],rx:"laugh",
      text:`There's mud at the end. It looks similar.`}]]}
  ],
  ai:[
-  {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.9,
+  {who:"v",cam:"soloV",mood:["sceptical","attentive"],hand:.9,
    text:`So, AI. Revolution, or noise?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["emphatic","enthusiastic"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["emphatic","enthusiastic"],do:[["point","biggest"]],
    text:`Revolution. Honestly, one of the biggest my generation will live through.`},
-  {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.7,
+  {who:"v",cam:"soloV",gap:.6,take:"sceptical",mood:["thoughtful","amused"],hand:.7,
    text:`Everyone says that. Usually to sell me something.`},
-  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["acknowledge","professional","amused"],
+  {who:"s",cam:"soloS",gap:.5,take:"amused",mood:["acknowledge","professional","amused"],do:[["offer","nothing"]],rx:"smile",
    text:`Fair. I've got nothing to sell. Even the coffee is free.`},
   {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.4,
    text:`The coffee isn't real.`},
-  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","emphatic"],
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["amused","emphatic"],do:[["roll","fifty"]],
    text:`Neither are most AI demos. What I care about is the fifty small manual steps that quietly disappear.`},
   {who:"v",cam:"soloV",gap:.6,take:"concerned",mood:["concerned"],hand:.6,
    text:`And the people who did those steps?`},
-  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","warm","warm"],
+  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["thoughtful","warm","warm"],do:[["offer","brain"]],
    text:`They lose the boring part, the one that eats the day. And they put their brain juice where it counts. Do you use it yourself?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Every day.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["point","confidence"]],rx:"laugh",
      text:`Then you know. It's a brilliant intern, with far too much confidence.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`I don't trust it.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],do:[["point","Twice"]],rx:"smile",
      text:`Good instinct. I test everything it gives me. Twice, if it sounds sure.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`My boss does.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["cut","demo"]],rx:"laugh",
      text:`Then ask for the fifty steps. Not the demo.`}]]}
  ],
  banking:[
   {who:"v",cam:"soloV",mood:["amused","amused"],hand:.9,
    text:`Be honest. Who dreams of working in a bank?`},
-  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["amused","amused"],
+  {who:"s",cam:"overV",gap:.9,take:"thoughtful",look:"away",mood:["amused","amused"],do:[["roll","Slightly"]],rx:"laugh",
    text:`It started with Monopoly. Slightly embarrassing, but there it is.`},
-  {who:"v",cam:"soloV",gap:.6,take:"laugh",mood:["amused","amused"],hand:.5,
+  {who:"v",cam:"soloV",gap:-.05,take:"laugh",mood:["amused","amused"],hand:.5,
    text:`Monopoly? Really?`},
-  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["professional","amused"],
+  {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["professional","amused"],do:[["cut","board"],["point","best"]],rx:"smile",
    text:`You don't build anything on that board without the bank. And whoever holds the money is quietly having the best time.`},
   {who:"v",cam:"overS",gap:.6,take:"thoughtful",mood:["amused"],hand:.7,
    text:`Most children wanted to be astronauts.`},
-  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["professional"],
+  {who:"s",cam:"soloS",gap:.6,take:"amused",mood:["professional"],do:[["point","interest"]],rx:"laugh",
    text:`Astronauts don't get to set the interest rate.`},
   {who:"v",cam:"soloV",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
    text:`And that never wore off?`},
-  {who:"s",cam:"overV",gap:.4,take:"warm",mood:["emphatic","enthusiastic","amused","warm"],
+  {who:"s",cam:"overV",gap:.4,take:"warm",mood:["emphatic","enthusiastic","amused","warm"],do:[["me","told"]],rx:"smile",
    text:`Never. I still read central bank decisions on a Thursday evening. I'm told that's not normal. Which one were you, at Monopoly?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.5,take:"thoughtful",mood:["amused"],hand:.4,
      text:`The bank.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["point","knew"]],rx:"laugh",
      text:`I knew it. We'll get along.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`The one who quit.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["offer","Usually"]],rx:"laugh",
      text:`There's one at every table. Usually near the board.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`The one who won.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["amused"],do:[["weigh","forgiven"]],rx:"laugh",
      text:`Then somebody at that table still hasn't forgiven you.`}]]}
  ],
  howibuilt:[
   {who:"v",cam:"soloV",mood:["thoughtful","attentive"],hand:.9,
    text:`You're not a developer. So how does this café exist?`},
-  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["amused","warm"],
+  {who:"s",cam:"overV",gap:.35,take:"warm",mood:["amused","warm"],do:[["roll","sitting"]],
    text:`Evenings. Mostly sitting with my family, with the TV on.`},
-  {who:"v",cam:"soloV",gap:.6,take:"thoughtful",mood:["professional"],hand:.6,
+  {who:"v",cam:"soloV",gap:.6,take:"sceptical",mood:["professional"],hand:.6,
    text:`You must be an IT guy, then.`},
-  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["professional","amused"],
+  {who:"s",cam:"soloS",gap:.35,take:"amused",mood:["professional","amused"],do:[["point","prompt"]],rx:"smile",
    text:`No. But I know how to prompt.`},
-  {who:"v",cam:"overS",gap:.6,take:"attentive",mood:["attentive"],hand:.5,
+  {who:"v",cam:"overS",gap:.6,take:"sceptical",mood:["attentive"],hand:.5,
    text:`And that's enough?`},
-  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","warm","professional"],
+  {who:"s",cam:"soloS",gap:.5,take:"thoughtful",mood:["professional","warm","professional"],do:[["weigh","own"],["roll","acceptance"]],
    text:`Not on its own. It's the day job, really. User stories, acceptance criteria, and tests it has to pass.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["thoughtful","amused"],hand:.4,
    text:`User stories. For a café.`},
-  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","amused","warm"],
+  {who:"s",cam:"overV",gap:.5,take:"amused",mood:["professional","amused","warm"],do:[["offer","chair"]],rx:"laugh",
    text:`As a guest, I want a chair. You're sitting on version one. Did you find the jukebox?`},
   {pick:[
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`Of course.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","amused"],do:[["me","Thank"]],rx:"laugh",
      text:`Then you've heard my songs. And you still sat down. Thank you.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`There's a jukebox?`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","professional","professional","amused"],do:[["offer","croissants"]],rx:"laugh",
      text:`There is. Four songs, all mine. The regulars dance to it. I pay them in croissants.`}],
-   [{who:"v",cam:"soloV",gap:.7,take:"thoughtful",mood:["amused"],hand:.4,
+   [{who:"v",cam:"soloV",gap:.4,take:"thoughtful",mood:["amused"],hand:.4,
      text:`I was reading your CV.`},
-    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],
+    {who:"s",cam:"soloS",gap:.4,take:"amused",mood:["warm","amused"],do:[["weigh","better"]],rx:"laugh",
      text:`The professional answer. The jukebox is better.`}]]}
  ],
  outro:[
   {who:"v",cam:"soloV",mood:["kindly","kindly"],hand:.6,
    text:`Right. I should let you get back to work.`},
-  {who:"s",cam:"overV",gap:.4,take:"warm",mood:["thoughtful","warm","amused"],
+  {who:"s",cam:"overV",gap:.05,take:"warm",mood:["thoughtful","warm","amused"],do:[["offer","patient"]],rx:"laugh",
    text:`Already? You've been more patient than most. And you never once complained about the coffee.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused","warm"],hand:.7,
    text:`What coffee? How do I reach you?`},
-  {who:"s",cam:"soloS",gap:.6,take:"laugh",mood:["warm","professional","professional"],
+  {who:"s",cam:"soloS",gap:.6,take:"laugh",mood:["warm","professional","professional"],do:[["cv","resume"]],see:"cv",
    text:`Two ways. There's a button to download the resume. And my LinkedIn, right beside it.`},
   {who:"v",cam:"overS",gap:.6,take:"warm",mood:["attentive","amused"],hand:.6,
    text:`And the next one? A real one?`},
-  {who:"s",cam:"soloS",gap:.5,take:"warm",mood:["warm","warm","enthusiastic","warm","amused"],
+  {who:"s",cam:"soloS",gap:.5,take:"warm",mood:["warm","warm","enthusiastic","warm","amused"],do:[["me","social"],["offer","touch"]],rx:"smile",
    text:`I'd like that. I'm a social animal. The more people around me, the more alive I am. So get in touch. I'll bring cups that work.`},
   {who:"v",cam:"soloV",gap:.6,take:"amused",mood:["amused"],hand:.3,
    text:`I might.`},
-  {who:"s",cam:"overV",gap:.5,take:"warm",mood:["warm","kindly","amused"],
+  {who:"s",cam:"overV",gap:.5,take:"warm",mood:["warm","kindly","amused"],do:[["offer","chair"]],rx:"laugh",
    text:`Good. The chair isn't going anywhere. It isn't finished.`}
  ]
 };
+/* generated: MORE, BITS, TIMES */
+const MORE={
+ experience:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`What happens in those twenty minutes?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","enthusiastic"],do:[["roll","identify"]],
+    text:`First the anti-money laundering questions, then the MiFID ones, with the tests. You identify yourself with itsme, you sign on screen. And behind it, the core banking system fills itself in.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`How many people does that take?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","warm"],do:[["point","compliance"]],
+    text:`More than ten, in two squads. Business, IT, compliance. My job was to keep them building the same thing.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And once the client is in?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","warm","professional"],do:[["weigh","launched"]],
+    text:`They update their own data, personal and regulatory. We launched that too. Before, the back office did it by hand.`}],
+  p4:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Did you plan all that?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["thoughtful","amused","amused","amused"],do:[["offer","didn't"]],
+    text:`At twenty-five? I'd love to tell you I did. I didn't. But it makes a rather tidy story now.`}]},
+ education:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Why Amsterdam?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","thoughtful","professional","warm"],do:[["roll","happened"]],
+    text:`I wanted to live abroad before starting work. Then COVID happened. I started my first job from there, remotely, and stayed a few extra months. No regrets.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And your thesis?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","amused"],do:[["weigh","processes"]],
+    text:`The university had several digital tools. I wrote the business plan to make them one. So yes, I was already tidying up processes.`}]},
+ skills:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Which tools do you use?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","warm","kindly"],do:[["weigh","constantly"]],
+    text:`Jira and Confluence for the backlog. Power BI when someone needs to see it. And AI tools, constantly. The full list is on the sheet in front of you.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`How do you keep it on track?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","amused"],do:[["offer","document"]],
+    text:`Proper user stories, real acceptance criteria. And process flows that show what people really do. Not what the policy document says they do.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Do you know banking, or just software?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["emphatic","professional","professional","professional"],do:[["roll","Onboarding"]],
+    text:`Banking, first. My whole career has been private banking. Onboarding, anti-money laundering, investor protection. It matters as much as the tools.`}],
+  p4:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And when it gets messy?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["amused","warm","enthusiastic"],do:[["point","getting"]],
+    text:`Then I'd rather be in it than describe it from the outside. I like getting my hands dirty. And I like results.`}]},
+ certifications:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Which ones, exactly?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional","professional","kindly"],do:[["offer","Fundamentals"]],
+    text:`Two for Scrum: Product Owner and Scrum Master. Two for Microsoft: Dynamics 365 and Azure. Fundamentals, both. I won't oversell them.`}]},
+ personal:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`You do the work yourself?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","professional","amused"],do:[["roll","Renovating"]],
+    text:`With my hands, yes. Renovating, working with wood. I can't sit still.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`You never get tired of people?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","warm","amused"],do:[["point","energy"]],
+    text:`No, honestly. I get my energy from rooms with other humans in them. That's rather the point of a café.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And in the evenings?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","enthusiastic","amused"],do:[["weigh","whatever's"]],
+    text:`I build things. Small apps, tools, whatever's itching at the time. You're sitting in one of them.`}]},
+ ai:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Such as?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","thoughtful","emphatic","warm"],do:[["weigh","questions"]],
+    text:`Take a bank. So many checks used to be done by hand. Now we can cross-check what we already know. So the client gets fewer questions, and fewer documents to chase.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And outside work?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["enthusiastic","warm","amused"],do:[["offer","evenings"]],
+    text:`It lets people be creative in ways they couldn't before. That's what I do in the evenings. You're sitting in it.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Doesn't it get things wrong?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["emphatic","professional"],do:[["roll","feature"]],
+    text:`It does. So I define the tests, and it runs them after every feature I ask for.`}]},
+ banking:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`What do you like about it now?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","enthusiastic","warm","warm"],do:[["weigh","decision"]],
+    text:`The people. You can walk up to almost anyone and talk about a rate decision. The whole building shares one language. That's rare.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`What can a bank do for me?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["emphatic"],do:[["offer","mechanism"]],
+    text:`For one person, it's the most powerful mechanism there is for building something.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Would you ever leave?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["thoughtful","thoughtful","warm"],do:[["roll","struggle"]],
+    text:`Banking? I'd struggle to. I've worked in places without that common spirit.`}],
+  p4:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And the downside?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["amused","amused","warm"],do:[["point","everywhere"]],
+    text:`The coffee. It's terrible everywhere in this industry, and somehow nobody minds. Which tells you something about us.`}]},
+ howibuilt:{p1:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Which AI did you use?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["professional","professional"],do:[["offer","ElevenLabs"]],
+    text:`Several, working together. Claude, ElevenLabs, Kimi and Emergence AI.`}],
+  p2:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`And where does it run?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["warm","professional"],do:[["roll","Raspberry"]],
+    text:`On my own backend, I call it Jarvis. On a Raspberry Pi, set up with AI helping me.`}],
+  p3:[{who:"v",cam:"soloV",mood:["attentive"],hand:.7,
+    text:`Why spend your evenings on this?`},
+   {who:"s",cam:"soloS",gap:.45,take:"warm",mood:["amused","amused","warm"],do:[["point","television"]],
+    text:`I'm hyperactive. I can't sit in front of a television doing nothing. So I make things.`}]},
+};
+const BITS={
+ x_sit:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],do:[["offer","Sit"]],rx:"smile",
+   text:`Sit, sit. The chair's been waiting longer than I have.`},
+ x_nice:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm","warm","attentive"],hand:.5,
+   text:`Thanks. Nice place. Is the coffee any good?`},
+ x_looks:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["amused","amused","warm"],do:[["weigh","far"]],rx:"laugh",
+   text:`It looks excellent. That's as far as it goes. What brings you here?`},
+ x_hire_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["professional"],hand:.5,
+   text:`I'm hiring.`},
+ x_hire_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],do:[["cv","sheet"]],see:"cv",
+   text:`Then that sheet is for you. Ask me what it doesn't say.`},
+ x_field_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I work in the same field.`},
+ x_field_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["amused","warm"],do:[["cut","explain"]],rx:"laugh",
+   text:`Then I won't explain what a backlog is. Ask me anything.`},
+ x_curious_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["amused"],hand:.5,
+   text:`Just curious.`},
+ x_curious_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","warm"],do:[["offer","Start"]],rx:"smile",
+   text:`The best reason there is. Start wherever you like.`},
+ x_again1:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["amused","warm","amused"],do:[["me","rehearsing"]],rx:"smile",
+   text:`Again? With pleasure. I've been rehearsing.`},
+ x_again2:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],
+   text:`Of course. Same story, same chair.`},
+ x_stop1:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["kindly","warm"],
+   text:`Sure. What else?`},
+ x_stop2:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["kindly","warm"],
+   text:`Of course. Go ahead.`},
+ x_go_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["attentive"],hand:.5,
+   text:`You were saying?`},
+ x_go_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["thoughtful","acknowledge"],
+   text:`Where was I? Right.`},
+ x_back:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["attentive","kindly"],do:[["offer","there"]],
+   text:`Everything all right? I'll pick it up from there.`},
+ x_time:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["kindly","amused"],
+   text:`Take your time. The chair isn't booked.`},
+ x_hint:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],do:[["point","There's"]],
+   text:`If you're stuck, ask me why banking. There's a board game in it.`},
+ x_up:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","kindly"],
+   text:`Go on, have a look. I'm not going anywhere.`},
+ x_re1:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm"],
+   text:`Found anything good?`},
+ x_re2:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["amused"],
+   text:`Ah, you found the newspapers.`},
+ x_re3:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["amused"],
+   text:`So, what did you think of the music?`},
+ x_ok1:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["amused"],hand:.5,
+   text:`Fair enough.`},
+ x_ok2:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`Good to know.`},
+ x_ok3:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["amused"],hand:.5,
+   text:`Noted.`},
+ x_br_experience:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`So that was the theory.`},
+ x_br_education:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`Let's rewind a little.`},
+ x_br_skills:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`So that's the job.`},
+ x_br_personal:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["amused"],hand:.5,
+   text:`Enough about work.`},
+ x_ob_experience:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I saw your jobs on the wall.`},
+ x_ob_education:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I saw your diplomas in the cabinet.`},
+ x_ob_certifications:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I saw the certificates in the cabinet.`},
+ x_ob_personal:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["amused"],hand:.5,
+   text:`I read about you in the newspaper.`},
+ x_ob_howibuilt:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I saw La Goffinerie on the wall.`},
+ x_ob_banking:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I was watching the markets on your TV.`},
+ x_mm1:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["attentive"],hand:.5,
+   text:`Right.`},
+ x_mm2:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["attentive"],hand:.5,
+   text:`Okay.`},
+ x_mm3:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["attentive"],hand:.5,
+   text:`I see.`},
+ x_cv_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`I'll take the resume with me.`},
+ x_cv_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],do:[["cv","choice"]],see:"cv",rx:"laugh",
+   text:`Good choice. It talks less than I do.`},
+ x_li_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`Let's connect on LinkedIn.`},
+ x_li_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["enthusiastic","amused"],do:[["me","moustache"]],rx:"laugh",
+   text:`Gladly. Look for the moustache.`},
+ x_bye_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["warm"],hand:.5,
+   text:`See you around, Simon.`},
+ x_bye_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","kindly"],do:[["offer","chair"]],rx:"smile",
+   text:`See you around. I'll keep the chair warm.`},
+};
+const TIMES={
+ experience_2:[.09,3.15,6.67],experience_4:[.09,3.86,7.4,10.03],experience_6:[.09,2.79,5.12],experience_8:[.09,1.93,4.45],experience_9:{f:[.09,1.69],m:[.09,1.79]},
+ experience_10:[.09,2.81,5.06],experience_c1a:[.09,2.56],experience_c2a:[.09,1.32,4.19,5.4],experience_c3a:[.09,1.68],experience_p1a:[.09,5.54,9.51],
+ experience_p2a:[.09,2.46,4.91],experience_p3a:[.09,3.84,5.64],experience_p4a:[.09,1.7,3.83,5.19],education_1:{f:[.09,2.3],m:[.09,2.41]},education_2:[.09,2.35,6.38],
+ education_3:{f:[.09,1.36],m:[.09,1.47]},education_4:[.09,2.22],education_6:[.09,3.91,6.04],education_7:{f:[.09,1.32],m:[.09,1.43]},education_8:[.09,1.28,3.83,7.09],
+ education_c1a:[.09,1.46],education_c2a:[.09,1.59,4.72],education_c3a:[.09,1.23],education_p1a:[.09,3.2,5.03,10.06],education_p3a:[.09,3.28,6.37],
+ skills_1:{f:[.09,1.36],m:[.09,1.45]},skills_2:[.09,1.47,4.36,7.3],skills_4:[.09,1.49,4.31,7.15],skills_6:[.09,1.05,4.22],skills_8:[.09,1.3,5.16,6.94,8.05],
+ skills_c1a:[.09,1.77,3.09],skills_c2a:[.09,3.3],skills_c3a:[.09,1.77],skills_p1a:[.09,2.94,5.58,8.14],skills_p2a:[.09,3.79,7.57],skills_p3a:[.09,1.77,4.79,8.66],
+ skills_p4a:[.09,3.87,6.15],certifications_1:{f:[.09,1.77],m:[.09,1.97]},certifications_2:[.09,2.14,3.31,5.24,6.19],certifications_4:[.09,2.62],certifications_6:[.09,3.12],
+ certifications_8:[.09,2.29,4.01,6.75],certifications_c1a:[.09,1.51,3.64],certifications_c2a:[.09,1.35],certifications_p1a:[.09,3.52,8.15,10.12],
+ languages_2:[.09,2.28,7.29],languages_3:{f:[.09,1.16],m:[.09,1.29]},languages_4:[.09,1.44,3.75,6.92],languages_5:{f:[.09,1.17],m:[.09,1.31]},languages_6:[.09,1.46,6.19],
+ languages_c1a:[.09,1.52],languages_c2a:[.09,1.23],languages_c3a:[.09,1.99],personal_2:[.09,1.37,4.43],personal_6:[.09,3.4,6.62],personal_8:[.09,3.02,4.87,8.15],
+ personal_c1a:[.09,1.4],personal_c2a:[.09,1.64],personal_c3a:[.09,2.21],personal_p1a:[.09,2.08,4.44],personal_p2a:[.09,1.62,5.67],personal_p3a:[.09,1.58,4.88],
+ ai_1:{f:[.09,1.33],m:[.09,1.5]},ai_2:[.09,1.44],ai_3:{f:[.09,1.69],m:[.09,1.75]},ai_4:[.09,.99,2.87],ai_6:[.09,2.8],ai_8:[.09,3.6,6.34],ai_c1a:[.09,1.68],
+ ai_c2a:[.09,1.57,3.96],ai_c3a:[.09,2.6],ai_p1a:[.09,1.37,4.46,7.6],ai_p2a:[.09,3.9,6.54],ai_p3a:[.09,1.24],banking_1:{f:[.09,1.17],m:[.09,1.31]},banking_2:[.09,2.14],
+ banking_3:{f:[.09,1.08],m:[.09,1.18]},banking_4:[.09,3.91],banking_8:[.09,1.05,5.44,7.57],banking_c1a:[.09,1.57],banking_c2a:[.09,2.3],banking_p1a:[.09,1.24,5.38,8.38],
+ banking_p3a:[.09,1.23,2.8],banking_p4a:[.09,1.28,6.02],howibuilt_1:{f:[.09,1.71],m:[.09,1.83]},howibuilt_2:[.09,1.21],howibuilt_4:[.09,1.26],howibuilt_6:[.09,1.64,3.81],
+ howibuilt_7:{f:[.09,1.51],m:[.09,1.64]},howibuilt_8:[.09,2.55,4.77],howibuilt_c1a:[.09,2.26,4.13],howibuilt_c2a:[.09,1.19,3.26,5.59],howibuilt_c3a:[.09,2.19],
+ howibuilt_p1a:[.09,2.08],howibuilt_p2a:[.09,2.94],howibuilt_p3a:[.09,1.57,4.82],outro_1:{f:[.09,.87],m:[.09,1.05]},outro_2:[.09,1.25,3.77],
+ outro_3:{f:[.09,1.13],m:[.09,1.29]},outro_4:[.09,1.26,4.21],outro_5:{f:[.09,1.39],m:[.09,1.43]},outro_6:[.09,1.45,3.3,6.65,8.28],outro_8:[.09,.96,3.58],x_sit:[.09,1.28],
+ x_nice:{f:[.09,.94,2.14],m:[.09,1.06,2.37]},x_looks:[.09,1.82,3.62],x_hire_a:[.09,2.58],x_field_a:[.09,2.86],x_curious_a:[.09,2],x_again1:[.09,1.06,2.55],
+ x_again2:[.09,1.27],x_stop1:[.09,1.03],x_stop2:[.09,1.27],x_go_a:[.09,1.47],x_back:[.09,1.82],x_time:[.09,1.54],x_hint:[.09,2.94],x_up:[.09,1.79],x_cv_a:[.09,1.58],
+ x_li_a:[.09,1.35],x_bye_a:[.09,1.78],
+};
+/* /generated */
 /* v: these names will hold other words one day, and a returning browser would
    play the old take under the new subtitles. Raise it with the first re-recording
-   that follows a release */
+   that follows a release. */
+{const file=(l,key)=>{l.key=key;AUDIO.en[key]="audio/en/"+(l.who==="v"?"visitor/{g}/":"talk/")+key+".mp3?v=2";};      /* {g}: m or f, as the visitor was dressed at the door (clipOf) */
+for(const k in BITS)file(BITS[k],k);
+for(const k in MORE)for(const p in MORE[k]){file(MORE[k][p][0],k+"_"+p+"q");file(MORE[k][p][1],k+"_"+p+"a");}
 for(const k in SCENES){
-  const file=(l,key)=>{l.key=key;AUDIO.en[key]="audio/en/"+(l.who==="v"?"visitor/{g}/":"talk/")+key+".mp3?v=1";};      /* {g}: m or f, as the visitor was dressed at the door (clipOf) */
   let n=0;
   for(const l of SCENES[k])if(l.pick)l.pick.forEach((p,i)=>{file(p[0],k+"_c"+(i+1)+"q");file(p[1],k+"_c"+(i+1)+"a");});else file(l,k+"_"+(++n));
-}
+}}
 /* ?solo: the interview as it was, one shot and one voice. Kept until the
    exchange is approved; it goes when it is */
 const STAGED=!/[?&]solo\b/.test(location.search);
@@ -18743,7 +18967,8 @@ function castFace(a){
   return a.face;
 }
 function faceLayer(a,buf,dt,ac){
-  const P=castFace(a),own=a===guest&&guestSays();
+  const P=castFace(a),own=a===guest&&(guestSays()||a.murT>0);
+  if(a.murT>0&&(a.murT-=dt)<=0&&!guestSays()&&P)P.stop();
   if(!P||RM&&!own||!a.near){if(a.faceO){a.faceO=null;P.stop();FACE.applyRig(a.rig,Object.assign({jaw:0},FACE.EXPR["own_"+a.id]));}return;}
   const g=a.group&&a.group.speaker?a.group:null,mine=g&&g.speaker===a,laugh=g&&g.laughing>.1;
   if(a===guest){                                  /* a mouth that is heard: it opens all the way, and there is something inside */
@@ -18763,7 +18988,7 @@ function faceLayer(a,buf,dt,ac){
   if(guest.state!=="walk")a.greeted=false;
   else if(!a.greeted&&a!==guest&&!mine&&a.gaze&&!a.gazeLock&&a.gaze.obj===guest.rig.J.head){a.greeted=true;a.greetT=.3+Math.random()*1.5;}
   if(a.greetT>0){a.greetT-=dt;if(a.greetT<=0)P.react(Math.random()<.6?"warm":"acknowledge",1.5+Math.random()*.9);}
-  const o=a.faceO=P.tick(dt,ac,own?voiceIn():null);
+  const o=a.faceO=P.tick(dt,ac,own&&guestSays()?voiceIn():null);
   /* the brows go with the eyes: up with a look up, down a little over a page */
   const up=clampN(a.eyeP+a.headP,.3);o.browL+=up*(up>0?.9:.4);o.browR+=up*(up>0?.9:.4);
   FACE.applyRig(a.rig,o);
@@ -21551,8 +21776,9 @@ function tickGuest(a,dtT){
   if(a.state==="sit"||a.state==="seated"){
     /* seeded on the first tick, or an undefined timer fires immediately
        and he spends the whole greeting reading the resume */
+    /* in an exchange he looks at who he talks to, and at what is shown to him (STAGE) */
+    if(ACT||STAGE.v>0){a.glanceT=jit(9,.35);a.glanceFor=0;a.gazeLock=STAGE.v>0?STAGE.at:{obj:simonHead};return;}
     if(a.glanceT===undefined)a.glanceT=jit(9,.35);
-    if(guestSays()){a.glanceT=Math.max(a.glanceT,1.5);a.glanceFor=0;}      /* he does not ask the resume */
     a.glanceT-=dtT;
     if(a.glanceT<=0){a.glanceT=jit(9,.35);a.glanceFor=1.2;}
     if(a.glanceFor>0){a.glanceFor-=dtT;a.gazeLock=(a.prop&&a.prop.visible)?{obj:a.prop}:{obj:simonHead};}
@@ -22358,6 +22584,7 @@ const FINGERS={
   up:[[.05,-.10,.05,.05],[.10,-.04,.12,.08],[0,.02,.16,.10],[.06,.04,.18,.10],[.10,.06,.18,.10]],
   tray:[[.0,-.12,.06,.05],[.06,-.05,.12,.08],[0,-.03,.12,.08],[.04,-.02,.12,.08],[.06,.0,.12,.08]],
   board:[[.10,-.10,.10,.10],[.0,-.10,.10,.06],[0,-.10,.10,.06],[.0,-.10,.10,.06],[-.04,-.10,.10,.06]],
+  point:[[.62,.34,.50,.45],[-.03,.0,.06,.04],[0,1.02,1.28,.70],[-.05,1.10,1.32,.72],[-.14,1.12,1.26,.70]],
   pinch:[[.75,.10,.25,.20],[-.10,.62,.62,.30],[0,.62,.70,.34],[-.05,.52,.60,.32],[-.12,.45,.50,.30]]
 };
 /* how the thing touched stands to the wrist, in the right hand's own frame,
@@ -22713,6 +22940,15 @@ function seatLayer(a,buf,dt){
     const s=a.seat,f=a.sitFrom,q=1-easeInOut(Math.min(1,a.sitIn/.6));
     if(s&&f&&!a.sitUp){a.pos.x=s.pos[0]+f[0]*q;a.pos.z=s.pos[1]+f[1]*q;a.yaw=s.yaw+f[2]*q;}
     _sat.spine.x+=.34*Math.sin(Math.PI*easeInOut(a.sitIn));
+  }
+  /* the exchange: he comes forward as it goes (leanTo), laughs with his shoulders, takes a
+     breath before he asks, and both of them open a few degrees to the lens (dialogue audit, 73, 64, 31, 97) */
+  if(a.kind==="guest"){
+    a.lean=damp(a.lean||0,RM?0:a.leanTo||0,.03,dt);a.open=damp(a.open||0,filmed()?1:0,.05,dt);
+    if(a.gig>0)a.gig=Math.max(0,a.gig-dt/.95);
+    const g=a.gig>0?Math.sin(a.gig*Math.PI)*Math.sin(a.gig*27)*.022:0,i=a.face&&a.face.inh||0;
+    _sat.spine.x+=a.lean*.45;_sat.chest.x+=a.lean*.55+g-.02*i;_sat.neck.x-=a.lean*.55;
+    _sat.spine.y=-.09*a.open;_sat.neck.y=.09*a.open;
   }
   addPose(buf,_sat,a.seK);
 }
@@ -24683,13 +24919,47 @@ const SIMON_POSE={spine:{x:.01},chest:{x:.12},neck:{x:-.05},head:{x:-.03}};
    that hand which speaks when he does. Solved every frame (limbReach): his
    back moves, his hands stay. */
 const SIMON_CUP=[.235,-.71];
+/* AND WHAT IT SAYS (dialogue audit, 89 to 91). In an exchange it no longer waves to
+   a noise: it lies on the wood and gets up on the words the script gives it
+   (`do`), once or twice an answer. Where the wrist goes, which way the fingers
+   point and the palm looks; how the fingers are (FINGERS); it rises, holds on
+   the word, and lies down again even if the line is over.
+     offer  here it is          me     my side of it        point  the one thing
+     cut    no, or that is all   roll   and so on           weigh  so-so
+     cv     it is on the sheet: that way */
+const HANDS={
+  offer:{dur:1.7,grip:"open", W:[-.170,.950,-.700],F:[.30,.20,.93], N:[.28,.94,-.18]},
+  me:   {dur:1.6,grip:"rest", W:[-.125,1.085,-.860],F:[.88,.26,-.30],N:[-.12,-.10,-.98]},
+  point:{dur:1.5,grip:"pinch",W:[-.130,1.030,-.765],F:[.42,.62,.66], N:[.80,-.25,-.50],strokes:.030},
+  cut:  {dur:1.3,grip:"flat", W:[-.110,.945,-.735],F:[.45,.06,.89], N:[0,-1,0],sweep:.13},
+  roll: {dur:1.8,grip:"talk", W:[-.160,.985,-.745],F:[.45,.45,.77], N:[.55,-.35,-.75],turn:.030},
+  weigh:{dur:1.7,grip:"open", W:[-.150,.955,-.735],F:[.35,.10,.93], N:[0,-1,0],rock:.55},
+  cv:   {dur:1.9,grip:"point",W:[-.075,.915,-.690],F:[.14,-.26,.95],N:[-.05,-.95,-.28]}
+};
+const SWAP={offer:"weigh",weigh:"offer",point:"cut",cut:"point",roll:"offer",me:"roll"};      /* the same gesture twice in 40 s is a tic */
+const _hW=new THREE.Vector3(),_hF=new THREE.Vector3(),_hN=new THREE.Vector3();
+function handDo(n){
+  const b=simonBody,t=clock.elapsedTime,L=b&&(b.done||(b.done={}));if(!b||RM)return;
+  if(n!=="cv"&&t-(L[n]||-99)<40)n=SWAP[n]||n;
+  L[n]=t;b.ges={n,t:0,dur:HANDS[n].dur*(.9+Math.random()*.25),k:.85+Math.random()*.2};
+}
 const SIMON_FREE={arc:.03,fn:function(a,S,h){
-  const g=a.talk,t=a.talkT;
+  const g=a.talk*(ACT?.22:1),t=a.talkT;
   const w=a.freeW=g*smooth01(-.05,.42,fbm1(t,.55,7.3)),o=w*fbm1(t,1.3,2.2);
   h.W.set(-.105-.05*w+.03*o,.842+.085*w+.02*o,-.79+.035*w);
   h.F.set(.90-.42*w,-.07+.42*w,.42+.42*w).normalize();
   h.N.set(.55*w,-1+.75*w,-.65*w).normalize();
   h.P.set(-.9,-.35,-.35);
+  const G=a.ges;if(!G)return;
+  const H=HANDS[G.n],k=G.t/G.dur,e=smooth01(0,.24,k)*(1-smooth01(.68,1,k)),s=G.k,q=Math.max(0,Math.min(1,(k-.2)/.5));
+  _hW.fromArray(H.W);_hF.fromArray(H.F);_hN.fromArray(H.N);
+  if(H.strokes)_hW.y-=H.strokes*Math.pow(Math.sin(q*Math.PI*3),2);
+  if(H.sweep)_hW.x+=H.sweep*(.8-1.9*easeInOut(q));
+  if(H.turn){const r=q*Math.PI*4;_hW.x+=H.turn*Math.sin(r);_hW.y+=H.turn*Math.cos(r);_hF.y+=.22*Math.cos(r);_hF.x+=.18*Math.sin(r);}
+  if(H.rock)_hN.x+=H.rock*Math.sin(q*Math.PI*4);
+  _hW.y=h.W.y+(_hW.y-h.W.y)*s;
+  h.W.lerp(_hW,e);h.F.lerp(_hF,e).normalize();h.N.lerp(_hN,e).normalize();
+  a.freeW=Math.max(w,e);a.grip.L=e>.12?H.grip:null;
 }};
 /* Two-bone reach by coordinate descent on the rig itself: slow (a few hundred
    world-matrix updates) but run once, and it answers the only question that
@@ -25046,26 +25316,30 @@ function mapSimon(fo,dt){
   const J=simonRig.J;
   /* the neck takes .45 of a turn, as it does for the room (gazeLayer's nk):
      Simon and the television had kept the capsules' .35 (faces audit, lot 4) */
-  J.neck.rotation.set(SIMON_POSE.neck.x+simonHead.rotation.x*.35,simonHead.rotation.y*.45,simonHead.rotation.z*.4);
-  J.head.rotation.set(SIMON_POSE.head.x+simonHead.rotation.x*.65,simonHead.rotation.y*.55,simonHead.rotation.z*.6);
+  const b=simonBody,op=b.open=damp(b.open||0,filmed()&&guest.state==="seated"?.09:0,.05,dt);      /* his chest a few degrees to the lens, his head to the visitor */
+  J.neck.rotation.set(SIMON_POSE.neck.x+simonHead.rotation.x*.35,(simonHead.rotation.y-op)*.45,simonHead.rotation.z*.4);
+  J.head.rotation.set(SIMON_POSE.head.x+simonHead.rotation.x*.65,(simonHead.rotation.y-op)*.55,simonHead.rotation.z*.6);
   /* the pose of the frame (FACE DIRECTION): eyes and lids, the skin's
      dials, the cavity between the lips */
   const eY=clampN(simonEyeY+fo.gazeX,.30),eP=clampN(simonEyeP+fo.gazeY,.16);
-  /* his eyes meet on the visitor: the lens, wherever it has walked to */
-  if(!RM)simonRig.body.material.userData.uBreath.value=breathAt(performance.now()*.00148);
-  J.head.getWorldPosition(_simV);
-  FACE.applyEyes(simonRig.eyes,fo,eY,eP,0,vergence(_simV.distanceTo(camera.position)));
+  /* his eyes meet on the visitor, not on the lens (they did, and he looked at us) */
+  if(!RM)simonRig.body.material.userData.uBreath.value=Math.max(FACE.simon.inh||0,breathAt(performance.now()*.00148));
+  FACE.applyEyes(simonRig.eyes,fo,eY,eP,0,vergence(FACE.simon.far));
   const up=clampN(simonEyeP+fo.gazeY,.3);fo.browL+=up*(up>0?.7:.35);fo.browR+=up*(up>0?.7:.35);
   FACE.applyRig(simonRig,fo);
   FACE.applyMouth(simonMouth,fo);
   /* he sits back against his chair to listen, his head a little to one side,
      and comes forward a touch to speak */
-  const b=simonBody,talks=simonSays();
+  const talks=simonSays();
   b.talk=damp(b.talk,talks&&!RM?1:0,.03,dt);b.talkT+=dt;
   b.listen=damp(b.listen,FACE.simon.listening?1:0,.02,dt);
-  const br=RM?0:Math.sin(b.talkT*1.48)*.006;
-  J.spine.rotation.x=SIMON_POSE.spine.x-.03*b.listen+.03*b.talk+br*.5;
-  J.chest.rotation.x=SIMON_POSE.chest.x+br;
+  if(b.ges&&(b.ges.t+=dt)>=b.ges.dur){b.ges=null;b.grip.L=null;}
+  b.lean=damp(b.lean||0,RM?0:b.leanTo||0,.03,dt);if(b.gig>0)b.gig=Math.max(0,b.gig-dt/.95);
+  const br=(RM?0:Math.sin(b.talkT*1.48)*.006)+(b.gig>0?Math.sin(b.gig*Math.PI)*Math.sin(b.gig*27)*.022:0)-.02*(FACE.simon.inh||0);
+  J.spine.rotation.x=SIMON_POSE.spine.x-.03*b.listen+.03*b.talk+br*.5+b.lean*.45;
+  J.spine.rotation.y=op;
+  J.chest.rotation.x=SIMON_POSE.chest.x+br+b.lean*.55;
+  J.neck.rotation.x-=b.lean*.5;J.head.rotation.x-=b.lean*.3;
   J.head.rotation.z+=.055*b.listen;J.neck.rotation.z+=.02*b.listen;
   legsReach(b,1);
   handsLayer(b,b.talkT,dt);
@@ -25702,8 +25976,9 @@ const promptEl=document.getElementById("prompt");
 const subsEl=document.getElementById("subs");
 let cues=[],cueIdx=-1;
 const CUE_BREATH=8;
-function buildCues(text,duration){
+function buildCues(text,duration,at){
   const parts=text.match(/[^.!?…]+[.!?…]+["']?|\S[^.!?…]*$/g)||[text];
+  if(at&&at.length===parts.length)return parts.map((p,i)=>({start:i?at[i]:0,end:i<parts.length-1?at[i+1]:duration,text:p.trim()}));      /* known, not guessed: TIMES */
   const last=parts.length-1,w=(p,i)=>p.length+(i<last?CUE_BREATH:0);
   const total=parts.reduce((a,p,i)=>a+w(p,i),0)||1;
   let acc=0;
@@ -25784,8 +26059,16 @@ const FACE=(function(){
     acknowledge:{browL:.45,browR:.42,cornerL:.32,cornerR:.3,cheek:.15},
     listening:{cornerL:.18,cornerR:.16,browL:.1,browR:.08,headZ:.03},
     /* Simon, between two answers (audit 184): his face used to fall back to nothing */
-    kindly:{cornerL:.34,cornerR:.29,cheek:.24,browL:.12,browR:.09,squint:.05,eyeL:.18,eyeR:.15,dimpleL:.2,headZ:.03}
+    kindly:{cornerL:.34,cornerR:.29,cheek:.24,browL:.12,browR:.09,squint:.05,eyeL:.18,eyeR:.15,dimpleL:.2,headZ:.03},
+    /* the exchange (dialogue audit, lot 5): two more ways to listen, a doubt before a hard question, a thing one did not expect */
+    hearAmused:{cornerL:.52,cornerR:.34,cheek:.34,browL:.16,browR:.06,squint:.12,eyeL:.3,eyeR:.18,dimpleL:.45,headZ:.05},
+    hearCurious:{cornerL:.14,cornerR:.12,browL:.38,browR:.30,browIn:.15,headZ:.06,headX:.015,squint:-.02},
+    sceptical:{browL:.62,browR:-.14,squint:.2,cornerL:-.12,cornerR:.14,press:.22,chin:.3,headZ:.09,headX:.02,eyeR:.25},
+    surprised:{browL:.86,browR:.82,squint:-.22,jaw:.16,cornerL:.22,cornerR:.18,headX:-.055,flare:.2}
   };
+  /* A face does not change all at once: the eyes first, the brows a moment later,
+     the mouth last. Seconds each part waits before it follows. */
+  const LATE={browL:.07,browR:.09,browIn:.07,furrow:.08,cornerL:.18,cornerR:.21,cheek:.2,dimpleL:.22,dimpleR:.22,nose:.2,chin:.2,press:.14,jaw:.12};
   /* THE VISEMES: jaw, round, wide, press, lowerUp (f/v: the lower lip
      under the upper teeth), upperUp (the upper lip off the teeth). */
   const VIS={
@@ -25812,6 +26095,7 @@ const FACE=(function(){
      beat's own time 0..1; the shapes are what a head does — down fast,
      back slowly. All amplitudes are scaled by the performer's motion. */
   const BEATS={
+    yes:{dur:1.05,fn:(k,o,a)=>{o.headX+=a*.085*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.05)),.7)*(.55-.45*Math.cos(k*Math.PI*4))*(1-.45*k);}},      /* I follow you: down, and once more, smaller */
     nod:{dur:.42,fn:(k,o,a)=>{o.headX+=a*.045*Math.sin(Math.PI*Math.pow(k,.7));}},
     brow:{dur:.38,fn:(k,o,a)=>{const p=k<.25?k/.25:1-(k-.25)/.75;o.browL+=a*.5*p;o.browR+=a*.45*p;}},
     nodBrow:{dur:.46,fn:(k,o,a)=>{const p=Math.sin(Math.PI*Math.pow(k,.7));o.headX+=a*.04*p;o.browL+=a*.4*p;o.browR+=a*.38*p;}},
@@ -26060,7 +26344,10 @@ const FACE=(function(){
   Performer.prototype.stop=function(){
     if(!this.active)return;
     this.active=false;this.held=1.4;
+    if(this.calm){this.away.until=0;this.blink();}      /* the idea is out: a blink, and the eyes are the other's */
   };
+  /* the breath taken before speaking: .45 s, lips parted, the head up a hair */
+  Performer.prototype.inhale=function(){this.inhT=0;};
   /* the browser voice tells us which word it is on (charIndex within
      the sentence it was handed); find that sentence in the score */
   Performer.prototype.mark=function(sentence,charIndex){
@@ -26077,7 +26364,7 @@ const FACE=(function(){
   Performer.prototype.react=function(name,dur){
     if(!EXPR[name])return;
     this.react_={pose:EXPR[name],t:0,dur:dur||1.2};
-    this.beat(BEAT_OF[name]?BEAT_OF[name][0]:"nod",1);
+    if(!this.calm)this.beat(BEAT_OF[name]?BEAT_OF[name][0]:"nod",1);
   };
   Performer.prototype.beat=function(type,amp){
     const B=BEATS[type];if(!B)return;
@@ -26092,6 +26379,11 @@ const FACE=(function(){
     const S=this.src,sc=this.score;
     if(S.audio){
       const el=S.audio,D=el.duration;
+      if(D&&S.cut&&S.cut.length===sc.sents.length){      /* each sentence where it was really said (TIMES); .24, the breath before the next */
+        const A=S.cut,t=el.currentTime+.03;let i=0;while(i<A.length-1&&t>=A[i+1])i++;
+        const s=sc.sents[i],e=i<A.length-1?A[i+1]-.24:D-.10,k=(t-A[i])/Math.max(.2,e-A[i]);
+        return k<1?s.w0+k*(s.w1-3-s.w0):Math.min(s.w1-.01,s.w1-3+(t-e)*9);
+      }
       if(D&&isFinite(D)&&D>0){
         const lead=.12,tail=.28,span=Math.max(.5,D-lead-tail);
         const t=el.currentTime-lead+this.offset;
@@ -26132,7 +26424,7 @@ const FACE=(function(){
       let af=null;
       if(this.src.audio&&io&&io.analyser){
         this.feel.read(io.analyser,io.data,io.sampleRate||44100,dt);af=this.feel;
-        if(af.onset)this.realign(w);
+        if(af.onset&&!this.src.cut)this.realign(w);
       }
       if(w<0)w=0;
       this.w=w;
@@ -26196,8 +26488,11 @@ const FACE=(function(){
       pose=this.lastPose||pose;tint=this.lastTint||null;
     }else if(this.listening){pose=EXPR[this.ears];}
     if(this.active&&sentence){this.lastPose=pose;this.lastTint=tint;}
+    if(pose!==this.poseN){this.poseO=this.poseN||pose;this.poseN=pose;this.poseT=t;}
+    const age=t-(this.poseT||0);
     for(const p of PARAMS){
-      let v=(pose[p]||0);
+      const late=LATE[p]||0;
+      let v=((age<late?this.poseO:pose)[p]||0);
       if(tint)v=v*.75+(tint[p]||0)*.35;
       v*=this.jit?this.jit[p]:1;
       const base=EXPR[this.base]||{};
@@ -26207,9 +26502,9 @@ const FACE=(function(){
     /* a reaction on top */
     if(this.react_){
       const r=this.react_;r.t+=dt;
-      const k=r.t/r.dur,env2=k<.2?k/.2:k>.6?Math.max(0,1-(k-.6)/.4):1;
-      if(k>=1)this.react_=null;
-      else for(const p in r.pose)this.tgtA[p]+=r.pose[p]*env2*exprK;
+      const env2=k=>k<=0?0:k<.2?k/.2:k>.6?Math.max(0,1-(k-.6)/.4):1;
+      if(r.t>=r.dur+.22)this.react_=null;
+      else for(const p in r.pose)this.tgtA[p]+=r.pose[p]*env2((r.t-(LATE[p]||0))/r.dur)*exprK;
     }
     /* the crossfade: a smile arrives in ~.3 s and leaves in ~.8 s */
     for(const p of PARAMS){
@@ -26234,6 +26529,12 @@ const FACE=(function(){
       o._side=e.side;e.B.fn(k,o,e.amp*(mot||(RM?.0:1)));
     }
     delete o._side;
+    /* a question ends in the brows, not in the voice alone; and the head comes forward for the answer */
+    const qs=sentence&&sentence.question&&this.src.mood?smooth01(.40,.85,(this.w-sentence.w0)/Math.max(1,sentence.w1-3-sentence.w0)):0;
+    this.ask=(this.ask||0)+(qs-(this.ask||0))*Math.min(1,dt/(qs>(this.ask||0)?.10:.35));
+    if(this.ask>.01){o.browL+=.42*this.ask;o.browR+=.38*this.ask;o.headX-=.03*this.ask*mot;}
+    this.inh=0;
+    if(this.inhT!==undefined&&this.inhT<.45){this.inhT+=dt;const k=this.inh=Math.sin(Math.PI*Math.min(1,this.inhT/.45));if(!this.active)o.jaw=Math.max(o.jaw,.13*k);o.headX-=.018*k*mot;o.flare+=.35*k;}
     /* ── micro layer ── */
     /* blinks: every ~3.5 s talking, ~4.5 s listening, a double now and
        then; closing takes 70 ms, opening 130 */
@@ -26262,14 +26563,14 @@ const FACE=(function(){
     else if(this.away.until>0&&this.away.until<=t){this.away.until=0;if(Math.random()<.8)this.blink();}
     o.gazeX+=this.sacc.x;o.gazeY+=this.sacc.y;
     /* the drift: a head is never still, a brow never flat */
-    const dr=(this.active?1:.7)*mot;
+    const dr=(this.active?1:this.calm?.35:.7)*mot;      /* in an exchange whoever listens keeps still: what moves then means something */
     o.headX+=fbm1(t,.35,this.seed)*.011*dr;
     o.headY+=fbm1(t,.27,this.seed+3)*.014*dr+this.turn*mot;
     o.headZ+=fbm1(t,.22,this.seed+7)*.009*dr;
     o.browL+=fbm1(t,.5,this.seed+11)*.045;o.browR+=fbm1(t,.47,this.seed+17)*.045;
     o.cornerL+=fbm1(t,.3,this.seed+23)*.03;o.cornerR+=fbm1(t,.33,this.seed+29)*.03;
     /* listening: a small "go on" every few seconds */
-    if(!this.active&&this.listening&&mot){
+    if(!this.active&&this.listening&&mot&&!this.calm){      /* in an exchange the nods are placed (sceneTick) */
       this.nodT-=dt;
       if(this.nodT<=0){
         this.nodT=jit(this.nodEvery,.5);this.beat(Math.random()<.7?"nod":"tilt",.5);
@@ -26304,6 +26605,11 @@ const FACE=(function(){
       this.away.x=side*(.18+R()*.1);this.away.y=.1+R()*.08;
       this.away.until=now+.55+R()*.7;
       this.turn=side*.03;
+    }else if(cue<0&&this.calm){
+      /* whoever speaks looks away for his words and comes back for the point: in
+         the middle of an answer, sometimes as it starts, never on its last sentence */
+      const S=this.score.sents,i=S.indexOf(s);this.away.until=0;
+      if(i<S.length-1&&R()<(i?.65:.35)){this.away.x=(R()<.5?-1:1)*(.10+R()*.09);this.away.y=R()<.6?-.10+R()*.04:.05;this.away.until=now+.4+R()*.5;}
     }else if(!cue&&s.intent==="attentive"&&R()<.3){
       const side=R()<.5?-1:1;
       this.away.x=side*(.12+R()*.08);this.away.y=.02;
@@ -26380,7 +26686,16 @@ const FACE=(function(){
    holds. The AudioContext resumes on the
    enter-button click, the required user gesture. */
 let lipCtx=null,lipAnalyser=null,lipData=null,jawOpen=0,lipGain=null,audioRouted=false;
-function attachAnalyser(el){
+/* two people, two places: the visitor a little to the left, Simon a little to the
+   right, as every shot of the table has them. .22: on a phone's one speaker nothing
+   is lost */
+const SIDES={};
+function sideOf(who){
+  if(!who||!lipCtx.createStereoPanner)return lipGain;
+  if(!SIDES[who]){const p=SIDES[who]=lipCtx.createStereoPanner();p.pan.value=who==="v"?-.22:.22;p.connect(lipGain);}
+  return SIDES[who];
+}
+function attachAnalyser(el,who){
   if(!lipCtx)lipCtx=new (window.AudioContext||window.webkitAudioContext)();
   if(lipCtx.state==="suspended")lipCtx.resume();
   if(!lipGain){                       /* one master gain for the page */
@@ -26401,7 +26716,7 @@ function attachAnalyser(el){
      moves his mouth and the subtitles still run — he is talking, you
      just cannot hear him. Cutting the element instead would freeze his
      jaw and make the whole café look broken. */
-  lipAnalyser.connect(lipGain);
+  lipAnalyser.connect(sideOf(who));
 }
 
 /* ---------------- MUTE ----------------
@@ -26433,8 +26748,8 @@ function applyMute(){
   }
   if(muteBtn){
     muteBtn.setAttribute("aria-pressed",muted?"true":"false");
-    muteBtn.setAttribute("aria-label",muted?"Unmute Simon's voice":"Mute Simon's voice");
-    muteBtn.title=(muted?"Unmute the voice":"Mute the voice")+" (M)";
+    muteBtn.setAttribute("aria-label",muted?"Unmute the voices":"Mute the voices");
+    muteBtn.title=(muted?"Unmute the voices":"Mute the voices")+" (M)";
   }
 }
 function setMuted(v){
@@ -26500,7 +26815,7 @@ function nextClip(){
   const d=chainEnd;chainEnd=null;
   if(d)d();
 }
-function abortChain(){chain=[];chainEnd=null;if(ACT){clearTimeout(ACT.timer);ACT=null;}}
+function abortChain(){chain=[];chainEnd=null;STAGE.q.length=0;if(ACT){clearTimeout(ACT.timer);ACT=null;}}
 
 /* ---- the scene ---- (SCENES)
    A small stage manager: a list of lines, and for each one an actor, a silence,
@@ -26520,7 +26835,7 @@ const sceneOf=key=>STAGED&&SCENES[key]||null;
 /* what a clip carries of silence at both ends (.07-.10 before, .06-.12 after,
    measured): the script counts silences as they are heard. END: the picture
    holds a moment on the last word before the questions come back */
-const CLIP_AIR=.17,SCENE_END=.8;
+const CLIP_AIR=.17,SCENE_END=1.1;
 /* the camera turns to whoever is about to speak, and it gets there first: .25 s
    after the last word, or halfway through a shorter silence. We see him take the
    question before he answers it. A cut on the first word is late, and the ear
@@ -26533,34 +26848,111 @@ function sceneLines(key){
     return l.pick[PICKED[key]=n];
   });
 }
+/* ---- WHAT THEY DO WHILE THEY TALK ---- (dialogue audit, lot 5)
+   The lines say who speaks; this says what goes with it: the nod after an idea
+   and not at random, the hand on its word, the eyes on what is shown, the laugh
+   once the joke is out, a posture that changes once a topic and that the other
+   takes up a few seconds later. STAGE: what Simon (s) and the visitor (v) look
+   at that is not each other, and for how long yet. Everything goes through
+   `soon`, on the picture's clock, and a line that is cut takes it all with it. */
+const STAGE={s:0,v:0,to:null,at:null,down:0,q:[],mur:-99,idle:5,turn:0},SHEET=[0,.81,.02],STREET_AT=[-3.2,1.35,-.2];
+const actor=w=>w==="v"?castFace(guest)||NOBODY:FACE.simon,bodyOf=w=>w==="v"?guest:simonBody||{};
+function soon(s,fn){if(!RM)STAGE.q.push([s,fn]);}
+function feel(w,rx){
+  soon(.16,()=>{
+    actor(w).react(rx==="laugh"?"laugh":rx==="surprise"?"surprised":"amused",rx==="laugh"?.95:1.25);
+    if(rx==="laugh")bodyOf(w).gig=1;
+    if(rx==="surprise"){const b=bodyOf(w),was=b.leanTo||0;b.leanTo=was-.06;soon(1.1,()=>{b.leanTo=was;});}
+  });
+}
+/* he shows it: his eyes go with the hand, the visitor's a fifth of a second later,
+   and the block of the resume lights up under his finger, not at the click */
+function showSheet(key){
+  STAGE.to=SHEET;STAGE.s=1.0;
+  soon(.2,()=>{STAGE.at={obj:paper};STAGE.v=1.5;});
+  if(current!==key)soon(.4,()=>{if(ACT&&ACT.key===key&&TALK.tier1.some(o=>o[0]===key)){current=key;drawResume();}});
+}
+function wordAt(l,sc,w){const i=l.text.search(new RegExp("\\b"+w+"\\b"));for(const u of sc.units)if(u.at>=i)return u.w0;return 0;}
+/* four ways of being asked something */
+const TAKEN=[()=>FACE.simon.react("warm",1.5),()=>{STAGE.to=SHEET;STAGE.s=.8;},()=>{simonBody&&(simonBody.leanTo=.05);FACE.simon.react("attentive",1.4);},()=>FACE.simon.react("acknowledge",1.2)];
+let takenN=Math.random()*4|0;
+function stageTick(dt){
+  const S=STAGE,sim=FACE.simon,P=castFace(guest)||NOBODY,A=ACT;
+  if(S.s>0)S.s-=dt;if(S.v>0)S.v-=dt;
+  sim.calm=P.calm=!!A&&!RM;
+  if(RM){S.q.length=0;return;}
+  for(let i=S.q.length-1;i>=0;i--)if((S.q[i][0]-=dt)<=0)S.q.splice(i,1)[0][1]();
+  if(!A){
+    /* between two topics: a look at the street, a smile at the other. Nothing is waited for, the menu is there */
+    if(talkOpen&&!speaking&&guest.state==="seated"&&!reading&&(S.idle-=dt)<=0){
+      S.idle=6+Math.random()*6;const r=Math.random();
+      if(r<.35){S.to=STREET_AT;S.s=1.3+Math.random();}
+      else if(r<.6){S.at={pos:STREET_AT};S.v=1.3+Math.random();}
+      else{sim.react("warm",1.6);soon(.5,()=>P.react("warm",1.5));}
+    }
+    return;
+  }
+  const l=A.lines[A.i];if(!speaking||!l||!talker.score||!talker.active)return;
+  const me=talker===sim,L=me?P:sim;
+  if(A.on!==l){
+    A.on=l;A.si=0;A.nods=0;A.did=0;
+    /* what he listens with: amused, curious or kind, as he is being spoken to */
+    L.ears=l.mood[0]==="amused"?"hearAmused":/attentive|thoughtful|sceptical/.test(l.mood[0])?"hearCurious":me?"listening":"kindly";
+  }
+  if(talker.lastSi>A.si){
+    A.si=talker.lastSi;
+    if(A.nods<2&&(A.nods===0||Math.random()<.5)){A.nods++;soon(.1+Math.random()*.2,()=>L.beat("yes",.75+Math.random()*.4));}
+    if(me&&talker.score.sents.length>2&&A.si===talker.score.sents.length-1&&S.mur+12<clock.elapsedTime&&A.i>1&&!l.rx){S.mur=clock.elapsedTime;murmur();}
+  }
+  if(me&&l.do&&A.did<l.do.length){
+    const d=l.do[A.did];if(talker.w>=wordAt(l,talker.score,d[1])-2.7){A.did++;handDo(d[0]);if(d[0]==="cv")showSheet(A.key);}
+  }
+}
 function playScene(key,done){
   const lines=sceneLines(key);
   /* asked twice: he says so, once the question is out */
   if(heard.has(key))lines.splice(1,0,{who:"s",key:"reclick",cam:"soloS",gap:.4,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick});
   /* all of it now, inside the click: loaded, and where there is no graph allowed to play (primeClips) */
-  if(canTake())lines.forEach(l=>loadTake(clipOf(l.key)).catch(()=>{}));
+  if(canTake())lines.map(l=>l.key).concat("x_mm1","x_mm2","x_mm3").forEach(k=>loadTake(clipOf(k)).catch(()=>{}));
   else lines.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});
   /* an iPhone with its side switch on silent cuts what comes from memory and not
      an element: he pressed a question, it is meant to be heard (the page has its
      own mute) */
   try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(_){}
   const A=ACT={key,lines,i:-1,cam:lines[0].cam,who:"v",timer:0,done};
+  if(!RM){
+    takenN=(takenN+1)%TAKEN.length;soon(.45,TAKEN[takenN]);
+    /* once a topic he changes how he sits, forward or back, and the visitor ends up sitting the same way */
+    A.sway=3+(Math.random()*2|0)*2;
+  }
   sceneLine(A);                                       /* the first one IS the click */
 }
 function sceneLine(A){
   clearTimeout(A.timer);
   const l=A.lines[++A.i];
-  if(!l){A.timer=setTimeout(()=>{if(ACT!==A)return;ACT=null;A.done();},SCENE_END*1000);return;}
+  if(!l){
+    const e=A.lines[A.i-1];if(e.rx)feel(e.who==="v"?"s":"v",e.rx);
+    soon(.45,()=>{actor("v").react("warm",1.3);actor("s").react("warm",1.3);});        /* a second in each other's eyes before the questions come back */
+    A.timer=setTimeout(()=>{if(ACT!==A)return;ACT=null;A.done();},SCENE_END*1000);return;}
+  if(A.i===A.sway){
+    const b=bodyOf("s"),to=(b.leanTo||0)>0?-.045:.075;soon(.3,()=>{b.leanTo=to;});
+    soon(2.6+Math.random()*1.4,()=>{guest.leanTo=to>0?.07:-.02;});
+  }
   const film=()=>{if(ACT===A){A.cam=l.cam;A.who=l.who;}};
   const say=()=>{
     if(ACT!==A)return;
     film();cueWho=l.who;
     const at=acrossOf(l.cam,l.who==="v"?GUEST_SIT.x:0,l.who==="v"?GUEST_SIT.z:-1.08);
     subsEl.style.setProperty("--at",(100*Math.max(.30,Math.min(.70,at))).toFixed(1)+"%");
+    const n=A.lines[A.i+1];l.early=n?Math.max(0,CLIP_AIR-n.gap):0;
     speak(l.text,l.key,l);
   };
   if(!A.i){say();return;}
-  if(l.take)(l.who==="v"?castFace(guest)||NOBODY:FACE.simon).react(l.take,Math.max(.9,l.gap+.5));
+  /* what the last line did to whoever listened, a fifth of a second after it; else the face the next one starts with */
+  const was=A.lines[A.i-1],P=actor(l.who);
+  if(was.rx&&was.who!==l.who)feel(l.who,was.rx);
+  else if(l.take)P.react(l.take,Math.max(.9,l.gap+.5));
+  if(l.gap>=.35)soon(l.gap-.33,()=>P.inhale());
   setTimeout(film,Math.max(0,Math.min(CUT_AT,l.gap/2)-.1)*1000);       /* .1: what the clip that just ended carries of silence */
   A.timer=setTimeout(say,Math.max(0,l.gap-CLIP_AIR)*1000);
 }
@@ -26629,6 +27021,9 @@ function takePrimed(k){
    heard 1 s, and the mouth was that far ahead of the voice. Decoded in memory
    the same clip starts on the sample, in every browser, and needs no priming:
    the context was woken by the click.
+   early: the next line comes on top of the last word (a gap shorter than the air
+   round the clips, CLIP_AIR). The line is over that much sooner for everybody, and
+   its sound finishes by itself.
    A Take is what speak() expects of an element, no more: play, pause,
    currentTime, duration, ended, onended, `loadedmetadata`, `timeupdate`. Only the
    lines of a scene go through it. No AudioContext: the element, primed, as before. */
@@ -26643,24 +27038,51 @@ function loadTake(f){
   p.catch(()=>{TAKES.delete(f);});
   return p;
 }
-class Take{
-  constructor(f){this.src=f;this.out=lipCtx.createGain();this.readyState=0;this.duration=NaN;this.ended=false;this.muted=false;this.t0=-1;this.on={};}
+class Clip{
+  constructor(){this.duration=NaN;this.ended=false;this.muted=false;this.t0=-1;this.on={};}
   addEventListener(n,fn){(this.on[n]=this.on[n]||[]).push(fn);}
   tell(n){(this.on[n]||[]).forEach(fn=>fn());}
+  begin(){this.beat=setInterval(()=>this.tell("timeupdate"),60);this.tell("playing");this.tell("timeupdate");}
+  over(){if(this.ended||this.dead)return;clearInterval(this.beat);this.ended=true;if(this.onended)this.onended();}
+  pause(){if(this.ended)return;this.dead=true;clearInterval(this.beat);clearTimeout(this.end);}
+}
+/* a line with no sound (the network gone, a browser without the means): its words,
+   its face and its time, in silence. The browser's own voice would put two robots at
+   the table, and not the same two from one line to the next */
+class Hush extends Clip{
+  constructor(text,at){super();this.readyState=4;const s=text.split(/(?<=[.?!])\s+/);this.duration=at&&at.length>1?at[at.length-1]+s[s.length-1].length*.062+.35:text.length*.062+.4;}
+  get currentTime(){return this.t0<0?0:Math.min(this.duration,(performance.now()-this.t0)/1000);}
+  play(){this.t0=performance.now();this.end=setTimeout(()=>this.over(),this.duration*1000);this.begin();return Promise.resolve();}
+}
+class Take extends Clip{
+  constructor(f,who,early){super();this.src=f;this.who=who;this.early=early||0;this.out=lipCtx.createGain();this.readyState=0;}
   get currentTime(){return this.t0<0?0:Math.min(this.duration,Math.max(0,lipCtx.currentTime-this.t0));}
   play(){
     return loadTake(this.src).then(b=>{
       if(this.dead)return;
       this.duration=b.duration;this.readyState=4;this.tell("loadedmetadata");
       const n=this.node=lipCtx.createBufferSource();n.buffer=b;n.connect(this.out);
-      n.onended=()=>{clearInterval(this.beat);if(this.dead)return;this.ended=true;if(this.onended)this.onended();};
+      n.onended=()=>this.over();
+      if(this.early)this.end=setTimeout(()=>{if(this.dead)return;this.out.disconnect();this.out.connect(sideOf(this.who));this.over();},(b.duration-this.early)*1000);
       if(lipCtx.state!=="running")lipCtx.resume();
       this.t0=lipCtx.currentTime;n.start();
       TAKES.delete(this.src);                        /* ten topics decoded are 100 MB: a line is let go as it is said */
-      this.beat=setInterval(()=>this.tell("timeupdate"),60);this.tell("playing");this.tell("timeupdate");
+      this.begin();
     });
   }
-  pause(){this.dead=true;clearInterval(this.beat);if(this.node)try{this.node.stop();}catch(_){}}
+  pause(){if(this.ended)return;super.pause();if(this.node)try{this.node.stop();}catch(_){}}
+}
+/* THE SMALL WORDS OF WHOEVER LISTENS, under the other's voice: 12 dB lower, three of
+   them in turn, never closer than twelve seconds (sceneTick says when) */
+let murN=Math.random()*3|0;
+function murmur(){
+  if(!canTake())return;
+  const k="x_mm"+(1+(murN=(murN+1)%3)),A=ACT;
+  loadTake(clipOf(k)).then(b=>{
+    if(ACT!==A||!simonSays())return;
+    const n=lipCtx.createBufferSource(),g=lipCtx.createGain();g.gain.value=.25;n.buffer=b;n.connect(g);g.connect(sideOf("v"));n.start();
+    const P=castFace(guest);if(P&&!RM){P.start(BITS[k].text,{duration:b.duration,mood:["attentive"]});guest.murT=b.duration;}
+  }).catch(()=>{});
 }
 /* the questions on the menu, ready before the finger: the first line has no
    silence to load in. What a skipped topic left behind goes */
@@ -26678,7 +27100,8 @@ function playSection(key){
   const scene2=sceneOf(key),b2=scene2&&talkOpen?talkOpts.querySelector('[data-k="'+key+'"] .tlbl'):null;
   const from=b2&&(b2.offsetWidth?b2:b2.parentNode).getBoundingClientRect();      /* a topic already heard shows its word, not the question */
   if(!scene2)FACE.simon.react("acknowledge",1.1);  /* "sure" — brows up, a nod, before the line; in a scene he has not been asked yet */
-  current=key;drawResume();          /* the sheet lights the matching block */
+  /* the sheet lights the matching block; in a scene that shows it, when he shows it (showSheet) */
+  current=scene2&&!RM&&scene2.some(l=>l.see==="cv")?null:key;drawResume();
   promptEl.style.display="none";
   /* Fires before the audio chain starts, and covers the keyboard shortcuts too — every way
      of choosing a section goes through playSection. */
@@ -26902,10 +27325,8 @@ sheetXEl.addEventListener("click",()=>{
   if(!reading)return;
   abortChain();stopSpeaking();endReading();
 });
-function bestVoice(code,guestV){       /* guestV: the visitor's, a woman or a man, and not Simon's */
-  const vs=speechSynthesis.getVoices(),sh=code.slice(0,2),
-    mine=guestV&&bestVoice(code),fem=guestV&&guest.rig.opts&&guest.rig.opts.fem,
-    SHE=/\bfemale|samantha|karen|moira|tessa|serena|kate|susan|zira|hazel|fiona|victoria|sonia|libby|jenny|aria|martha|catherine/,HE=/\bmale|daniel|george|ryan|thomas|david|mark|alex|arthur|oliver|guy|gordon|rishi/;
+function bestVoice(code){
+  const vs=speechSynthesis.getVoices(),sh=code.slice(0,2);
   const c=vs.filter(v=>v.lang.replace("_","-").toLowerCase().startsWith(sh));
   if(!c.length)return null;
   const sc=v=>{const n=v.name.toLowerCase();let s=0;
@@ -26914,7 +27335,6 @@ function bestVoice(code,guestV){       /* guestV: the visitor's, a woman or a ma
     if(n.includes("google"))s+=4;if(n.includes("siri"))s+=4;
     if(v.lang.replace("_","-").toLowerCase()===code.toLowerCase())s+=2;
     if(!v.localService)s+=1;
-    if(guestV)s+=(v===mine?-40:0)+((fem?SHE:HE).test(n)?20:0)-((fem?HE:SHE).test(n)?20:0);
     return s;};
   return c.sort((a,b)=>sc(b)-sc(a))[0];
 }
@@ -26922,11 +27342,10 @@ function ttsStart(text,gen){
   if(gen===undefined)gen=speechGen;
   if(!("speechSynthesis"in window)){endSpeech();return;}
   const code="en-GB";
-  const his=talker!==FACE.simon,v=bestVoice(code,his)||bestVoice("en",his);
+  const v=bestVoice(code)||bestVoice("en");
   ttsCode=code;ttsVoice=v;
   queue=text.match(/[^.!?…]+[.!?…]+["']?|\S[^.!?…]*$/g)||[text];
-  const D=ACT&&ACT.lines[ACT.i];
-  talker.start(text,{tts:true,mood:D&&D.mood,look:D&&D.look});          /* no recording: the words mark the time */
+  talker.start(text,{tts:true});          /* no recording: the words mark the time */
   next(code,v,gen);
 }
 /* Resume the caption chain after a mute interrupted an utterance.
@@ -26950,18 +27369,27 @@ function speak(text,key,line){
   talker=line&&line.who==="v"?castFace(guest)||NOBODY:FACE.simon;
   const gen=++speechGen;
   const f=key&&clipOf(key);
-  if(f){
-    audioEl=line&&canTake()?new Take(f):takePrimed(key)||new Audio(f);
-    try{attachAnalyser(audioEl);audioRouted=true;}catch(_){lipAnalyser=null;audioRouted=false;}
+  if(f){playClip(line&&canTake()?new Take(f,line.who,line.early):takePrimed(key)||new Audio(f),text,line,gen);return;}
+  ttsStart(text,gen);
+}
+const atOf=l=>{const t=TIMES[l.key];return !t?null:Array.isArray(t)?t:t[guest.rig.opts&&guest.rig.opts.fem?"f":"m"];};
+function playClip(clip,text,line,gen){
+    audioEl=clip;
+    const at=line&&atOf(line);
+    /* no sound to be had. In a scene, silence (Hush); on his own, the browser's voice */
+    const lost=()=>{if(gen!==speechGen||audioEl!==clip)return;clearCues();
+      if(line){if(!(clip instanceof Hush))playClip(new Hush(text,at),text,line,gen);}
+      else{audioEl=null;ttsStart(text,gen);}};
+    try{attachAnalyser(audioEl,line&&line.who);audioRouted=true;}catch(_){lipAnalyser=null;audioRouted=false;}
     applyMute();
-    talker.start(text,{audio:audioEl,mood:line&&line.mood,look:line&&line.look});     /* the face reads the line with him */
-    if(audioEl.readyState>=1&&audioEl.duration)cues=buildCues(text,audioEl.duration);
+    talker.start(text,{audio:audioEl,cut:at,mood:line&&line.mood,look:line&&line.look});     /* the face reads the line with him */
+    if(audioEl.readyState>=1&&audioEl.duration)cues=buildCues(text,audioEl.duration,at);
     else audioEl.addEventListener("loadedmetadata",()=>{
       /* gen-guarded like every other callback: a replaced clip's late
          metadata used to rewrite the LIVE line's cue track with its own
          text — ghost subtitles over whatever came next */
       if(gen!==speechGen||!audioEl)return;
-      cues=buildCues(text,audioEl.duration||1);
+      cues=buildCues(text,audioEl.duration||1,at);
     });
     audioEl.addEventListener("timeupdate",()=>{
       if(gen!==speechGen||!audioEl)return;
@@ -26973,7 +27401,7 @@ function speak(text,key,line){
       if(i!==cueIdx){cueIdx=i;showCue(i>=0?cues[i].text:"");}
     });
     audioEl.onended=()=>{if(gen!==speechGen)return;endSpeech(true);};   /* played through */
-    audioEl.onerror=()=>{if(gen!==speechGen)return;audioEl=null;clearCues();ttsStart(text,gen);};
+    audioEl.onerror=lost;
     /* the hush can land while play() is still pending (the mp3 is on the
        wire): pause() before playback has actually started is a no-op,
        and the clip would rise from the dead seconds later, orphaned and
@@ -26981,10 +27409,7 @@ function speak(text,key,line){
        the generation on arrival and re-kills the element itself. */
     const el=audioEl;
     el.play().then(()=>{if(gen!==speechGen)el.pause();})
-      .catch(()=>{if(gen!==speechGen)return;audioEl=null;clearCues();ttsStart(text,gen);});
-    return;
-  }
-  ttsStart(text,gen);
+      .catch(lost);
 }
 function next(code,v,gen){
   ttsTimer=0;                                     /* this IS the pending sentence */
@@ -27136,7 +27561,7 @@ const HOWTO={
      pitch:"<b>Product Manager in private banking, Brussels.</b><br>This café is my resume. How would you like to visit it?",
      sit:["☕ Sit down with me","I tell you my resume out loud, topic by topic. About 7 minutes, and you can skip."],
      look:["🚶 Explore the café","My jobs, my diplomas and my projects are on the walls. Open what you like, then ask me about it."],
-     sound:"🔊 Best with the sound on. My words, an AI voice, always subtitled.",
+     sound:"🔊 Best with the sound on. A written conversation, AI voices, always subtitled.",
      pdf:"Just the resume (PDF)",
      more:"How the café works",
      help:{title:"How the café works",
@@ -27150,13 +27575,13 @@ const HOWTO={
             "🖱️ Drag to look around · scroll to zoom · hold Shift to run",
             "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up and I fill in the gaps",
             "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
-            "🔊 My words, an AI voice — turn your sound on (space hushes me)",
+            "🔊 A written conversation, AI voices — turn your sound on (space hushes us)",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            stepsTouch:["👆 Tap the floor and he walks there — have a wander, the place is mine",
             "🤳 Drag a finger to look around the room",
             "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle — the resume comes up",
             "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
-            "🔊 My words, an AI voice — turn your sound on",
+            "🔊 A written conversation, AI voices — turn your sound on",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            go:"Take me to the chair",
            back:"Back to the café",
@@ -29003,13 +29428,16 @@ function animate(){
      the head takes the first 35° of it and the EYES cover the rest —
      eyes lead, head follows, the same rule the café's extras use. */
   const hasGuest=guest.state!=="off";
-  const tYaw=hasGuest?Math.atan2(guest.pos.x,guest.pos.z+1.08)
+  let tYaw=hasGuest?Math.atan2(guest.pos.x,guest.pos.z+1.08)
                      :Math.atan2(camera.position.x,camera.position.z+1.08);
   const tgtY=hasGuest?(guest.state==="walk"?1.5:1.34):camera.position.y;
-  const tPit=Math.atan2(tgtY-SIMON_EYE_Y,
+  let tPit=Math.atan2(tgtY-SIMON_EYE_Y,
     Math.hypot(hasGuest?guest.pos.x:camera.position.x,
                (hasGuest?guest.pos.z:camera.position.z)+1.08));
-  simonLook=damp(simonLook,clampN(tYaw,.62),.055,dt);
+  const to=STAGE.s>0&&hasGuest?STAGE.to:null;                 /* the sheet he shows, the street he looks at (STAGE) */
+  if(to){tYaw=Math.atan2(to[0]-simonHead.position.x,to[2]-simonHead.position.z);tPit=Math.atan2(to[1]-SIMON_EYE_Y,Math.hypot(to[0]-simonHead.position.x,to[2]-simonHead.position.z));}
+  STAGE.down=damp(STAGE.down,to?Math.max(0,-tPit-.16)*.6:0,.07,dt);
+  simonLook=damp(simonLook,clampN(tYaw,.62),to?.10:.055,dt);
   simonHead.rotation.y=simonLook;
   /* the eye groups pivot on the eyeball centre, so only the pupil
      travels across the white — which is exactly how an eye reads */
@@ -29021,6 +29449,7 @@ function animate(){
      mapSimon and, should people.bin never arrive, to the old primitives
      here. The voice's own envelope and spectrum reach it through the
      analyser (the mute sits after it: silenced, he still talks). */
+  stageTick(dt);
   FACE.simon.listening=hasGuest&&guest.state!=="walk"&&!simonSays();
   FACE.simon.far=Math.max(.7,Math.hypot((hasGuest?guest.pos.x:camera.position.x)-simonHead.position.x,(hasGuest?guest.pos.z:camera.position.z)-simonHead.position.z));
   const fo=FACE.simon.tick(dt,t,simonSays()?voiceIn():null);
@@ -29033,7 +29462,7 @@ function animate(){
   }
   mouthMesh.scale.y=1+fo.jaw*3.2;
   mouthMesh.scale.x=1-fo.jaw*.15+fo.wide*.2-fo.round*.3;
-  simonHead.rotation.x=fo.headX;
+  simonHead.rotation.x=fo.headX+STAGE.down;
   simonHead.rotation.y+=fo.headY;
   simonHead.rotation.z+=fo.headZ;
   simonHead.position.y+=fo.jaw*.004;
