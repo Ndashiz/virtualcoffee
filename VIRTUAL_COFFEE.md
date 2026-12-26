@@ -1839,6 +1839,33 @@ Mesuré, chaque sujet joué en vrai dans Chrome : écart avec les silences écri
 dans les six cadres. WebKit : silences entendus à 0,12 s près au pire. Pas vérifié : un
 vrai téléphone, l'avis d'une oreille humaine.
 
+### La conversation répond au visiteur (2026-12-26, audit du dialogue, lots 4 à 8)
+
+- **Voix (lot 4).** 226 répliques, dites plus vite ou plus lentement selon l'intention. Le
+  début de chaque phrase est mesuré dans le fichier : sous-titre, visage et mains y sont
+  calés (de 0 à 20 ms). Chacun vient un peu de son côté, et celui qui écoute murmure.
+- **Jeu (lot 5).** Sept gestes accrochés à un mot, quatre expressions de plus, un regard
+  sur le CV quand on en parle, une ligne du CV qui s'éclaire. Celui qui écoute réagit
+  avant la fin de la phrase.
+- **Choix (lot 6).** L'accueil est un échange ; ce qui amène le visiteur règle l'ordre des
+  questions. Trois au plus à l'écran, avec la suite du sujet en premier. Trois réponses
+  possibles quand Simon demande quelque chose ; sans réponse, le personnage choisit après
+  7 s. « Next », « Stop », « You were saying? ». Simon remarque une hésitation, un départ,
+  un retour. La conversation peut se relire (« What was said »). Rien de tout cela n'est
+  envoyé : la mémoire est celle de l'onglet.
+- **Cadres et lumière (lot 7).** Un visage foncé se lisait mal devant la vitrine : son
+  renvoi de lumière monte un peu dans ses plans. Un premier réglage, plus fort, éclaircissait
+  la peau elle-même ; il a été écarté. Un échange se termine sur le plan à deux, où les
+  questions reviennent.
+- **Téléphone et confort (lot 8).** Sans le son, la question reste au-dessus de la réponse
+  et un silence s'écrit « … ». Animations réduites : le plan à deux, sans une coupe. Un
+  bouton qui vient d'apparaître refuse l'appui pendant 0,28 s.
+
+Écarté, et pourquoi : boire le café ou manger le croissant (le texte dit qu'ils sont
+décoratifs), le stylo, l'écho de la salle, une version courte de chaque sujet, une voix
+pour réagir à « Stop » (un regard suffit). Les compteurs de Jarvis ne connaissent pas
+encore les nouvelles questions. Pas vérifié : un vrai téléphone, une oreille humaine.
+
 ### Le visage suit la parole (2026-10-01)
 
 Jusqu'ici la voix ne bougeait qu'une chose : une mâchoire, à proportion du

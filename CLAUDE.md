@@ -1139,7 +1139,7 @@ mesh not in the repo — see `people/README.md`).
 - **Every topic is played by two people** (dialogue audit, lots 2 and 3, 2026-12-25).
   `SCENES[topic]` is the script: who, shot, silence before (as heard: `CLIP_AIR` is
   taken off), face in that silence, intention per sentence, look, hand; `pick` is the
-  visitor's answer, three to draw from. **Words and voice change together**:
+  visitor's answer, three for him to choose from. **Words and voice change together**:
   `test/talk-lines.json` says which words are in which clip and `node
   test/scene.test.js` compares (how to make a clip: README, "Scenes"). A visitor's line
   needs two, `audio/en/visitor/m/` and `f/`. **The camera shows whoever speaks**
@@ -1150,12 +1150,26 @@ mesh not in the repo — see `people/README.md`).
   false and `ACT` is not null. `simonSays()` / `guestSays()` say whose mouth, hands and
   ears. A line ends ONCE: `endSpeech()` moves `speechGen`, or the clip's own `ended`
   and the watchdog both start the next one. `tableShot()` picks the shot, hard cuts
-  only, no zoom; an upright phone uses the two solos, reduced motion keeps `gameplay`.
+  only, no zoom; an upright phone uses the two solos, reduced motion keeps `duo` from end
+  to end (`gameplay` on an upright phone).
   The lines are played from memory (`Take`, `loadTake`), not from an `<audio>`: in WebKit
   an element in the audio graph is heard .6 s late. Do not put them back on elements.
   A piece of chrome over the table must be in the list at the top of the canvas
   `pointerdown`, or pressing it also taps Simon. `?solo` is the interview as it was.
   `node tools/vues/scene.mjs OUT topic` plays it for real and times the silences.
+- **It is the visitor's turn too** (dialogue audit, lots 4 to 8, 2026-12-26). `TALKED` is
+  what has been said in this tab (never sent): topics, follow-ups, where he was cut off.
+  `nextAsks()` makes the menu from it, three questions at most; `MORE[topic].pN` are the
+  follow-ups, `BITS` the short lines around them (`x_…`). `ACT.wait` means Simon has asked
+  and the answers are on screen: after `CHOICE` seconds his character picks one. Leave a
+  scene through `nextLine()` or `hush()`, never by clearing `ACT`: `ACT.done` is what
+  brings the menu back. A side line said beside the open menu is a `QUIP`: `busy()` is
+  false for it. Buttons that have just appeared refuse a tap for .28 s (`settled()`).
+  `TIMES` holds the instant each sentence starts in its clip: face, hands and subtitle
+  use it, so it is written with the clips, not guessed. Gestures (`HANDS`), what a line
+  shows on the resume (`see`) and the listener's reactions (`rx`) hang on a **word** of
+  the line: change the word and the test says so. `CARD` lifts the visitor's darkest
+  skins in his own shots; more than .08 is another skin, not more light.
 - **The visitor's chair is `GUEST_SIT`, the ring on the floor `GUEST_SEAT`**, 8 cm
   apart: the walk aims at the second, the body sits on the first. His cup is
   `GUEST_CUP_AT`, in two places (the model's parts, the china).

@@ -51,18 +51,16 @@ clicked "Take a seat" believes he has one, so he looks at the room and never
 for a chair. The funnel to watch is `enter → section` in the Jarvis counters:
 both buttons count as `enter`.
 
-Sitting down raises the CV to near full-screen and he starts talking over it
-straight away — the line is the caption to what you are reading. It goes back
-down when he finishes, or the moment you click beside it or hit the ✕ riding
-its corner — no one is made to sit through the monologue — and the
-**dialogue box** opens down the left: five
-sections — work experience, education, skills, certifications, languages —
-each of which Simon talks you through out loud while he looks you in the eye —
-his words, read by a voice model (see "Voice"). A section you have heard right through keeps a green
-marker; ask for it again and he says so before repeating himself. Work
-experience has two openings and picks the one that fits what you have already
-heard. Once all five are done a **second tier** opens — off the clock, AI long
-term, why banking, how I built this — along with the wrap-up. The box carries
+Sitting down starts a conversation: Simon says two words of welcome, asks what brings
+you here, and your answer (one of three) decides which questions come first. The CV
+stays on the table; "See the resume" lifts it whenever you want. The **question box**
+sits at the bottom of the picture: three questions at most, in your own words, and
+"Something else…" for all nine subjects — work experience, education, skills,
+certifications, languages, then, once two have been heard, off the clock, AI long term,
+why banking, how I built this. Each is an exchange of about half a minute, subtitled,
+in voices read by a model (see "Voice"). A subject you have heard goes back to one word
+in the list; ask for it again and he says so before repeating himself. After four of
+them the goodbye is offered too. The box carries
 a permanent **Download the resume / LinkedIn** row from its
 first option: seeing the sheet again or keeping it must never be more than one
 tap away. On a touchscreen that tap opens the sheet full-screen in the readers'
@@ -449,9 +447,17 @@ fetch leaves the old cast in place.
   the croissant is decorative, the chair is version one. **The camera is on whoever
   speaks**, and turns to them in the silence before the first word: five fixed shots,
   hard cuts, no zoom, and on an upright phone one face at a time. The subtitles carry
-  a name. The silences are written and kept to a few milliseconds. Your answer to
-  Simon's question is drawn among three, and changes the next time. `?solo` gives the
+  a name. The silences are written and kept to a few milliseconds. `?solo` gives the
   old monologues. `node test/scene.test.js`, `node tools/vues/scene.mjs OUT [topic]`.
+- **You have a say in it** (2026-12-26). He asks what brings you here, and the questions
+  offered follow from it. Three at a time: what comes next on the subject, then the next
+  subjects; all nine are behind "Something else…". When he asks you something, you answer,
+  one of three; say nothing and your character does after seven seconds. **Next** (→, or a
+  tap on Simon) goes on to the next line, **Stop** (space) gives the questions back, and
+  "You were saying?" takes it up where it was cut. He notices when you hesitate, get up
+  or come back. A hidden tab waits. At the end: the resume, LinkedIn or goodbye, and
+  "What was said" keeps the conversation in writing, in this tab only. With the sound
+  off, your question stays above his answer and a silence shows as "…".
 - **Skin and light** (2026-12-23). Pores, a sheen on the forehead, the nose
   and the lips, matte cheeks, ears that glow against the bay. Everyone is lit
   by the light of the place they stand in, brighter on the street side, and
@@ -1672,8 +1678,10 @@ back, comes out falling: the pitch of its last word is raised by 2 to 3.5 semito
 than its neighbours. Level everything to the ear (K-weighted, voice on), not to the
 peak. "Read" in the present and "resume" are read wrong. A silence in the script is what
 is *heard*: the clips carry .17 s of air between them (`CLIP_AIR`), which is taken off.
-Clips made again under the same name after a release need `?v=2` in the loop under
-`SCENES`.
+Clips made again under the same name after a release need a new `?v=` in the loop under
+`SCENES` (2 now). Follow-ups are `<topic>_pNq` / `_pNa`, the short lines `x_…`. The pace
+follows the intention of the sentence, and `TIMES` (written with the clips, like
+`talk-lines.json`) says when each sentence starts: an estimate was up to .4 s off.
 
 The **v1 recordings are parked in `audio/en/v1/`** rather than deleted. They
 carry the older, shorter scripts under the same filenames: left where they
