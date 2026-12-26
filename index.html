@@ -27001,9 +27001,15 @@ const liveEl=document.getElementById("live"),tell=s=>{liveEl.textContent=s;};
    Where the script leaves the answer to the visitor (`pick`), the two of them
    hold and the menu shows the three things he could say. He takes one, or lets
    his character answer: after CHOICE seconds it says the next in turn, and the
-   exchange never stops for somebody who only came to watch. A pointer resting on
-   an answer, or the keyboard on it, holds the clock. */
-const CHOICE=7;
+   exchange never stops for somebody who only came to watch. A pointer going over
+   the answers, or the keyboard on one, holds the clock. Going over, not lying
+   there: the answers can come up under a mouse nobody is touching (it is where he
+   clicked the question), and the scene then waited for ever. */
+const CHOICE=7,MULL=10;                /* seconds: how long one move of the pointer counts as thinking */
+let mullX=0,mullY=0;
+if(talkOpts.addEventListener)talkOpts.addEventListener("pointermove",e=>{
+  if(e.clientX===mullX&&e.clientY===mullY)return;
+  mullX=e.clientX;mullY=e.clientY;if(ACT&&ACT.wait)ACT.mull=performance.now();});
 function offer(A,l){
   const n=l.pick.length,p=PICKED[A.key];
   A.wait=l.pick;A.say=null;A.cam="duo";A.who="s";
@@ -27018,7 +27024,7 @@ function armChoice(A,s){
   A.timer=setTimeout(()=>{
     if(ACT!==A||!A.wait)return;
     const on=document.activeElement;
-    if(!TOUCH&&talkOpts.matches&&talkOpts.matches(":hover")||on&&talkOpts.contains&&talkOpts.contains(on)){armChoice(A,3);return;}
+    if(A.mull&&performance.now()-A.mull<MULL*1000||document.body.classList.contains("keys")&&on&&talkOpts.contains&&talkOpts.contains(on)){armChoice(A,3);return;}
     choose(A,A.def);
   },s*1000);
 }

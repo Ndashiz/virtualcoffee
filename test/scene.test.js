@@ -57,7 +57,7 @@ function stage(query, memory) {
   }
   const guest = { face: new Performer('guest'), rig: { opts: { fem: true } }, state: 'seated' };
   const box = { console, Math, Set, Map, Object, Promise, location: { search: query || '' }, log, guest, priming: false, late: false,
-    setTimeout: (f, ms) => at(f, ms), clearTimeout: (i) => T.delete(i), setInterval: (f) => { box.dog = f; }, window: {}, document: { getElementById: el, createElement: el, hidden: false, addEventListener(n, f) { if (n === 'visibilitychange') box.seen = f; } }, TOUCH: false, entered: true, cafeClosed: false, closing: null, beerMode: false, JB: {}, cvDlEl: { click() { log.push([now, 'cv']); } },
+    setTimeout: (f, ms) => at(f, ms), clearTimeout: (i) => T.delete(i), setInterval: (f) => { box.dog = f; }, window: {}, document: { body: { classList: { contains: () => false } }, getElementById: el, createElement: el, hidden: false, addEventListener(n, f) { if (n === 'visibilitychange') box.seen = f; } }, TOUCH: false, entered: true, cafeClosed: false, closing: null, beerMode: false, JB: {}, cvDlEl: { click() { log.push([now, 'cv']); } },
     Audio, FACE: { simon: new Performer('simon'), Performer }, castFace: (a) => a.face, RM: false, everSat: true, reading: false, current: null, speaking: false, audioEl: null, queue: [], lastKey: null, lang: 'en',
     muted: false, ttsInterrupt: false, speechGen: 0, ttsTimer: 0, ttsAt: 0, ttsCode: '', ttsVoice: null, audioRouted: false, lipAnalyser: null, cueWho: '', cueIdx: -1, cues: [], subsEl: el(), promptEl: el(), GUEST_SIT: { x: 0, z: 0 },
     simonBody: null, clock: { get elapsedTime() { return now / 1000; } }, performance: { now: () => now }, attachAnalyser() {}, sideOf() {}, applyMute() {}, clearCues() {}, showCue() {}, buildCues: (t, d, at) => { log.push([now, 'cues', t, d, at]); return []; }, endReading() {}, setBeerMode() {}, drawResume() {}, saveVisit() {}, acrossOf: () => .5, startClosing() {}, PING: { tap() {} } };
@@ -203,10 +203,10 @@ test('what the visitor answers: three ways, never the same twice in a row; the g
   s.box.playSection('outro'); s.run(60000); assert.strictEqual(shut, 1); assert(s.box.outroSeen);
 });
 
-test('his turn: the answer he takes is the one that is said, at once; a pointer resting on one holds the clock', () => {
+test('his turn: the answer he takes is the one that is said, at once; a pointer moving over them holds the clock, one lying there does not', () => {
   const s = stage(); s.box.playSection('banking'); while (!s.box.ACT.wait) s.run(50); const p = s.plays().length; s.run(1500); assert.strictEqual(s.plays().length, p, 'nobody waits for him');
   s.box.choose(s.box.ACT, 1, true); assert.strictEqual(s.plays().pop(), 'banking_c2q', 'not in the click'); s.run(30000); assert.strictEqual(s.plays().pop(), 'banking_c2a');
-  const h = stage(); h.box.playSection('banking'); while (!h.box.ACT.wait) h.run(50); h.box.talkOpts.matches = () => true; const q = h.plays().length; h.run(40000); assert.strictEqual(h.plays().length, q); h.box.talkOpts.matches = () => false; h.run(3400); assert.strictEqual(h.plays().length, q + 1);
+  const h = stage(); h.box.playSection('banking'); while (!h.box.ACT.wait) h.run(50); const q = h.plays().length; for (let i = 0; i < 8; i++) { h.box.ACT.mull = h.now(); h.run(5000); } assert.strictEqual(h.plays().length, q); h.run(8600); assert(/_c\dq$/.test(h.plays()[q]), 'a mouse nobody touches stopped the scene');
   const o = stage(); o.box.playSection('outro'); while (!o.box.ACT.wait) o.run(50); o.box.choose(o.box.ACT, 0, true); assert(o.log.some((x) => x[1] === 'cv'), 'he takes the resume and gets none');
 });
 
