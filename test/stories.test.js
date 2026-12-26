@@ -5,6 +5,7 @@
  *   1. three stories, in Simon's order (move, open, talk), each with its cues in time and before its
  *      end, a title and a sentence that names the right gesture on a computer and on a phone;
  *   2. played alone they go to the front door by themselves, once: the next visit does not get them;
+ *      they come with the room, even when the wake-up screen has given up on it, unless a hand got there first;
  *   3. nothing of a story stays behind, whenever it is left: no key held, no visitor in the room, no
  *      gold ring, the interview's shot back, and the stage is empty between two stories as well;
  *   4. a pause stops the clock and the picture; next, back, skip, the arrows and Escape do what they say;
@@ -50,7 +51,7 @@ function room(opt) {
     RM: !!opt.RM, TOUCH: !!opt.touch, cafeClosed: false, entering: false, howtoHideT: 0, camColliders: null, markerA: 0, walkPingA: 0,
     document: { getElementById: (id) => (E[id] = E[id] || el()), body: el() },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
-    addEventListener: (n, f) => { W[n] = f; },
+    addEventListener: (n, f, c) => { (W.all = W.all || []).push([n, f]); if (n !== 'keydown' || String(f).includes('S.on')) W[n] = f; }, navigator: { webdriver: !!opt.robot }, location: { search: opt.search || '' },
     renderer: { domElement: el() }, camera: {}, CARD: { value: 0 }, CAM: {},
     guest: { state: 'off', active: false, pos: { set(x, y, z) { this.x = x; this.z = z; } }, rig: { root: { visible: false, scale: { x: 1 } } }, blob: { visible: false }, sit: null },
     guestKeys: new Set(), GUEST_SPAWN: [3.95, -.85], GUEST_SEAT: { x: -.64, z: .52, yaw: 2.7 }, GUEST_SIT: { x: -.6, z: .45, yaw: 2.7 },
@@ -67,7 +68,7 @@ function room(opt) {
   E.stKeys = el(); E.stKeys.children = ['ArrowUp', 'ArrowLeft'].map(() => el());
   const ctx = vm.createContext(g); vm.runInContext(src, ctx);
   g.run = (s) => { for (let t = 0; t < s; t += 1 / 60) { if (g.STORY.on && !g.STORY.frozen()) g.STORY.tick(1 / 60); g.STORY.direct && g.STORY.on && g.STORY.direct(1 / 60); } };
-  g.E = E; g.store = store; g.log = log;
+  g.E = E; g.store = store; g.log = log; g.touch = (n) => W.all.forEach((q) => { if (q[0] === n && !String(q[1]).includes('S.on')) q[1]({}); });
   g.key = (k, tag) => { const e = { key: k, target: { tagName: tag || 'BODY' }, d: 0, s: 0, preventDefault() { e.d = 1; }, stopImmediatePropagation() { e.s = 1; } }; W.keydown(e); return e; };
   return g;
 }
@@ -103,6 +104,14 @@ for (const touch of [false, true]) {
   empty(g, 'played to its end'); assert.strictEqual(g.door, 1, 'the front door'); assert.strictEqual(g.how, 'welcome');
   assert.strictEqual(g.log.length, 3, 'the question, and two sentences of the answer');
   assert.strictEqual(g.dressed, 1); assert(room({ store: g.store }).STORY.seen(), 'the next visit would get them again');
+}
+
+/* 2 again, on a slow line: the wake-up screen has gone before the room is there */
+{
+  let g = room(); assert(!g.STORY.booting() && g.STORY.due(), 'a first visitor on a slow line does not get them'); g.STORY.open(true); g.run(1); assert(g.STORY.S.t > .9);
+  g = room(); g.touch('pointerdown'); assert(!g.STORY.due(), 'taken from under a hand'); g = room(); g.touch('keydown'); assert(!g.STORY.due());
+  g = room({ boot: el() }); g.touch('pointerdown'); assert(g.STORY.due(), 'a tap on the wake-up screen is not an answer');
+  assert(!room({ store: { 'vc:stories': '1' } }).STORY.due()); assert(!room({ robot: true }).STORY.due() && !room({ search: '?fullres' }).STORY.due());
 }
 
 /* 3: left at every cue, and one frame after */

@@ -28470,6 +28470,15 @@ const STORY=(()=>{
     }
   }
   const booting=()=>{const b=$("boot");return !!b&&!b.hidden&&b.className.indexOf("out")<0;};
+  /* Does this visit begin with them? The first one, on a page nobody has touched.
+     The wake-up screen gives up after 12 s, room or no room, and a first visitor
+     on a slow line is exactly who gets there: tied to that screen the stories
+     were lost for them (seen on the live site the day they went up). So they
+     come when the room does, over the front door if it is already showing,
+     unless a hand is already on it. */
+  let touched=false;
+  ["pointerdown","keydown"].forEach(n=>addEventListener(n,()=>{if(!booting())touched=true;},true));
+  const due=()=>!seen()&&!touched&&!navigator.webdriver&&!/[?&]fullres\b/.test(location.search);
   const frozen=()=>S.on&&!S.wait&&(S.held||S.press||cvPanelOpen());
   /* once a frame, before anybody moves */
   function tick(raw){
@@ -28517,7 +28526,7 @@ const STORY=(()=>{
   },true);
 
   return {get on(){return S.on;},get dots(){return S.on&&S.dots;},get redraw(){return S.redraw>0;},drawn(){if(S.redraw)S.redraw--;},
-    open,close,leave,tick,direct,frozen,seen,booting,go,S,LIST:run};
+    open,close,leave,tick,direct,frozen,seen,booting,due,go,S,LIST:run};
 })();
 /* ---------------- THE PILOT, AND THE NUDGE ----------------
    Two ways the room now walks you to the table on request — the welcome's
@@ -30186,7 +30195,7 @@ function animate(){
   resTick(raw*1000);
   if(bootWait&&CAFE.ready&&++bootWait>4){
     bootWait=0;warmPrograms();
-    if(STORY.booting()&&!STORY.seen())STORY.open(true);      /* set up behind the wake-up screen, played when it leaves */
+    if(STORY.due())STORY.open(true);      /* set up behind the wake-up screen, played when it leaves */
     if(window.VCBoot)window.VCBoot.done();
   }
   if(STORY.on){STORY.drawn();if(!STORY.frozen())STORY.tick(raw);}
