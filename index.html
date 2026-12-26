@@ -95,6 +95,10 @@
       width:fit-content;padding-left:12px;padding-right:12px;}
   }
 
+  /* sound off, the eyes do it all: what was asked stays, small, over the first words of
+     the answer (dialogue audit, 195) */
+  .subs[data-q]::after{content:attr(data-q);position:absolute;left:0;right:0;bottom:calc(100% + 5px);width:fit-content;max-width:100%;margin-inline:auto;
+    font-size:.72em;color:#cfdbe3;background:rgba(13,17,21,.6);border-radius:8px;padding:3px 10px 4px;}
   /* WHO IS TALKING (dialogue audit, 193). In a scene the line starts with a
      name, and on a wide picture it stands on that person's side (--at, written
      by sceneLine from where the head is in the shot). Sound off, that is all
@@ -499,6 +503,7 @@
   body.scene .tlinks{opacity:0;pointer-events:none;}
   @media(max-width:640px),(max-height:560px) and (max-width:1024px){
     .topt.say{grid-column:1/-1;} .topts.all .topt{grid-column:auto;}
+    .topts:not(.all) .tword{display:none;}                     /* the question alone: one line each */
     #saidOpen .lbl{display:none;}                              /* the row is one line there (--cvrow) */
     .said{padding-top:calc(64px + env(safe-area-inset-top));}   /* under the two round buttons */
   }
@@ -1255,6 +1260,7 @@ window.VCBoot=(function(){
 <div id="app"></div>
 <div class="bars t"></div><div class="bars b"></div>
 <div class="subs" id="subs"></div>
+<div class="visually-hidden" id="live" aria-live="polite"></div>
 <div class="howto" id="howto">
   <div class="hcard"><h2></h2>
     <p class="hpitch" id="hPitch" hidden></p>
@@ -26034,6 +26040,8 @@ let cueWho="";
 function showCue(txt){
   if(QUIP&&talkOpen){if(txt)talkLead.textContent="“"+txt+"”";return;}      /* sideLine */
   if(!txt){subsEl.classList.remove("on");return;}
+  const A=ACT,l=A&&A.lines[A.i],was=A&&A.lines[A.i-1];
+  if(muted&&l&&l.who==="s"&&was&&was.who==="v"&&cueIdx<1&&txt!=="…")subsEl.dataset.q="“"+was.text+"”";else delete subsEl.dataset.q;
   if(cueWho)subsEl.dataset.who=cueWho;else delete subsEl.dataset.who;
   subsEl.textContent=txt;
   subsEl.classList.add("on");
@@ -26986,6 +26994,9 @@ function playScene(key,done,o){
   }
   sceneLine(A);                                       /* the first one IS the click */
 }
+/* for a screen reader: the whole line and who says it, when no voice says it; and
+   that something is asked of him, always */
+const liveEl=document.getElementById("live"),tell=s=>{liveEl.textContent=s;};
 /* ---- HIS TURN ---- (dialogue audit, lot 6)
    Where the script leaves the answer to the visitor (`pick`), the two of them
    hold and the menu shows the three things he could say. He takes one, or lets
@@ -26998,6 +27009,7 @@ function offer(A,l){
   A.wait=l.pick;A.say=null;A.cam="duo";A.who="s";
   A.def=l===WAYS_OUT||A.key==="hello"?n-1:p===undefined?Math.random()*n|0:(p+1)%n;
   if(talkOpen)renderTalk();else openTalk();
+  tell("Your turn. "+l.pick.map(p=>p[0].text).join(" Or: "));
   soon(.25,()=>{actor("s").react("attentive",2.2);actor("v").react("hearCurious",2);});
   armChoice(A,CHOICE);
 }
@@ -27095,6 +27107,7 @@ function sceneLine(A,now){
     if(ACT!==A)return;
     clearTimeout(A.timer);A.say=null;A.on=null;
     film();cueWho=l.who;TALKED.said.push(l.key);
+    if(muted)tell((l.who==="v"?"You: ":"Simon: ")+l.text);
     const at=acrossOf(l.cam,l.who==="v"?GUEST_SIT.x:0,l.who==="v"?GUEST_SIT.z:-1.08);
     subsEl.style.setProperty("--at",(100*Math.max(.30,Math.min(.70,at))).toFixed(1)+"%");
     const n=A.lines[A.i+1];l.early=n?Math.max(0,CLIP_AIR-n.gap):0;
@@ -27109,6 +27122,7 @@ function sceneLine(A,now){
   else if(l.take)P.react(l.take,Math.max(.9,gap+.5));
   if(gap>=.35)soon(gap-.33,()=>P.inhale());
   setTimeout(()=>{if(A.lines[A.i]===l)film();},Math.max(0,Math.min(CUT_AT,gap/2)-.1)*1000);       /* .1: what the clip that just ended carries of silence */
+  if(muted&&gap>=.45&&cueWho){cueWho=l.who;showCue("…");}      /* a silence somebody cannot hear is somebody about to speak */
   A.timer=setTimeout(say,Math.max(0,gap-CLIP_AIR)*1000);
 }
 /* the sentence he picked leaves the menu and becomes his line: the subtitle
@@ -27360,10 +27374,11 @@ function renderAsks(){
   const A=ACT&&ACT.wait?ACT:null,had=document.body.classList.contains("keys")&&talkOpts.contains(document.activeElement);
   talkOpts.innerHTML="";talkOpts.className="topts"+(A?" mine":"");
   if(A){
-    talkLead.textContent=A.key==="outro"?"Before you go:":"Your turn:";
+    talkLead.textContent=A.key==="outro"?"Before you go:":"Your turn:";talkOpts.setAttribute("aria-label","What you could answer");
     A.wait.forEach((p,n)=>say3(p[0].text,"",()=>choose(A,n,true),n===A.def?"def":""));
     talkOpts.style.setProperty("--choice",CHOICE+"s");
   }else{
+    talkOpts.setAttribute("aria-label","What you could ask Simon");
     const L=nextAsks(),every=TALK.tier1.concat(TALK.tier2).every(o=>heard.has(o[0]));
     talkLead.textContent=every?"That's all of me. Anything you want to hear again?":!heard.size&&!TALKED.last?"What would you like to know?":tier2&&once("tier2")?"Now you can ask about the person, too.":"What else?";
     L.forEach(k=>say3(firstOf(k).text,k==="go"?wordOf(TALKED.cut.key):SCENES[k]?wordOf(k):"",()=>{if(!busy())k==="go"?playRest():SCENES[k]?playSection(k):playMore(k);},"",k));
@@ -29463,10 +29478,12 @@ function cutTo(name,hard){
    faces in view; the resume is read from the interview's own shot. A frame taller
    than it is wide cannot hold two people side by side: it keeps the interview's
    shot for the choice, and one face at a time for the rest. Reduced motion has no
-   cuts at all. */
-const filmed=()=>STAGED&&!RM,twoShots=()=>filmed()&&camera.aspect>=.9;
+   cuts from one to the other: the two-shot for the whole conversation, both faces in it
+   whoever speaks (dialogue audit, 196), and the interview's shot where it does not fit. */
+const filmed=()=>STAGED&&!RM,twoShots=()=>STAGED&&camera.aspect>=.9;
 function tableShot(){
-  if(!filmed()||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
+  if(!STAGED||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
+  if(RM)return twoShots()&&(ACT||talkOpen)?"duo":"gameplay";
   if(ACT)return twoShots()?ACT.cam==="duo"&&ACT.key==="hello"&&ACT.i<0?"gameplay":ACT.cam:ACT.who==="v"?"soloV":"soloS";
   return speaking&&!QUIP||!talkOpen||!twoShots()?"gameplay":"duo";
 }
