@@ -46,6 +46,7 @@ for (const n of ['duo', 'overV', 'overS', 'soloV', 'soloS']) {
 const shots = (k) => { const o = { gameplay: shot(k < .75) }; for (const n in TWO) o[n] = Object.assign({ fov: Math.atan(Math.tan(TWO[n].lens * Math.PI / 360) * Math.max(1, TWO[n].fit / k)) * 360 / Math.PI }, TWO[n]); return o; };
 
 const box = { console, Math, speaking: false, ACT: null, camera: { aspect: 16 / 9 }, SHOTS: shots(16 / 9), sitters: [],
+  STORY: { on: false },
   guest: { state: 'off', mode: 'manual', pos: { x: 0, z: 0 } }, readerMakeRoom() { box.moved = true; }, moved: false };
 vm.createContext(box);
 vm.runInContext([line('const GUEST_SEAT='), line('const SIT_LANE='),

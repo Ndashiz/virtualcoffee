@@ -28,6 +28,19 @@ les mots sont de Simon, la voix non, et la carte d'accueil le dit sur sa face av
 
 ## 2. Ce qu'on peut y faire
 
+**Trois stories avant la porte** (Simon, 26 décembre 2026 : « comme une story sur
+Instagram »). Après l'écran de chargement, à la première visite, le café montre
+ce qu'on peut y faire, en trois scènes d'une dizaine de secondes : marcher
+(« Walk around »), ouvrir ce qui porte un point doré (« Open what you like »),
+poser une question à Simon (« Ask me anything »). Elles s'enchaînent seules ;
+on touche à droite pour la suivante, à gauche pour la précédente, on laisse le
+doigt pour arrêter ; « Next », « Back », pause et « Skip » disent la même chose,
+et les flèches, Espace et Échap aussi. Ce ne sont pas des vidéos : la carte est
+une fenêtre sur le vrai café, avec le visiteur qui entrera ensuite. Sans son.
+Elles mènent à la carte d'accueil, dont « How the café works » les rejoue. Qui
+revient ne les revoit pas d'office. En mouvement réduit : une seule image fixe,
+les questions, parce qu'on y est assis dès l'entrée.
+
 **La carte d'accueil dit qui, quoi, et par où entrer** (lot « clarté »,
 2026-12-22) : Simon Goffin, Product Manager en banque privée ; ce café est
 son CV ; deux cartes qui annoncent ce qu'on y gagne et combien de temps ça
@@ -141,6 +154,7 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 | « Explore the café » (carte d'accueil) | La salle est à vous ; Simon dit d'abord où est la chaise, puis vous invite à flâner |
 | Pastille **?** (en haut à droite) · `Échap` pour la refermer | Le mode d'emploi complet, à tout moment — et debout, « Take me to the chair » |
 | « Just the resume (PDF) » (carte d'accueil) | Le PDF, sans entrer |
+| « How the café works » (carte d'accueil) | Rejoue les trois stories de l'arrivée |
 | « 🔎 Show me around », puis « Next stop » (barre du bas, debout) | Il vous emmène devant le prochain objet à ouvrir et la caméra se tourne vers lui |
 | « 📄 Resume » (barre du bas, debout) | Le CV en texte, avec le lien vers le PDF |
 | « ☕ Talk to Simon » (barre du bas, debout) | Il vous emmène à la chaise, d'où que vous soyez ; après 40 s debout sans s'être assis, le bouton bat et Simon redit où elle est |

@@ -53,7 +53,7 @@ try{
   await cmd('Runtime.enable');await cmd('Page.enable');
   await cmd('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:PHONE?3:1,mobile:PHONE});
   if(process.env.RM)await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`window.__log=[];(()=>{const P=HTMLMediaElement.prototype,p0=P.play;P.play=function(){const n=this.src.split('/audio/en/')[1];if(n&&!this.__h){this.__h=1;for(const e of['playing','ended','error'])this.addEventListener(e,()=>__log.push([e,n,performance.now(),this.currentTime,this.duration]));}return p0.apply(this,arguments);};})()`});
+  await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`try{localStorage.setItem('vc:stories','1')}catch(_){}window.__log=[];(()=>{const P=HTMLMediaElement.prototype,p0=P.play;P.play=function(){const n=this.src.split('/audio/en/')[1];if(n&&!this.__h){this.__h=1;for(const e of['playing','ended','error'])this.addEventListener(e,()=>__log.push([e,n,performance.now(),this.currentTime,this.duration]));}return p0.apply(this,arguments);};})()`});
   await cmd('Page.navigate',{url:`http://127.0.0.1:${PORT}/?`+(process.env.Q||'')});
   let ok=false;for(let i=0;i<120&&!ok;i++){await sleep(500);ok=await ev('!!(window.__ev&&__ev("CAFE.ready&&REAL.ready&&!!simonRig&&bootWait===0"))');}
   if(!ok)throw new Error('the room never finished loading');

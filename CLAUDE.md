@@ -1454,6 +1454,14 @@ mesh not in the repo — see `people/README.md`).
 - **`body.seated`** is toggled every frame beside `cine` and `talking`
   (`guest.state==="seated"`). The title sign fades on it — it sat on the
   pendant globe in the seated shot.
+- **The stories of the arrival (`STORY`) borrow the guest, they do not visit.**
+  Whatever a cue puts in the room (a key held, a seat, the ring, a mouth) is
+  undone by `clear()` and `leave()`: add one, undo it there, and
+  `test/stories.test.js` says if you forgot. Anything that counts a visit from
+  `guest.state` (nudge, chase, reader, chair) must ask `STORY.on` first. The
+  shots are framed for the CARD, not the window: use `frame()`, never a raw
+  `SHOTS` entry. A pause skips the whole frame (`STORY.frozen()`), it never
+  runs the room at dt 0: the hair springs divide by it.
 - **The welcome card staggers in on `.howto:not(.hide)`**, not on load, so
   it plays when the card opens and not under the wake-up screen. No
   movement of this kind outside `prefers-reduced-motion:no-preference`.

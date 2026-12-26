@@ -77,6 +77,20 @@ outro's reveal, which put the one link a recruiter actually wants behind eight
 minutes of audio. The outro ends the visit. When Simon finishes that outro the
 barista comes over, says they're closing, and the room empties around you.
 
+**Three stories before the door** (2026-12-26: "like a story on Instagram").
+On a first visit, once the wake-up screen is gone, the café shows what can be
+done in it: walk, open what carries a gold dot, ask Simon. They play by
+themselves; tap right or left, hold to pause, `←` `→` `Space` `Esc`, or the
+buttons. Nothing is recorded: the card is a transparent window on the running
+room (`STORY`, "THE STORIES" in `index.html`), the visitor in it is the one who
+will walk in, and each story is a list of cues, `[second, what happens]`, plus a
+camera (`SHOTS.story`). They end on the welcome card, whose "How the café works"
+plays them again; in the room `?` is still the written list. Seen once, they are
+not shown again (`localStorage["vc:stories"]`; remove it to get them back, or
+call `STORY.open()` from the scene). Reduced motion gets one still picture.
+`node test/stories.test.js` leaves each story at every cue and checks that
+nothing of it stays in the room.
+
 **A reload costs nothing.** The visit rides in `sessionStorage` — per tab,
 gone when the tab closes — so a page that comes back (a phone discarding a
 background tab is the usual reason, and why "left alone for ten minutes" used
