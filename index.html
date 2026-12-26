@@ -476,12 +476,6 @@
   /* a question in the visitor's own words, the resume's word for it at the end */
   .topt .tword{margin-left:auto;padding-left:12px;font-size:11px;letter-spacing:.3px;color:#8fa2b0;white-space:nowrap;}
   .topt.say .tmark{margin-left:0;}
-  /* ten questions written out hid the table, and on a phone the last three were
-     under the links. Once the second five are there, what has been heard goes
-     back to its one word */
-  .topts.full .topt.say.done .tlbl{display:none;}
-  .topts.full .topt.say.done .tword{margin-left:0;padding-left:0;font-size:inherit;letter-spacing:0;color:inherit;}
-  .topts.full .topt.say.done .tmark{margin-left:auto;}
   /* THE TWO OF THEM STAY IN VIEW (dialogue audit, 109). The list ran down the
      left, over the visitor. Where the table is filmed from the side it lies in a
      band under them, over the dock; margins, not a transform, which flashTalk()
@@ -494,7 +488,7 @@
     body.band .topts{flex-direction:row;flex-wrap:wrap;justify-content:center;}
     body.band .topt{width:auto;padding:9px 14px;}
     body.band .topt:hover{transform:translateY(-2px);}
-    body.band .topt.done .tmark,body.band .topts.full .topt.say.done .tmark{margin-left:2px;}
+    body.band .topt.done .tmark{margin-left:2px;}
     body.band .topt:not(.done) .tmark{display:none;}
     body.band .thead{flex-basis:100%;text-align:center;margin:3px 0 0;color:#f3e6cf;text-shadow:0 1px 4px #000,0 0 10px #000;}
     body.band .tlinks{margin-top:0;justify-content:center;}
@@ -503,17 +497,48 @@
   }
   .tlinks{transition:opacity .3s ease;}
   body.scene .tlinks{opacity:0;pointer-events:none;}
-  @media(max-width:640px),(max-height:560px) and (max-width:1024px){ .topt.say{grid-column:1/-1;} .topts.full .topt.say.done{grid-column:auto;} }
-  @media(max-width:640px){ .topts.full .topt.say:not(.done) .tword{display:none;} }      /* one line each: the ten hold above the links */
-  @media(max-height:560px) and (min-width:641px) and (max-width:1024px){ .topt.say{grid-column:span 2;} }      /* beside the fourth: two rows, not three */
-  @media(max-height:560px) and (min-width:641px) and (max-width:1024px){      /* a phone on its side has no room for ten sentences: ten words */
-    .topts.full .topt.say{grid-column:auto;} .topts.full .topt.say .tlbl{display:none;}
-    .topts.full .topt.say .tword{margin-left:0;padding-left:0;font-size:inherit;letter-spacing:0;color:inherit;}
+  @media(max-width:640px),(max-height:560px) and (max-width:1024px){
+    .topt.say{grid-column:1/-1;} .topts.all .topt{grid-column:auto;}
+    #saidOpen .lbl{display:none;}                              /* the row is one line there (--cvrow) */
+    .said{padding-top:calc(64px + env(safe-area-inset-top));}   /* under the two round buttons */
+  }
+  /* a phone on its side has width and no height: two questions a row, three answers,
+     or the visitor's face is behind them */
+  @media(max-height:560px) and (min-width:641px) and (max-width:1024px){
+    .topts:not(.all){grid-template-columns:1fr 1fr;} .topts.mine{grid-template-columns:repeat(3,1fr);}
+    .topts:not(.all) .topt.say{grid-column:auto;} .topt{padding:7px 10px;}
   }
 
-  /* the last button of the dock's row, and only while he talks */
-  .skip{display:none;}
-  body.talking .skip:not([hidden]){display:block;}
+  /* the last buttons of the dock's row, and only while he talks; « Next » in an
+     exchange, where there is a next line to go to */
+  .skip,.next{display:none;}
+  body.talking .skip:not([hidden]),body.turn .skip:not([hidden]){display:block;}
+  body.talking.scene .next{display:block;}
+
+  /* THREE QUESTIONS (dialogue audit, lot 6). The way to the ten is a quieter
+     button; the ten are their one word each */
+  .topt.else{background:rgba(19,25,31,.74);color:#b9c8d2;border-style:dashed;border-left-width:1px;}
+  .topts.all .topt.say .tlbl{display:none;}
+  .topts.all .topt.say .tword{margin-left:0;padding-left:0;font-size:inherit;letter-spacing:0;color:inherit;}
+  .topts.all .topt.say .tmark{margin-left:auto;}
+  .topts.all .topt.else .tlbl{display:inline;}
+  body:not(.keys) .topt .tnum{display:none;}
+  /* his turn: the answer his character will give if nobody does fills up as the time goes */
+  .topts.mine .topt{border-color:rgba(244,183,64,.5);border-left-color:var(--gold);}
+  .topts.mine .topt.def{background-image:linear-gradient(rgba(244,183,64,.20),rgba(244,183,64,.20));background-repeat:no-repeat;background-size:0 100%;animation:mine var(--choice,7s) linear both;}
+  .topts.mine:hover .topt.def,.topts.mine:focus-within .topt.def{animation-play-state:paused;}
+  @keyframes mine{to{background-size:100% 100%;}}
+
+  /* what the two of them said, to read again */
+  .said{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;background:rgba(8,11,14,.72);padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));}
+  .said[hidden]{display:none;}
+  .saidcard{width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;background:#161d23;border:1px solid #3a4d56;border-radius:14px;color:#e6edf3;font:400 15.5px/1.5 "Space Grotesk",sans-serif;}
+  .saidhead{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid #2b3a42;}
+  .saidhead h2{margin:0 auto 0 0;font:700 24px/1.1 "Caveat",cursive;color:#f5e6c4;}
+  .said ol{list-style:none;margin:0;padding:12px 18px 18px;overflow-y:auto;overscroll-behavior:contain;}
+  .said li{margin:0 0 9px;}
+  .said li b{margin-right:.5em;color:#9fd8e8;}
+  .said li.s b{color:var(--gold);}
 
   /* The ✕ on the raised sheet. "Click beside it" is taught by the prompt,
      but a close button is the one gesture nobody has to be taught — so it
@@ -573,6 +598,7 @@
       top:calc(60px + env(safe-area-inset-top));}
     /* except under the raised sheet: the ✕ has that corner, the row has room */
     .dock.sheet .skip{position:static;}
+    .next{position:fixed;z-index:25;right:calc(16px + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top));}
   }
   /* Short but wide: the phone on its side. Width to spend and no height,
      so the menu goes three across, the CV row is one line of pills instead
@@ -1318,6 +1344,7 @@ window.VCBoot=(function(){
          and nothing at all on a phone: this is the button for it, there
          only while he is actually talking. -->
     <button class="dbtn skip" id="skipBtn" hidden type="button">⏭ Skip</button>
+    <button class="dbtn next" id="nextBtn" type="button" title="The next line (→)">⏭ Next</button>
   </div>
 </div>
 
@@ -1337,6 +1364,17 @@ window.VCBoot=(function(){
          box, where they are at every other moment of the visit -->
     <a class="tlink" id="cvDl" href="#" download>⬇ Download the resume</a>
     <a class="tlink ghost" id="liLink" href="#" target="_blank" rel="noopener">in — LinkedIn</a>
+    <button class="tlink ghost" id="saidOpen" hidden type="button" aria-label="What was said">💬<span class="lbl"> What was said</span></button>
+  </div>
+</div>
+<div class="said" id="said" hidden role="dialog" aria-modal="true" aria-labelledby="saidTitle">
+  <div class="saidcard">
+    <div class="saidhead">
+      <h2 id="saidTitle">What was said</h2>
+      <button class="tlink ghost" id="saidCopy" type="button">Copy</button>
+      <button class="tlink ghost" id="saidClose" type="button">Close</button>
+    </div>
+    <ol id="saidList" tabindex="0"></ol>
   </div>
 </div>
 <!-- The close button on the raised CV sheet — shown by the frame loop
@@ -2718,10 +2756,6 @@ const BITS={
    text:`Again? With pleasure. I've been rehearsing.`},
  x_again2:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["warm","amused"],
    text:`Of course. Same story, same chair.`},
- x_stop1:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["kindly","warm"],
-   text:`Sure. What else?`},
- x_stop2:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["kindly","warm"],
-   text:`Of course. Go ahead.`},
  x_go_q:{who:"v",cam:"soloV",gap:.4,take:"attentive",mood:["attentive"],hand:.5,
    text:`You were saying?`},
  x_go_a:{who:"s",cam:"soloS",gap:.4,take:"warm",mood:["thoughtful","acknowledge"],
@@ -2806,14 +2840,14 @@ const TIMES={
  howibuilt_p1a:[.09,2.08],howibuilt_p2a:[.09,2.94],howibuilt_p3a:[.09,1.57,4.82],outro_1:{f:[.09,.87],m:[.09,1.05]},outro_2:[.09,1.25,3.77],
  outro_3:{f:[.09,1.13],m:[.09,1.29]},outro_4:[.09,1.26,4.21],outro_5:{f:[.09,1.39],m:[.09,1.43]},outro_6:[.09,1.45,3.3,6.65,8.28],outro_8:[.09,.96,3.58],x_sit:[.09,1.28],
  x_nice:{f:[.09,.94,2.14],m:[.09,1.06,2.37]},x_looks:[.09,1.82,3.62],x_hire_a:[.09,2.58],x_field_a:[.09,2.86],x_curious_a:[.09,2],x_again1:[.09,1.06,2.55],
- x_again2:[.09,1.27],x_stop1:[.09,1.03],x_stop2:[.09,1.27],x_go_a:[.09,1.47],x_back:[.09,1.82],x_time:[.09,1.54],x_hint:[.09,2.94],x_up:[.09,1.79],x_cv_a:[.09,1.58],
- x_li_a:[.09,1.35],x_bye_a:[.09,1.78],
+ x_again2:[.09,1.27],x_go_a:[.09,1.47],x_back:[.09,1.82],x_time:[.09,1.54],x_hint:[.09,2.94],x_up:[.09,1.79],x_cv_a:[.09,1.58],x_li_a:[.09,1.35],x_bye_a:[.09,1.78],
 };
 /* /generated */
 /* v: these names will hold other words one day, and a returning browser would
    play the old take under the new subtitles. Raise it with the first re-recording
    that follows a release. */
-{const file=(l,key)=>{l.key=key;AUDIO.en[key]="audio/en/"+(l.who==="v"?"visitor/{g}/":"talk/")+key+".mp3?v=2";};      /* {g}: m or f, as the visitor was dressed at the door (clipOf) */
+const LINE={};      /* every line, by its key */
+{const file=(l,key)=>{l.key=key;LINE[key]=l;AUDIO.en[key]="audio/en/"+(l.who==="v"?"visitor/{g}/":"talk/")+key+".mp3?v=2";};      /* {g}: m or f, as the visitor was dressed at the door (clipOf) */
 for(const k in BITS)file(BITS[k],k);
 for(const k in MORE)for(const p in MORE[k]){file(MORE[k][p][0],k+"_"+p+"q");file(MORE[k][p][1],k+"_"+p+"a");}
 for(const k in SCENES){
@@ -24385,10 +24419,10 @@ function jbEnterMode(){
    at the end of a track, or anything else the machine does on its own,
    must never silence a narration it merely happens to overlap. */
 function jbYieldFloor(){
-  if(busy()){abortChain();stopSpeaking();}
+  if(busy()||speaking)hush();
 }
 function jbPlayTrack(i,auto){
-  if(!auto)jbYieldFloor();
+  if(!auto){jbYieldFloor();TALKED.record=true;}
   i=(i%MUSIC.length+MUSIC.length)%MUSIC.length;
   const N=jbAudio();
   if(JB.exitFade!==null){JB.exitFade=null;JB.els.forEach(el=>{el.volume=1;});}
@@ -24506,8 +24540,8 @@ function jbFrame(dt){
     N.dist.gain.value=damp(N.dist.gain.value,dT,.055,dt);
     /* voice priority: ANY clip — mp3, TTS fallback, every section — ducks
        the music to 20% in ~300 ms, released 500 ms after it ends (US-7) */
-    if(busy())JB.duckHold=clock.elapsedTime+.5;
-    const duckT=(busy()||clock.elapsedTime<JB.duckHold)?.2:1;
+    if(busy()||speaking)JB.duckHold=clock.elapsedTime+.5;
+    const duckT=(busy()||speaking||clock.elapsedTime<JB.duckHold)?.2:1;
     N.duck.gain.value=damp(N.duck.gain.value,duckT,.055,dt);
     if(JB.exitFade!==null){
       JB.exitFade-=dt/.45;
@@ -24944,7 +24978,7 @@ function handDo(n){
   L[n]=t;b.ges={n,t:0,dur:HANDS[n].dur*(.9+Math.random()*.25),k:.85+Math.random()*.2};
 }
 const SIMON_FREE={arc:.03,fn:function(a,S,h){
-  const g=a.talk*(ACT?.22:1),t=a.talkT;
+  const g=a.talk*(STAGED?.22:1),t=a.talkT;
   const w=a.freeW=g*smooth01(-.05,.42,fbm1(t,.55,7.3)),o=w*fbm1(t,1.3,2.2);
   h.W.set(-.105-.05*w+.03*o,.842+.085*w+.02*o,-.79+.035*w);
   h.F.set(.90-.42*w,-.07+.42*w,.42+.42*w).normalize();
@@ -25924,7 +25958,7 @@ function cvPanelOpen(){
   return !!p&&!p.hidden;
 }
 addEventListener("pointerdown",e=>{
-  if(cvPanelOpen())return;             /* the panel owns every click on it */
+  if(cvPanelOpen()||saidOpen())return;             /* the panel owns every click on it */
   /* Hoisted out of the reading beat, where this used to live. It is the
      same rule the drag listener spells out further down: a click already
      answered by a piece of chrome must not ALSO be read as a click on the
@@ -25936,17 +25970,17 @@ addEventListener("pointerdown",e=>{
      The questions too since they lie in a band across the table (2026-12-26):
      « Why banking » is in front of Simon's jacket, and pressing it started
      « Off the clock », the topic he answers when he is tapped himself. */
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto,.topt,.tlinks"))return;
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto,.topt,.tlinks,.said"))return;
   /* The reading beat: the sheet is up across the whole frame. Clicking
      the sheet itself does nothing — you are reading it — but a click or
      tap BESIDE it puts it down, hushes the line and brings the options
      up, exactly like the skip pill: nobody should have to sit through
      the whole seated monologue to reach the menu. */
   if(reading){
-    if(pick(e)!=="__paper"){abortChain();stopSpeaking();endReading();}
+    if(pick(e)!=="__paper")hush();
     return;
   }
-  if(ACT)return;                       /* two people talking: the walls behind them wait (Skip and the keys do not come through here) */
+  if(ACT){if(!ACT.wait&&pick(e)==="__simon")nextLine();document.body.style.cursor="default";return;}      /* two people talking: a tap on him is « go on », the walls behind them wait */
   const k=pick(e);
   /* Seated, the camera is parked and tap-to-walk is off, so walkOrder
      never sees this click — but the television is right over Simon's
@@ -25993,6 +26027,7 @@ function buildCues(text,duration,at){
    the only thing that says who is talking. */
 let cueWho="";
 function showCue(txt){
+  if(QUIP&&talkOpen){if(txt)talkLead.textContent="“"+txt+"”";return;}      /* sideLine */
   if(!txt){subsEl.classList.remove("on");return;}
   if(cueWho)subsEl.dataset.who=cueWho;else delete subsEl.dataset.who;
   subsEl.textContent=txt;
@@ -26784,9 +26819,15 @@ const talkEl=document.getElementById("talk");
 const talkLead=document.getElementById("talkLead");
 const talkOpts=document.getElementById("talkOpts");
 const talkLinks=document.getElementById("talkLinks");
-const skipBtn=document.getElementById("skipBtn");
+const skipBtn=document.getElementById("skipBtn"),nextBtn=document.getElementById("nextBtn");
 let talkOpen=false,tier2=false,outroSeen=false;
-function unlocked(){return TALK.tier1.every(o=>heard.has(o[0]));}
+/* what this conversation has been so far. In this tab only (saveVisit): what he
+   says brings him here is for the order of the questions, and goes nowhere */
+const TALKED={who:null,last:null,asked:new Set(),cut:null,said:[],all:false,once:new Set(),again:0,ok:0,away:0};
+const once=k=>!TALKED.once.has(k)&&!!TALKED.once.add(k);
+/* the person behind the resume: after two topics, not after all five. Nobody asks
+   for the ninth thing about somebody before knowing if he likes board games */
+function unlocked(){return STAGED?heard.size>=2:TALK.tier1.every(o=>heard.has(o[0]));}
 /* The two openings of the work experience are the same story told to two
    different people: one who has heard the education section and one who
    has not. Everything else is a single clip. */
@@ -26815,6 +26856,7 @@ function nextClip(){
   const d=chainEnd;chainEnd=null;
   if(d)d();
 }
+let QUIP=null;      /* a word of Simon's beside the menu, which stays where it is (sideLine) */
 function abortChain(){chain=[];chainEnd=null;STAGE.q.length=0;if(ACT){clearTimeout(ACT.timer);ACT=null;}}
 
 /* ---- the scene ---- (SCENES)
@@ -26828,7 +26870,7 @@ function abortChain(){chain=[];chainEnd=null;STAGE.q.length=0;if(ACT){clearTimeo
    next line still has to come. */
 let ACT=null,talker=FACE.simon;
 const NOBODY=new FACE.Performer("nobody",{});      /* a visitor without a real face: a voice, and no mouth but his own */
-const busy=()=>speaking||!!ACT;
+const busy=()=>speaking&&!QUIP||!!ACT;
 const guestSays=()=>speaking&&talker!==FACE.simon;
 const simonSays=()=>speaking&&talker===FACE.simon;
 const sceneOf=key=>STAGED&&SCENES[key]||null;
@@ -26841,13 +26883,10 @@ const CLIP_AIR=.17,SCENE_END=1.1;
    question before he answers it. A cut on the first word is late, and the ear
    hears it as a mistake of the camera's */
 const CUT_AT=.25,PICKED={};
-function sceneLines(key){
-  return sceneOf(key).flatMap(l=>{
-    if(!l.pick)return [l];
-    const n=PICKED[key]===undefined?Math.random()*l.pick.length|0:(PICKED[key]+1)%l.pick.length;
-    return l.pick[PICKED[key]=n];
-  });
-}
+/* the goodbye ends on three ways out, and each of them does what it says */
+const WAYS_OUT={pick:[["x_cv_q","x_cv_a"],["x_li_q","x_li_a"],["x_bye_q","x_bye_a"]].map(p=>p.map(k=>BITS[k]))};
+const CALLERS=["hire","field","curious"],HELLO={pick:CALLERS.map(k=>[BITS["x_"+k+"_q"],BITS["x_"+k+"_a"]])};
+const sceneLines=key=>key==="outro"?sceneOf(key).concat(WAYS_OUT):sceneOf(key).slice();
 /* ---- WHAT THEY DO WHILE THEY TALK ---- (dialogue audit, lot 5)
    The lines say who speaks; this says what goes with it: the nod after an idea
    and not at random, the hand on its word, the eyes on what is shown, the laugh
@@ -26855,7 +26894,7 @@ function sceneLines(key){
    takes up a few seconds later. STAGE: what Simon (s) and the visitor (v) look
    at that is not each other, and for how long yet. Everything goes through
    `soon`, on the picture's clock, and a line that is cut takes it all with it. */
-const STAGE={s:0,v:0,to:null,at:null,down:0,q:[],mur:-99,idle:5,turn:0},SHEET=[0,.81,.02],STREET_AT=[-3.2,1.35,-.2];
+const STAGE={s:0,v:0,to:null,at:null,down:0,q:[],mur:-99,idle:5,wait:0,lost:0},SHEET=[0,.81,.02],STREET_AT=[-3.2,1.35,-.2];
 const actor=w=>w==="v"?castFace(guest)||NOBODY:FACE.simon,bodyOf=w=>w==="v"?guest:simonBody||{};
 function soon(s,fn){if(!RM)STAGE.q.push([s,fn]);}
 function feel(w,rx){
@@ -26883,6 +26922,13 @@ function stageTick(dt){
   if(RM){S.q.length=0;return;}
   for(let i=S.q.length-1;i>=0;i--)if((S.q[i][0]-=dt)<=0)S.q.splice(i,1)[0][1]();
   if(!A){
+    /* he sees the other hesitate: a brow, then a word, then a way in. Once each */
+    if(talkOpen&&!speaking&&!reading&&!document.hidden&&guest.state==="seated"&&!closing&&!cvPanelOpen()&&!saidOpen()&&!zoomItem&&paperT<.08){
+      const w=S.wait;S.wait+=dt;
+      if(w<13&&S.wait>=13)sim.react("hearCurious",2.4);
+      if(w<26&&S.wait>=26&&once("x_time"))sideLine("x_time");
+      else if(w<60&&S.wait>=60&&!heard.has("banking")&&once("x_hint")){TALKED.all=false;renderTalk();S.wait=61;sideLine("x_hint");}
+    }
     /* between two topics: a look at the street, a smile at the other. Nothing is waited for, the menu is there */
     if(talkOpen&&!speaking&&guest.state==="seated"&&!reading&&(S.idle-=dt)<=0){
       S.idle=6+Math.random()*6;const r=Math.random();
@@ -26892,7 +26938,7 @@ function stageTick(dt){
     }
     return;
   }
-  const l=A.lines[A.i];if(!speaking||!l||!talker.score||!talker.active)return;
+  const l=A.lines[A.i];if(!speaking||!l||l.pick||!talker.score||!talker.active)return;
   const me=talker===sim,L=me?P:sim;
   if(A.on!==l){
     A.on=l;A.si=0;A.nods=0;A.did=0;
@@ -26908,59 +26954,161 @@ function stageTick(dt){
     const d=l.do[A.did];if(talker.w>=wordAt(l,talker.score,d[1])-2.7){A.did++;handDo(d[0]);if(d[0]==="cv")showSheet(A.key);}
   }
 }
-function playScene(key,done){
-  const lines=sceneLines(key);
-  /* asked twice: he says so, once the question is out */
-  if(heard.has(key))lines.splice(1,0,{who:"s",key:"reclick",cam:"soloS",gap:.4,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick});
+/* asked twice: he says so, once the question is out, and not in the same words every time */
+const AGAIN=()=>[{who:"s",key:"reclick",cam:"soloS",gap:.4,take:"amused",mood:["amused","kindly"],text:SPEECH.reclick},BITS.x_again1,BITS.x_again2][TALKED.again++%3];
+/* o.from: where it was cut (« You were saying? »); o.pre: a line of the visitor's before the question */
+function playScene(key,done,o){
+  o=o||{};
+  let lines=o.lines||sceneLines(key);
+  if(o.from)lines=[BITS.x_go_q,BITS.x_go_a].concat(lines.slice(o.from));
+  else if(o.pre){lines[0]=Object.assign({},lines[0],{gap:.35});lines.unshift(BITS[o.pre]);}
+  else if(!o.lines&&heard.has(key))lines.splice(1,0,AGAIN());
+  const all=lines.flatMap(l=>l.pick?l.pick.flat():[l]);
   /* all of it now, inside the click: loaded, and where there is no graph allowed to play (primeClips) */
-  if(canTake())lines.map(l=>l.key).concat("x_mm1","x_mm2","x_mm3").forEach(k=>loadTake(clipOf(k)).catch(()=>{}));
-  else lines.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});
+  if(canTake())all.map(l=>l.key).concat("x_mm1","x_mm2","x_mm3").forEach(k=>loadTake(clipOf(k)).catch(()=>{}));
+  else all.forEach((l,i)=>{if(i)primeUpTo(l.key,1);});
   /* an iPhone with its side switch on silent cuts what comes from memory and not
      an element: he pressed a question, it is meant to be heard (the page has its
      own mute) */
   try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(_){}
-  const A=ACT={key,lines,i:-1,cam:lines[0].cam,who:"v",timer:0,done};
-  if(!RM){
+  /* shift: lines put in front of the script, for the place it is cut at */
+  const A=ACT={key,lines,i:-1,cam:lines[0].cam,who:lines[0].who,timer:0,done,say:null,wait:null,past:false,shift:o.from?2-o.from:o.pre||!o.lines&&heard.has(key)?1:0,topic:!o.lines};
+  paperHover=paperLifted=false;      /* the sheet a mouse was resting on goes back to the table: they are talking */
+  if(!RM&&A.topic){
     takenN=(takenN+1)%TAKEN.length;soon(.45,TAKEN[takenN]);
     /* once a topic he changes how he sits, forward or back, and the visitor ends up sitting the same way */
     A.sway=3+(Math.random()*2|0)*2;
   }
   sceneLine(A);                                       /* the first one IS the click */
 }
-function sceneLine(A){
+/* ---- HIS TURN ---- (dialogue audit, lot 6)
+   Where the script leaves the answer to the visitor (`pick`), the two of them
+   hold and the menu shows the three things he could say. He takes one, or lets
+   his character answer: after CHOICE seconds it says the next in turn, and the
+   exchange never stops for somebody who only came to watch. A pointer resting on
+   an answer, or the keyboard on it, holds the clock. */
+const CHOICE=7;
+function offer(A,l){
+  const n=l.pick.length,p=PICKED[A.key];
+  A.wait=l.pick;A.say=null;A.cam="duo";A.who="s";
+  A.def=l===WAYS_OUT||A.key==="hello"?n-1:p===undefined?Math.random()*n|0:(p+1)%n;
+  if(talkOpen)renderTalk();else openTalk();
+  soon(.25,()=>{actor("s").react("attentive",2.2);actor("v").react("hearCurious",2);});
+  armChoice(A,CHOICE);
+}
+function armChoice(A,s){
   clearTimeout(A.timer);
+  A.timer=setTimeout(()=>{
+    if(ACT!==A||!A.wait)return;
+    const on=document.activeElement;
+    if(!TOUCH&&talkOpts.matches&&talkOpts.matches(":hover")||on&&talkOpts.contains&&talkOpts.contains(on)){armChoice(A,3);return;}
+    choose(A,A.def);
+  },s*1000);
+}
+/* mine: he took it himself, inside a click */
+function choose(A,n,mine){
+  if(ACT!==A||!A.wait)return;
+  clearTimeout(A.timer);
+  const p=A.wait[n];A.wait=null;A.past=true;PICKED[A.key]=n;
+  A.lines.splice(A.i,1,p[0],p[1]);A.i--;
+  if(A.key==="hello"){TALKED.who=CALLERS[n];saveVisit();}
+  if(A.key==="outro"&&mine){
+    if(n===0)cvDlEl.click();
+    if(n===1){TALKED.once.add("x_back");document.getElementById("liLink").click();}      /* the page goes behind the other: he answers when it is back (THE PAGE OUT OF SIGHT) */
+  }
+  renderTalk();
+  if(mine)sceneLine(A,true);else sceneLine(A);
+}
+/* the next line, now: « ⏭ Next », the right arrow, or a tap on Simon while they talk */
+function nextLine(){
+  const A=ACT;if(!A)return;
+  if(A.wait){choose(A,A.def,true);return;}
+  if(A.over){A.over();return;}
+  clearTimeout(A.timer);STAGE.q.length=0;
+  if(A.say){A.say();return;}                          /* in the silence before a line: only that silence goes */
+  stopSpeaking();sceneLine(A,true);
+}
+/* « Stop », space: the talking ends here and the questions are back. What was
+   already said counts, a topic cut in the middle can be taken up where it was */
+function hush(){
+  const A=ACT;
+  if(A&&A.topic&&A.key!=="outro"){
+    if(A.wait||A.past){heard.add(A.key);TALKED.last=A.key;}
+    else if(!heard.has(A.key)){
+      let i=A.i;if(A.lines[i]&&A.lines[i].who==="v")i--;      /* from his last answer: « Where was I? » */
+      if(i-A.shift>0)TALKED.cut={key:A.key,i:i-A.shift};
+      TALKED.last=A.key;
+    }
+  }
+  const was=!!A;
+  abortChain();stopSpeaking();
+  if(was){current=null;drawResume();if(!RM)FACE.simon.react("kindly",1.2);}
+  if(reading)endReading();
+  else if(entered&&everSat&&!talkOpen&&!cafeClosed)openTalk();
+  else if(was){renderTalk();saveVisit();}
+}
+/* THE PAGE OUT OF SIGHT: they wait. A line was playing to nobody, and the
+   visitor came back in the middle of an answer. It is said again from its
+   beginning, and he remarks on it once, if it lasted */
+document.addEventListener("visibilitychange",()=>{
+  const A=ACT;if(!A)return;
+  if(document.hidden){
+    clearTimeout(A.timer);
+    if(!A.wait){A.gone=Date.now();stopSpeaking();}
+    return;
+  }
+  if(A.wait){armChoice(A,CHOICE);return;}
+  if(!A.gone)return;
+  const long=Date.now()-A.gone>8000;A.gone=0;
+  if(long&&A.i>0&&once("x_back")){A.lines.splice(A.i,0,BITS.x_back);A.shift++;}
+  A.i--;sceneLine(A,true);
+});
+/* now: no silence before it, somebody pressed */
+function sceneLine(A,now){
+  clearTimeout(A.timer);
+  if(A.gone)return;
   const l=A.lines[++A.i];
+  if(l&&l.pick){
+    /* the topic has been told: whatever he answers, it counts */
+    const e=A.lines[A.i-1];if(e&&e.rx)feel(e.who==="v"?"s":"v",e.rx);
+    offer(A,l);return;
+  }
+  const gap=now?0:l?l.gap||0:0;
   if(!l){
     const e=A.lines[A.i-1];if(e.rx)feel(e.who==="v"?"s":"v",e.rx);
     soon(.45,()=>{actor("v").react("warm",1.3);actor("s").react("warm",1.3);});        /* a second in each other's eyes before the questions come back */
-    A.timer=setTimeout(()=>{if(ACT!==A)return;ACT=null;A.done();},SCENE_END*1000);return;}
+    A.over=()=>{if(ACT!==A)return;clearTimeout(A.timer);ACT=null;A.done();};
+    A.timer=setTimeout(A.over,SCENE_END*1000);return;}
   if(A.i===A.sway){
     const b=bodyOf("s"),to=(b.leanTo||0)>0?-.045:.075;soon(.3,()=>{b.leanTo=to;});
     soon(2.6+Math.random()*1.4,()=>{guest.leanTo=to>0?.07:-.02;});
   }
   const film=()=>{if(ACT===A){A.cam=l.cam;A.who=l.who;}};
-  const say=()=>{
+  const say=A.say=()=>{
     if(ACT!==A)return;
-    film();cueWho=l.who;
+    clearTimeout(A.timer);A.say=null;A.on=null;
+    film();cueWho=l.who;TALKED.said.push(l.key);
     const at=acrossOf(l.cam,l.who==="v"?GUEST_SIT.x:0,l.who==="v"?GUEST_SIT.z:-1.08);
     subsEl.style.setProperty("--at",(100*Math.max(.30,Math.min(.70,at))).toFixed(1)+"%");
     const n=A.lines[A.i+1];l.early=n?Math.max(0,CLIP_AIR-n.gap):0;
     speak(l.text,l.key,l);
+    /* the voice is still on its way: he looks for his words, and it looks like that */
+    const c=audioEl;soon(.8,()=>{if(ACT===A&&audioEl===c&&c&&!c.readyState){actor(l.who).react("thoughtful",2.4);if(l.who==="s")handDo("roll");}});
   };
-  if(!A.i){say();return;}
+  if(!A.i||now){say();return;}
   /* what the last line did to whoever listened, a fifth of a second after it; else the face the next one starts with */
   const was=A.lines[A.i-1],P=actor(l.who);
   if(was.rx&&was.who!==l.who)feel(l.who,was.rx);
-  else if(l.take)P.react(l.take,Math.max(.9,l.gap+.5));
-  if(l.gap>=.35)soon(l.gap-.33,()=>P.inhale());
-  setTimeout(film,Math.max(0,Math.min(CUT_AT,l.gap/2)-.1)*1000);       /* .1: what the clip that just ended carries of silence */
-  A.timer=setTimeout(say,Math.max(0,l.gap-CLIP_AIR)*1000);
+  else if(l.take)P.react(l.take,Math.max(.9,gap+.5));
+  if(gap>=.35)soon(gap-.33,()=>P.inhale());
+  setTimeout(()=>{if(A.lines[A.i]===l)film();},Math.max(0,Math.min(CUT_AT,gap/2)-.1)*1000);       /* .1: what the clip that just ended carries of silence */
+  A.timer=setTimeout(say,Math.max(0,gap-CLIP_AIR)*1000);
 }
 /* the sentence he picked leaves the menu and becomes his line: the subtitle
    starts where the button was and slides to its place */
-function flyAsk(key,from){
+function flyAsk(text,from){
   if(RM||!from||!subsEl.animate)return;
-  showCue(SCENES[key][0].text);
+  showCue(text);
   const to=subsEl.getBoundingClientRect();
   subsEl.animate([{translate:(from.left+from.width/2-to.left-to.width/2).toFixed(0)+"px "+(from.top+from.height/2-to.top-to.height/2).toFixed(0)+"px",opacity:.6},
     {translate:"0px 0px",opacity:1}],{duration:460,easing:"cubic-bezier(.22,.9,.3,1)"});
@@ -27070,7 +27218,8 @@ class Take extends Clip{
       this.begin();
     });
   }
-  pause(){if(this.ended)return;super.pause();if(this.node)try{this.node.stop();}catch(_){}}
+  /* let go of in a tenth of a second: a voice cut dead is a fault in the sound */
+  pause(){if(this.ended)return;super.pause();if(this.node)try{const t=lipCtx.currentTime;this.out.gain.setTargetAtTime(0,t,.03);this.node.stop(t+.12);}catch(_){}}
 }
 /* THE SMALL WORDS OF WHOEVER LISTENS, under the other's voice: 12 dB lower, three of
    them in turn, never closer than twelve seconds (sceneTick says when) */
@@ -27088,17 +27237,34 @@ function murmur(){
    silence to load in. What a skipped topic left behind goes */
 function readyAsks(){
   if(!canTake()||!STAGED)return;
-  const keep=new Set(Array.from(talkOpts.querySelectorAll("[data-k]"),b=>SCENES[b.dataset.k]&&clipOf(SCENES[b.dataset.k][0].key)));
+  const keep=new Set(Array.from(talkOpts.querySelectorAll("[data-k]"),b=>{const l=firstOf(b.dataset.k);return l&&clipOf(l.key);}));
   for(const f of TAKES.keys())if(!keep.has(f))TAKES.delete(f);
   keep.forEach(f=>{if(f)loadTake(f).catch(()=>{});});
 }
 
-function playSection(key){
+/* one thing leads to another: said once each, when the topic before it was of the other kind */
+const BRIDGE={experience:["education","certifications","languages"],education:["experience","skills","ai"],skills:["experience"],personal:["experience","education","skills","certifications","languages","ai","banking"]};
+const whereOf=k=>{const b=talkOpen?talkOpts.querySelector('[data-k="'+k+'"] .tlbl'):null;return b&&(b.offsetWidth?b:b.parentNode).getBoundingClientRect();};      /* a label can be its word alone */
+/* the beers come and go while the picture is on a face, not under the visitor's eyes */
+function beersFor(key){const on=key==="personal";if(on===beerMode)return;if(RM||!STAGED)setBeerMode(on);else setTimeout(()=>{if(!closing)setBeerMode(on);},450);}
+/* « You were saying? » */
+function playRest(){const c=TALKED.cut;if(c&&SCENES[c.key])playSection(c.key,{from:c.i,at:whereOf("go")});}
+/* one more question on the topic they have just had, one answer, and now and then a word to close it */
+function playMore(id){
+  const [k,p]=id.split("_"),q=MORE[k]&&MORE[k][p];if(!q)return;
+  if(reading)endReading();
+  const at=whereOf(id);beersFor(k);abortChain();current=null;drawResume();promptEl.style.display="none";
+  const lines=q.slice();if(TALKED.ok++%2===0)lines.push(BITS["x_ok"+(1+(TALKED.ok>>1)%3)]);
+  playScene(k,()=>{TALKED.asked.add(id);TALKED.last=k;renderTalk();saveVisit();},{lines});
+  flyAsk(q[0].text,at);renderTalk();
+}
+/* o.from, o.at: see playRest. o.seen: he comes from the thing on the wall that made him ask */
+function playSection(key,o){
+  o=o||{};
   if(reading)endReading();           /* a peeked sheet goes down — he's talking now */
-  setBeerMode(key==="personal");     /* off the clock: two beers on the table */
+  beersFor(key);                     /* off the clock: two beers on the table */
+  const scene2=sceneOf(key),from=scene2?o.at||whereOf(key):null;
   abortChain();
-  const scene2=sceneOf(key),b2=scene2&&talkOpen?talkOpts.querySelector('[data-k="'+key+'"] .tlbl'):null;
-  const from=b2&&(b2.offsetWidth?b2:b2.parentNode).getBoundingClientRect();      /* a topic already heard shows its word, not the question */
   if(!scene2)FACE.simon.react("acknowledge",1.1);  /* "sure" — brows up, a nod, before the line; in a scene he has not been asked yet */
   /* the sheet lights the matching block; in a scene that shows it, when he shows it (showSheet) */
   current=scene2&&!RM&&scene2.some(l=>l.see==="cv")?null:key;drawResume();
@@ -27109,8 +27275,16 @@ function playSection(key){
   /* the outro reveals nothing any more: LinkedIn opens with the rest of
      the row (see the liLink block), so this only records that he wrapped */
   if(key==="outro")outroSeen=true;
-  const done=()=>{heard.add(key);current=null;drawResume();renderTalk();saveVisit();if(scene2&&key==="outro"&&!RM)startClosing();};      /* the monologue's goodbye closes from endSpeech */
-  if(scene2){playScene(key,done);flyAsk(key,from);renderTalk();return;}
+  const done=()=>{heard.add(key);TALKED.last=key;if(TALKED.cut&&TALKED.cut.key===key)TALKED.cut=null;current=null;drawResume();renderTalk();saveVisit();if(scene2&&key==="outro"&&!RM)startClosing();};      /* the monologue's goodbye closes from endSpeech */
+  if(scene2){
+    const l=TALKED.last,pre=o.from||heard.has(key)?null:o.seen&&BITS["x_ob_"+key]?"x_ob_"+key:l&&BITS["x_br_"+key]&&BRIDGE[key].includes(l)&&once("x_br_"+key)?"x_br_"+key:null;
+    if(!o.from&&TALKED.cut&&TALKED.cut.key===key)TALKED.cut=null;
+    TALKED.all=false;
+    if(!RM)guest.leanTo=Math.min(.045,heard.size*.007);      /* the further they get, the nearer he sits */
+    playScene(key,done,{from:o.from,pre});
+    if(!pre)flyAsk(ACT.lines[0].text,from);
+    renderTalk();return;
+  }
   const clips=sectionClips(key);
   /* "Ah, you weren't listening" — only ever in front of a repeat */
   if(heard.has(key))clips.unshift("reclick");
@@ -27120,6 +27294,7 @@ function playSection(key){
 /* Tapping Simon himself: the personal section if it is open, and
    otherwise a nudge back to the box — he is not going to improvise. */
 function tapSimon(){
+  if(ACT){nextLine();return;}        /* while they talk: go on */
   if(!talkOpen)return;
   if(busy())return;
   if(tier2)playSection("personal");
@@ -27143,17 +27318,65 @@ function optButton(key,label,n,late){
     const w=document.createElement("span");w.className="tword";w.textContent=label;b.insertBefore(w,b.lastChild);
   }
   if(heard.has(key))b.setAttribute("aria-label",(ask?ask+" "+label:label)+" — already heard, play it again");
-  b.addEventListener("click",()=>{if(!busy())playSection(key);});
+  b.addEventListener("click",()=>{if(!busy()&&settled())playSection(key);});
   return b;
+}
+/* a button that has just come up under a finger already on its way was not meant */
+let menuAt=0;const settled=()=>performance.now()-menuAt>280;
+/* THREE QUESTIONS, NOT A TABLE OF CONTENTS (dialogue audit, 111 to 117). What one
+   would ask next: the rest of what was cut, what is left to ask about the topic
+   they have just had, then the topics in the order of what brings him here. All
+   ten are behind « Something else… », one word each. */
+const ORDERS={hire:["experience","skills","certifications","banking","languages","education","ai","howibuilt","personal"],
+  field:["skills","experience","ai","banking","certifications","howibuilt","education","languages","personal"],
+  curious:["experience","personal","education","howibuilt","banking","skills","ai","languages","certifications"]};
+const wordOf=k=>(TALK.tier1.concat(TALK.tier2,[TALK.outro]).find(o=>o[0]===k)||[])[1];
+const firstOf=k=>k==="go"?BITS.x_go_q:SCENES[k]?SCENES[k][0]:(p=>MORE[p[0]]&&MORE[p[0]][p[1]]&&MORE[p[0]][p[1]][0])(k.split("_"));
+function nextAsks(){
+  const c=TALKED.cut,l=TALKED.last,first=TALK.tier1.map(o=>o[0]),out=c?["go"]:[];
+  const more=l&&MORE[l]&&heard.has(l)?Object.keys(MORE[l]).map(p=>l+"_"+p):[],left=more.filter(id=>!TALKED.asked.has(id)),n=more.length-left.length;
+  out.push(...left.slice(0,c||n?n<3?1:0:2));
+  const open=(ORDERS[TALKED.who]||first.concat(TALK.tier2.map(o=>o[0]))).filter(k=>!heard.has(k)&&!(c&&c.key===k)&&(tier2||first.includes(k)));
+  const t=open.slice(0,3-out.length),him=open.find(k=>!first.includes(k));
+  if(TALKED.once.has("x_hint")&&!heard.has("banking")&&!(c&&c.key==="banking")&&!t.includes("banking")){t.pop();t.unshift("banking");}
+  else if(him&&t.length&&!t.some(k=>!first.includes(k)))t[t.length-1]=him;      /* never the resume three times over */
+  return out.concat(t);
+}
+function say3(text,word,go,cls,k){
+  const b=document.createElement("button");b.type="button";b.className="topt say"+(cls?" "+cls:"");if(k)b.dataset.k=k;
+  b.innerHTML='<span class="tnum"></span><span class="tlbl"></span>';b.querySelector(".tlbl").textContent=text;
+  if(word){const w=document.createElement("span");w.className="tword";w.textContent=word;b.appendChild(w);}
+  b.addEventListener("click",()=>{if(settled())go();});
+  talkOpts.appendChild(b);return b;
+}
+function renderAsks(){
+  const A=ACT&&ACT.wait?ACT:null,had=document.body.classList.contains("keys")&&talkOpts.contains(document.activeElement);
+  talkOpts.innerHTML="";talkOpts.className="topts"+(A?" mine":"");
+  if(A){
+    talkLead.textContent=A.key==="outro"?"Before you go:":"Your turn:";
+    A.wait.forEach((p,n)=>say3(p[0].text,"",()=>choose(A,n,true),n===A.def?"def":""));
+    talkOpts.style.setProperty("--choice",CHOICE+"s");
+  }else{
+    const L=nextAsks(),every=TALK.tier1.concat(TALK.tier2).every(o=>heard.has(o[0]));
+    talkLead.textContent=every?"That's all of me. Anything you want to hear again?":!heard.size&&!TALKED.last?"What would you like to know?":tier2&&once("tier2")?"Now you can ask about the person, too.":"What else?";
+    L.forEach(k=>say3(firstOf(k).text,k==="go"?wordOf(TALKED.cut.key):SCENES[k]?wordOf(k):"",()=>{if(!busy())k==="go"?playRest():SCENES[k]?playSection(k):playMore(k);},"",k));
+    say3("Something else…","",()=>{if(busy())return;TALKED.all=true;renderTalk();},"else");
+    if(heard.size>=4)say3(SCENES.outro[0].text,"",()=>{if(!busy())playSection("outro");},"wrap","outro");
+  }
+  talkOpts.querySelectorAll(".tnum").forEach((e,i)=>{e.textContent=i+1;});
+  if(had&&talkOpts.firstChild)talkOpts.firstChild.focus();      /* a keyboard was here: it does not start again from the top of the page */
 }
 function renderTalk(){
   if(!talkOpen)return;
   const wasTier2=tier2;
-  tier2=unlocked();
+  tier2=unlocked();menuAt=performance.now();STAGE.wait=0;
+  saidBtn.hidden=!STAGED||!TALKED.said.length;
+  if(STAGED&&(!TALKED.all||ACT)){renderAsks();if(!busy())readyAsks();return;}
   talkLead.textContent=tier2
     ?(outroSeen?"Anything you want to hear again?":"That's the resume covered. Now the person behind it.")
     :"Pick a section and I'll fill in the gaps.";
-  talkOpts.innerHTML="";talkOpts.classList.toggle("full",tier2);
+  if(STAGED)talkLead.textContent="Anything on this list:";
+  talkOpts.innerHTML="";talkOpts.className="topts"+(STAGED?" all":"");
   let n=0;
   TALK.tier1.forEach(o=>talkOpts.appendChild(optButton(o[0],o[1],++n,false)));
   if(tier2){
@@ -27164,6 +27387,7 @@ function renderTalk(){
     TALK.tier2.forEach(o=>talkOpts.appendChild(optButton(o[0],o[1],++n,!wasTier2)));
     talkOpts.appendChild(optButton(TALK.outro[0],TALK.outro[1],"0",!wasTier2));
   }
+  if(STAGED)say3("← Back","",()=>{TALKED.all=false;renderTalk();},"else");
   if(!busy())readyAsks();
 }
 function openTalk(){
@@ -27177,6 +27401,37 @@ function openTalk(){
   talkLinks.hidden=false;
   renderTalk();
 }
+/* a word of his that does not take the menu away: it is written where the menu's
+   title is, and pressing a question cuts him off, as one does */
+function sideLine(k){
+  if(!STAGED||RM||busy()||speaking||cafeClosed||reading||JB.playing)return;
+  const l=BITS[k];cueWho=l.who;speak(l.text,k,l);QUIP=k;TALKED.said.push(k);
+}
+/* ---- WHAT WAS SAID ---- everything the two of them told each other, by name, to
+   read again or to copy: a subtitle is gone in four seconds, and somebody who
+   came with the sound off has nothing else (dialogue audit, 86, 127, 191) */
+const saidEl=document.getElementById("said"),saidBtn=document.getElementById("saidOpen"),saidOpen=()=>!saidEl.hidden;
+const saidLines=()=>TALKED.said.map(k=>k==="reclick"?{who:"s",text:SPEECH.reclick}:LINE[k]).filter(Boolean);
+function openSaid(){
+  const L=document.getElementById("saidList");L.innerHTML="";
+  saidLines().forEach(l=>{const i=document.createElement("li"),b=document.createElement("b");i.className=l.who;b.textContent=l.who==="v"?"You:":"Simon:";i.append(b,l.text);L.appendChild(i);});
+  saidEl.hidden=false;L.scrollTop=L.scrollHeight;document.getElementById("saidClose").focus();
+}
+function closeSaid(){if(saidEl.hidden)return;saidEl.hidden=true;saidBtn.focus();}
+saidBtn.addEventListener("click",openSaid);
+document.getElementById("saidClose").addEventListener("click",closeSaid);
+document.getElementById("saidCopy").addEventListener("click",function(){
+  const t=saidLines().map(l=>(l.who==="v"?"Me: ":"Simon: ")+l.text).join("\n"),say=s=>{this.textContent=s;setTimeout(()=>{this.textContent="Copy";},1600);};
+  navigator.clipboard?navigator.clipboard.writeText(t).then(()=>say("Copied"),()=>say("Not allowed here")):say("Not allowed here");
+});
+saidEl.addEventListener("click",e=>{if(e.target===saidEl)closeSaid();});
+addEventListener("keydown",e=>{
+  if(!saidOpen())return;
+  if(e.key==="Escape"){e.stopImmediatePropagation();closeSaid();}
+  else if(e.key==="Tab"){                               /* the page behind is out of reach while it is up */
+    const F=[...saidEl.querySelectorAll("button,ol")],i=F.indexOf(document.activeElement);e.preventDefault();F[(i+(e.shiftKey?F.length-1:1))%F.length].focus();
+  }
+},true);
 function closeTalk(){
   talkOpen=false;talkEl.hidden=true;talkEl.setAttribute("aria-hidden","true");
 }
@@ -27188,10 +27443,8 @@ function flashTalk(){
 }
 if(skipBtn){
   skipBtn.hidden=false;
-  skipBtn.addEventListener("click",()=>{
-    abortChain();stopSpeaking();
-    if(reading)endReading();       /* or the sheet hangs there for ever */
-  });
+  skipBtn.addEventListener("click",hush);       /* the sheet goes down with it, or it hangs there for ever */
+  nextBtn.addEventListener("click",nextLine);
 }
 /* The resume you can keep — the PDF in CV_FILE, because a recruiter
    forwards a PDF and files a PNG in the bin.
@@ -27292,6 +27545,7 @@ function leaveTable(){
   reading=false;paperHover=false;paperLifted=false;
   current=null;drawResume();
   setBeerMode(false);
+  TALKED.all=false;
   closeTalk();
   entered=false;
   /* stand up one step back from the chair — pushed through the walk
@@ -27308,6 +27562,8 @@ function leaveTable(){
   showSeatMarker(true);
   promptEl.style.display="";
   promptEl.textContent=DATA[lang].promptUp;
+  TALKED.away=clock.elapsedTime;TALKED.saw=FOUND.size;
+  if(once("x_up"))sideLine("x_up");
   DOCK.hold=clock.elapsedTime+7;       /* the line about the chair, before the dock speaks again */
   saveVisit();
 }
@@ -27323,7 +27579,7 @@ function leaveTable(){
 const sheetXEl=document.getElementById("sheetX");
 sheetXEl.addEventListener("click",()=>{
   if(!reading)return;
-  abortChain();stopSpeaking();endReading();
+  hush();
 });
 function bestVoice(code){
   const vs=speechSynthesis.getVoices(),sh=code.slice(0,2);
@@ -27433,13 +27689,15 @@ function next(code,v,gen){
    an error, must NOT read as "Simon finished his goodbye" — otherwise
    cutting the outro short empties the café around you. */
 function endSpeech(natural){
+  const side=QUIP;
   /* a line ends ONCE. The watchdog can see the clip over before its own `ended`
      event is handed out, and the event then came through a second time: a
      monologue skipped a clip, a scene played the next two lines on top of each
      other (caught by tools/vues/scene.mjs, one run in eight). The generation is
      what every callback of this line checks: closing it here makes the late one stale. */
   speechGen++;
-  speaking=false;clearCues();talker.stop();
+  speaking=false;clearCues();talker.stop();QUIP=null;
+  if(side){if(talkOpen)renderTalk();return;}
   if(natural&&lastKey==="outro"&&!RM)startClosing();
   /* the only place a section advances or completes: a clip that ran out
      of words. Anything else — a hush, a dead file, a mute race — leaves
@@ -27448,7 +27706,7 @@ function endSpeech(natural){
   else if(ACT)sceneLine(ACT);
   else nextClip();
 }
-function stopSpeaking(){speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=0;}queue=[];speaking=false;ttsInterrupt=false;clearCues();talker.stop();
+function stopSpeaking(){QUIP=null;speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=0;}queue=[];speaking=false;ttsInterrupt=false;clearCues();talker.stop();
   if("speechSynthesis"in window)speechSynthesis.cancel();
   if(audioEl){audioEl.pause();audioEl=null;}}
 
@@ -27466,6 +27724,9 @@ function stopSpeaking(){speechGen++;if(ttsTimer){clearTimeout(ttsTimer);ttsTimer
    tabs throttle this to about a minute, which is exactly when it does
    not matter — it catches up the moment you come back. */
 setInterval(function(){
+  /* seated, silent, and nothing to press: whatever cut the way in (a clip that
+     would not play, a key at the wrong moment), the questions come up */
+  if(!speaking&&!ACT&&!chain.length&&entered&&everSat&&!talkOpen&&!reading&&!closing&&!cafeClosed&&guest.state==="seated"){if(++STAGE.lost>3)openTalk();}else STAGE.lost=0;
   if(!speaking)return;
   if(audioEl){                                   /* the mp3 path, same idea */
     if(audioEl.out&&lipCtx.state!=="running")lipCtx.resume();      /* a phone call stopped the clock a Take runs on */
@@ -27487,6 +27748,12 @@ setInterval(function(){
    1-5 are the resume, 6-9 the second tier, 0 the wrap-up — the same
    numbers the box prints down its left edge, and locked keys do nothing
    rather than jumping the queue. Space hushes him. */
+/* the numbers are for a keyboard: they show from the first key it uses */
+function keyOption(d){
+  document.body.classList.add("keys");
+  const b=d==="0"?talkOpts.querySelector('[data-k="outro"]'):talkOpts.querySelectorAll(".topt")[+d-1];
+  if(b)b.click();
+}
 function keyItem(d){
   if(d==="0")return tier2?TALK.outro[0]:null;
   const i=+d-1;
@@ -27497,14 +27764,19 @@ addEventListener("keydown",e=>{
   if(!entered||cafeClosed)return;
   if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(!document.getElementById("cv-text").hidden)return;
+  if(saidOpen())return;
+  if(e.key===" "&&e.target&&e.target.closest&&e.target.closest("button,a")&&document.body.classList.contains("keys")&&(!busy()||ACT&&ACT.wait))return;      /* the keyboard is on a button: space presses it */
+  if(e.key==="Tab")document.body.classList.add("keys");
   if(e.key===" "){
     e.preventDefault();
     /* the sheet is up and he has not started: space is "I've read it" */
     if(reading){endReading();return;}
-    abortChain();stopSpeaking();return;
+    hush();return;
   }
   if(reading)return;                      /* one thing at a time */
-  if(!talkOpen||busy())return;
+  if(ACT&&e.key==="ArrowRight"){e.preventDefault();nextLine();return;}
+  if(!talkOpen||busy()&&!(ACT&&ACT.wait))return;
+  if(STAGED){if(/^[0-9]$/.test(e.key))keyOption(e.key);return;}
   const k=keyItem(e.key);
   if(k)playSection(k);
 });
@@ -27528,7 +27800,7 @@ function paintSign(){
    reachable since the tools bar rose above the zoom. The other direction
    needs no guard: every openZoom() path is already gated on the panel
    being shut, through cvPanelOpen() or lookActive(). */
-VC.onOpenCV=()=>{closeZoom();abortChain();stopSpeaking();if(reading)endReading();};
+VC.onOpenCV=()=>{closeZoom();hush();};
 if("speechSynthesis"in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{};}
 
 /* ---------------- HOW-TO OVERLAY ----------------
@@ -27828,12 +28100,13 @@ function askSimon(){
   if(!k)return;
   if(guest.state==="seated"||guest.state==="sit"){
     closeZoom(true);
-    if(entered)playSection(k);else ASK.topic=k;
+    if(entered)playSection(k,{seen:true});else ASK.topic=k;
     return;
   }
   if(guest.state!=="walk")return;
   closeZoom(true);
   const clips=(heard.has(k)?["reclick"]:[]).concat(sectionClips(k));
+  if(BITS["x_ob_"+k])clips.unshift("x_ob_"+k);
   if(sceneOf(k)&&canTake())clips.forEach(c=>loadTake(clipOf(c)).catch(()=>{}));      /* loaded while they walk */
   else clips.forEach(c=>primeUpTo(c,1));
   tourEnd();goToChair();
@@ -27896,7 +28169,7 @@ function arriveAtTable(){
        section", the topic. The others are in the box beside it as usual. */
     const k=ASK.topic;ASK.topic=null;
     everSat=true;promptEl.style.display="none";
-    openTalk();playSection(k);
+    openTalk();playSection(k,{seen:true});
     return;
   }
   if(everSat){
@@ -27905,6 +28178,17 @@ function arriveAtTable(){
        exactly where he left them */
     promptEl.style.display="none";
     openTalk();
+    /* what he says of it depends on what they did up there */
+    const t=TALKED.away&&clock.elapsedTime-TALKED.away;TALKED.away=0;
+    if(t>12)setTimeout(()=>{if(talkOpen&&!busy())sideLine(TALKED.record?"x_re3":FOUND.size>TALKED.saw&&TALKED.press?"x_re2":"x_re1");TALKED.record=TALKED.press=false;},900);
+    return;
+  }
+  if(STAGED){
+    /* THE FIRST MINUTE (dialogue audit, 1 to 9). It was his resume held up in the
+       visitor's face, and a speech over it. Two people sit down, one line each, and
+       he asks what brings the other here; the sheet lies between them, a click away */
+    everSat=true;promptEl.style.display="none";
+    if(greeting){chain=[];chainEnd=hello;}else hello();
     return;
   }
   everSat=true;
@@ -27913,6 +28197,10 @@ function arriveAtTable(){
   promptEl.textContent=TOUCH?DATA[lang].promptReadTouch:DATA[lang].promptRead;
   if(greeting){chain=["seated"];chainEnd=endReading;}   /* nextClip() plays it on the greeting's natural end */
   else playChain(["seated"],endReading);
+}
+function hello(){
+  if(cafeClosed||guest.state!=="seated"&&guest.state!=="sit"){return;}
+  playScene("hello",()=>{openTalk();renderTalk();saveVisit();},{lines:[BITS.x_sit,BITS.x_nice,BITS.x_looks,HELLO]});
 }
 function endReading(){
   if(!reading)return;
@@ -27995,7 +28283,7 @@ function saveVisit(){
   if(!everSat||cafeClosed)return;
   try{
     sessionStorage.setItem(VISIT_KEY,JSON.stringify({
-      t:Date.now(),heard:Array.from(heard),outro:outroSeen,found:Array.from(FOUND),
+      t:Date.now(),talk:{who:TALKED.who,last:TALKED.last,asked:Array.from(TALKED.asked),cut:TALKED.cut,said:TALKED.said.slice(-400),once:Array.from(TALKED.once)},heard:Array.from(heard),outro:outroSeen,found:Array.from(FOUND),
       fem:!!(guest.rig.opts&&guest.rig.opts.fem)}));
   }catch(_){}                     /* private mode, quota — never fatal */
 }
@@ -28016,6 +28304,12 @@ addEventListener("pagehide",saveVisit);
   if(v){
     v.heard.forEach(k=>heard.add(k));
     outroSeen=!!v.outro;
+    if(v.talk){
+      const q=v.talk;TALKED.who=CALLERS.includes(q.who)?q.who:null;TALKED.last=SCENES[q.last]?q.last:null;
+      if(q.cut&&SCENES[q.cut.key]&&q.cut.i>0&&q.cut.i<SCENES[q.cut.key].length)TALKED.cut=q.cut;
+      (q.asked||[]).forEach(k=>TALKED.asked.add(k));(q.once||[]).forEach(k=>TALKED.once.add(k));
+      TALKED.said=(q.said||[]).filter(k=>LINE[k]);
+    }
     (Array.isArray(v.found)?v.found:[]).forEach(k=>FOUND.add(k));
     dismissHowto();
     entering=true;
@@ -28652,6 +28946,7 @@ function openZoom(it){
      the tap-to-walk order, the keyboard — so this one line counts the newspapers, the
      plaque, the television and the jukebox, and there is nowhere else to forget. */
   PING.tap("read",it.key);
+  if(/^press-/.test(it.key))TALKED.press=true;      /* he will have something to say about it (arriveAtTable) */
   TOUR.seen.add(it.key);
   if(!FOUND.has(it.key)){FOUND.add(it.key);foundNew=true;}
   /* the jukebox rides the readable system for its hint and its click,
@@ -28857,7 +29152,7 @@ function renderDock(){
      are the two ways on there, a button that only dropped it would be a third */
   DOCK.cv.hidden=!inside||!(walk||table)||(reading&&speaking)||!!ACT;
   DOCK.cv.textContent=walk?"📄 Resume":reading?"📄 Put the resume down":"📄 See the resume";
-  if(skipBtn)skipBtn.textContent=reading?"⏭ Skip to the topics":"⏭ Skip";
+  if(skipBtn){skipBtn.textContent=ACT?"⏹ Stop":reading?"⏭ Skip to the topics":"⏭ Skip";skipBtn.title=ACT?"Back to the questions (space)":"";}
   if(hint==="keys"||hint==="look")promptEl.innerHTML=HINTS[hint];
   else if(hint==="found"){
     /* a score, not an instruction: how much of him is left on the walls */
@@ -29165,8 +29460,8 @@ function cutTo(name,hard){
 const filmed=()=>STAGED&&!RM,twoShots=()=>filmed()&&camera.aspect>=.9;
 function tableShot(){
   if(!filmed()||cafeClosed||closing||guest.state!=="seated"||reading||paperT>.08)return "gameplay";
-  if(ACT)return twoShots()?ACT.cam:ACT.who==="v"?"soloV":"soloS";
-  return speaking||!talkOpen||!twoShots()?"gameplay":"duo";
+  if(ACT)return twoShots()?ACT.cam==="duo"&&ACT.key==="hello"&&ACT.i<0?"gameplay":ACT.cam:ACT.who==="v"?"soloV":"soloS";
+  return speaking&&!QUIP||!talkOpen||!twoShots()?"gameplay":"duo";
 }
 /* where somebody's head is across the picture of a shot, 0 left edge to 1 right:
    from the shot's own numbers, before the camera has got there */
@@ -29205,7 +29500,8 @@ function updateCamera(dt,t){
      place. Not keyed off .cine: that one is suppressed for the walk and
      under reduced motion, and both are moments you still want a way to
      cut him off. */
-  document.body.classList.toggle("talking",busy()&&!cafeClosed);
+  document.body.classList.toggle("talking",busy()&&!cafeClosed&&!(ACT&&ACT.wait));
+  document.body.classList.toggle("turn",!!(ACT&&ACT.wait));
   document.body.classList.toggle("scene",!!ACT);
   document.body.classList.toggle("band",twoShots()&&atTable()&&!cafeClosed);
   document.body.classList.toggle("two",!!shot.two);

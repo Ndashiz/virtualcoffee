@@ -10,7 +10,8 @@
      TWICE=1 …  asks a second time
      RM=1 …     reduced motion
      WHO=f …    the visitor is a woman, or a man (m), with that voice; else drawn, as in life
-     HEARD=1 …  the five topics of the resume are behind him: the other five are on the menu
+     HEARD=1 …  the five topics of the resume are behind him: the other five can be asked
+     PICK=0 …   he takes the first answer when it is his turn; else his character does, after CHOICE seconds
      Q=solo …   anything for the address bar
 
    Needs Chrome and node >= 22, like vues.mjs. Unwanted silence between two
@@ -66,14 +67,16 @@ try{
     /* every frame of the scene */
     await E(`window.__f=[];window.__stop=false;(function f(){if(window.__stop)return;const A=ACT;window.__f.push([performance.now(),shotName,A?A.i:-1,speaking?(guestSays()?"v":"s"):"",guest.faceO?guest.faceO.jaw:0,jawOpen,guest.askW||0,simonBody.talk,subsEl.classList.contains("on")?(subsEl.dataset.who||"-")+"|"+subsEl.textContent:"",A&&A.lines[A.i]?A.lines[A.i].key:""]);requestAnimationFrame(f);})();__log.length=0;0`);
     const n=await E(`(sceneOf("${TOPIC}")||[]).length+(heard.has("${TOPIC}")?1:0)`);
+    if(!await ev(`!!document.querySelector('[data-k="${TOPIC}"]')`)){await click('.topt.else');await sleep(500);}
     await click(`[data-k="${TOPIC}"]`);await sleep(180);await shot(pass+'1-vol');
     if(!n){await sleep(4000);await shot(pass+'monologue');console.log('monologue, shot '+await E('shotName'));await click('#skipBtn');await sleep(900);await shot(pass+'apres');return;}
     let last=-1,skipAt=process.env.SKIP;
-    for(let i=0;i<3000;i++){const q=JSON.parse(await E('JSON.stringify({i:ACT?ACT.i:-1,s:speaking,a:!!ACT})'));if(!q.a)break;
+    for(let i=0;i<3000;i++){const q=JSON.parse(await E('JSON.stringify({i:ACT?ACT.i:-1,s:speaking,a:!!ACT,w:!!(ACT&&ACT.wait)})'));if(!q.a)break;
+      if(q.w&&q.i!==last){last=q.i;await sleep(900);await shot(pass+'2-choix');if(process.env.PICK)await click(`.topts.mine .topt:nth-child(${+process.env.PICK+1})`);last=-2;while(await E('!!(ACT&&ACT.wait)'))await sleep(60);continue;}
       if(q.s&&q.i!==last){last=q.i;await sleep(1100);await shot(pass+'2-ligne'+q.i);if(skipAt!==undefined&&+skipAt===q.i){await click('#skipBtn');await sleep(1200);await shot(pass+'saute');break;}}
       await sleep(40);}
     await sleep(900);await shot(pass+'3-fin');
-    const r=JSON.parse(await E('window.__stop=true;JSON.stringify({f:window.__f,log:window.__log,lines:SCENES["'+TOPIC+'"].flatMap(l=>l.pick?l.pick.flat():[l]).map(l=>[l.key,l.gap||0,l.who]),heard:[...heard],act:!!ACT,speaking,cls:document.body.className,shot:shotName,air:CLIP_AIR,primed:Object.keys(PRIMED).filter(k=>PRIMED[k].length)})'));
+    const r=JSON.parse(await E('window.__stop=true;JSON.stringify({f:window.__f,log:window.__log,lines:sceneLines("'+TOPIC+'").flatMap(l=>l.pick?l.pick.flat().map((q,i)=>[q.key,q.gap+(i%2?0:CHOICE),q.who]):[[l.key,l.gap||0,l.who]]),heard:[...heard],act:!!ACT,speaking,cls:document.body.className,shot:shotName,air:CLIP_AIR,primed:Object.keys(PRIMED).filter(k=>PRIMED[k].length)})'));
     const f=r.f,dt=f.slice(1).map((q,i)=>q[0]-f[i][0]).sort((a,b)=>a-b);
     console.log((pass||'')+`${f.length} frames, median ${dt[dt.length>>1].toFixed(1)} ms, p95 ${dt[dt.length*.95|0].toFixed(1)}, worst ${dt[dt.length-1].toFixed(0)}`);
     const ls=r.log.filter(q=>q[0]!=='playing'||q[3]<.2),short=n=>n.replace(/^.*\//,'').replace(/\.mp3.*/,'');

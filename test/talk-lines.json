@@ -3774,40 +3774,6 @@
 "s": "4cad5f5337"
 }
 },
-"x_stop1": {
-"who": "s",
-"text": "Sure. What else?",
-"sig": "1e8c31e64b",
-"s": {
-"s": 1.85
-},
-"at": {
-"s": [
-0.09,
-1.03
-]
-},
-"sha": {
-"s": "6f49718780"
-}
-},
-"x_stop2": {
-"who": "s",
-"text": "Of course. Go ahead.",
-"sig": "9ad811b7d9",
-"s": {
-"s": 2.17
-},
-"at": {
-"s": [
-0.09,
-1.27
-]
-},
-"sha": {
-"s": "de6d466611"
-}
-},
 "x_go_q": {
 "who": "v",
 "text": "You were saying?",

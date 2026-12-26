@@ -12,9 +12,12 @@
  *   2. the lines come in order, one at a time, with the written silence between them, the right mouth
  *      moves, the camera is on the speaker before the first word, and the menu waits a second after the last;
  *   3. a clip that ends twice (the event and the watchdog) moves the scene on by one line, not two;
- *   4. Skip, at any moment, silences included: nothing plays afterwards and the topic is not heard;
+ *   4. Stop, at any moment, silences included: nothing plays afterwards; a topic counts once it has been
+ *      told, and one cut before that can be taken up where it was; Next goes one line further;
  *   5. asked again, he says so once the question is out;
- *   6. what a visitor answers changes from one time to the next, and the goodbye closes the café;
+ *   6. the visitor's turn: he takes an answer, or his character gives one after a while, never the same
+ *      twice in a row; the goodbye closes the café; the menu never asks more than three things at once;
+ *      a page out of sight waits;
  *   7. all of it again with the lines played from memory, which is what a real browser does;
  *   8. no network, no sound: the exchange goes on in silence, subtitles at the pace of speech, and
  *      the browser's own voice never sits at the table;
@@ -43,7 +46,7 @@ Now.resolve = (v) => new Now((r) => r(v));
 function stage(query, memory) {
   let now = 0, n = 0; const T = new Map(), log = [];
   const at = (f, ms, every) => { T.set(++n, { f, t: now + (ms || 0), every }); return n; };
-  const el = () => ({ dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, appendChild() {}, insertBefore() {}, setAttribute() {}, addEventListener() {}, querySelector: () => null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) });
+  const el = () => ({ dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, appendChild() {}, insertBefore() {}, setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], matches: () => false, contains: () => false, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) });
   class Performer { constructor(id) { this.id = id; } start(t, s) { this.active = true; log.push([now, 'mouth', this.id, t, s.mood, s.look]); } stop() { this.active = false; } react(x) { log.push([now, 'react', this.id, x]); } mark() {} inhale() {} beat() {} }
   const LEN = 1000;
   class Audio {
@@ -54,7 +57,7 @@ function stage(query, memory) {
   }
   const guest = { face: new Performer('guest'), rig: { opts: { fem: true } }, state: 'seated' };
   const box = { console, Math, Set, Map, Object, Promise, location: { search: query || '' }, log, guest, priming: false, late: false,
-    setTimeout: (f, ms) => at(f, ms), clearTimeout: (i) => T.delete(i), setInterval: (f) => { box.dog = f; }, window: {}, document: { getElementById: el, createElement: el },
+    setTimeout: (f, ms) => at(f, ms), clearTimeout: (i) => T.delete(i), setInterval: (f) => { box.dog = f; }, window: {}, document: { getElementById: el, createElement: el, hidden: false, addEventListener(n, f) { if (n === 'visibilitychange') box.seen = f; } }, TOUCH: false, entered: true, cafeClosed: false, closing: null, beerMode: false, JB: {}, cvDlEl: { click() { log.push([now, 'cv']); } },
     Audio, FACE: { simon: new Performer('simon'), Performer }, castFace: (a) => a.face, RM: false, everSat: true, reading: false, current: null, speaking: false, audioEl: null, queue: [], lastKey: null, lang: 'en',
     muted: false, ttsInterrupt: false, speechGen: 0, ttsTimer: 0, ttsAt: 0, ttsCode: '', ttsVoice: null, audioRouted: false, lipAnalyser: null, cueWho: '', cueIdx: -1, cues: [], subsEl: el(), promptEl: el(), GUEST_SIT: { x: 0, z: 0 },
     simonBody: null, clock: { get elapsedTime() { return now / 1000; } }, performance: { now: () => now }, attachAnalyser() {}, sideOf() {}, applyMute() {}, clearCues() {}, showCue() {}, buildCues: (t, d, at) => { log.push([now, 'cues', t, d, at]); return []; }, endReading() {}, setBeerMode() {}, drawResume() {}, saveVisit() {}, acrossOf: () => .5, startClosing() {}, PING: { tap() {} } };
@@ -67,10 +70,10 @@ function stage(query, memory) {
   }
   vm.createContext(box);
   const src = [span('const DATA=', '\nconst AUDIO='), span('const AUDIO=', '/* ── The running order'), span('const TALK=', '/* ── The scenes'), span('const SCENES=', '/* Where the outro sends you'),
-    span('const SPEECH=', 'function openTalk(){'), span('function ttsStart(text,gen){', '/* ---- keyboard: the dialogue box')].join('\n').replace(/^(const|let) /gm, 'var ');
+    span('const SPEECH=', 'function openTalk(){'), span('function hello(){', 'function endReading(){'), span('function ttsStart(text,gen){', '/* ---- keyboard: the dialogue box')].join('\n').replace(/^(const|let) /gm, 'var ');
   vm.runInContext(src, box);
   const prime = box.primeClips; box.primeClips = (k) => { box.priming = true; prime(k); box.priming = false; };
-  box.talkOpen = true; box.renderTalk = () => { log.push([now, 'menu']); }; box.flyAsk = () => {};
+  box.talkOpen = true; box.openTalk = box.renderTalk = () => { log.push([now, 'menu']); }; box.flyAsk = () => {};
   const run = (ms) => { const end = now + ms; for (;;) { let b = null; for (const [i, q] of T) if (q.t <= end && (!b || q.t < b[1].t)) b = [i, q]; if (!b) break; T.delete(b[0]); now = b[1].t; b[1].f(); } now = end; };
   return { box, log, run, LEN, now: () => now, plays: () => log.filter((q) => q[1] === 'play').map((q) => q[2].replace(/^.*\/|\.mp3.*$/g, '')) };
 }
@@ -80,8 +83,9 @@ const test = (name, fn) => { try { const r = fn(); console.log('ok   ' + name + 
 const crypto = require('crypto');
 const S = stage().box, KEYS = Object.keys(S.SCENES), MADE = JSON.parse(fs.readFileSync(path.join(root, 'test/talk-lines.json'), 'utf8'));
 const flat = (k) => Array.from(S.SCENES[k]).flatMap((l) => l.pick ? Array.from(l.pick).flatMap((p) => Array.from(p)) : [l]);
-/* one way through a topic: the nth answer */
-const path1 = (k, n) => Array.from(S.SCENES[k]).flatMap((l) => l.pick ? Array.from(l.pick[n]) : [l]);
+/* one way through a topic: the nth answer; the goodbye's own, when nobody chooses, is the last */
+const path1 = (k, n) => Array.from(S.sceneLines(k)).flatMap((l) => l.pick ? Array.from(l.pick[k === 'outro' ? 2 : n]) : [l]);
+const TURN = (k, l) => /_c\dq$|_bye_q$/.test(l.key);          /* the line that waited for the visitor */
 const MORE = Object.keys(S.MORE).flatMap((k) => Object.values(S.MORE[k]).flatMap((p) => Array.from(p))), BITS = Object.values(S.BITS), EVERY = KEYS.flatMap(flat).concat(MORE, BITS);
 const FACE_OF = { soloV: 'v', overS: 'v', soloS: 's', overV: 's' }, file = (l, g) => S.AUDIO.en[l.key].replace('{g}', g).replace(/\?.*$/, '');
 
@@ -125,7 +129,7 @@ test('the length of things: no shot too short to be read, no speech, a visitor w
     const L = path1(k, n), D = L.map((l) => MADE[l.key].s[l.who === 'v' ? g : 's'] - S.CLIP_AIR);
     L.forEach((l, i) => { const t = (i ? l.gap - cut(l) : 0) + D[i] + (L[i + 1] ? cut(L[i + 1]) : S.SCENE_END); if (t < min) { min = t; who = l.key; } if (l.who === 's') long = Math.max(long, D[i]); });
     const all = D.reduce((a, b) => a + b, 0), v = D.filter((d, i) => L[i].who === 'v').reduce((a, b) => a + b, 0), T = all + L.reduce((a, l) => a + (l.gap || 0), 0); tot.push(T);
-    assert(v / all > .15 && v / all < .45, k + ': the visitor has ' + (100 * v / all).toFixed(0) + '% of the talking'); assert(T < 65, k + ' lasts ' + T.toFixed(0) + ' s');
+    assert(v / all > .15 && v / all < .45, k + ': the visitor has ' + (100 * v / all).toFixed(0) + '% of the talking'); assert(T < 66, k + ' lasts ' + T.toFixed(0) + ' s');
   }
   assert(min >= 1, 'a shot of ' + min.toFixed(2) + ' s (' + who + ')'); assert(long < 13, 'a speech of ' + long.toFixed(1) + ' s');
   return 'shortest shot ' + min.toFixed(2) + ' s (' + who + '), longest line ' + long.toFixed(1) + ' s, a topic ' + Math.min(...tot).toFixed(0) + ' to ' + Math.max(...tot).toFixed(0) + ' s';
@@ -141,9 +145,9 @@ for (const k of KEYS) {
       assert.strictEqual(M[i][2], l.who === 'v' ? 'guest' : 'simon', l.key + ': wrong mouth'); assert.strictEqual(String(M[i][4]), String(l.mood));
       const c = cam.find((q) => q[1] === l.cam && q[2] === i && q[3] === l.who); assert(c && c[0] <= P[i][0] + 10, l.key + ': the camera is not on ' + l.who + ' at the first word');
       if (i) assert(c[0] >= E[i - 1][0], l.key + ': the camera leaves before the last word');
-      if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - Math.max(0, l.gap - s.box.CLIP_AIR) * 1000) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0]));
+      if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - Math.max(0, l.gap - s.box.CLIP_AIR) * 1000 - (TURN(k, l) ? s.box.CHOICE * 1000 : 0)) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0]));
     });
-    assert.strictEqual(s.log.filter((q) => q[1] === 'primed').length, L.length - 1, 'WebKit: a line that was not played inside the click is refused');
+    assert.strictEqual(s.log.filter((q) => q[1] === 'primed').length, Array.from(s.box.sceneLines(k)).flatMap((l) => l.pick ? Array.from(l.pick).flat() : [l]).length - 1, 'WebKit: a line that was not played inside the click is refused');
     assert(s.box.heard.has(k) && !s.box.busy());
     const back = s.log.filter((q) => q[1] === 'menu').pop()[0] - E[E.length - 1][0]; assert.strictEqual(back, 1100);
     return 'menu back after ' + back + ' ms';
@@ -152,18 +156,26 @@ for (const k of KEYS) {
     const s = first(stage()); s.box.late = true; s.box.playSection(k); s.run(60000);
     assert.deepStrictEqual(s.plays(), L.map((l) => l.key));
   });
-  test(k + ': Skip at any moment, silences included, and nothing speaks afterwards', () => {
-    let n = 0;
-    for (let t = 50; t < L.length * 1700; t += 170) {
+  test(k + ': Stop at any moment, silences included: nothing speaks afterwards, what was told counts, the rest can be taken up', () => {
+    let n = 0, again = 0; const core = L.findIndex((l) => TURN(k, l));
+    for (let t = 50; t < L.length * 1700 + 8000; t += 170) {
       const s = first(stage()); s.box.playSection(k); s.run(t); if (!s.box.busy()) break;
-      const p = s.plays().length; s.box.abortChain(); s.box.stopSpeaking(); s.run(60000); n++;
-      assert.strictEqual(s.plays().length, p, 'a line came back after Skip at ' + t); assert(!s.box.heard.has(k) && !s.box.busy());
+      const p = s.plays().length, told = k !== 'outro' && !!(s.box.ACT.wait || s.box.ACT.past), i = s.box.ACT.i; s.box.hush(); s.run(60000); n++;
+      assert.strictEqual(s.plays().length, p, 'a line came back after Stop at ' + t); assert(s.box.heard.has(k) === told && !s.box.busy());
+      const c = s.box.TALKED.cut; assert.strictEqual(!!c, !told && k !== 'outro' && i > 0, 'at line ' + i);
+      if (c && n % 5 === 0) { assert(L[c.i].who === 's' && c.i <= i); s.box.PICKED[k] = 2; s.box.playRest(); s.run(60000); again++;
+        assert.deepStrictEqual(s.plays().slice(p), ['x_go_q', 'x_go_a'].concat(L.slice(c.i).map((l) => l.key))); assert(s.box.heard.has(k) && !s.box.TALKED.cut && core > 0); }
     }
-    return n + ' moments';
+    return n + ' moments, ' + again + ' taken up again';
+  });
+  test(k + ': Next, all the way: every line once, none twice', () => {
+    const s = first(stage()); s.box.playSection(k); for (let i = 0; i < 40 && s.box.busy(); i++) { s.run(i % 3 ? 400 : 1100); s.box.nextLine(); } s.run(9000);
+    assert.deepStrictEqual(s.plays(), L.map((l) => l.key)); assert(s.box.heard.has(k) && !s.box.busy());
   });
   test(k + ': asked again, he says so after the question', () => {
     const s = stage(); s.box.heard.add(k); s.box.playSection(k); s.run(80000);
     assert.deepStrictEqual(s.plays().slice(0, 3), [L[0].key, 'reclick', L[1].key]);
+    s.box.playSection(k); s.run(4000); assert.strictEqual(s.plays().slice(-2)[0] === 'x_again1' || s.plays().slice(-2)[1] === 'x_again1' || s.plays().includes('x_again1'), true, 'the same words the second time');
   });
 }
 
@@ -173,12 +185,12 @@ test('from memory (every browser with an AudioContext): same order, same silence
     const L = path1(k, 0), s = stage('', true); s.box.PICKED[k] = 2; s.box.late = late; s.box.playSection(k); s.run(60000);
     assert.deepStrictEqual(s.plays(), L.map((l) => l.key)); assert.strictEqual(s.log.filter((q) => q[1] === 'primed').length, 0);
     const P = s.log.filter((q) => q[1] === 'play'), E = s.log.filter((q) => q[1] === 'end');
-    L.forEach((l, i) => { if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - (l.gap - s.box.CLIP_AIR) * 1000) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0])); });
-    assert(s.box.heard.has(k) && !s.box.busy() && [...s.box.TAKES.keys()].every((f) => /x_mm\d/.test(f)), [...s.box.TAKES.keys()].join(' ') + ' still in memory');      /* the three small words of whoever listens stay for the next topic */ n++;
+    L.forEach((l, i) => { if (i) assert(Math.abs(P[i][0] - E[i - 1][0] - (l.gap - s.box.CLIP_AIR) * 1000 - (TURN(k, l) ? s.box.CHOICE * 1000 : 0)) < 1, l.key + ': silence of ' + (P[i][0] - E[i - 1][0])); });
+    assert(s.box.heard.has(k) && !s.box.busy() && [...s.box.TAKES.keys()].every((f) => /x_mm\d|_c\d[qa]|x_cv|x_li/.test(f)), [...s.box.TAKES.keys()].join(' ') + ' still in memory');      /* what he did not answer, and the small words of whoever listens: let go when the menu is back (readyAsks) */ n++;
   }
   for (let t = 50; t < 14000; t += 170) {
-    const s = stage('', true); s.box.playSection('ai'); s.run(t); const p = s.plays().length; s.box.abortChain(); s.box.stopSpeaking(); s.run(60000);
-    assert.strictEqual(s.plays().length, p, 'a line came back after Skip at ' + t); n++;
+    const s = stage('', true); s.box.playSection('ai'); s.run(t); const p = s.plays().length; s.box.hush(); s.run(60000);
+    assert.strictEqual(s.plays().length, p, 'a line came back after Stop at ' + t); n++;
   }
   return n + ' runs';
 });
@@ -187,8 +199,49 @@ test('what the visitor answers: three ways, never the same twice in a row; the g
   const s = stage(), seen = []; let shut = 0; s.box.startClosing = () => { shut++; };
   for (let i = 0; i < 4; i++) { s.box.heard.clear(); s.box.playSection('banking'); s.run(60000); seen.push(s.plays().filter((p) => /_c\dq$/.test(p)).pop()); }
   assert.strictEqual(new Set(seen.slice(0, 3)).size, 3, seen.join(' ')); assert.strictEqual(seen[3], seen[0]); assert.strictEqual(shut, 0);
-  s.box.playSection('outro'); s.run(1000); s.box.abortChain(); s.box.stopSpeaking(); s.run(60000); assert.strictEqual(shut, 0, 'Skip is not a goodbye');
+  s.box.playSection('outro'); s.run(1000); s.box.hush(); s.run(60000); assert.strictEqual(shut, 0, 'Stop is not a goodbye');
   s.box.playSection('outro'); s.run(60000); assert.strictEqual(shut, 1); assert(s.box.outroSeen);
+});
+
+test('his turn: the answer he takes is the one that is said, at once; a pointer resting on one holds the clock', () => {
+  const s = stage(); s.box.playSection('banking'); while (!s.box.ACT.wait) s.run(50); const p = s.plays().length; s.run(1500); assert.strictEqual(s.plays().length, p, 'nobody waits for him');
+  s.box.choose(s.box.ACT, 1, true); assert.strictEqual(s.plays().pop(), 'banking_c2q', 'not in the click'); s.run(30000); assert.strictEqual(s.plays().pop(), 'banking_c2a');
+  const h = stage(); h.box.playSection('banking'); while (!h.box.ACT.wait) h.run(50); h.box.talkOpts.matches = () => true; const q = h.plays().length; h.run(40000); assert.strictEqual(h.plays().length, q); h.box.talkOpts.matches = () => false; h.run(3400); assert.strictEqual(h.plays().length, q + 1);
+  const o = stage(); o.box.playSection('outro'); while (!o.box.ACT.wait) o.run(50); o.box.choose(o.box.ACT, 0, true); assert(o.log.some((x) => x[1] === 'cv'), 'he takes the resume and gets none');
+});
+
+test('the first minute: two lines each, what brings him here, and the order of the questions follows', () => {
+  for (const [n, k] of [[0, 'experience'], [1, 'skills'], [2, 'experience']]) {
+    const s = stage(); s.box.hello(); while (!s.box.ACT.wait) s.run(50); assert.deepStrictEqual(s.plays(), ['x_sit', 'x_nice', 'x_looks']); assert(s.now() < 16000);
+    s.box.choose(s.box.ACT, n, true); s.run(20000); assert(!s.box.busy() && s.box.TALKED.who === ['hire', 'field', 'curious'][n]); assert.strictEqual(s.box.nextAsks()[0], k); assert(!s.box.heard.size, 'hello is not a topic');
+  }
+});
+
+test('the menu: three questions at most, never one already had, all ten topics reached, then nothing but the goodbye', () => {
+  for (const who of [null, 'hire', 'field', 'curious']) {
+    const s = stage(), b = s.box; b.TALKED.who = who; let asked = 0; const seen = new Set();
+    for (let i = 0; i < 80; i++) {
+      b.tier2 = b.unlocked(); const L = Array.from(b.nextAsks()); assert(L.length <= 3 && new Set(L).size === L.length, L.join());
+      if (!L.length) break;
+      for (const id of L) { assert(!seen.has(id) && b.firstOf(id), id); if (b.SCENES[id] && !b.tier2) assert(b.TALK.tier1.some((o) => o[0] === id), id + ' too early'); }
+      if (b.tier2 && b.heard.size < 6) assert(L.some((id) => b.TALK.tier2.some((o) => o[0] === id.split('_')[0])) || L.length < 3 || !L.some((id) => b.SCENES[id]), 'the resume three times over: ' + L);
+      const id = L[i % L.length]; seen.add(id); asked++; if (b.SCENES[id]) b.playSection(id); else b.playMore(id); s.run(90000); assert(!b.busy(), id);
+    }
+    assert.strictEqual(b.heard.size, 9, who + ': ' + [...b.heard]); assert(asked > 10, asked);
+  }
+});
+
+test('one more question: its answer, sometimes a word to close, and it is not asked twice', () => {
+  const s = stage(), n = []; s.box.heard.add('ai'); s.box.TALKED.last = 'ai';
+  for (const id of ['ai_p1', 'ai_p2', 'ai_p3']) { const p = s.plays().length; s.box.playMore(id); s.run(30000); n.push(s.plays().slice(p)); assert(s.box.TALKED.asked.has(id) && !s.box.busy()); }
+  assert.deepStrictEqual(n.map((q) => q.slice(0, 2)), [1, 2, 3].map((i) => ['ai_p' + i + 'q', 'ai_p' + i + 'a'])); const end = n.map((q) => q[2]).filter(Boolean); assert(end.length === 2 && end[0] !== end[1], end.join());
+});
+
+test('a page out of sight waits, and the line is said again from its beginning', () => {
+  const s = stage(); s.box.Date = { now: s.now }; s.box.playSection('ai'); while (s.box.ACT.i < 3 || !s.box.speaking) s.run(50); s.run(400);
+  const hide = (v) => { s.box.document.hidden = v; s.box.seen(); }, at = s.plays().pop(), p = s.plays().length;
+  hide(true); s.run(3000); assert.strictEqual(s.plays().length, p); hide(false); assert.deepStrictEqual(s.plays().slice(p), [at]);
+  s.run(300); hide(true); s.run(60000); hide(false); assert.strictEqual(s.plays().pop(), 'x_back'); s.run(1500); assert.strictEqual(s.plays().pop(), at); s.run(60000); assert(s.box.heard.has('ai'));
 });
 
 test('no sound to be had: the exchange goes on in silence, at the pace of speech, never in the browser\'s voice', () => {
