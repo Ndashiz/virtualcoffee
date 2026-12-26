@@ -129,7 +129,7 @@ test('the length of things: no shot too short to be read, no speech, a visitor w
     const L = path1(k, n), D = L.map((l) => MADE[l.key].s[l.who === 'v' ? g : 's'] - S.CLIP_AIR);
     L.forEach((l, i) => { const t = (i ? l.gap - cut(l) : 0) + D[i] + (L[i + 1] ? cut(L[i + 1]) : S.SCENE_END); if (t < min) { min = t; who = l.key; } if (l.who === 's') long = Math.max(long, D[i]); });
     const all = D.reduce((a, b) => a + b, 0), v = D.filter((d, i) => L[i].who === 'v').reduce((a, b) => a + b, 0), T = all + L.reduce((a, l) => a + (l.gap || 0), 0); tot.push(T);
-    assert(v / all > .15 && v / all < .45, k + ': the visitor has ' + (100 * v / all).toFixed(0) + '% of the talking'); assert(T < 66, k + ' lasts ' + T.toFixed(0) + ' s');
+    assert(v / all > .15 && v / all < .45, k + ': the visitor has ' + (100 * v / all).toFixed(0) + '% of the talking'); assert(T < 67, k + ' lasts ' + T.toFixed(0) + ' s');
   }
   assert(min >= 1, 'a shot of ' + min.toFixed(2) + ' s (' + who + ')'); assert(long < 13, 'a speech of ' + long.toFixed(1) + ' s');
   return 'shortest shot ' + min.toFixed(2) + ' s (' + who + '), longest line ' + long.toFixed(1) + ' s, a topic ' + Math.min(...tot).toFixed(0) + ' to ' + Math.max(...tot).toFixed(0) + ' s';

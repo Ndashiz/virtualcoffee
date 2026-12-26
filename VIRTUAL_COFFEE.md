@@ -44,11 +44,11 @@ menu, là où regarde la chaise (« Like this café? We built it. ») — un cli
 l'ouvre en grand, avec un bouton « Visit lagoffinerie.be ».
 
 **Le parcours est accroché aux murs** (lot 2, 2026-12-22). À côté de
-l'armoire, un panneau « Work experience » porte deux vitrines, Degroof
-Petercam et EY ; l'armoire s'ouvre, une fiche par diplôme ou certification :
+l'armoire, un panneau « Work experience » porte trois vitrines, Nagelmackers
+(depuis 2026), Degroof Petercam et EY ; l'armoire s'ouvre, une fiche par diplôme ou certification :
 ce que c'est, ce que Simon en a retiré. Un **point doré** signale ce qui
-s'ouvre et disparaît une fois lu ; la bulle annonce le contenu (« My job:
-product manager at Degroof Petercam ») ; la barre du bas compte (« 4 of 12
+s'ouvre et disparaît une fois lu ; la bulle annonce le contenu (« My job today:
+the CRM at Nagelmackers ») ; la barre du bas compte (« 4 of 12
 discovered »). Chaque fiche finit par « **Ask Simon about this** » : le
 visiteur s'assoit et Simon parle de ce sujet-là.
 
@@ -1822,7 +1822,8 @@ et ajuste la caméra en fonction de qui parle ».
   personne, à mi-corps. Le téléphone tenu droit a maintenant la caméra qui suit, une
   personne à la fois ; le mouvement réduit garde le cadre de l'entretien.
 - **Le poste chez Degroof Petercam est au passé** dans la voix. Le CV et le panneau du
-  mur disent encore « 2024 – Present » : à décider par Simon.
+  mur ont suivi le 2026-12-26 : poste terminé, Simon est product owner du CRM chez
+  Nagelmackers. Le PDF se refait avec `python3 tools/cv/cv.py`, à partir de `const CV`.
 - **Les textes et les voix sont liés** : `test/talk-lines.json` dit quel texte est dans
   quel fichier, et `test/scene.test.js` refuse une réplique changée sans sa voix.
 - **Le menu à dix sujets** : ce qui a été entendu redevient un mot, sinon la liste

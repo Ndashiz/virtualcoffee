@@ -31,7 +31,7 @@ employee-of-the-month gag last — on the same planned route as a tap on the
 floor, then turns the camera to it.
 
 **The career is on the walls** (2026-12-22, lot 2). Beside the diploma cabinet
-hangs a *Work experience* panel, one box for Degroof Petercam and one for EY;
+hangs a *Work experience* panel, one box for Nagelmackers, one for Degroof Petercam and one for EY;
 the cabinet itself opens, one card per diploma or certification (what it is,
 what he took from it), on the card of whatever was under the finger. Every
 readable takes its words from one table, `ABOUT`: `say` (what the bubble
@@ -1169,7 +1169,7 @@ is the part of this feature most likely to be broken by a well-meaning edit.
 | Param | Values | What it is |
 |---|---|---|
 | `e` | `open` `enter` `section` `read` `cv` `cvdl` `linkedin` `hb` | what happened |
-| `i` | the ten section keys · `press-property` `press-sport` `press-business` `press-housing` · `plaque` `tv` `jukebox` `menu` `goffinerie` · `diplomas` `degroof` `ey` · on `enter`, `sit` `look` | what it happened *to* |
+| `i` | the ten section keys · `press-property` `press-sport` `press-business` `press-housing` · `plaque` `tv` `jukebox` `menu` `goffinerie` · `diplomas` `nagelmackers` `degroof` `ey` · on `enter`, `sit` `look` | what it happened *to* |
 | `s` | eight lowercase alphanumerics | groups pings into one visit |
 | `d` | whole seconds, **cumulative**, capped at 21 600 (6 h) | how long, so far |
 | `l` | `en` `fr` | |
@@ -1506,7 +1506,9 @@ rather than being generated from the `DATA` object, so a bot that never runs
 the 3D still reads the whole CV.
 
 The cost is two copies of the content. **When the CV changes, update both** —
-`DATA` (drawn on the 3D sheet, and spoken) and the static block in `#cv-text`.
+`const CV` (drawn on the 3D sheet) and the static block in `#cv-text` — then
+`python3 tools/cv/cv.py` prints the PDF again from `const CV`. The wall panel (`JOBS`)
+and what Simon says (`SCENES`, "Scenes" above) are to be read again too.
 
 ### Stacking order
 

@@ -22,20 +22,21 @@
 },
 "experience_2": {
 "who": "s",
-"text": "I'm a product manager, in private banking. I take messy processes and make them boring. Boring is a compliment.",
-"sig": "a0cc42787b",
+"text": "I'm a product manager, in private banking. These days, the CRM at Nagelmackers. Wherever I go, I make messy processes boring. Boring is a compliment.",
+"sig": "a22d0d68c9",
 "s": {
-"s": 8.31
+"s": 11.84
 },
 "at": {
 "s": [
 0.09,
 3.15,
-6.67
+6.54,
+10.2
 ]
 },
 "sha": {
-"s": "f5185fe5c6"
+"s": "a7fd8b1aec"
 }
 },
 "experience_3": {
