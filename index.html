@@ -64,13 +64,13 @@
   body.cine .bars{transform:translateY(0);}
   body.cine .sign,body.cine .prompt{opacity:0;transition:opacity .3s;}
   @media(prefers-reduced-motion:reduce){ .bars{transition:none;} }
-  /* THE PARTY: its film has the picture to itself, but for « Skip »; and the
-     blink of black it ends on */
+  /* THE PARTY: its film has the picture to itself, but for « Skip » and the
+     song switch (.jsw); and the blink of black it ends on */
   body.partying .sign,body.partying .tools,body.partying .readhint,body.partying .nametag,
   body.partying .seathud,body.partying .aside,body.partying .jbx{visibility:hidden;}
   body.partying .dock>:not(.drow),body.partying .drow>:not(.skip){display:none!important;}
-  /* on a phone the two music pills land on the shop sign */
-  @media(max-width:600px){ body.jukeon .sign{visibility:hidden;} }
+  /* on a phone the two music pills land on the shop sign, on a tablet the song switch */
+  @media(max-width:900px){ body.jukeon .sign{visibility:hidden;} }
   .partycut{position:fixed;inset:0;z-index:21;background:#000;opacity:0;pointer-events:none;transition:opacity .38s ease-out;}
   .partycut.on{opacity:1;transition:opacity .16s ease-in;}
 
@@ -1066,6 +1066,9 @@
   /* Simon's own devices only (see the badge in the counter): on a narrow
      screen its corner is where the dock's first button is */
   @media(max-width:900px){.docked .crewtag{bottom:auto !important;top:calc(68px + env(safe-area-inset-top)) !important;}}
+  /* the song switch is there while a record is on (.jsw) */
+  @media(max-width:900px){.docked.jukeon .crewtag{top:calc(116px + env(safe-area-inset-top)) !important;}}
+  @media(max-width:900px){body:has(#jswList:not([hidden])) .crewtag{visibility:hidden;}}
   /* WHO IS SIMON. Eleven people in the room and nothing told them apart. */
   .nametag{position:fixed;left:0;top:0;z-index:19;pointer-events:none;white-space:nowrap;
     background:rgba(15,21,27,.9);color:#fff;border-radius:7px;padding:4px 10px 5px;
@@ -1204,6 +1207,39 @@
   @media(max-width:640px){
     .jbx{left:10px;right:10px;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));
       max-height:54dvh;overflow-y:auto;overscroll-behavior:contain;}
+  }
+  /* The song switch (Simon, 2026-12-27: « on doit pouvoir changer de musique à
+     tout moment pendant l'animation »). There as long as a record is on, the
+     film of the party included: it sits on the black band, top left, and
+     stays there when the picture opens. */
+  .jsw{position:fixed;z-index:25;top:calc(12px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));
+    font-family:"Space Grotesk",sans-serif;}
+  .jsw[hidden]{display:none;}
+  .jswb{display:flex;align-items:center;border:1px solid #3a4d56;border-radius:999px;background:rgba(22,28,33,.92);}
+  .jswb button{height:40px;border:0;background:none;color:#dfe8f2;cursor:pointer;font:600 13px/1 "Space Grotesk",sans-serif;
+    border-radius:999px;transition:color .15s;padding:0;touch-action:manipulation;}
+  .jswb button svg{display:block;margin:auto;}
+  .jswb .jstep{width:42px;flex:none;}
+  .jswb .jname{display:flex;align-items:center;gap:8px;padding:0 2px;color:#f5e0b0;}
+  /* one width for every title: « next » stays under the finger that presses it again */
+  .jname .jt{width:154px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4;}
+  .jname .jcd{width:16px;height:16px;border-radius:50%;flex:none;position:relative;
+    background:conic-gradient(#e8eef0,#9aa7ad 70deg,#f0b64a 95deg,#e8eef0 140deg,#8fa0a8 200deg,#2f8f86 235deg,#e8eef0 290deg,#9aa7ad 330deg,#e8eef0);
+    animation:jspin 1.6s linear infinite;animation-play-state:paused;}
+  .jname .jcd::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#141a1f;}
+  .jsw.playing .jcd{animation-play-state:running;}
+  .jname .jv{transition:transform .15s;}
+  .jname[aria-expanded="true"] .jv{transform:rotate(180deg);}
+  .jswb button:hover{color:var(--gold);}
+  .jswb button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
+  .jswl{position:absolute;top:calc(100% + 6px);left:0;width:100%;min-width:264px;box-sizing:border-box;padding:6px;border:1px solid #3a4d56;border-radius:14px;background:rgba(19,25,31,.95);}
+  .jswl[hidden]{display:none;}
+  @media(prefers-reduced-motion:reduce){ .jname .jcd{animation:none;} }
+  @media(pointer:coarse){ .jswb button{height:44px;} .jswb .jstep{width:46px;} }
+  /* the music pills and « ? » have the whole top line of a phone: under them, once they are back */
+  @media(max-width:640px){
+    .jsw{left:10px;}
+    body.jukeon:not(.partying) .jsw{top:calc(62px + env(safe-area-inset-top));}
   }
 </style>
 </head>
@@ -1616,6 +1652,18 @@ window.VCBoot=(function(){
      Closing the card is NOT stopping the music: the HUD keeps the mute
      and the way out.
      ════════════════════════════════════════════════════════════════ -->
+<div class="jsw" id="jbSwitch" hidden role="group" aria-label="Change the song">
+  <div class="jswb">
+    <button class="jstep" id="jswPrev" type="button" aria-label="Previous song" title="Previous song">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M3 2.5h1.8v11H3zM13.4 2.7v10.6L5.6 8z"/></svg></button>
+    <button class="jname" id="jswName" type="button" aria-expanded="false" aria-controls="jswList" title="All the songs">
+      <span class="jcd" aria-hidden="true"></span><span class="jt"></span>
+      <svg class="jv" viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.2l4 4 4-4"/></svg></button>
+    <button class="jstep" id="jswNext" type="button" aria-label="Next song" title="Next song">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M11.2 2.5H13v11h-1.8zM2.6 2.7v10.6L10.4 8z"/></svg></button>
+  </div>
+  <div class="jlist jswl" id="jswList" hidden></div>
+</div>
 <div class="jbx" id="jbx" hidden role="dialog" aria-label="Jukebox">
   <div class="jhead">
     <span class="jtitle">Jukebox</span>
@@ -24198,6 +24246,8 @@ function beatAt(tr,s){
   const g=tr.grid;s*=100;let i=0;while(i<g.length-2&&s>=g[i+1])i++;
   return (i+(s-g[i])/(g[i+1]-g[i]))*8;
 }
+/* and the other way: the second at which a beat of it falls */
+function timeAt(tr,b){const g=tr.grid,i=clamp2(0,g.length-2,Math.floor(b/8));return (g[i]+(b/8-i)*(g[i+1]-g[i]))/100;}
 function beatRate(tr,b){const g=tr.grid,i=clamp2(0,g.length-2,Math.floor(b/8));return 800/(g[i+1]-g[i]);}      /* beats a second, there */
 /* On the front wall between the first press article (x 2.44) and the
    plant (x 3.9), under the frame line (they hang at y 1.57+): the one
@@ -24212,6 +24262,7 @@ const JB={
   level:0,levelSlow:0,duckHold:0,
   beat:0,            /* where the song is, in beats: what everybody dances on (jbBeat) */
   lag:0,lagFrom:-1,  /* how late the sound comes out of the graph, seconds; what it is measured from */
+  join:false,        /* a record put on in the middle of the party, not on the beat yet (jbBeat) */
   vol:.8,musicMuted:false,
   view:"list",timeAcc:0
 };
@@ -24660,24 +24711,31 @@ function jbYieldFloor(){
   if(busy()||speaking)hush();
 }
 function jbPlayTrack(i,auto){
-  if(!auto){jbYieldFloor();TALKED.record=true;}
+  /* during the film of the party what he is saying is the announcement of the
+     music: another song does not take it back */
+  if(!auto){if(!PARTY.film)jbYieldFloor();TALKED.record=true;}
   i=(i%MUSIC.length+MUSIC.length)%MUSIC.length;
   const N=jbAudio(),tr=MUSIC[i];
   if(JB.exitFade!==null){JB.exitFade=null;JB.els.forEach(el=>{el.volume=1;});}
-  const wasOn=JB.playing&&JB.idx>=0;
+  /* a record nobody has heard a note of yet is replaced where it is; one that is
+     heard goes on until the next one is there. Pressed three times in a row, the
+     song on the air stays on until the third has landed */
+  const wasOn=JB.playing&&JB.idx>=0&&JB.lagFrom<0,waiting=wasOn&&!!JB.fade&&!JB.fade.k;
   /* THE PARTY begins with the record that is put on by hand; the next ones
      change the song under it. Its film starts the song a few seconds before
      its take-off, from the beginning otherwise. */
-  const party=!auto&&(!PARTY.on||PARTY.S.out>0)&&PARTY.can(),from=party?Math.max(0,tr.kick-PARTY.LEAD):0;
-  const to=wasOn?1-JB.cur:JB.cur;
+  const party=!auto&&(!PARTY.on||PARTY.S.out>0)&&PARTY.can(),mid=!auto&&!party&&PARTY.on;
+  const from=party?Math.max(0,tr.kick-PARTY.LEAD):mid?PARTY.from(tr):0;
+  const to=wasOn&&!waiting?1-JB.cur:JB.cur;
   const el=JB.els[to];
   el.src=tr.file;el.volume=1;
   jbSeek(el,from);
   const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});
-  if(wasOn)JB.fade={from:JB.cur,to:to,k:0};        /* ~300 ms crossfade */
-  else{N.g[to].gain.value=1;N.g[1-to].gain.value=0;}
+  if(waiting)JB.fade.wait=0;
+  else if(wasOn)JB.fade={from:JB.cur,to:to,k:0,wait:0,v:N.g[JB.cur].gain.value};      /* ~300 ms crossfade, once it is there */
+  else{JB.fade=null;N.g[to].gain.value=1;N.g[1-to].gain.value=0;}
   JB.cur=to;JB.idx=i;JB.playing=true;
-  JB.beat=beatAt(tr,from);JB.lagFrom=wasOn?-1:from;
+  JB.beat=beatAt(tr,from);JB.lagFrom=wasOn?-1:from;JB.join=mid;
   jbEnterMode();
   if(party)PARTY.start(tr);else if(PARTY.on)PARTY.song(tr);
   JB.view="now";
@@ -24702,6 +24760,13 @@ function jbBeat(dt){
   JB.beat+=dt*beatRate(tr,JB.beat);
   if(el.readyState<3||el.seeking||!(el.currentTime>0))return;
   const e=beatAt(tr,el.currentTime-JB.lag)-JB.beat;
+  /* put on in the middle of the party, it took a moment to land and the room did
+     not stop for it: wound forward by that much, once, before it is faded in */
+  if(JB.join){
+    JB.join=false;
+    const was=el.currentTime,to=(PARTY.film&&!PARTY.dancing?PARTY.from(tr):timeAt(tr,JB.beat))+JB.lag+.04;
+    if(to-was>.13&&to-was<2.2){try{el.currentTime=to;}catch(_){}if(JB.lagFrom>=0)JB.lagFrom+=to-was;return;}
+  }
   JB.beat+=Math.abs(e)>1?e:e*(1-Math.exp(-4*dt));
 }
 function jbToggle(){
@@ -24758,7 +24823,7 @@ function jbShutdown(){
   if(JB.nodes){JB.nodes.dist.gain.value=1;JB.nodes.duck.gain.value=1;}
   PARTY.over();
   if(!JB.on)return;
-  JB.on=false;document.body.classList.remove("jukeon");
+  JB.on=false;document.body.classList.remove("jukeon");jswSync();
   closeJukeboxPanel();
   if(musicBtn)musicBtn.hidden=true;
   if(jbHudExit)jbHudExit.hidden=true;
@@ -24783,11 +24848,12 @@ function jbFrame(dt){
        a beat: the first sound to reach the analyser says how much it is here. */
     if(JB.lagFrom>=0&&lvl>.012){JB.lag=clamp2(0,1.2,JB.els[JB.cur].currentTime-JB.lagFrom);JB.lagFrom=-1;}
     JB.levelSlow=damp(JB.levelSlow,lvl,lvl>JB.levelSlow?.35:.12,dt);
-    if(JB.fade){
+    /* the one that leaves waits for the one that comes: three seconds, no more */
+    if(JB.fade&&(JB.fade.k||(JB.els[JB.fade.to].readyState>2&&!JB.els[JB.fade.to].seeking&&!JB.join)||(JB.fade.wait+=dt)>3)){
       JB.fade.k=Math.min(1,JB.fade.k+dt/.3);
       const k=easeInOut(JB.fade.k);
       N.g[JB.fade.to].gain.value=k;
-      N.g[JB.fade.from].gain.value=1-k;
+      N.g[JB.fade.from].gain.value=(1-k)*JB.fade.v;
       if(JB.fade.k>=1){try{JB.els[JB.fade.from].pause();}catch(_){}JB.fade=null;}
     }
     /* distance: camera → jukebox. ≤3 m full, 12 m+ floors at
@@ -24931,31 +24997,63 @@ const jbMuteBtn=document.getElementById("jbMute");
 const jbVolEl=document.getElementById("jbVol");
 const musicBtn=document.getElementById("musicBtn");
 const jbHudExit=document.getElementById("jbHudExit");
+function jbRows(box,pick){
+  box.innerHTML="";
+  MUSIC.forEach((tr,i)=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="jtr"+(i===JB.idx?" now":"");
+    b.innerHTML='<span class="jnote" aria-hidden="true">♪</span>'+
+      '<span class="jt"></span><span class="jdur"></span>';
+    b.querySelector(".jt").textContent=tr.title;
+    b.querySelector(".jdur").textContent=mmss(tr.dur);
+    if(i===JB.idx)b.setAttribute("aria-label",tr.title+" — playing now");
+    b.addEventListener("click",e=>pick(i,e));
+    box.appendChild(b);
+  });
+}
+/* --- the song switch: the same four records, from anywhere, at any moment --- */
+const jswEl=document.getElementById("jbSwitch"),jswName=document.getElementById("jswName"),jswList=document.getElementById("jswList");
+function jswOpen(v){
+  if(v)jbRows(jswList,(i,e)=>{
+    jswOpen(false);if(!e.detail)jswName.focus({preventScroll:true});      /* chosen by key: the next key is here too */
+    if(i!==JB.idx)jbPlayTrack(i);else if(JB.els[JB.cur].paused)jbToggle();
+  });
+  jswList.hidden=!v;jswName.setAttribute("aria-expanded",v?"true":"false");
+}
+function jswSync(){
+  if(!jswEl)return;
+  jswEl.hidden=!JB.on||JB.idx<0;jswEl.classList.toggle("playing",JB.playing);
+  if(jswEl.hidden){if(!jswList.hidden)jswOpen(false);return;}
+  const t=MUSIC[JB.idx].title,o=jswName.querySelector(".jt");
+  if(o.textContent===t)return;
+  o.textContent=t;jswName.setAttribute("aria-label",t+" — all the songs");
+  if(!jswList.hidden)jswOpen(true);                /* it went on to the next by itself, under an open list */
+}
+if(jswEl){
+  [["jswPrev",-1],["jswNext",1]].forEach(q=>document.getElementById(q[0]).addEventListener("click",e=>{
+    if(JB.idx>=0)jbPlayTrack(JB.idx+q[1]);
+    if(e.detail)e.currentTarget.blur();            /* by hand, not by key: the space bar goes back to what it does */
+  }));
+  jswName.addEventListener("click",()=>jswOpen(jswList.hidden));
+  jswEl.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!jswList.hidden){e.stopPropagation();jswOpen(false);jswName.focus({preventScroll:true});}
+  });
+  addEventListener("pointerdown",e=>{if(!jswList.hidden&&!(e.target&&e.target.closest&&e.target.closest(".jsw")))jswOpen(false);},true);
+}
 function jbRenderPanel(){
   if(!jbxEl||jbxEl.hidden)return;
   const list=JB.view==="list"||JB.idx<0;
   jbListEl.hidden=!list;
   jbNowEl.hidden=list;
   if(list){
-    jbListEl.innerHTML="";
-    MUSIC.forEach((tr,i)=>{
-      const b=document.createElement("button");
-      b.type="button";
-      b.className="jtr"+(i===JB.idx?" now":"");
-      b.innerHTML='<span class="jnote" aria-hidden="true">♪</span>'+
-        '<span class="jt"></span><span class="jdur"></span>';
-      b.querySelector(".jt").textContent=tr.title;
-      b.querySelector(".jdur").textContent=mmss(tr.dur);
-      if(i===JB.idx)b.setAttribute("aria-label",tr.title+" — playing now");
-      b.addEventListener("click",()=>{
-        if(i===JB.idx&&JB.els){          /* the running track: just show it */
-          if(JB.els[JB.cur].paused)jbToggle();
-          JB.view="now";jbRenderPanel();
-          return;
-        }
-        jbPlayTrack(i);
-      });
-      jbListEl.appendChild(b);
+    jbRows(jbListEl,i=>{
+      if(i===JB.idx&&JB.els){          /* the running track: just show it */
+        if(JB.els[JB.cur].paused)jbToggle();
+        JB.view="now";jbRenderPanel();
+        return;
+      }
+      jbPlayTrack(i);
     });
   }else{
     jbTrackNameEl.textContent=MUSIC[JB.idx].title;
@@ -24974,6 +25072,7 @@ function jbSyncUI(){
   }
   /* the panel's CD spins exactly when the dome's does */
   if(jbxEl)jbxEl.classList.toggle("playing",JB.playing);
+  jswSync();
 }
 function openJukebox(){
   if(cafeClosed)return;
@@ -25667,6 +25766,9 @@ function mapSimon(fo,dt){
    on its way anywhere when the visitor sits down (the lens is between the two of
    them), and no route has to be clear but the spots themselves (test/fete.test.js).
 
+   The song can be changed at any moment of it, from the switch at the top left:
+   the new one comes in where the picture is (from), and nobody misses a beat.
+
    Everything is driven by S.t and S.beat and nothing else.
    Reduced motion, or a record played from the chair: the music, and no film. */
 const PARTY=(()=>{
@@ -25738,7 +25840,18 @@ const PARTY=(()=>{
     document.body.classList.add("partying");
     shoot("call");
   }
-  function song(tr){S.tr=tr;S.kick=beatAt(tr,tr.kick);S.bt=1/beatRate(tr,S.kick);}
+  /* once he is climbing his steps keep the tempo they began at */
+  function song(tr){S.tr=tr;S.kick=beatAt(tr,tr.kick);if(!S.film||S.cue<2||S.t>=LEAD)S.bt=1/beatRate(tr,S.kick);}
+  /* ANOTHER RECORD, AT ANY MOMENT OF IT: where in the song to come in, so that nothing
+     has to be told to the picture. Before the cut, as far from its own take-off as the
+     film is from the cut. Dancing, less than a bar before that take-off, at the same
+     place in the bar as the room: it takes off on their next bar, and in the film
+     that is the next cut. */
+  function from(tr){
+    if(S.out)return 0;
+    if(S.t<LEAD)return Math.max(0,tr.kick-LEAD+S.t);
+    return timeAt(tr,Math.round(beatAt(tr,tr.kick))-4+((S.beat%4)+4)%4);
+  }
   /* before the take-off, by the clock; after it, by the beat of the song, which breathes */
   const CUES=[
     [()=>S.t>=.28,()=>{cueWho="";speak(DATA[lang].speech.party_call,"party_call",{who:"s",key:"party_call",mood:["enthusiastic","enthusiastic"]});}],
@@ -25990,8 +26103,9 @@ const PARTY=(()=>{
   /* while it runs, the film has every key and every tap */
   const own=e=>{
     if(!S.film)return;
-    const t=e.target,pill=t&&t.closest&&t.closest(".skip");
+    const t=e.target,near=q=>t&&t.closest&&t.closest(q),pill=near(".skip,.jsw");
     if(e.type==="keydown"){
+      if(near(".jsw")&&(e.key==="Enter"||e.key===" "||e.key==="Escape"&&!jswList.hidden))return;      /* the song switch has its own */
       if(e.key==="Tab"||e.metaKey||e.ctrlKey||e.altKey||e.key==="m"||e.key==="M")return;
       e.preventDefault();e.stopImmediatePropagation();
       if(e.key==="Escape"||e.key===" "||e.key==="Enter")skip();
@@ -26002,7 +26116,7 @@ const PARTY=(()=>{
   return {S,SI,LEAD,SPOTS,FLOOR,STAGE_AT,get on(){return S.on;},get film(){return S.film;},get dancing(){return S.dancing;},get beat(){return S.beat;},get up(){return SI.up;},get dim(){return S.dim;},
     /* the visitor is on the dance floor, dancing: not a moment to be offered a diploma */
     get close(){return S.on&&guest.jbDance&&!TOUR.item&&Math.hypot(guest.pos.x-STAGE_AT[0],guest.pos.z-STAGE_AT[1])<2.3;},
-    can,start,song,skip,end,over,tick,crowd,body,aim,direct};
+    can,start,song,from,skip,end,over,tick,crowd,body,aim,direct};
 })();
 
 /* ---------------- VIENNOISERIE ----------------
@@ -26592,7 +26706,7 @@ addEventListener("pointerdown",e=>{
      The questions too since they lie in a band across the table (2026-12-26):
      « Why banking » is in front of Simon's jacket, and pressing it started
      « Off the clock », the topic he answers when he is tapped himself. */
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.howto,.topt,.tlinks,.said"))return;
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.dock,.zoom,.jbx,.jsw,.howto,.topt,.tlinks,.said"))return;
   /* The reading beat: the sheet is up across the whole frame. Clicking
      the sheet itself does nothing — you are reading it — but a click or
      tap BESIDE it puts it down, hushes the line and brings the options
@@ -30321,7 +30435,7 @@ function lookActive(){
 }
 addEventListener("pointerdown",e=>{
   if(!lookActive()||e.button!==0)return;
-  if(e.target&&e.target.closest&&e.target.closest(".tools,.howto,.cv,.zoom,.jbx,.dock"))return;
+  if(e.target&&e.target.closest&&e.target.closest(".tools,.howto,.cv,.zoom,.jbx,.jsw,.dock"))return;
   touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   /* THE SECOND FINGER IS A PINCH, and a pinch is neither a look nor a
      walk. The first finger keeps its drag state, so lifting the second

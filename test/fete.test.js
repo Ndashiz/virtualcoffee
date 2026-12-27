@@ -9,7 +9,9 @@
  *      (WebKit), refuses to be wound forward, or never comes at all;
  *   3. nothing of it stays behind, whenever it is stopped: everybody to the centimetre where they
  *      were, Simon on his chair with his coffee, the lamps, the daylight, what was on the table;
- *   4. another record in the middle of it: the beat never jumps;
+ *   4. another record in the middle of it: the beat never jumps; and one chosen at any moment of
+ *      the film or of the dance (the song switch), by the page's own transport: the cuts stay on
+ *      the beat, his line is not cut, the old song is heard until the new one is there;
  *   5. the dance: hands and feet at a pace a body has, a foot that is down stays where it is, nothing
  *      out of an arm's reach, and his shoes on the table through all eight phrases;
  *   6. the spots: an arm between two dancers, half a metre to any chair or stool;
@@ -110,6 +112,48 @@ test('another record: the beat never jumps', () => {
   const g = room(); g.play(0); g.run(20); let most = 0;
   for (const i of [1, 2, 3]) { const tr = g.MUSIC[i]; g.tr = tr; g.from = 0; g.t0 = g.time; g.PARTY.song(tr); for (let k = 0; k < 400; k++) { const b = g.PARTY.beat; g.step(1 / 60); const d = g.PARTY.beat - b; assert(d > 0, 'it goes back'); most = Math.max(most, d); } const e = g.JB.beat - g.PARTY.beat; assert(Math.abs(e - Math.round(e)) < .02, 'off the beat by ' + (e - Math.round(e)).toFixed(2)); }
   assert(most < .07, most); return 'at most ' + (most * 60).toFixed(1) + ' beats a second';
+});
+/* the transport itself (jbPlayTrack, jbSeek, jbBeat, the crossfade) on two records that take `late` seconds to land */
+function deck(late) {
+  const g = room(), els = [0, 1].map(() => ({ src: '', paused: true, readyState: 0, seeking: false, volume: 1, land: 0, on: [], at: 0,
+    get currentTime() { return this.at; }, set currentTime(v) { this.at = v; if (this.readyState) { this.seeking = true; this.sk = .03; } },
+    addEventListener(n, f) { if (n === 'loadedmetadata') this.on.push(f); }, pause() { this.paused = true; },
+    play() { if (!this.readyState) this.land = late; this.paused = false; return null; } }));
+  for (const el of els) { let src = ''; Object.defineProperty(el, 'src', { get: () => src, set(v) { src = v; el.at = 0; el.readyState = 0; } }); }
+  const gain = () => ({ gain: { value: 0 } });
+  Object.assign(g.JB, { els, cur: 0, idx: -1, playing: false, on: false, fade: null, exitFade: null, lagFrom: -1, join: false, nodes: { g: [gain(), gain()] } });
+  Object.assign(g, { jbAudio: () => g.JB.nodes, jbYieldFloor() { g.log.push(['cut off']); }, TALKED: {}, jbEnterMode() { g.JB.on = true; }, jbRenderPanel() {}, jbSyncUI() {}, closeJukeboxPanel() {}, easeInOut: (k) => k });
+  const fade = span('    if(JB.fade&&(JB.fade.k', 'JB.fade=null;}\n    }');
+  vm.runInContext([fn('timeAt'), fn('jbPlayTrack'), fn('jbSeek'), fn('jbBeat'), 'function fadeStep(dt){const N=JB.nodes;' + fade + '}'].join('\n'), g);
+  g.silent = 0; g.tick2 = (dt) => {
+    for (const el of els) { if (el.paused) continue;
+      if (!el.readyState) { if ((el.land -= dt) > 0) continue; el.readyState = 4; el.on.splice(0).forEach((f) => f()); continue; }
+      if (el.seeking) { if ((el.sk -= dt) <= 0) el.seeking = false; continue; } el.at += dt; }
+    g.time += dt; g.jbBeat(dt); if (els[g.JB.cur].readyState && g.JB.lagFrom >= 0) g.JB.lagFrom = -1; g.fadeStep(dt);
+    const was = g.PARTY.S.shot; g.PARTY.tick(dt); if (g.PARTY.up) g.PARTY.body(g.simonBody, g.simonRig.J, 0, dt);
+    if (g.heard && !els.some((el, i) => !el.paused && el.readyState && !el.seeking && g.JB.nodes.g[i].gain.value > .3)) g.silent += dt;
+    if (g.PARTY.S.shot !== was) g.shots.push([g.PARTY.S.shot, g.song()]);
+  };
+  g.song = () => g.beatAt(g.MUSIC[g.JB.idx], els[g.JB.cur].at) - g.PARTY.S.kick;
+  g.go = (s) => { for (let t = 0; t < s - 1e-9; t += 1 / 60) g.tick2(1 / 60); };
+  return g;
+}
+test('another record, chosen at any moment: the picture stays on the beat', () => {
+  let worst = 0, n = 0, silent = 0; const off = (x) => Math.abs(x - Math.round(x));
+  for (const late of [.05, .35, .8]) for (const at of [.1, .6, 1.4, 2.6, 3.4, 4.1, 5.6, 7, 9.5, 12, 18]) for (const j of [1, 2, 3]) {
+    const g = deck(late); g.jbPlayTrack(0); g.go(late + at); g.heard = true; const line = g.log.filter((l) => l[0] === 'cut off').length;
+    g.jbPlayTrack(j); if (at === 2.6) { g.go(.1); g.jbPlayTrack(j + 1); g.go(.1); g.jbPlayTrack(j); }
+    const film = g.PARTY.film, before = g.shots.length; g.go(24); n++;
+    assert(!g.PARTY.film && g.PARTY.dancing && g.JB.idx === j, 'not dancing to it'); assert.deepStrictEqual(g.shots.map((s) => s[0]), ['shoes', 'wide', 'hero', 'faces', '']);
+    if (film) { assert.strictEqual(g.log.filter((l) => l[0] === 'cut off').length, line, 'his line is cut'); assert.strictEqual(g.log.filter((l) => l[0] === 'speak').length, 1); }
+    /* the cuts that come once it has landed, « shoes » apart (it is a third of a second before a beat, for his foot) */
+    g.shots.slice(before).forEach((s, i) => { if (s[0] === 'shoes' || i === 0 && at > 3.3) return; const e = off(s[1]); worst = Math.max(worst, e); assert(e < .16, late + ' s late, at ' + at + ', song ' + j + ': « ' + s[0] + ' » at beat ' + s[1].toFixed(2)); });
+    const e = off(g.song() - g.PARTY.beat); assert(e < .06, 'they dance ' + e.toFixed(2) + ' beat off'); silent = Math.max(silent, g.silent);
+  }
+  assert(silent < .25, silent.toFixed(2) + ' s of silence'); return n + ' changes, cuts within ' + worst.toFixed(2) + ' beat, ' + (silent * 1000).toFixed(0) + ' ms of silence at most';
+});
+test('the song switch: there during the film, and its taps and keys are its own', () => {
+  assert(html.includes('near(".skip,.jsw")')); assert(!/body\.partying[^{]*\.jsw[^{]*\{[^}]*(hidden|none)/.test(html), 'the film hides it'); for (const i of ['jbSwitch', 'jswPrev', 'jswName', 'jswNext', 'jswList']) assert(html.includes('id="' + i + '"'), i);
 });
 test('the dance: a pace a body has, feet that stay down, nothing out of reach', () => {
   const { HR, HL, FR, FL, TURN } = DANCE; let hand = 0, foot = 0, reach = 0, slip = 0; const rate = 1.55, dt = 1 / 120;

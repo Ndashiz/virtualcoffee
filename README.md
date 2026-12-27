@@ -1562,6 +1562,15 @@ long as the music does. "Skip", Escape, Space and Enter end the film, not the
 party. Under `prefers-reduced-motion`, or for a record played from the chair,
 there is the music and no film.
 
+**The song can be changed at any moment**, the film included (2026-12-27): a
+switch at the top left, previous, the title, next, and the four records under
+the title. It is there as long as a record is on. The new one comes in where the
+picture is (`PARTY.from`): before the cut, as far from its own take-off as the
+film is from the cut; once they dance, less than a bar before that take-off, so
+that it takes off on their next bar, which in the film is the next cut. The old
+song is heard until the new one has landed, and what the network took is made up
+by winding it forward, once, before it is faded in. His line is not cut.
+
 **The film is cut on the song.** Each entry of `MUSIC` carries `grid` — where the
 beat is, one figure every eight beats, measured on the master, because a played
 song drifts from any ruler — and `kick`, the moment it takes off. The record

@@ -320,6 +320,14 @@ pieds), puis le visiteur reprend les touches, sur la piste, et ça dure autant
 que la musique. « Skip », Échap, Espace ou Entrée passent le film, pas la fête.
 En mouvement réduit, ou pour un disque mis depuis la chaise : la musique, sans film.
 
+**On change de chanson à tout moment**, film compris (même jour) : en haut à
+gauche, précédent, le titre, suivant, et les quatre disques sous le titre, tant
+qu'un disque est à l'antenne. Le nouveau entre là où en est l'image
+(`PARTY.from`) : avant la coupe, aussi loin de son propre décollage que le film
+l'est de la coupe ; pendant la danse, moins d'une mesure avant ce décollage, qui
+tombe donc sur leur mesure suivante. L'ancien morceau s'entend jusqu'à l'arrivée
+du nouveau, et la phrase de Simon n'est pas coupée.
+
 **Le film est monté sur le morceau** : chaque piste porte `grid` (où tombe le
 temps, un chiffre tous les huit temps, mesuré sur le master, parce qu'un morceau
 joué dérive de toute règle) et `kick` (le moment où il décolle). Le disque part

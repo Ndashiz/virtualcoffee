@@ -1470,7 +1470,9 @@ mesh not in the repo — see `people/README.md`).
   never adds a light (every material would recompile), it moves the jukebox's own
   and the table's spot. Simon's place on the table is z +.12, not its middle: the
   opal globe hangs there. A new song needs `grid` and `kick` measured on its
-  master. Anything that sends the visitor to the chair must end it first
+  master. The song can change at ANY moment (`.jsw`): a new cue must read `S.t`
+  or `S.beat`, never a time of the record, and `body.partying` must not hide the
+  switch. Anything that sends the visitor to the chair must end it first
   (`startPilot`, `jbOnSit`). Nobody wears a headset: Simon had them removed.
   To see a moment of it: `jbPlayTrack(n)`, then step frames until `PARTY.S.t`; a
   headless Chrome needs `--disable-features=HardwareMediaKeyHandling`, or the Mac's
