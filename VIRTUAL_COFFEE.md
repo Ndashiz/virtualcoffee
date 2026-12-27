@@ -180,7 +180,7 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 | « 🚶 Explore the café » (barre du bas, à table) | Il se lève (même animation qu'à l'assise, jouée à l'envers) et la salle est à vous ; l'anneau se rallume, et en revenant s'asseoir la boîte rouvre telle quelle — sections validées, palier, outro compris |
 | Les tables de la vitrine | Deux clients épisodiques entrent par la porte, s'installent aux tables du devant et repartent — les chaises de la vitrine ne sont plus jamais toutes vides bien longtemps |
 | Le serveur | Plateau en main, il porte un café à qui vient de s'asseoir — posé **devant** le client, pas au milieu de la table — et revient débarrasser la tasse quand la place se libère |
-| Le jukebox du mur avant | Silent disco : casques sans fil, cinq habitués qui viennent danser sur l'audio réel ; la voix de Simon garde toujours la priorité (ducking), s'asseoir renvoie la foule, le son suit la distance à l'émetteur |
+| Le jukebox du mur avant | La fête : on met un disque, Simon se lève, appelle la salle, monte sur sa table, et tout le monde danse sur le temps du morceau ; sa voix garde toujours la priorité (ducking), aller lui parler termine la fête, le son suit la distance au meuble |
 | Version texte (sans WebGL, café fermé, ou lien d'évitement au clavier) | Le CV complet, accessible et indexable — sa croix ✕, `Échap` ou un clic dans la marge sombre la referment. La pastille qui l'ouvrait a disparu du café : la feuille sur la table et « See the resume » font le travail |
 
 Sur mobile, la boîte devient un panneau en bas d'écran, sur deux colonnes. Et
@@ -304,31 +304,50 @@ bronze vertical et pictogramme sur un rond de bronze. La
 plante qui occupait ce coin a été déplacée le long du mur avant par le
 préprocesseur — une porte derrière un ficus n'est pas une porte.
 
-**Et il y a un jukebox — une silent disco.** Sur le mur avant, entre les
+**Et il y a un jukebox — et une fête.** Sur le mur avant, entre les
 unes du Daily Salfari et la plante : un meuble en noyer et laiton brossé à arche lumineuse, repéré
 et cliqué comme la plaque ou les télés (même bulle, même tap), mais qui
-ouvre un lecteur au lieu d'une image. On choisit un morceau et il distribue
-des **casques sans fil** : votre personnage enfile le sien, cinq habitués
-(jamais le barista — quelqu'un tient le bar ; jamais la lectrice — dans tout
-vrai café quelqu'un ignore la fête) lâchent ce qu'ils faisaient, traversent
-la salle en décalé, décrochent un casque du rail en arrivant et dansent sur
-**l'amplitude réelle de la piste** — RMS par image, chacun avec sa phase, sa
-vitesse et son amplitude propres, jamais de clones. Le signal faiblit avec
-la distance caméra→émetteur (plancher à 25 %, jamais coupé), la voix de
-Simon écrase la musique quand elle joue déjà (duck à 20 %, relâché 500 ms
-après la réplique) ; dans l'autre sens c'est une coupure, pas un duck :
-**lancer la musique pendant qu'il parle l'arrête net**, comme la pilule
+ouvre un lecteur au lieu d'une image. On choisit un morceau et la page prend
+la caméra une quinzaine de secondes (2026-12-27, `PARTY`) : **Simon** lève les
+yeux de son café, se lève, fait signe à la salle — « Hey, people! It's time for
+some music! » — **monte sur sa table**, une chaussure puis l'autre, et sur le
+temps où le morceau décolle, coupe : **toute la salle danse déjà**, lui
+au-dessus. Trois plans (la salle, lui vu du sol, les visages vus d'entre ses
+pieds), puis le visiteur reprend les touches, sur la piste, et ça dure autant
+que la musique. « Skip », Échap, Espace ou Entrée passent le film, pas la fête.
+En mouvement réduit, ou pour un disque mis depuis la chaise : la musique, sans film.
+
+**Le film est monté sur le morceau** : chaque piste porte `grid` (où tombe le
+temps, un chiffre tous les huit temps, mesuré sur le master, parce qu'un morceau
+joué dérive de toute règle) et `kick` (le moment où il décolle). Le disque part
+5,2 s avant, sous sa voix, et chaque coupe est à un nombre entier de temps.
+**La danse est faite de mouvements** (`DANCE`) : des endroits où vont les pieds et
+les mains, atteints SUR le temps. Neuf mouvements, des phrases de huit temps ; une
+phrase sur deux, toute la salle fait celui de Simon avec lui. Cinq habitués autour
+de la table, les autres dansent là où ils sont, derrière le bar ou sur leur
+tabouret. **Personne ne marche jusqu'à sa place** : ils y sont quand l'image
+revient, et la fin est un battement de noir, chacun exactement où il était et
+Simon sur sa chaise avec son café.
+
+C'était une silent disco jusque-là, un casque sans fil sur chaque tête : il n'y en
+a plus un seul (Simon, même jour).
+
+La musique faiblit avec la distance de la caméra au meuble (plancher à 25 %,
+jamais coupée), la voix de Simon l'écrase quand elle joue déjà (duck à 20 %,
+relâché 500 ms après la réplique) ; dans l'autre sens c'est une coupure, pas un
+duck : **lancer la musique pendant qu'il parle l'arrête net**, comme la pilule
 skip — le clic est la réponse du visiteur, et seul un vrai geste le fait
-(l'enchaînement automatique en fin de piste ne le fait jamais taire). Et
-**s'asseoir termine le silent disco en entier** — la table est le
-territoire de la voix : casques retirés, chacun regagne exactement la
-position et l'orientation enregistrées à l'init de la scène, la musique
-s'éteint en fondu. Quatre pistes, toutes des chansons de Simon fournies en
+(l'enchaînement automatique en fin de piste ne le fait jamais taire, et ne
+relance pas le film). Et **aller parler à Simon termine la fête en entier** — la
+table est le territoire de la voix, et il est dessus : chacun retrouve exactement
+la position et l'orientation enregistrées à l'init de la scène, la musique
+s'éteint en fondu. `node test/fete.test.js` vérifie les coupes, le retour, l'allure
+de la danse et les places. Quatre pistes, toutes des chansons de Simon fournies en
 master fini — « Balance Sheet Heart », « The Verdict Is The Prod »,
 « Arbitrage », « It's the PO » — qui remplacent les trois rendus de
 `preprocess_music.py` (toujours dans l'historique git, le script reste
-comme partition). Chaque bpm est mesuré sur l'audio parce que l'horloge des
-danseurs le lit ; quand la maille des attaques et la structure d'accents
+comme partition). Le temps de chacune est mesuré sur l'audio parce que les
+danseurs le lisent ; quand la maille des attaques et la structure d'accents
 divergent d'une octave, la foule danse le temps ressenti. Et ça se voit
 qu'une piste joue : **un CD tourne dans le dôme vitré du meuble** tant que
 la musique est à l'antenne — reflets asymétriques exprès, un disque
@@ -339,9 +358,9 @@ passent en **gélatines de boîte de nuit** — trois roues de teinte décalées
 d'un tiers de tour, l'intensité sur le niveau réel de la piste, la lumière
 chaude s'effaçant aux deux tiers, les globes opalins prenant eux-mêmes la
 couleur, et les réglettes de l'armoire à trophées avec trois lavages
-muraux sur les unes, sur la même roue un demi-tour plus loin — la foule danse sur des places écartées
-pour que **deux danseurs ne puissent jamais se toucher**, et regarde **le
-visiteur** trois regards sur quatre. La sortie du HUD est un bouton en
+muraux sur les unes, sur la même roue un demi-tour plus loin. Pendant la fête
+ces lampes viennent au-dessus de la piste, le jour baisse de moitié, et le spot
+de la table passe devant Simon, le seul visage qui garde sa couleur. La sortie du HUD est un bouton en
 toutes lettres (« ⏏ Stop the music ») plutôt qu'un pictogramme à deviner.
 Sonde console : `__jukebox()`.
 
@@ -1579,7 +1598,6 @@ Pour tout le monde sauf Simon, dont rien ne change.
   le tour des oreilles ne sont plus nus.
 - **Les sourcils** : des poils plus fins, dans leur sens, avec un léger relief.
 - **La barbe** s'estompe sur un à deux centimètres et rejoint les pattes.
-- **Le casque** de la silent disco passe sur toutes les coiffures.
 
 Poids : 555 Ko de plus, chargés avec les personnages. Coût : environ 0,4 ms par
 image. `?cheveux=anciens` montre les anciennes, qui restent le secours.

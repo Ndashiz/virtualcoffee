@@ -171,7 +171,7 @@ has('if(STORY.on){STORY.direct(dt);return;}', 'the camera');
 has('if(a.state==="walk"&&STORY.on){', 'the chair would take him: tickGuest');
 has('function tableSoon(){\n  if(STORY.on)return false;', 'the reader would give up her stool');
 has('if(STORY.on)return;                        /* the visitor of a story', 'the chase would count from here');
-has('||cafeClosed||STORY.on)return false;', 'the nudge and the drag: lookActive');
+has('||cafeClosed||STORY.on||PARTY.film)return false;', 'the nudge and the drag: lookActive');
 has('if(STORY.on)STORY.leave();\n  entering=true;', 'going in from under a story');
 has('if(STORY.on)STORY.leave();\n  if(entered||entering)return;', 'closing time');
 

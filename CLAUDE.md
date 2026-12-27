@@ -989,7 +989,7 @@ mesh not in the repo — see `people/README.md`).
   blend a release joint by joint, the arm takes the long way round.
   **(4)** The pair at the end of the window bar never lets the inner arm hang
   (`STANCE_OF`), it would hang inside the wood, and `a.group` is NULL while
-  the silent disco has them. **(5)** `sitterSeat()` wipes the walk (`walkK`):
+  the jukebox's party has them. **(5)** `sitterSeat()` wipes the walk (`walkK`):
   what was left of it pushed the feet 30 cm under the floor. **(6)** Skin
   under a top and a shirt under a jacket are drawn a little further away
   (`LAYER_VERT`, depth only), or a raised arm lets them through.
@@ -1464,6 +1464,17 @@ mesh not in the repo — see `people/README.md`).
   side (`low()`, words on the left, so `frame()` turns the lens to put the
   subject on the right). Every gesture and every word forks on `TOUCH`. A pause skips the whole frame (`STORY.frozen()`), it never
   runs the room at dt 0: the hair springs divide by it.
+- **The party of the jukebox (`PARTY`, `DANCE`) borrows the whole room.** Whoever
+  is at it has `a.dn`; `restore()` puts back what `join()`, `clear()` and `lamps()`
+  took: add one, undo it there, and `test/fete.test.js` says if you forgot. It
+  never adds a light (every material would recompile), it moves the jukebox's own
+  and the table's spot. Simon's place on the table is z +.12, not its middle: the
+  opal globe hangs there. A new song needs `grid` and `kick` measured on its
+  master. Anything that sends the visitor to the chair must end it first
+  (`startPilot`, `jbOnSit`). Nobody wears a headset: Simon had them removed.
+  To see a moment of it: `jbPlayTrack(n)`, then step frames until `PARTY.S.t`; a
+  headless Chrome needs `--disable-features=HardwareMediaKeyHandling`, or the Mac's
+  media keys pause the record.
 - **The welcome card staggers in on `.howto:not(.hide)`**, not on load, so
   it plays when the card opens and not under the wake-up screen. No
   movement of this kind outside `prefers-reduced-motion:no-preference`.

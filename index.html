@@ -64,6 +64,15 @@
   body.cine .bars{transform:translateY(0);}
   body.cine .sign,body.cine .prompt{opacity:0;transition:opacity .3s;}
   @media(prefers-reduced-motion:reduce){ .bars{transition:none;} }
+  /* THE PARTY: its film has the picture to itself, but for « Skip »; and the
+     blink of black it ends on */
+  body.partying .sign,body.partying .tools,body.partying .readhint,body.partying .nametag,
+  body.partying .seathud,body.partying .aside,body.partying .jbx{visibility:hidden;}
+  body.partying .dock>:not(.drow),body.partying .drow>:not(.skip){display:none!important;}
+  /* on a phone the two music pills land on the shop sign */
+  @media(max-width:600px){ body.jukeon .sign{visibility:hidden;} }
+  .partycut{position:fixed;inset:0;z-index:21;background:#000;opacity:0;pointer-events:none;transition:opacity .38s ease-out;}
+  .partycut.on{opacity:1;transition:opacity .16s ease-in;}
 
   /* GTA-style subtitles: white, no box, hard shadow */
   .subs{position:fixed;left:50%;bottom:calc(var(--bar) + 22px);transform:translateX(-50%);
@@ -1128,7 +1137,7 @@
     .dbtn.nudge,.dopen{animation:none;}
   }
 
-  /* ── Jukebox / silent disco ────────────────────────────────────
+  /* ── Jukebox ───────────────────────────────────────────────────
      The player panel. Same family as the dialogue box — dark cards,
      gold accents, bottom-left — and the two never share the screen:
      the panel closes when you sit down, the box only exists seated.
@@ -1494,10 +1503,10 @@ window.VCBoot=(function(){
 </section>
 <div class="sign" id="sign">Virtual Coffee<small>discussion with Simon</small></div>
 <div class="tools">
-  <!-- The jukebox pair, hidden until a headset is actually on. The note
-       is the one-click music mute the spec demands from anywhere; the
-       eject is the way OUT of the silent disco from anywhere — the
-       panel lives on the jukebox, the visitor does not. -->
+  <!-- The jukebox pair, hidden until a record is on. The note is the
+       one-click music mute the spec demands from anywhere; the eject ends
+       the party from anywhere — the panel lives on the jukebox, the
+       visitor does not. -->
   <button class="pill icon" id="musicBtn" hidden aria-pressed="false"
           aria-label="Mute the music" title="Mute the music">
     <svg class="on" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none"
@@ -1512,8 +1521,8 @@ window.VCBoot=(function(){
       <path d="M3.4 3.4l13.2 13.2"/>
     </svg>
   </button>
-  <!-- Labelled in full — a bare headset glyph made people guess (Simon's
-       call): the button says what it does, stop the music and leave. -->
+  <!-- Labelled in full — a bare glyph made people guess (Simon's call):
+       the button says what it does, stop the music and leave. -->
   <button class="pill" id="jbHudExit" hidden
           aria-label="Stop the music and exit the jukebox"
           title="Stop the music and exit the jukebox">⏏ Stop the music</button>
@@ -1534,6 +1543,7 @@ window.VCBoot=(function(){
     </svg>
   </button>
 </div>
+<div class="partycut" id="partyCut" aria-hidden="true"></div>
 <div class="aside" id="aside" role="status" aria-live="polite"></div>
 <div class="seathud" id="seatHud" aria-hidden="true">
   <svg viewBox="0 0 34 34" width="42" height="42" fill="currentColor">
@@ -1603,12 +1613,12 @@ window.VCBoot=(function(){
      televisions), never on its own. Two views in one card: the track
      list, and the now-playing controls — exit, pause, volume, list,
      prev/next, all visible without scrolling, as the spec demands.
-     Closing the card is NOT stopping the music: the headset is
-     wireless, the HUD keeps the mute and the way out.
+     Closing the card is NOT stopping the music: the HUD keeps the mute
+     and the way out.
      ════════════════════════════════════════════════════════════════ -->
-<div class="jbx" id="jbx" hidden role="dialog" aria-label="Jukebox — silent disco">
+<div class="jbx" id="jbx" hidden role="dialog" aria-label="Jukebox">
   <div class="jhead">
-    <span class="jtitle">Silent disco</span>
+    <span class="jtitle">Jukebox</span>
     <span class="jsub" id="jbState"></span>
     <button class="jx" id="jbxClose" type="button"
             aria-label="Close the panel — the music keeps playing"
@@ -1647,7 +1657,7 @@ window.VCBoot=(function(){
     </div>
     <div class="jrow">
       <button class="jbtn exit" id="jbExit" type="button"
-              title="Headsets off, everyone back to their seats">⏏ End the silent disco</button>
+              title="Music off, everyone back to their seats">⏏ End the party</button>
     </div>
   </div>
 </div>
@@ -2449,6 +2459,8 @@ const DATA={
    ai:`Honestly? I think it's one of the biggest revolutions my generation will live through. Genuinely disruptive, across every industry. From a business perspective, what it does is automate the low-value work — the boring, repetitive tasks that eat the day — so people can put their brain juice on the things that actually add value. That's the real gain. And beyond efficiency, it lets people be creative in ways they couldn't before. Which is exactly what I'm doing in my evenings, building this café you're sitting in. And from a client perspective — take banking. A huge number of checks that were done manually can now be automated. Which means the client gets bothered less, because we can derive and cross-check information far more easily than ever before. Fewer documents to chase, fewer questions we already know the answer to. That's the shift I care about. Not the flashy demos — the fifty small manual steps that quietly disappear.`,
    banking:`It started with Monopoly, which is a slightly embarrassing origin story for a banking career, but there it is. I worked out fairly young that you don't build anything on that board without the bank — and that the person handling the money was quietly having the best time. That idea stuck: for an individual, the financial system is genuinely the most powerful mechanism there is for building something. So I studied economics, and the parts I actually enjoyed were monetary theory, banking theory, macro. Not the fashionable subjects. I'm still the person who reads central bank decisions on a Thursday evening, which I'm told is not normal. But what keeps me here is something else. In a bank, it doesn't matter which department you're in — you can walk up to almost anyone and talk about the markets, the news, what a rate decision means. There's a shared language running through the whole building, and I've worked in places where that doesn't exist. It's flatter. That common spirit is rare, and it's the reason I'd struggle to leave. Also the coffee is terrible everywhere in this industry, and somehow nobody minds. Which tells you something about us.`,
    howibuilt:`Fair question, and I'll admit something first: I'm hyperactive. I can't sit still in front of a television doing nothing. So my evenings go into making things — either with my hands, renovating, working with wood, or projects like this one. This café was built entirely in the evenings. About a month, mostly while sitting with my family with the TV on. I used Claude, ElevenLabs, Kimi and Emergence AI, all working together. And it's not just what you see. The site runs on my own backend, which I call Jarvis, on a server I built myself — a Raspberry Pi 5 — with AI helping me set it up. Now — am I an IT guy? No. But I know how to prompt, and I know how to use AI by borrowing exactly what I do at work. Defining the key features and the user stories. Setting acceptance criteria. Defining the non-regression tests the AI has to run after every feature I ask for. Working across separate environments, so I test before I release anything. So it was never about knowing how to code. It's about knowing how to use these tools properly — and that turns out to be the same discipline as the day job.`,
+   /* called to the whole room when a record is put on (PARTY) */
+   party_call:`Hey, people! It's time for some music!`,
    outro:`And that's the lot. You've been more patient than most, so thank you for that. Two things before you go. There's a download button for the resume, if you want it on paper — or on a screen, more likely. And there's a link to my LinkedIn. Now, if you listened at all, you'll have picked up that I'm a social animal. The more people I'm around, the more alive I am — that's just how I'm wired. So this whole thing has been me talking at you, which is a fairly one-sided way to have coffee. If any of it resonated, get in touch. I'm always happy to widen the circle. Let's see if we can turn this into a real coffee. Who knows.`},
   /* ── Closed café ─────────────────────────────────────────────────
      Every word the closed state puts on screen lives here, beside the
@@ -2497,7 +2509,8 @@ const AUDIO={
   ai:"audio/en/ai.mp3",
   banking:"audio/en/banking.mp3",
   howibuilt:"audio/en/howibuilt.mp3",
-  outro:"audio/en/outro.mp3"
+  outro:"audio/en/outro.mp3",
+  party_call:"audio/en/party_call.mp3"
 }
 };
 
@@ -3037,6 +3050,7 @@ const BITS={
    text:`See you around. I'll keep the chair warm.`},
 };
 const TIMES={
+ party_call:[.09,1.38],
  experience_2:[.09,3.15,6.54,10.2],experience_4:[.09,3.86,7.4,10.03],experience_6:[.09,2.79,5.12],experience_8:[.09,1.93,4.45],experience_9:{f:[.09,1.69],m:[.09,1.79]},
  experience_10:[.09,2.81,5.06],experience_c1a:[.09,2.56],experience_c2a:[.09,1.32,4.19,5.4],experience_c3a:[.09,1.68],experience_p1a:[.09,5.54,9.51],
  experience_p2a:[.09,2.46,4.91],experience_p3a:[.09,3.84,5.64],experience_p4a:[.09,1.7,3.83,5.19],education_1:{f:[.09,2.3],m:[.09,2.41]},education_2:[.09,2.35,6.38],
@@ -8006,7 +8020,7 @@ function makeGlobe(r,c,topY){
 /* Strelitzia nicolai in a stone planter: nine petioles, upright with a
    lean, each ending in one long leaf turned edge-on to the next. They fan
    toward the wall and the two sides ONLY: a jukebox dancer holds a spot
-   62 cm off the pot on the room side (JB_SPOTS[3]) and the guest is held
+   62 cm off the pot on the room side (PARTY.SPOTS) and the guest is held
    at the same 62 cm (GUEST_BLOCKERS) — a leaf in a face is a bug. The
    audit measures every leaf vertex against both (see the design pass
    commit): nothing crosses into the room side past the planter's rim. */
@@ -12825,7 +12839,7 @@ function realEyes(rig){
    half behind and two centimetres under the ear canal (the ear runs 1.595
    to 1.702 on this mesh), which is HEAD_PIVOT.
    The JOINT stays where the file put it — the eyes, the mouth, Simon's
-   glasses, every headset and every glance in the room are placed from
+   glasses and every glance in the room are placed from
    J.head, and its position is still read as "where the head is". Only its
    matrix changes: the rotation is taken about the pivot instead of about
    the joint's own origin (T·R becomes T·Td·R·Td⁻¹). At rest that is the
@@ -13178,7 +13192,7 @@ function realizeRig(rig){
   if(!REAL.ready||rig.real)return;
   const J=rig.J,P=REAL.hdr.joints;
   /* the capsules go — everything buildPerson made. Props hung on the joints
-     afterwards (aprons, the book, the bags, the cup, the headsets) stay. */
+     afterwards (aprons, the book, the bags, the cup) stay. */
   const doomed=[];
   rig.root.traverse(c=>{if(c!==rig.root&&c.userData.capsule)doomed.push(c);});
   for(const c of doomed)if(c.parent)c.parent.remove(c);
@@ -20951,6 +20965,8 @@ function pilotObstacles(m){
      keeps .8 off her, which drops the one leg along the stools that passed
      her at .647 ([-1.05,.3]-[-1.069,2.18]) */
   if(reader.moved&&reader.move==="done"&&!reader.leaving)o.push([READER_SEAT2.x,READER_SEAT2.z,.8]);
+  /* and round whoever dances (PARTY), a hand wider than collideGuest holds him */
+  for(const a of agents)if(a.dn&&a!==guest&&!a.dn.seat)o.push([a.pos.x,a.pos.z,.56]);
   CAFE.boxes.forEach(function(b,k){
     if(!/^(assise|plateau_table|assise_tabouret)\./.test(k))return;
     const x=(b.min[0]+b.max[0])/2,z=(b.min[2]+b.max[2])/2;
@@ -21229,7 +21245,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){guestKeys.clear();CAM.sprint=false;}
 });
 function guestCtl(){
-  if(guest.state!=="walk")return null;
+  if(guest.state!=="walk"||PARTY.film)return null;
   let x=0,z=0;
   guestKeys.forEach(k=>{x+=GUEST_KEYMAP[k][0];z+=GUEST_KEYMAP[k][1];});
   if(x+z*3!==CAM.keys){CAM.keys=x+z*3;CAM.auto=0;}
@@ -21323,9 +21339,9 @@ function collideGuest(a,px,pz){
   /* The dancers are the one moment NPCs stand INSIDE the walkable room —
      everyone else lives beyond the clamps. Solid while they hold the
      floor, or the visitor walks straight through the crowd he summoned. */
-  for(let i=0;i<JB_DANCERS.length;i++){
-    const d=JB_DANCERS[i];
-    if(!d.jb)continue;
+  for(let i=0;i<agents.length;i++){
+    const d=agents[i];
+    if(!d.dn||d.dn.seat||d===guest)continue;
     const dx=a.pos.x-d.pos.x,dz=a.pos.z-d.pos.z;
     const dd=Math.hypot(dx,dz);
     if(dd<.36&&dd>1e-4){a.pos.x=d.pos.x+dx/dd*.36;a.pos.z=d.pos.z+dz/dd*.36;}
@@ -21850,7 +21866,7 @@ const READ_ARMS={L:[-.38,.268,.071,-.912,-.953,-1.178],
   lay:[-.21,.46,.25,-1.679,-.041,1.432]};
 const _ra=[0,0,0,0,0,0];
 function readLayer(a,buf){
-  if(a.kind!=="reader"||!a.rig.real)return;
+  if(a.kind!=="reader"||!a.rig.real||a.dn)return;      /* at the party the book is put down */
   const T=READ_ARMS,put=(S,v)=>{
     buf["shoulder"+S].x=v[0];buf["shoulder"+S].y=v[1];buf["shoulder"+S].z=v[2];
     buf["elbow"+S].x=v[3];buf["elbow"+S].y=0;buf["elbow"+S].z=0;
@@ -22743,6 +22759,7 @@ function handsLayer(a,ac,dt){
       h.W0.copy(h.W);h.F0.copy(h.F);h.N0.copy(h.N);h.P0.copy(h.P);
       h.out0=h.spec&&h.spec.out;h.wood=h.spec&&h.spec.at==="world";h.spec=h.want;h.t=0;h.k=1;
     }
+    if(a.snap){h.t=h.k=1;if(!h.want){h.k=0;h.spec=null;continue;}}
     if(!h.want){
       /* the cup goes back by itself if closing time comes mid-sip; the hand does not leap after it */
       if(h.k===1&&h.spec===HOLD_CUP){h.W0.copy(h.W);h.F0.copy(h.F);h.N0.copy(h.N);h.P0.copy(h.P);}
@@ -23033,7 +23050,7 @@ function fingersLayer(a,ac,dt){
         H.how=null;
         const g=o&&h.k>.6&&GRIP_OF.get(o),talks=a.group&&a.group.speaker===a||o===SIMON_FREE||o===GUEST_FREE;
         want=flatten(g||(a.kind==="courier"&&courierBags[0].visible?FINGERS.carry:a.kind==="waiter"&&a.tray&&a.tray.visible?FINGERS.tray:
-          a.kind==="reader"&&a.turn?FINGERS.pinch:(a.walkK||0)>.25||a.jbDance?FINGERS.walk:FINGERS.rest));
+          a.kind==="reader"&&a.turn?FINGERS.pinch:(a.walkK||0)>.25?FINGERS.walk:FINGERS.rest));
         if(talks&&!g&&a.grip&&a.grip[S])want=flatten(FINGERS[a.grip[S]]),quick=.12;      /* the gesture says how (lot 9) */
         else if(talks&&!g){                  /* a hand that speaks opens and closes with the sentence */
           const w=smooth01(.15,.75,fbm1(ac,.7,m*3.1+5)),T=flatten(FINGERS.talk),O=flatten(FINGERS.open);
@@ -23126,7 +23143,7 @@ function stanceLayer(a,buf,dt){
   const on=a.rootY===0&&!a.groundY&&a.walkK<.04&&!a.sit&&!a.hop&&!a.dip&&(a.jbW||0)<.05&&!a.jbDance&&!(a.active&&a.walkTarget);
   if(a.stI===undefined){a.stI=0;a.stSide=stanceOf(list[0]).side;a.stNext=jit(12,.5);a.stLean=a.stTilt=a.stTurn=0;}
   /* the walk takes it back faster than standing gives it */
-  a.stK=damp(a.stK||0,on?1:0,on?.055:.16,dt);
+  a.stK=a.snap?(on?1:0):damp(a.stK||0,on?1:0,on?.055:.16,dt);
   if(!on){a.stNext=Math.max(a.stNext,2);a.stDrop=true;if(a.stK<.01){a.stK=0;a.stTurn=0;return;}}
   else{
     if(a.stDrop){a.stDrop=false;if(!a.gait&&!a.feetHeld)a.feet=null;}
@@ -23204,7 +23221,7 @@ function askTick(a,dt){
 }
 function seatLayer(a,buf,dt){
   const list=SITS[a.kind],on=sitsNow(a);
-  a.seK=damp(a.seK||0,on?1:0,on?.07:.14,dt);
+  a.seK=a.snap?(on?1:0):damp(a.seK||0,on?1:0,on?.07:.14,dt);
   if(!list||a.seK<.01&&!on){a.seK=0;return;}
   if(!a.seX){a.seI=a.seI||0;a.seT=jit(18,.5);a.seX=list[a.seI].x.slice();}
   if(on&&!RM&&(a.sip===null||a.sip===undefined)&&!a.sipWant){a.seT-=dt;if(a.seT<=0){a.seT=jit(22,.5);a.seI=(a.seI+1)%list.length;}}
@@ -23244,7 +23261,12 @@ const pocketOf=a=>{const o=a.rig.fing&&outfitFor(a.rig);return !!o&&o.top==="shi
 /* what each hand wants this frame. null: it belongs to the layers above */
 function handWants(a){
   const H=a.hands;let L=null,R=null;
-  if(a.kind==="guest"&&sitsNow(a)){L=GUEST_FREE;R=HOLDS.table;}
+  if(a.dn&&(a.jbW>.12||a.dn.seat||a.dn.body)){      /* at the party: on the beat (DANCE), or under what they carry */
+    const d=a.dn,g=d.g;
+    if(d.body)L=R=a.tray&&a.tray.visible?HOLDS.tray:null;
+    else if(a.jbW>.12){L=DANCE.holds[g==="point"&&d.fore!=="L"?"rest":g];R=DANCE.holds[g==="point"&&d.fore!=="R"?"rest":g];}
+    else L=R=HOLDS.thigh;
+  }else if(a.kind==="guest"&&sitsNow(a)){L=GUEST_FREE;R=HOLDS.table;}
   else if(sitsNow(a)&&a.kind!=="reader"){
     const p=a.seat2;
     if(a.kind==="worker"){
@@ -23284,6 +23306,9 @@ function contactLayer(a,ac,dt){
     const s=a.stSide||0,q=a.stK||0;a.pelX=damp(a.pelX||0,.036*s*q+G.px,.12,dt);
     J.pelvis.position.set(ped[0]+a.pelX,ped[1]-(.0015+.0045*Math.abs(s))*q,ped[2]);a.pelT=true;
     gaitLegs(a);a.legT=true;
+  }else if(a.dn&&!a.dn.seat&&a.jbW>.02){                    /* dancing: the hips and the feet go where the move puts them */
+    const P=a.dn.P;k=1;DANCE.feet(a);a.pelX=P[0];
+    J.pelvis.position.set(ped[0]+P[0],ped[1]+P[1],ped[2]+P[2]);a.pelT=true;a.feetHeld=true;
   }else if(a.seK>.01){
     k=a.seK;const p=a.seat2;
     if(!p.fL)p.fL=[-p.feet[0][0],p.feet[0][1],p.feet[0][2],p.feet[0][3]];
@@ -23342,7 +23367,7 @@ const WALKS={calm:{},
   loaded:{pace:.88,step:.92,arm:.85,lean:.020,side:1.1,load:1}};
 const turnOf=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
 const gaitPhase=(a,S)=>a.walkPhase/(Math.PI*2)+(S==="R"?-.25:.25);      /* whole at each heel strike */
-function gaitFree(a){return !a.sit&&!a.hop&&!(a.rootY<0&&a.kind!=="courier")&&!a.jbDance&&!((a.jbW||0)>.05);}
+function gaitFree(a){return !a.sit&&!a.hop&&!(a.rootY<0&&a.kind!=="courier")&&!a.jbDance&&!(a.kind!=="guest"&&(a.jbW||0)>.05);}      /* the visitor walks out of a dance in one step */
 const groundAt=(a,x)=>a.kind==="courier"?courierGround(x):a.groundY||0;
 /* where this foot stands when nobody walks: [x,z,yaw] from the body */
 function standSpot(a,S){
@@ -23632,16 +23657,16 @@ function animateAgents(dt){
     courierLayer(a,a.buf,dt);
     breathLayer(a,a.buf,ac);ageLayer(a,a.buf);
     gazeLayer(a,a.buf,dt,ac);
-    applyPose(a.rig,a.buf,dt);
+    applyPose(a.rig,a.buf,a.snap?1:dt);
     if(a.near&&a.rig.real)neckLayer(a.rig);
     blinkLayer(a,dt);
     a.rig.root.position.x=a.pos.x;
     a.rig.root.position.z=a.pos.z;
-    /* jbBob: the dance's knee-bounce — zero for anyone not on the floor */
-    if(a.walkK<.02||a.rig.real)a.rig.root.position.y=a.rootY*(a.sitE<1&&a.rootY<0?a.sitE:1)+(a.jbBob||0)+(a.dip||0)-(a.gait?a.gait.drop:0);
+    if(a.walkK<.02||a.rig.real)a.rig.root.position.y=a.rootY*(a.sitE<1&&a.rootY<0?a.sitE:1)+(a.dip||0)-(a.gait?a.gait.drop:0);
     a.rig.root.rotation.y=a.yaw;
     contactLayer(a,ac,dt);
     if(a.rig.real)swayLayer(a.rig,dt,a.near);
+    if(a.snap)a.snap--;                /* put somewhere, in a pose, at a cut: nothing eases (PARTY) */
     a.blob.position.set(a.pos.x,(a.groundY||0)+.006,a.pos.z);
   }
   separateAgents(dt);
@@ -23826,7 +23851,7 @@ function yieldToGuest(dtT){
   const gx=Math.sin(guest.yaw),gz=Math.cos(guest.yaw);
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
-    if(a===guest||!a.rig.root.visible||a.kind==="courier")continue;
+    if(a===guest||!a.rig.root.visible||a.kind==="courier"||a.dn)continue;
     if(seated(a))continue;                       /* seated: walk round him */
     if(a.yieldT>0){                              /* stepping aside already */
       a.yieldT-=dtT;
@@ -23857,7 +23882,7 @@ function yieldToGuest(dtT){
 }
 function behaviourTick(dtT){
   talkTick(dtT);
-  if(!closing)updateGroups(dtT);   /* closing time: the chat is over */
+  if(!closing&&!PARTY.on)updateGroups(dtT);   /* closing time, or a party: the chat is over */
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
     if(a.leaving){tickLeaving(a,dtT);continue;}
@@ -23874,6 +23899,7 @@ function behaviourTick(dtT){
        his gaze back on the machine and restart the grind loop. The gaze
        RETARGET above still runs, or he crosses the room glassy-eyed. */
     if(a.scripted)continue;
+    if(a.dn&&a!==guest||PARTY.dancing&&a!==guest&&a.kind!=="passer")continue;      /* at the party; and nobody comes in meanwhile */
     switch(a.kind){
       case "stand":tickStand(a,dtT);break;
       case "barista":tickBarista(a,dtT);break;
@@ -23889,7 +23915,7 @@ function behaviourTick(dtT){
     }
   }
   yieldToGuest(dtT);  /* and anyone standing where the player is heading */
-  tickJukebox(dtT);   /* the silent disco has its own choreography clock */
+  PARTY.crowd(dtT);   /* who looks at whom while the music is on */
 }
 /* ---------------- LAST ORDERS ----------------
    When Simon finishes the outro the room does what a café does at the
@@ -24074,21 +24100,22 @@ window.__sit=()=>{
 };
 
 /* ════════════════════════════════════════════════════════════════════
-   THE JUKEBOX — silent disco
+   THE JUKEBOX
    A room object like the plaque or the televisions, found on the front
-   wall during the wander. Activate it and it hands out WIRELESS
-   HEADSETS: your character puts one on, five regulars leave what they
-   were doing, walk over, put theirs on as they arrive, and dance to the
-   actual audio. Walk away and the signal weakens with distance from the
-   transmitter — it never cuts, the dancers never follow. Sitting down
-   at Simon's table sends the crowd home and keeps the music in your
-   headset; the exit puts everything back exactly where it was.
+   wall during the wander. Play a record and it is a PARTY (2026-12-27,
+   Simon: « everyone keep dancing, but you should have the introduction
+   animation »): a short film, Simon calling the room from his chair and
+   climbing on his table, then everybody dancing round him to the actual
+   audio, and the visitor among them: THE PARTY, further down, after Simon.
+   Here are the box, the sound, the clock the dancers move on and the panel.
+   Walk away and the music weakens with distance; it never cuts. Sitting
+   down at Simon's table ends it.
 
-   The framing is what keeps every rule honest: headsets everywhere, one
-   transmitter, distance-based signal. And it is a SILENT disco because
-   this is a café where a man is trying to talk you through his resume —
-   the voice always ducks the music (US-7), and the barista never leaves
-   the bar.
+   It was a « silent disco » until then, with a wireless headset on every
+   head. They are gone, all of them, the guest's too (Simon, same day).
+
+   The voice always ducks the music (US-7): this is a café where a man is
+   trying to talk you through his resume.
 
    Gain chain (the analyser taps UPSTREAM of every gain, so the crowd
    dances to the track itself, not to how loud you currently hear it):
@@ -24099,122 +24126,71 @@ window.__sit=()=>{
    ════════════════════════════════════════════════════════════════════ */
 /* Simon's own songs, supplied as finished masters. They replaced the three
    preprocess_music.py renders (alive in git history, 4e6b102); the script
-   stays in the repo as their source. Durations are the files'. Every bpm
-   feeds the dancers' groove clock and was MEASURED from the audio, never
-   assumed — a wrong guess there is visible on five bodies at once. The
-   method: onset-envelope autocorrelation for the accent structure, an
-   inter-onset histogram for the grid, and when the two disagree by an
-   octave the crowd takes the felt beat (Balance Sheet Heart: eighths at
-   152, accents alternating, felt 76; It's the PO: a flat 172 grid with no
-   alternation, danced at its half). Lazy: nothing on this list is fetched
-   before somebody actually presses play. */
+   stays in the repo as their source. Durations are the files'. Lazy: nothing
+   on this list is fetched before somebody actually presses play.
+
+   grid: WHERE THE BEAT IS, one figure every eight beats, in hundredths of a
+   second. A tempo alone is not a clock: these are played, not programmed
+   (It's the PO drifts by .4 s from a straight ruler), and a crowd that is
+   half a beat off by the second verse is worse than a crowd that ignores
+   the music. Measured on the masters: onsets by band, the grid fitted window
+   by window; the low band falls on it. The beat is the FELT one, where the grid
+   and the accents disagree by an octave (Balance Sheet Heart: eighths at 152,
+   danced at 76; It's the PO: a flat 172, danced at its half). beatAt() reads it.
+   kick: the moment the song takes off, on that grid, where the film of the
+   party cuts to the dance (PARTY). */
 const MUSIC=[
-  {key:"balance_sheet_heart",title:"Balance Sheet Heart",file:"audio/music/balance_sheet_heart.m4a",dur:265,bpm:76},
-  {key:"the_verdict_is_the_prod",title:"The Verdict Is The Prod",file:"audio/music/the_verdict_is_the_prod.mp3",dur:190,bpm:92},
-  {key:"arbitrage",title:"Arbitrage",file:"audio/music/arbitrage.mp3",dur:182,bpm:86},
-  {key:"its_the_po",title:"It's the PO",file:"audio/music/its_the_po.mp3",dur:188,bpm:86}
+  {key:"balance_sheet_heart",title:"Balance Sheet Heart",file:"audio/music/balance_sheet_heart.m4a",dur:265,kick:6.43,
+   grid:[168,803,1426,2066,2695,3326,3958,4590,5221,5853,6485,7117,7748,8380,9012,9642,10274,10906,11537,12168,12801,13432,14063,14695,15326,15958,16590,17221,17853,18483,19096,19727,20369,21011,21643,22274,22905,23537,24209,24840,25471,26125]},
+  {key:"the_verdict_is_the_prod",title:"The Verdict Is The Prod",file:"audio/music/the_verdict_is_the_prod.mp3",dur:190,kick:10.62,
+   grid:[86,602,1128,1656,2184,2711,3239,3766,4293,4821,5349,5876,6403,6931,7458,7985,8513,9041,9568,10095,10623,11152,11676,12193,12717,13244,13772,14299,14827,15354,15881,16408,16936,17464,17992,18517]},
+  {key:"arbitrage",title:"Arbitrage",file:"audio/music/arbitrage.mp3",dur:182,kick:20.73,
+   grid:[143,695,1247,1798,2349,2901,3452,4004,4555,5108,5659,6211,6763,7315,7866,8418,8972,9524,10076,10627,11176,11728,12280,12832,13384,13935,14488,15039,15593,16144,16696,17248,17804]},
+  {key:"its_the_po",title:"It's the PO",file:"audio/music/its_the_po.mp3",dur:188,kick:21.55,
+   grid:[104,652,1199,1747,2291,2839,3387,3935,4481,5029,5576,6125,6672,7219,7766,8313,8864,9412,9956,10504,11051,11598,12180,12728,13275,13822,14404,14952,15499,16047,16595,17176,17723,18271]}
 ];
+/* which beat of the song is heard at s seconds, with its fraction; before the
+   first figure and after the last, at the pace of the nearest eight */
+function beatAt(tr,s){
+  const g=tr.grid;s*=100;let i=0;while(i<g.length-2&&s>=g[i+1])i++;
+  return (i+(s-g[i])/(g[i+1]-g[i]))*8;
+}
+function beatRate(tr,b){const g=tr.grid,i=clamp2(0,g.length-2,Math.floor(b/8));return 800/(g[i+1]-g[i]);}      /* beats a second, there */
 /* On the front wall between the first press article (x 2.44) and the
    plant (x 3.9), under the frame line (they hang at y 1.57+): the one
    stretch of that wall with nothing on it and open floor in front. */
 const JUKEBOX={x:3.15,z:3.58,yaw:Math.PI};
-const JB_TX=new THREE.Vector3(JUKEBOX.x,1.15,JUKEBOX.z);   /* the transmitter */
+const JB_TX=new THREE.Vector3(JUKEBOX.x,1.15,JUKEBOX.z);   /* where the music comes from */
 const JB={
-  on:false,          /* mode: a headset is on the guest, the HUD is live */
+  on:false,          /* mode: a record is on (playing or paused), the HUD is live */
   playing:false,     /* the current element is actually rolling */
   idx:-1,cur:0,
   els:null,nodes:null,fade:null,exitFade:null,
   level:0,levelSlow:0,duckHold:0,
+  beat:0,            /* where the song is, in beats: what everybody dances on (jbBeat) */
+  lag:0,lagFrom:-1,  /* how late the sound comes out of the graph, seconds; what it is measured from */
   vol:.8,musicMuted:false,
-  crowd:"home",      /* home | out | going */
   view:"list",timeAcc:0
 };
 try{const v=parseFloat(localStorage.getItem("vc:musicVol"));
   if(v>=0&&v<=1)JB.vol=v;}catch(_){}
 
 /* --- the cast of the dance floor ---
-   Exactly five, all existing regulars; the BARISTA is excluded by spec —
-   someone has to hold the bar — and the reader keeps reading, because in
-   every real café one person ignores the party. Their spots make a loose
-   arc on the open floor in front of the box, clear of the trophy-cabinet
-   circle, the T4 table and the plant; the paths are hand-authored around
-   the furniture like every other route in this file (extras do not
-   collide, so the route IS the collision). */
-const JB_DANCERS=[standA,standB,standC,worker,drinker];
-/* Spread so no two dancers can touch: every pair is ≥ .94 m apart, and the
-   only sub-metre pair sits outside each other's forward arm arc (they face
-   the box, arms swing forward, and a torso is ~.45 wide with ~.48 of arm
-   reach — Simon's rule: the crowd never makes contact). */
-const JB_SPOTS=[[2.7,3.2],[1.8,2.75],[1.4,1.9],[3.75,2.85],[4.7,3.2]];
-const JB_PATHS=[
-  [[-1.25,-2.85],[1.6,-1.95],[1.7,-.1],[1.75,1.5],[2.7,3.2]],
-  [[-1.1,-2.6],[1.5,-1.8],[1.65,0],[1.7,1.6],[1.8,2.75]],
-  [[-1.3,-3.1],[1.4,-2.05],[1.7,-.3],[1.75,1.4],[1.4,1.9]],
-  [[1.7,-2.3],[2.3,-1.2],[3.6,-.4],[3.7,1.3],[3.75,2.85]],
-  [[-1.1,-1.85],[1.55,-1.7],[2.5,-.9],[3.9,-.2],[4.3,1.4],[4.7,3.2]]
-];
-/* Recorded ONCE, here, at scene init — the spec's homeTransform rule.
+   Five regulars leave what they were doing for Simon's table (PARTY.SPOTS,
+   further down); whoever else is in the room dances where he stands or sits.
+   Recorded ONCE, here, at scene init — the spec's homeTransform rule.
    Never recomputed from the current state, or the positions drift a
    little further on every enter/exit cycle. */
+const JB_DANCERS=[standA,standB,standC,worker,drinker];
 const JB_HOME=JB_DANCERS.map(a=>({x:a.pos.x,z:a.pos.z,yaw:a.yaw,
   rootY:a.rootY,speed:a.speed,group:a.group||null,prop:a.prop||null}));
-const JB_WEARERS=[guest].concat(JB_DANCERS);   /* six headsets, guest first */
-
-/* --- the headsets ---
-   One design, built six times from three shared geometries — they have
-   to read as coming from the same box. Sized OVER the hair: the band
-   clears the cap (r .155 scaled), the cups sit outside the long-hair
-   strands (outer edge .157) and the back mass (.164), because "the
-   headset never clips through hair" is an acceptance criterion, not a
-   nice-to-have. No userData.slot on any mesh: reskin() must never
-   repaint a headset. The gold rings are one shared unlit material the
-   frame loop brightens with the track's live level. */
-const JB_HS_GEO={
-  band:new THREE.TorusGeometry(.185,.017,8,16,Math.PI),
-  cup:new THREE.CylinderGeometry(.055,.05,.034,12),
-  ring:new THREE.CylinderGeometry(.044,.044,.012,10)
-};
-const JB_HS_LED=new THREE.MeshBasicMaterial({color:0xf0b64a});
-const JB_HS_MAT={shell:stdMat(0x23262e,.5,.2,.8),cup:stdMat(0x14161c,.62,.1,.6)};
-function jbHeadset(scale){
-  const g=new THREE.Group();
-  g.add(new THREE.Mesh(JB_HS_GEO.band,JB_HS_MAT.shell));
-  for(const s of[-1,1]){
-    const cup=new THREE.Mesh(JB_HS_GEO.cup,JB_HS_MAT.cup);
-    cup.rotation.z=Math.PI/2;cup.position.set(.181*s,-.005,0);
-    g.add(cup);
-    const ring=new THREE.Mesh(JB_HS_GEO.ring,JB_HS_LED);
-    ring.rotation.z=Math.PI/2;ring.position.set(.201*s,-.005,0);
-    g.add(ring);
-  }
-  if(scale)g.scale.setScalar(scale);
-  return g;
-}
-let jbHsReady=false;
-function jbEnsureHeadsets(){
-  if(jbHsReady)return;
-  jbHsReady=true;
-  JB_WEARERS.forEach(a=>{
-    const hs=jbHeadset();
-    hs.position.set(0,.02,-.006);
-    hs.rotation.x=-.07;
-    /* a real head is narrower than it is tall: the band an ellipse, the
-       cups on the ears (±.09), the crown clear of the hair */
-    if(a.rig.real){hs.scale.set(.5,.62,.6);hs.position.set(0,-.025,-.004);}
-    hs.visible=false;
-    a.rig.J.head.add(hs);
-    a.jbHs=hs;
-  });
-}
 
 /* --- the box itself ---
    Procedural like the rest of the furniture: walnut cabinet, arched
    top (a capped half-cylinder — the partial CylinderGeometry closes its
    own half-disc ends), two neon arcs that breathe with the music, a
-   painted marquee, and a transmitter antenna whose tip goes green when
-   the signal is live. On the front rail hang six spare mini headsets —
-   one disappears for every headset currently on a head, which is how
-   the crowd's sets visibly "come from the same jukebox".
+   painted marquee, and an antenna whose tip goes green when a record is
+   on.
    Re-dressed in the design pass — the SAME object, in the room's
    materials: the walnut and brushed brass of the furniture instead of an
    orange veneer and yellow gold, a warm-white inner arc instead of the
@@ -24222,7 +24198,6 @@ function jbEnsureHeadsets(){
    type rather than chalk script. It is still the one playful thing in the
    room; it just no longer looks like it was delivered from another one. */
 const jbGroup=new THREE.Group();
-const jbRack=[];
 let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs,jbTmpC;
 {
   const wood=CAFE.mats.noyer_fonce,dark=CAFE.mats.bronze,gold=CAFE.mats.laiton;
@@ -24290,9 +24265,9 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
     x.strokeStyle="rgba(202,168,124,.7)";x.lineWidth=3;x.strokeRect(7,7,w-14,h-14);
     x.fillStyle="#f2c27a";x.textAlign="center";x.textBaseline="middle";
     x.font='600 30px "Space Grotesk", sans-serif';
-    spaced(x,"SILENT DISCO",w/2,h*.36,3);
+    spaced(x,"JUKEBOX",w/2,h*.36,6);
     x.fillStyle="rgba(236,228,214,.75)";x.font='500 13px "Inter", sans-serif';
-    x.fillText("wireless headsets — help yourself",w/2,h*.62);
+    x.fillText("four songs, all by Simon",w/2,h*.62);
   }
   jbFaceTex=ctex(256,150,drawJbFace);
   VC.fontsReady.then(()=>{drawJbFace(jbFaceTex.userData.canvas.getContext("2d"),256,150);
@@ -24370,15 +24345,7 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
     trim.position.set(.365*s,.55,.2);jbGroup.add(trim);
   }
   brass.build(jbGroup,{cast:false});
-  /* the headset rail — six minis, one per wearer, guest's first */
-  const rail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.74,8),gold);
-  rail.rotation.z=Math.PI/2;rail.position.set(0,.93,.24);jbGroup.add(rail);
-  for(let i=0;i<JB_WEARERS.length;i++){
-    const m=jbHeadset(.34);
-    m.position.set(-.3+i*.12,.925,.24);
-    jbGroup.add(m);jbRack.push(m);
-  }
-  /* transmitter antenna, LED tip: red = idle, green = on air */
+  /* the antenna, LED tip: red = idle, green = on air */
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.006,.009,.46,8),dark);
   mast.position.set(.3,1.55,-.1);jbGroup.add(mast);
   jbTipMat=new THREE.MeshBasicMaterial({color:0xd94f45});
@@ -24396,7 +24363,7 @@ let jbNeonA,jbNeonB,jbTipMat,jbLight,jbFaceTex,jbCd,jbScreen,jbScreenTex,jbBulbs
   const hit=new THREE.Mesh(new THREE.BoxGeometry(.95,1.5,.55),
     new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
   hit.position.y=.75;jbGroup.add(hit);
-  addReadable(hit,"the jukebox — silent disco","jukebox",1,1,function(){},false);
+  addReadable(hit,"the jukebox — pick a record","jukebox",1,1,function(){},false);
   READABLES[READABLES.length-1].jb=true;
 }
 
@@ -24436,222 +24403,206 @@ function jbAudio(){
   return JB.nodes;
 }
 
-/* --- headset on / headset off — the ~1 s gesture, set popping in at the
-   hands' highest point. The shot animates the arms; the visibility flip
-   rides the same k so the two can never drift apart. --- */
-function jbDon(a){
-  const hs=a.jbHs;if(!hs||hs.visible)return;
-  playShot(a,1.0,(k,buf)=>{
-    const p=pulse(Math.min(1,k*1.12));
-    addPose(buf,{shoulderL:{x:-2.4*p,z:-.7*p},shoulderR:{x:-2.4*p,z:.7*p},
-      elbowL:{x:-2.2*p},elbowR:{x:-2.2*p},head:{x:.1*p}},1);
-    if(k>=.42){
-      if(!hs.visible)hs.visible=true;
-      hs.scale.setScalar(.6+.4*easeInOut(Math.min(1,(k-.42)/.2)));
-    }
-  });
-}
-function jbDoff(a){
-  const hs=a.jbHs;if(!hs||!hs.visible)return;
-  playShot(a,.9,(k,buf)=>{
-    const p=pulse(k);
-    addPose(buf,{shoulderL:{x:-2.4*p,z:-.7*p},shoulderR:{x:-2.4*p,z:.7*p},
-      elbowL:{x:-2.2*p},elbowR:{x:-2.2*p}},1);
-    if(k>=.5&&hs.visible)hs.visible=false;
-  });
-}
-
-/* --- crowd choreography, decisions at the behaviour tick --- */
-function jbRecruit(a,i){
-  a.scripted=true;a.active=true;a.leaving=false;
-  a.typing=false;a.gazeLock=null;a.shots.length=0;a.vPauseT=0;
-  a.walkTarget=null;a.group=null;
-  if(a.cup){a.cupHeld=false;a.sip=null;a.sipWant=false;a.cup.position.copy(a.cupRest);a.cup.rotation.set(0,0,0);}
-  if(i<3)G_STAND.members=G_STAND.members.filter(m=>m!==a);
-  a.prop=null;
-  a.rootY=0;                        /* off the stool — the pose unbends */
-  a.speed=1.10+Math.random()*.20;
-  a.jbFace=Math.atan2(JUKEBOX.x-JB_SPOTS[i][0],JUKEBOX.z-JB_SPOTS[i][1]);
-}
-function jbSummon(){
-  if(JB.crowd!=="home")return;      /* already out, or still walking home */
-  if(guest.state!=="walk")return;   /* seated: the crowd stays home (US-10) */
-  if(RM||closing||cafeClosed)return;
-  JB.crowd="out";
-  let delay=.2;
-  for(let i=0;i<JB_DANCERS.length;i++){
-    JB_DANCERS[i].jb={phase:"wait",t:delay,leg:0};
-    delay+=.5+Math.random()*1.0;    /* the spec's 0.5–1.5 s stagger */
+/* ================= THE DANCE =================
+   (2026-12-27) It was one sine shared by five people: hips, shoulders and
+   elbows on the same swing, feet welded to the floor, hands in the air at the
+   end of nowhere. Here a dance is made of MOVES, and a move is places: where
+   the feet land, where the hands go, what the trunk does between them, all of
+   it written on the BEAT of the song (JB.beat, read off the master: MUSIC.grid)
+   and reached ON it, late in the beat before, the way a body does it. The legs
+   and the arms are solved to those places by what holds a cup or stands on a
+   floor everywhere else in the room (legsReach, handsLayer).
+   A phrase is eight beats. Every other one, the whole room does Simon's move
+   with him; in between each has his own. Nobody is a clone: a side, a delay of
+   a few hundredths of a beat, an amplitude.
+   Lead frame: x toward the side that leads, z forward, y from the floor. */
+const DANCE=(()=>{
+  /* what a pose is made of: the pelvis' place, then five joints of the trunk,
+     then each hand (wrist, fingers, palm, elbow), then each foot (x, z, out, lift) */
+  const HR=18,HL=30,FR=42,FL=46,TURN=50,N=51,TAU=Math.PI*2;
+  const on=(b,A,q)=>{const n=Math.floor(b),L=A.length,i=((n%L)+L)%L;return A[i]+(A[(i+1)%L]-A[i])*smooth01(1-(q||.58),1,b-n);};
+  const dn=b=>.5+.5*Math.cos(b*TAU);                       /* down on the beat, up between two */
+  function T(o,s,px,py,pz,ax,ay,az,bx,by,bz,cx,cy,cz,hx,hy,hz){
+    o[0]=px*s;o[1]=py;o[2]=pz;o[3]=ax;o[4]=ay*s;o[5]=az*s;o[6]=bx;o[7]=by*s;o[8]=bz*s;o[9]=cx;o[10]=cy*s;o[11]=cz*s;
+    o[12]=hx*.4;o[13]=hy*s*.4;o[14]=hz*s*.4;o[15]=hx*.6;o[16]=hy*s*.6;o[17]=hz*s*.6;
   }
-}
-function jbSendCrowdHome(){
-  if(JB.crowd!=="out")return;
-  JB.crowd="going";
-  let d=0;
-  for(let i=0;i<JB_DANCERS.length;i++){
-    const a=JB_DANCERS[i],j=a.jb;
-    if(!j)continue;
-    a.jbDance=false;a.gazeLock=null;
-    if(j.phase==="wait"){a.jb=null;continue;}      /* never left home */
-    if(j.phase==="come"){
-      /* caught mid-arrival: turn around and go back the way they came */
-      j.phase="return";
-      j.back=JB_PATHS[i].slice(0,j.leg).reverse()
-        .concat([[JB_HOME[i].x,JB_HOME[i].z]]);
-      j.leg2=0;a.walkTarget=null;
-    }else{
-      j.phase="doff";j.t=-d;j.doffed=false;a.walkTarget=null;
-      d+=.35;                                      /* staggered, like the arrival */
-    }
+  /* a hand, on its own side: x outward */
+  function H(o,S,x,y,z,fx,fy,fz,nx,ny,nz,px,py,pz){const i=S>0?HR:HL;
+    o[i]=x*S;o[i+1]=y;o[i+2]=z;o[i+3]=fx*S;o[i+4]=fy;o[i+5]=fz;o[i+6]=nx*S;o[i+7]=ny;o[i+8]=nz;o[i+9]=px*S;o[i+10]=py;o[i+11]=pz;}
+  /* a foot, in the lead frame: where it is on each beat; it leaves the floor when it goes somewhere */
+  function F(o,S,s,b,X,Z,out){
+    const n=Math.floor(b),L=X.length,i=((n%L)+L)%L,j=(i+1)%L,k=smooth01(.40,.97,b-n),q=S>0?FR:FL,m=Math.hypot(X[j]-X[i],Z[j]-Z[i]);
+    o[q]=(X[i]+(X[j]-X[i])*k)*s;o[q+1]=Z[i]+(Z[j]-Z[i])*k;o[q+2]=out;o[q+3]=m>.02?Math.sin(Math.PI*k)*Math.min(.055,.015+m*.14):0;
   }
-}
-function jbFinishHome(a,i){
-  const H=JB_HOME[i];
-  a.pos.x=H.x;a.pos.z=H.z;a.yaw=H.yaw;             /* EXACTLY the recorded spot */
-  a.rootY=H.rootY;a.speed=H.speed;
-  a.scripted=false;a.active=false;a.walkTarget=null;
-  a.jbDance=false;a.jbW=0;a.jbBob=0;a.gazeLock=null;
-  a.prop=H.prop;
-  if(H.group){a.group=H.group;
-    if(H.group.members.indexOf(a)<0)H.group.members.push(a);}
-  a.jb=null;
-}
-function tickJukebox(dtT){
-  if(JB.crowd==="home")return;
-  let busy=false;
-  for(let i=0;i<JB_DANCERS.length;i++){
-    const a=JB_DANCERS[i],j=a.jb;
-    if(!j)continue;
-    busy=true;
-    switch(j.phase){
-      case "wait":
-        j.t-=dtT;
-        if(j.t<=0){jbRecruit(a,i);j.phase="come";}
-        break;
-      case "come":{
-        const wp=JB_PATHS[i][j.leg];
-        if(!wp){j.phase="arrive";j.t=0;a.walkTarget=null;jbDon(a);break;}
-        if(Math.hypot(wp[0]-a.pos.x,wp[1]-a.pos.z)<.16){j.leg++;break;}
-        a.walkTarget=[wp[0],wp[1]];
-        break;}
-      case "arrive":
-        j.t+=dtT;
-        if(j.t>=1.0){
-          j.phase="dance";
-          a.jbDance=true;a.jbW=0;a.jbPh=0;
-          a.jbAmp=.8+Math.random()*.4;             /* individual amplitude… */
-          a.jbPhase0=Math.random()*6.283;          /* …and phase — never cloned */
-          a.jbRate=.96+Math.random()*.08;
-          a.jbGazeT=0;a.jbFlT=jit(9,.4);
-        }
-        break;
-      case "dance":
-        /* party gaze: the visitor, the box, each other — retargeted the
-           way the free gaze system does it, just with party priorities */
-        a.jbGazeT-=dtT;
-        if(a.jbGazeT<=0){
-          a.jbGazeT=jit(4,.5);
-          /* Simon's rule: the party looks at the VISITOR. Three quarters of
-             every glance lands on the guest; the box and the neighbours get
-             the remainder, so five locked stares never read as a wax museum. */
-          const r=Math.random();
-          a.gazeLock=r<.75?{obj:guest.rig.J.head}
-                    :r<.9?{pos:[JUKEBOX.x,1.3,JUKEBOX.z]}
-                    :{obj:JB_DANCERS[(i+1+((Math.random()*4)|0))%JB_DANCERS.length].rig.J.head};
-        }
-        /* hands-up flourish when the track is actually loud */
-        a.jbFlT-=dtT;
-        if(a.jbFlT<=0){
-          a.jbFlT=jit(9,.4);
-          if(JB.levelSlow>.4&&a.shots.length===0)
-            playShot(a,1.6,(k,b)=>{
-              const p=pulse(k);
-              addPose(b,{shoulderL:{x:-2.6*p,z:-.4*p},shoulderR:{x:-2.6*p,z:.4*p},
-                elbowL:{x:-.9*p},elbowR:{x:-.9*p},head:{x:-.12*p}},1);
-            });
-        }
-        break;
-      case "doff":
-        j.t+=dtT;
-        if(!j.doffed&&j.t>=0){j.doffed=true;jbDoff(a);}
-        if(j.t>=.9){
-          j.phase="return";
-          j.back=JB_PATHS[i].slice(0,JB_PATHS[i].length-1).reverse()
-            .concat([[JB_HOME[i].x,JB_HOME[i].z]]);
-          j.leg2=0;
-          a.speed=.95+Math.random()*.15;           /* home at a stroll */
-        }
-        break;
-      case "return":{
-        const wp=j.back[j.leg2];
-        if(!wp){j.phase="settle";j.t=0;a.walkTarget=null;break;}
-        const last=j.leg2===j.back.length-1;
-        if(Math.hypot(wp[0]-a.pos.x,wp[1]-a.pos.z)<(last?.06:.2)){j.leg2++;break;}
-        a.walkTarget=[wp[0],wp[1]];
-        break;}
-      case "settle":
-        /* the last half-metre is eased, the landing is exact */
-        j.t+=dtT;
-        a.yaw=angleDamp(a.yaw,JB_HOME[i].yaw,.35,dtT);
-        if(j.t>=.7)jbFinishHome(a,i);
-        break;
+  const hip=(o,S)=>H(o,S,.250,1.015,.045,-.80,-.42,.38,-.9,.1,-.35,1,.02,-.6);
+  const REST=new Float32Array(N);
+  T(REST,1,0,0,0,0,0,0,.02,0,0,.03,0,0,-.03,0,0);
+  for(const S of[1,-1]){H(REST,S,.205,.835,.035,0,-1,.12,-1,0,.1,.25,.1,-1);F(REST,S,S,0,[.10],[0],.2);}
+  const M={
+    /* side, together, side, together */
+    step(o,b,s){
+      const d=dn(b),y=on(b,[1.05,1.26,1.05,1.26]),x=on(b,[.31,.24,.31,.24]),w=on(b,[-.05,.08,.05,-.08]);
+      T(o,s,on(b,[.15,.17,-.15,-.17]),-.028-.042*d,0, 0,on(b,[.10,-.16,-.10,.16]),on(b,[.05,-.12,-.05,.12]), .03,0,0,
+        .05+.03*d,on(b,[-.16,.24,.16,-.24]),on(b,[-.04,.11,.04,-.11]), .09*d-.05,0,on(b,[.03,-.07,-.03,.07]));
+      H(o,s,x+.03,y+w,.25,-.35,.40,.86,-.92,-.15,.30,.85,-1,-.35);H(o,-s,x+.03,y-w,.25,-.35,.40,.86,-.92,-.15,.30,.85,-1,-.35);
+      F(o,s,s,b,[.30,.30,.30,-.05],[0,0,0,.05],.2);F(o,-s,s,b,[-.30,.05,-.30,-.30],[0,.05,0,0],.2);
+      return "pinch";
+    },
+    /* both hands up, from one side to the other */
+    sky(o,b,s){
+      const d=dn(b),v=on(b,[1,-1]);
+      T(o,s,.11*v,-.024-.036*d,0, 0,.06*v,.11*v, -.02,0,-.02*v, -.05,-.05*v,-.10*v, -.10+.06*d,0,.07*v);
+      H(o,s,.24+.12*v,1.90-.03*d,.09,.12+.42*v,1,.02,-.12,-.05,1,1,-.15,.10);H(o,-s,.24-.12*v,1.90-.03*d,.09,.12-.42*v,1,.02,-.12,-.05,1,1,-.15,.10);
+      F(o,s,s,b,[.25],[0],.3);F(o,-s,s,b,[-.25],[0],.3);
+      return "wave";
+    },
+    /* Saturday night: one finger to the ceiling, then across to the other hip */
+    disco(o,b,s){
+      const d=dn(b),u=on(b,[1,0]),e=4*u*(1-u);
+      T(o,s,-.10+.17*(1-u),-.030-.036*d,0, 0,.24*u-.20*(1-u),-.13*u+.09*(1-u), .02,0,0,
+        .02+.06*(1-u),.24*u-.34*(1-u),.10*u-.08*(1-u), -.12*u+.10*(1-u),.32*u-.26*(1-u),-.06*u);
+      H(o,s,-.13+.55*u+.10*e,1.17+.63*u,.31-.13*u+.12*e, -.90+1.50*u,-.30+1.10*u,.30-.16*u, -.25+.45*u,.30-.55*u,-.95+1.75*u, 1,-.55,-.25);
+      hip(o,-s);
+      F(o,s,s,b,[.27],[.03],.42);F(o,-s,s,b,[-.24],[-.03],.25);
+      return "point";
+    },
+    /* low, on the balls of the feet: the hips one way, the shoulders the other */
+    twist(o,b,s,q){
+      const D=.5-.5*Math.cos(q/8*TAU),v=on(b,[1,-1],.8);
+      T(o,s,.02*v,-.045-.12*D,-.03*D, .05*D,.34*v,.04*v, .06+.06*D,-.10*v,0, .08+.08*D,-.46*v,-.04*v, -.10*D,.28*v,0);
+      H(o,s,.27-.03*v,1.10+.07*v,.25-.15*v,-.30,.30,.92,-.95,-.10,.2,.9,-.9,-.5);H(o,-s,.27+.03*v,1.10-.07*v,.25+.15*v,-.30,.30,.92,-.95,-.10,.2,.9,-.9,-.5);
+      F(o,s,s,b,[.16],[.02],.15+.42*v);F(o,-s,s,b,[-.16],[-.02],.15-.42*v);
+      return "fist";
+    },
+    /* the hands meet on the beats that swing */
+    clap(o,b,s){
+      const d=dn(b),k=on(b,[0,1],.42),w=on(b,[.12,.13,-.12,-.13]);
+      T(o,s,w,-.025-.038*d,0, 0,0,on(b,[.05,-.09,-.05,.09]), .02,0,0, .02+.05*k,on(b,[.10,0,-.10,0]),-.5*w, .10*k-.05,0,.5*w);
+      for(const S of[1,-1])H(o,S,.36-.328*k,1.20+.17*k,.22+.13*k,.20-.24*k,.80,.60-.10*k,-1,0,.22*(1-k),.95,-.85,-.25);
+      F(o,s,s,b,[.22,.22,.22,.0],[0,0,0,.04],.2);F(o,-s,s,b,[-.22,0,-.22,-.22],[0,.04,0,0],.2);
+      return "flat";
+    },
+    /* the roof is too low: up with it */
+    roof(o,b,s){
+      const u=dn(b),v=on(b,[1,1,-1,-1]);
+      T(o,s,.08*v,-.065+.045*u,0, 0,.10*v,-.06*v, .02-.03*u,0,0, .04-.08*u,.10*v,.05*v, -.12*u,0,0);
+      for(const S of[1,-1])H(o,S,.27,1.56+.24*u,.13,.62,.18,-.66,.05,1,.10,1,-.75,.25);
+      F(o,s,s,b,[.24],[.02],.3);F(o,-s,s,b,[-.24],[-.02],.3);
+      return "tray";
+    },
+    /* one fist up, one down, and the other way */
+    monkey(o,b,s){
+      const d=dn(b),v=on(b,[1,-1]);
+      T(o,s,.05*v,-.04-.045*d,-.05, .06,.10*v,.05*v, .06,0,0, .10,-.14*v,-.05*v, .12*d-.10,0,.05*v);
+      H(o,s,.17,1.25+.22*v,.35,-.12,.25+.35*v,.95,-.1,-1,.30,.9,-.8,-.2);H(o,-s,.17,1.25-.22*v,.35,-.12,.25-.35*v,.95,-.1,-1,.30,.9,-.8,-.2);
+      F(o,s,s,b,[.20],[0],.25);F(o,-s,s,b,[-.20],[0],.25);
+      return "fist";
+    },
+    /* the guitar nobody sees */
+    guitar(o,b,s){
+      const d=dn(b),v=on(b,[1,1,-1,-1]);
+      T(o,s,.06*v,-.05-.04*d,.02, -.05,.10,.05*v, -.06,0,0, -.12+.04*d,.16+.05*v,.10, .20*d-.10,-.12,.06*v);
+      H(o,s,.02,1.045-.075*Math.cos(b*TAU),.255,-.86,-.30,.20,-.1,-.15,-1,1,-.25,-.55);
+      H(o,-s,.47,1.33+.03*v,.27,-.15,.80,-.30,-.55,.1,-.85,.6,-1,-.1);
+      F(o,s,s,b,[.30],[-.08],.45);F(o,-s,s,b,[-.24],[.12],.10);
+      return "pinch";
+    },
+    /* once round, twice a phrase; the finger again in between */
+    spin(o,b,s,q){
+      M.disco(o,b,s);
+      const a=smooth01(1.6,2.3,q)*(1-smooth01(3.8,4.4,q))+smooth01(5.6,6.3,q)*(1-smooth01(7.6,8,q));
+      if(a>0){
+        const z=_z;z.set(o);
+        T(o,s,0,-.02,0, 0,0,0, -.02,0,0, -.04,0,0, -.08,0,0);
+        H(o,s,.10,1.98,.05,-.05,1,0,0,0,1,1,-.1,.1);hip(o,-s);
+        F(o,s,s,b,[.075],[.03],.12);F(o,-s,s,b,[-.075],[-.03],.12);
+        for(let i=0;i<TURN;i++)o[i]=z[i]+(o[i]-z[i])*a;
+        const h=.035*Math.sin(Math.PI*a);o[1]+=h;o[FR+3]+=h;o[FL+3]+=h;      /* feet together, feet apart: a hop */
+      }
+      o[TURN]=TAU*s*(smooth01(1.9,4,q)+smooth01(5.9,8,q));
+      return "point";
     }
+  };
+  const _z=new Float32Array(N);
+  /* Simon's eight phrases, and what the others do when they are not doing his */
+  const HIS=["disco","sky","clap","spin","twist","roof","guitar","step"],
+        OWN=["step","clap","twist","monkey","roof","sky","disco"],
+        TIGHT=["clap","sky","roof"];                       /* behind a bar, on a chair: nothing that goes sideways or down */
+  const mod=(a,n)=>((a%n)+n)%n;
+  function moveOf(d,bar){
+    if(d.lead)return HIS[mod(bar,8)];
+    if(d.tight)return TIGHT[mod(bar+d.i,3)];
+    if(d.body)return "step";
+    return bar%2?OWN[mod((bar>>1)*3+d.i*2,7)]:HIS[mod(bar,8)];
   }
-  if(!busy)JB.crowd="home";
-}
-
-/* --- the dance itself, at frame rate ---
-   Driven by the REAL per-frame RMS (JB.levelSlow), read upstream of
-   every gain: near, far or muted, the crowd moves the same. Each dancer
-   runs the shared beat clock through an individual phase, rate and
-   amplitude, so the five are visibly together and never in sync. The
-   weight is one damp: pause or track end fades everyone back to idle,
-   resume fades them in, nothing snaps (US-5). */
+  const holds={};
+  for(const g of["pinch","wave","point","fist","flat","tray","rest","open"]){
+    const o=holds[g]={arc:0,dur:.30,fn(a,S,h){
+      const P=a.dn.P,i=S==="R"?HR:HL,q=a.rig.root.scale.y;
+      _hq.setFromAxisAngle(Y_AXIS,a.yaw);
+      h.W.set((P[i]+P[0]*.9)*q,P[i+1]*q+P[1],(P[i+2]+P[2]*.9)*q).applyQuaternion(_hq);
+      h.W.x+=a.pos.x;h.W.y+=a.rootY;h.W.z+=a.pos.z;
+      h.F.set(P[i+3],P[i+4],P[i+5]).applyQuaternion(_hq).normalize();h.N.set(P[i+6],P[i+7],P[i+8]).applyQuaternion(_hq).normalize();h.P.set(P[i+9],P[i+10],P[i+11]).applyQuaternion(_hq);
+    }};
+    GRIP_OF.set(o,FINGERS[g]);
+  }
+  return {REST,HR,HL,FR,FL,TURN,N,T,H,F,on,holds,moves:M,moveOf,
+    dancer(o){return Object.assign({P:new Float32Array(N),A:new Float32Array(N),B:new Float32Array(N),side:1,late:0,amp:1,i:0,g:"rest"},o);},
+    /* the pose of d at this beat, counted from the song's take-off, w of it over standing still */
+    pose(d,beat,w,amp){
+      const b=beat-d.late,bar=Math.floor(b/8),q=b-bar*8,k=smooth01(0,.85,q),P=d.P,A=d.A,B=d.B,s=bar%2?-d.side:d.side;
+      A[TURN]=0;d.g=M[moveOf(d,bar)](A,b,s,q);d.fore=s>0?"R":"L";
+      if(k<1){
+        B[TURN]=0;M[moveOf(d,bar-1)](B,b,-s,q+8);
+        for(let i=0;i<FR;i++)A[i]=B[i]+(A[i]-B[i])*k;
+        /* the feet change places one after the other, and leave the floor to do it */
+        for(const f of[FR,FL]){
+          const u=(f===FR)===(s>0)?smooth01(0,.46,q):smooth01(.40,.86,q),m=Math.hypot(A[f]-B[f],A[f+1]-B[f+1]);
+          for(let i=f;i<f+4;i++)A[i]=B[i]+(A[i]-B[i])*u;
+          A[f+3]+=Math.sin(Math.PI*u)*Math.min(.05,m*.3);
+        }
+      }
+      amp*=d.amp;
+      for(let i=0;i<TURN;i++){const v=i<HR&&i!==1?A[i]*amp:A[i];P[i]=REST[i]+(v-REST[i])*w;}
+      P[TURN]=A[TURN];
+    },
+    /* the feet, for legsReach: from the spot he dances on */
+    feet(a){
+      if(!a.feet)a.feet={L:makeFoot(),R:makeFoot()};
+      const P=a.dn.P;
+      for(const S of["L","R"]){const f=a.feet[S],i=S==="R"?FR:FL;f.x=P[i];f.z=P[i+1];f.r=P[i+2];f.lift=P[i+3];f.y=0;f.to=null;}
+    }};
+})();
+/* The cast's share of it, at frame rate. a.dn: somebody who is at the party
+   (PARTY). The weight is one damp: a pause fades everyone back to standing,
+   play fades them in, nothing snaps (US-5) — but at the cut of the film, where
+   everybody is already dancing (a.snap). The visitor dances whenever nobody
+   walks them. */
 function danceLayer(a,buf,dt){
-  const want=(a.jbDance&&JB.playing)
-    ?(a===guest?Math.max(0,1-a.walkK*3):1):0;
-  a.jbW=damp(a.jbW||0,want,.06,dt);
-  if((a.jbW||0)<.02){a.jbBob=0;return;}
-  const beat=(MUSIC[JB.idx>=0?JB.idx:0].bpm/60);
-  a.jbPh=(a.jbPh||0)+dt*beat*Math.PI*(a.jbRate||1);
-  const p=a.jbPh+(a.jbPhase0||0);
-  const lvl=JB.levelSlow;
-  const w=(a.jbW)*(a.jbAmp||1)*(.25+.75*lvl);
-  const s=Math.sin(p),c=Math.cos(p);
-  const b=Math.abs(Math.sin(p));                 /* down on every beat */
-  if(a===guest&&a.state!=="walk"){
-    /* seated: barely a nod — and it defers to Simon, shrinking with the
-       duck, because a guest bopping through the interview reads wrong */
-    const dk=JB.nodes?JB.nodes.duck.gain.value:1;
-    addPose(buf,{head:{x:-.07*w*b*dk},neck:{x:-.03*w*b*dk}},1);
-    a.jbBob=0;return;
+  const d=a.dn;
+  if(!d){
+    a.jbW=0;a.jbDance=false;
+    if(a===guest&&a.state==="seated"&&JB.playing&&!RM){
+      /* seated: barely a nod — and it defers to Simon, shrinking with the duck */
+      const k=(.3+.7*JB.levelSlow)*(JB.nodes?JB.nodes.duck.gain.value:1)*(.5+.5*Math.cos(JB.beat*Math.PI*2))*.6;
+      addPose(buf,{head:{x:.07*k},neck:{x:.03*k}},1);
+    }
+    return;
   }
-  addPose(buf,{
-    pelvis:{y:s*.16},
-    spine:{z:s*.045},
-    chest:{y:-s*.14,z:s*.07,x:.05-c*.05},
-    neck:{x:-.04},
-    head:{x:-.16*b+.06,z:c*.07,y:s*.1},
-    shoulderL:{x:-.55-.5*Math.max(0,s),z:-.18-.07*s},
-    shoulderR:{x:-.55-.5*Math.max(0,-s),z:.18-.07*s},
-    elbowL:{x:-1.45+.3*s},
-    elbowR:{x:-1.45-.3*s},
-    hipL:{x:-.16*b},hipR:{x:-.16*b},
-    kneeL:{x:.32*b},kneeR:{x:.32*b}
-  },w);
-  a.jbBob=-b*.045*w;
-  if(a!==guest&&a.jbFace!==undefined)
-    a.yaw=angleDamp(a.yaw,a.jbFace+Math.sin(p*.5)*.28,.05,dt);
+  const mine=a===guest,go=PARTY.dancing&&!(mine&&(a.ctl||a.walkTarget||a.state!=="walk"));
+  a.jbDance=!d.seat&&go;
+  a.jbW=a.snap?(go?1:0):damp(a.jbW||0,go?1:0,go?.09:mine?.22:.08,dt);
+  if(a.jbW<.02){if(!go)a.jbW=0;return;}
+  DANCE.pose(d,PARTY.beat,a.jbW,.80+.35*JB.levelSlow);
+  if(d.seat)d.P[0]=d.P[1]=d.P[2]=0;
+  const P=d.P,put=(j,i)=>{const v=buf[j];v.x+=P[i];v.y+=P[i+1];v.z+=P[i+2];};
+  if(!d.seat)put("pelvis",3);
+  put("spine",6);put("chest",9);put("neck",12);put("head",15);
 }
-
 /* --- mode + transport --- */
 function jbEnterMode(){
   if(JB.on)return;
-  JB.on=true;
-  jbEnsureHeadsets();
-  jbDon(guest);
-  guest.jbDance=true;guest.jbW=0;guest.jbPh=0;
-  guest.jbAmp=.6;guest.jbPhase0=Math.random()*6.283;guest.jbRate=1;
+  JB.on=true;document.body.classList.add("jukeon");
   if(musicBtn)musicBtn.hidden=false;
   if(jbHudExit)jbHudExit.hidden=false;
 }
@@ -24668,32 +24619,58 @@ function jbYieldFloor(){
 function jbPlayTrack(i,auto){
   if(!auto){jbYieldFloor();TALKED.record=true;}
   i=(i%MUSIC.length+MUSIC.length)%MUSIC.length;
-  const N=jbAudio();
+  const N=jbAudio(),tr=MUSIC[i];
   if(JB.exitFade!==null){JB.exitFade=null;JB.els.forEach(el=>{el.volume=1;});}
   const wasOn=JB.playing&&JB.idx>=0;
+  /* THE PARTY begins with the record that is put on by hand; the next ones
+     change the song under it. Its film starts the song a few seconds before
+     its take-off, from the beginning otherwise. */
+  const party=!auto&&(!PARTY.on||PARTY.S.out>0)&&PARTY.can(),from=party?Math.max(0,tr.kick-PARTY.LEAD):0;
   const to=wasOn?1-JB.cur:JB.cur;
   const el=JB.els[to];
-  el.src=MUSIC[i].file;el.volume=1;
-  try{el.currentTime=0;}catch(_){}
+  el.src=tr.file;el.volume=1;
+  jbSeek(el,from);
   const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});
   if(wasOn)JB.fade={from:JB.cur,to:to,k:0};        /* ~300 ms crossfade */
   else{N.g[to].gain.value=1;N.g[1-to].gain.value=0;}
   JB.cur=to;JB.idx=i;JB.playing=true;
+  JB.beat=beatAt(tr,from);JB.lagFrom=wasOn?-1:from;
   jbEnterMode();
-  jbSummon();
+  if(party)PARTY.start(tr);else if(PARTY.on)PARTY.song(tr);
   JB.view="now";
   jbRenderPanel();jbSyncUI();
+  if(party)closeJukeboxPanel();
+}
+/* somewhere in a song that has not landed yet: asked for at once (the standard
+   keeps it for when it can), and again with the metadata for a browser that
+   did not. A server without ranges cannot do it at all: it plays from the top */
+function jbSeek(el,s){
+  try{el.currentTime=s;}catch(_){}
+  if(!s)return;
+  const src=el.src;
+  el.addEventListener("loadedmetadata",()=>{if(el.src===src&&Math.abs(el.currentTime-s)>1)try{el.currentTime=s;}catch(_){}},{once:true});
+}
+/* where the song is, in beats, once a frame: it runs on the frame's own clock at
+   the song's tempo and is drawn to what is heard. An element's currentTime moves by
+   steps in some browsers, and a dance cannot. */
+function jbBeat(dt){
+  if(JB.idx<0||!JB.els||!JB.playing)return;
+  const tr=MUSIC[JB.idx],el=JB.els[JB.cur];
+  JB.beat+=dt*beatRate(tr,JB.beat);
+  if(el.readyState<3||el.seeking||!(el.currentTime>0))return;
+  const e=beatAt(tr,el.currentTime-JB.lag)-JB.beat;
+  JB.beat+=Math.abs(e)>1?e:e*(1-Math.exp(-4*dt));
 }
 function jbToggle(){
   if(!JB.els||JB.idx<0)return;
   const el=JB.els[JB.cur];
   if(el.paused){
     jbYieldFloor();      /* resuming by hand is the same gesture as pressing play */
+    JB.lagFrom=el.currentTime;
     const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});
     JB.playing=true;
-    jbSummon();          /* a resume can restart a party that went home */
   }else{
-    el.pause();JB.playing=false;
+    el.pause();JB.playing=false;      /* they stand and wait for the rest of it */
   }
   jbSyncUI();
 }
@@ -24709,48 +24686,36 @@ function jbSetMuted(v){
 }
 function jbExitMode(){
   if(!JB.on)return;
-  JB.on=false;
+  JB.on=false;document.body.classList.remove("jukeon");
   JB.playing=false;
   JB.exitFade=1;                    /* the music fades out, never cuts */
   JB.idx=-1;JB.fade=null;
-  jbDoff(guest);
-  guest.jbDance=false;
-  jbSendCrowdHome();
+  PARTY.end();
   closeJukeboxPanel();
   if(musicBtn)musicBtn.hidden=true;
   if(jbHudExit)jbHudExit.hidden=true;
   jbSyncUI();
 }
 /* Sitting down ends the party — ALL of it. The table is where Simon talks,
-   and the voice does not share the room: arriving there with the headset on
-   fades the music out and takes the headset off (Simon's rule, 2026-08-23 —
-   it overrides US-10, which kept the music running in the headset at the
-   seated level). jbExitMode owns the exit, so the fade, the doffing, the
-   crowd's walk home and the panel behave exactly as the eject pill; when
-   the disco is not on there is nothing to end and only the panel needs
-   closing. */
+   he cannot be on it, and the voice does not share the room (Simon's rule,
+   2026-08-23, over US-10 which kept the music on at the seated level).
+   jbExitMode owns the exit, so the fade, the way everybody is back in place
+   and the panel behave exactly as the eject pill; when no record is on there
+   is nothing to end and only the panel needs closing. */
 function jbOnSit(){
   if(JB.on)jbExitMode();
   else closeJukeboxPanel();
 }
-/* closing time (the outro): no ceremony. Music off, headsets away, every
-   dancer handed back so the last-orders choreography owns them — they
-   are about to be walked out of the building anyway. */
+/* closing time (the outro): no ceremony. Music off, everybody handed back at
+   once so the last-orders choreography owns them — they are about to be
+   walked out of the building anyway. */
 function jbShutdown(){
   if(JB.els){JB.els.forEach(el=>{try{el.pause();}catch(_){}});}
   JB.playing=false;JB.fade=null;JB.exitFade=null;JB.idx=-1;
   if(JB.nodes){JB.nodes.dist.gain.value=1;JB.nodes.duck.gain.value=1;}
-  if(!JB.on&&JB.crowd==="home")return;
-  JB.on=false;
-  if(guest.jbHs)guest.jbHs.visible=false;
-  guest.jbDance=false;
-  for(let i=0;i<JB_DANCERS.length;i++){
-    const a=JB_DANCERS[i];
-    if(!a.jb)continue;
-    if(a.jbHs)a.jbHs.visible=false;
-    a.jb=null;a.scripted=false;a.jbDance=false;a.jbW=0;a.jbBob=0;
-  }
-  JB.crowd="home";
+  PARTY.over();
+  if(!JB.on)return;
+  JB.on=false;document.body.classList.remove("jukeon");
   closeJukeboxPanel();
   if(musicBtn)musicBtn.hidden=true;
   if(jbHudExit)jbHudExit.hidden=true;
@@ -24759,6 +24724,7 @@ function jbShutdown(){
 /* --- per-frame: gains, level, lights, chrome --- */
 function jbFrame(dt){
   const N=JB.nodes;
+  jbBeat(dt);
   if(N){
     let lvl=0;
     if(JB.playing){
@@ -24768,6 +24734,11 @@ function jbFrame(dt){
       lvl=Math.min(1,Math.sqrt(s/N.data.length)*3.4);
     }
     JB.level=lvl;
+    /* HOW LATE IT IS HEARD. In WebKit an element that goes through the graph is
+       heard about .6 s after play(), while its currentTime runs from the start
+       and then waits (« a line from memory », by TAKES). Half a second is most of
+       a beat: the first sound to reach the analyser says how much it is here. */
+    if(JB.lagFrom>=0&&lvl>.012){JB.lag=clamp2(0,1.2,JB.els[JB.cur].currentTime-JB.lagFrom);JB.lagFrom=-1;}
     JB.levelSlow=damp(JB.levelSlow,lvl,lvl>JB.levelSlow?.35:.12,dt);
     if(JB.fade){
       JB.fade.k=Math.min(1,JB.fade.k+dt/.3);
@@ -24776,11 +24747,11 @@ function jbFrame(dt){
       N.g[JB.fade.from].gain.value=1-k;
       if(JB.fade.k>=1){try{JB.els[JB.fade.from].pause();}catch(_){}JB.fade=null;}
     }
-    /* wireless range: camera → transmitter. ≤3 m full, 12 m+ floors at
-       25% — the signal weakens, it never cuts (US-4). ~300 ms smoothing,
+    /* distance: camera → jukebox. ≤3 m full, 12 m+ floors at
+       25% — the music weakens, it never cuts (US-4). ~300 ms smoothing,
        so a camera cut never clicks. */
     const d=camera.position.distanceTo(JB_TX);
-    const dT=d<=3?1:d>=12?.25:1-((d-3)/9)*.75;
+    const dT=d<=3||PARTY.film?1:d>=12?.25:1-((d-3)/9)*.75;
     N.dist.gain.value=damp(N.dist.gain.value,dT,.055,dt);
     /* voice priority: ANY clip — mp3, TTS fallback, every section — ducks
        the music to 20% in ~300 ms, released 500 ms after it ends (US-7) */
@@ -24798,7 +24769,7 @@ function jbFrame(dt){
       }
     }
   }
-  /* the box breathes with the track; the antenna says when it transmits */
+  /* the box breathes with the track; the antenna says when it plays */
   const on=JB.playing;
   const t=clock.elapsedTime;
   jbNeonA.opacity=on?(.5+.5*JB.levelSlow):.35+(RM?0:Math.sin(t*1.3)*.06);
@@ -24849,11 +24820,11 @@ function jbFrame(dt){
     });
     JB.gelW=0;
   }
-  JB.gelW=damp(JB.gelW,on?1:0,.10,dt);
+  JB.gelW=PARTY.film&&PARTY.dancing?1:damp(JB.gelW,on?1:0,.10,dt);
   for(let gi=0;gi<JB.gels.length;gi++){
     const l=JB.gels[gi];
     l.color.setHSL(((RM?0:t*.16)+gi/JB.gels.length)%1,1,.55);
-    l.intensity=JB.gelW*(.85+1.5*JB.levelSlow);
+    l.intensity=JB.gelW*(.85+1.5*JB.levelSlow)*(1-.15*PARTY.dim);
     const pd=pendants[gi];
     if(pd&&pd.glow){
       if(JB.gelW>.02)pd.glow.material.color.copy(l.color).multiplyScalar(.75+.6*JB.levelSlow);
@@ -24882,7 +24853,7 @@ function jbFrame(dt){
   for(let gi=0;gi<3;gi++){
     const l=JB.sconceGels[gi];
     l.color.setHSL(((RM?0:t*.16)+gi/3+.5)%1,1,.55);
-    l.intensity=JB.gelW*(.55+1.0*JB.levelSlow);
+    l.intensity=JB.gelW*(.55+1.0*JB.levelSlow)*(1+.35*PARTY.dim);
   }
   /* CAFE is the model's public face — the merged mesh on the shared
      ampoule material is the cabinet's LED strips, while the pendant bulbs
@@ -24893,12 +24864,6 @@ function jbFrame(dt){
     if(JB.gelW>.02){
       scb.material.emissive.copy(JB.sconceGels[1].color).multiplyScalar(1+1.2*JB.levelSlow);
     }else scb.material.emissive.setHex(0xffd6a0);
-  }
-  const f=.75+.6*JB.levelSlow;
-  JB_HS_LED.color.setRGB(.941*f,.714*f,.29*f);
-  for(let i=0;i<jbRack.length;i++){
-    const a=JB_WEARERS[i];
-    jbRack[i].visible=!(a.jbHs&&a.jbHs.visible);
   }
   /* panel clock, throttled */
   JB.timeAcc-=dt;
@@ -24970,6 +24935,7 @@ function jbSyncUI(){
 function openJukebox(){
   if(cafeClosed)return;
   try{jbAudio();}catch(_){}          /* the click is the autoplay gesture */
+  if(PARTY.can()&&canTake())loadTake(clipOf("party_call"));      /* what he will say to the room, on the sample */
   JB.view=JB.idx>=0?"now":"list";
   jbxEl.hidden=false;
   jbRenderPanel();jbSyncUI();
@@ -25005,16 +24971,16 @@ if(musicBtn)musicBtn.addEventListener("click",()=>jbSetMuted(!JB.musicMuted));
 if(jbHudExit)jbHudExit.addEventListener("click",jbExitMode);
 /* console probe, same family as __agents/__guest */
 window.__jukebox=()=>({on:JB.on,playing:JB.playing,
-  track:JB.idx>=0?MUSIC[JB.idx].key:null,crowd:JB.crowd,
+  track:JB.idx>=0?MUSIC[JB.idx].key:null,
+  party:PARTY.on?(PARTY.film?PARTY.S.shot:PARTY.S.out?"ending":"on"):"off",
+  beat:+JB.beat.toFixed(2),lag:+JB.lag.toFixed(3),
   level:+JB.level.toFixed(2),
   gains:JB.nodes?{dist:+JB.nodes.dist.gain.value.toFixed(2),
     duck:+JB.nodes.duck.gain.value.toFixed(2),
     user:+JB.nodes.user.gain.value.toFixed(2),
     mute:JB.nodes.mute.gain.value}:null,
-  dancers:JB_DANCERS.map(a=>({id:a.id,phase:a.jb?a.jb.phase:"home",
-    x:+a.pos.x.toFixed(2),z:+a.pos.z.toFixed(2),
-    hs:!!(a.jbHs&&a.jbHs.visible)})),
-  guestHs:!!(guest.jbHs&&guest.jbHs.visible)});
+  dancers:agents.filter(a=>a.dn).map(a=>({id:a.id,seat:!!a.dn.seat,
+    x:+a.pos.x.toFixed(2),z:+a.pos.z.toFixed(2),w:+(a.jbW||0).toFixed(2)}))});
 
 /* ---------------- SIMON ---------------- */
 /* -.10 on the whole man, and the number is set by his ARMS, not by his
@@ -25614,19 +25580,387 @@ function mapSimon(fo,dt){
   if(b.ges&&(b.ges.t+=dt)>=b.ges.dur){b.ges=null;b.grip.L=null;}
   b.lean=damp(b.lean||0,RM?0:b.leanTo||0,.03,dt);if(b.gig>0)b.gig=Math.max(0,b.gig-dt/.95);
   const br=(RM?0:Math.sin(b.talkT*1.48)*.006)+(b.gig>0?Math.sin(b.gig*Math.PI)*Math.sin(b.gig*27)*.022:0)-.02*(FACE.simon.inh||0);
+  if(PARTY.up){PARTY.body(b,J,br,dt);}else{
   J.spine.rotation.x=SIMON_POSE.spine.x-.03*b.listen+.03*b.talk+br*.5+b.lean*.45;
   J.spine.rotation.y=op;
   J.chest.rotation.x=SIMON_POSE.chest.x+br+b.lean*.55;
   J.neck.rotation.x-=b.lean*.5;J.head.rotation.x-=b.lean*.3;
   J.head.rotation.z+=.055*b.listen;J.neck.rotation.z+=.02*b.listen;
   legsReach(b,1);
+  }
   handsLayer(b,b.talkT,dt);
+  if(b.snap)b.snap--;
   if(simonOwn)fingersLayer(b,b.talkT,dt);
   if(simonOwn)simonOwn.follow();
   neckLayer(simonRig);swayLayer(simonRig,dt,true);
   /* every glance in the room is aimed at simonHead: put it on his real head */
-  J.head.getWorldPosition(simonHead.position);
+  J.head.getWorldPosition(simonHead.position);PARTY.SI.head.copy(simonHead.position);
 }
+
+/* ================= THE PARTY =================
+   (Simon, 2026-12-27: « when the guy goes on the jukebox, small animation, when
+   you see Simon say "Hey people, it's time to have music", and then all of a
+   sudden everyone keep dancing »; « Simon should be dancing on the table ».)
+
+   A record is put on and the page takes the camera for some fourteen seconds:
+
+     call    he looks up from his coffee, stands, says it to the whole room
+     shoes   the table top, close: one shoe on it, then the other
+     wide    THE CUT, on the beat where the song takes off (MUSIC.kick):
+             everybody is already dancing, him above them
+     hero    him, from the floor
+     faces   the room, from between his feet
+
+   then the visitor has the keys again, on the dance floor, and it goes on for
+   as long as the music does. The film is cut on the song and not the other way
+   round: the record starts LEAD seconds before its take-off, under his voice
+   (which ducks it), so that the cut falls on it. Every cut is a whole number of
+   beats from that one.
+
+   NOBODY WALKS TO HIS PLACE. The five regulars used to cross the room one by
+   one to the jukebox; here they are where they dance when the picture comes
+   back, and back where they were when it goes: the end is a blink of black, and
+   he is on his chair with his coffee as if nothing had happened. So nothing is
+   on its way anywhere when the visitor sits down (the lens is between the two of
+   them), and no route has to be clear but the spots themselves (test/fete.test.js).
+
+   Everything is driven by S.t and S.beat and nothing else.
+   Reduced motion, or a record played from the chair: the music, and no film. */
+const PARTY=(()=>{
+  const TOP=TOP_SIMON,LEAD=5.2;                /* his table; the seconds of song before it takes off */
+  /* z .12 and not the middle of the table: the big globe hangs over the middle,
+     2.62 m up, and he is 2.55 m tall up there. In front of it, it is a moon. */
+  const STAGE_AT=[0,.12];
+  /* round the table, .94 m or more from one another and .55 from any chair, stool
+     or table; the visitor's comes first. The spares are for a spot somebody is
+     already standing on when the music starts (a waiter on his way). */
+  const FLOOR=[1.75,.95],SPOTS=[[1.30,-.45],[.72,1.44],[-.95,1.25],[1.05,-1.55],[-1.00,-1.65],[2.45,-.35],[2.15,-1.35],[2.75,.55]];
+  const S={on:false,film:false,dancing:false,out:0,t:0,cue:0,wait:0,free:false,shot:"",cut:false,beat:0,turn:0,kick:0,bt:.69,tr:null,shake:0,light:false,dim:0,day:null,pitch:null,props:null,look:null,lookT:0};
+  const SI={x:0,y:0,z:-1.08,yaw:0,w:1,up:false,head:new THREE.Vector3(0,1.3,-1.05)};
+  const cover=document.getElementById("partyCut");
+  const {T,H,TURN}=DANCE,mix=(a,b,k)=>a+(b-a)*k,_c=new THREE.Vector3();
+  const LEFT_SEAT=[-.10,.40,.10],RIGHT_SEAT=[.12,.22,.20];         /* where his feet are under the table (simonBody) */
+
+  const can=()=>guest.state==="walk"&&!RM&&!closing&&!cafeClosed&&!STORY.on&&!!(simonRig&&simonRig.real&&simonBody)&&CAFE.ready;
+  /* ---- who dances, and where ---- */
+  function join(a,o){
+    a.dn=DANCE.dancer(Object.assign({side:agents.indexOf(a)%2?1:-1,late:.02+Math.random()*.07,amp:.88+Math.random()*.24,i:agents.indexOf(a),
+      was:{active:a.active,target:a.walkTarget}},o));
+    if(a!==guest)a.active=false;               /* the visitor's own legs stay theirs */
+    a.walkTarget=null;a.shots.length=0;a.typing=false;a.sipWant=false;a.sip=null;a.lookT=Math.random()*1.5;
+    a.yieldT=0;a.yieldHome=null;a.yieldYaw=undefined;a.snap=2;
+    if(a.cup&&a.cupRest){a.cup.position.copy(a.cupRest);a.cup.rotation.set(0,0,0);}
+    if(a.sitUp)a.sitUp=false;
+    if(a.kind==="reader"&&a.prop){a.dn.book=a.prop;a.prop.visible=false;turnLeaf(0);a.turn=0;}
+  }
+  function put(a,x,z,yaw){a.pos.x=x;a.pos.z=z;a.yaw=yaw;a.gait=null;a.feet=null;a.feetHeld=false;a.walkK=0;a.stK=0;a.seK=0;a.snap=2;}
+  /* whoever is in the room and not one of the five: where he is, as he is */
+  function stay(a){
+    const tray=a.kind==="waiter"&&a.tray&&a.tray.visible;
+    join(a,{seat:a.rootY<0&&a.kind!=="courier",tight:a.kind!=="courier"&&!tray,body:a.kind==="courier"||tray});
+  }
+  const ready=a=>a.rig.root.visible&&a.kind!=="passer"&&!a.hop&&!a.sit&&!a.leaving;
+  function gather(){
+    const taken=[];
+    for(const a of agents)if(a!==guest&&JB_DANCERS.indexOf(a)<0&&!a.dn&&ready(a)){stay(a);taken.push([a.pos.x,a.pos.z]);}
+    const free=SPOTS.filter(p=>!taken.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.8));
+    JB_DANCERS.forEach((a,i)=>{
+      join(a,{home:i,i:i});
+      const p=free[i];if(!p){a.dn.seat=a.rootY<0;a.dn.tight=true;return;}      /* no room left: he dances where he is */
+      a.group=null;if(i<3)G_STAND.members=G_STAND.members.filter(m=>m!==a);
+      a.prop=null;a.rootY=0;put(a,p[0],p[1],Math.atan2(STAGE_AT[0]-p[0],STAGE_AT[1]-p[1]));
+    });
+    join(guest,{side:1,i:3,amp:1});
+    put(guest,FLOOR[0],FLOOR[1],Math.atan2(STAGE_AT[0]-FLOOR[0],STAGE_AT[1]-FLOOR[1]));guest.gazeLock=null;
+    S.beat=0;S.dancing=true;SI.w=1;simonBody.snap=2;simonBody.dn.side=1;
+  }
+  /* ---- his table ---- */
+  function clear(){
+    if(S.props)return;
+    S.props=[cup,saucer,plate,pen,paper].concat(croissant,steam).filter(o=>o.visible);
+    S.props.forEach(o=>{o.visible=false;});paperLifted=false;
+  }
+  function serve(){if(S.props)S.props.forEach(o=>{o.visible=true;});S.props=null;}
+
+  /* ---- the start ---- */
+  function start(tr){
+    if(S.on)over();
+    S.on=S.film=true;S.dancing=false;S.out=S.t=S.cue=S.wait=S.shake=S.turn=0;S.free=false;song(tr);S.beat=-LEAD/S.bt;
+    guestKeys.clear();if(guest.mode==="auto")stopPilot();if(TOUR.item)tourEnd();
+    guest.moveTo=guest.walkTarget=guest.route=null;guest.vPauseT=0;
+    for(const g of groups){g.speaker=null;g.laughing=0;}
+    for(const a of agents){a.hear=.45+Math.random()*.9;a.eyes=a.gazeLock;}      /* what each was looking at */
+    const b=simonBody;b.dn=DANCE.dancer({lead:true,amp:1.1});b.lean=b.leanTo=0;b.ges=null;
+    SI.up=true;SI.x=0;SI.z=-1.08;SI.y=b.rootY;SI.yaw=0;
+    document.body.classList.add("partying");
+    shoot("call");
+  }
+  function song(tr){S.tr=tr;S.kick=beatAt(tr,tr.kick);S.bt=1/beatRate(tr,S.kick);}
+  /* before the take-off, by the clock; after it, by the beat of the song, which breathes */
+  const CUES=[
+    [()=>S.t>=.28,()=>{cueWho="";speak(DATA[lang].speech.party_call,"party_call",{who:"s",key:"party_call",mood:["enthusiastic","enthusiastic"]});}],
+    [()=>S.t>=LEAD-2*S.bt-.34,()=>{clear();shoot("shoes");}],
+    [()=>S.t>=LEAD-2*S.bt,()=>land(.55)],
+    [()=>S.t>=LEAD-S.bt,()=>land(1)],
+    [()=>S.t>=LEAD,()=>{gather();shoot("wide");}],
+    [()=>S.beat>=4,()=>shoot("hero")],
+    [()=>S.beat>=8,()=>shoot("faces")],
+    [()=>S.beat>=12,release]
+  ];
+  /* a shoe on a table: a knock of wood, nothing more. With the voices muted, nothing */
+  function land(k){
+    S.shake=k;if(muted||!lipCtx||lipCtx.state!=="running")return;
+    try{
+      const c=lipCtx,t=c.currentTime,g=c.createGain(),o=c.createOscillator();
+      o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(58,t+.09);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.34*k,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+      o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.18);
+    }catch(_){}
+  }
+  /* the picture goes back behind the visitor, the keys with it */
+  function release(){
+    S.film=false;S.shot="";document.body.classList.remove("partying");
+    /* a third of a radian round to the right and low: the visitor on the left of the
+       picture, and him on his table beside them, not behind their head */
+    if(S.pitch===null)S.pitch=CAM.pitch;
+    CAM.yaw=guest.yaw+Math.PI+.34;CAM.pitch=.05;CAM.yawV=CAM.turn=0;CAM.idle=0;CAM.distNow=CAM.dist;CAM.rayT=0;CAM.sideNew=true;
+    if(guest.state==="walk"){updateFollowShot(0);cutTo("follow",true);}
+  }
+  function skip(){
+    if(!S.film)return;
+    if(S.t<LEAD){
+      stopSpeaking();clear();S.t=LEAD;S.cue=CUES.length;
+      const el=JB.els&&JB.els[JB.cur];
+      if(el&&el.readyState>0){try{el.currentTime=S.tr.kick;}catch(_){}JB.beat=S.kick;}
+      gather();
+    }
+    release();
+  }
+
+  /* ---- the end: black for a blink, and nothing happened ---- */
+  function end(){
+    if(!S.on||S.out)return;
+    if(S.film)skip();
+    S.out=1e-6;S.back=false;cover.classList.add("on");
+  }
+  function restore(){
+    S.back=true;S.dancing=false;
+    for(const a of agents){
+      if(a.eyes!==undefined){a.gazeLock=a.eyes;a.eyes=undefined;}
+      const d=a.dn;if(!d)continue;
+      a.dn=null;a.jbDance=false;a.jbW=0;a.gait=null;a.feet=null;a.feetHeld=false;a.snap=2;
+      if(d.book){a.prop=d.book;a.prop.visible=true;}
+      if(a===guest)continue;
+      a.active=d.was.active;a.walkTarget=d.was.target;
+      if(d.home===undefined)continue;
+      const h=JB_HOME[d.home];
+      a.pos.x=h.x;a.pos.z=h.z;a.yaw=h.yaw;a.rootY=h.rootY;a.speed=h.speed;a.prop=h.prop;a.active=false;a.walkTarget=null;   /* EXACTLY the recorded spot */
+      if(h.group){a.group=h.group;if(h.group.members.indexOf(a)<0)h.group.members.push(a);}
+    }
+    const b=simonBody,J=simonRig.J,ped=simonRig.restJ.pelvis;
+    SI.up=false;b.dn=null;b.snap=2;b.pos.x=0;b.pos.z=-1.08;b.yaw=0;b.rootY=-.258;b.groundY=0;
+    simonRig.root.position.set(0,seatPelvisY(simonRig)-.855+.10,0);simonRig.root.rotation.y=0;
+    J.pelvis.position.set(ped[0],ped[1],ped[2]);J.pelvis.rotation.set(0,0,0);J.spine.rotation.set(0,0,0);J.chest.rotation.set(0,0,0);
+    [["L",LEFT_SEAT],["R",RIGHT_SEAT]].forEach(q=>{const f=b.feet[q[0]];f.x=q[1][0];f.y=0;f.z=q[1][1];f.r=q[1][2];f.lift=0;});
+    b.sip=null;cup.position.copy(b.cupRest);cup.rotation.set(0,0,0);b.hands.L.want=SIMON_FREE;b.hands.R.want=HOLD_CUP;
+    serve();lamps(false);dim(0);
+    if(S.pitch!==null){CAM.pitch=S.pitch;S.pitch=null;}
+    if(guest.state!=="walk"&&!RM)cutTo(tableShot(),true);
+  }
+  function over(){if(!S.on)return;if(S.film)release();if(!S.back)restore();S.on=false;S.out=0;S.back=false;cover.classList.remove("on");}
+
+  /* ---- frame by frame ---- */
+  function tick(raw){
+    if(!S.on)return;
+    const dt=Math.min(raw,.1);
+    if(S.out){
+      S.out+=dt;if(S.out>.24&&!S.back)restore();
+      if(S.out>.34){S.on=false;S.out=0;S.back=false;cover.classList.remove("on");}
+      return;
+    }
+    const el=JB.els&&JB.els[JB.cur],rolling=!!el&&!el.paused&&el.readyState>2&&!el.seeking;
+    if(S.film){
+      /* THE CLOCK. The film waits for its record before he opens his mouth, two
+         seconds at most (no network: it goes on alone); then it runs on its own
+         time and leans towards the song's, a few per cent, so that the take-off
+         and the cut are the same moment. */
+      let k=1;
+      const at=rolling?el.currentTime-JB.lag-(S.tr.kick-LEAD):-9,off=at-S.t;
+      if(S.cue===0&&!S.free&&S.t>=.26&&!(rolling&&el.currentTime>Math.max(0,S.tr.kick-LEAD)+.03)){
+        if((S.wait+=dt)<2)k=0;else S.free=true;
+      }else if(Math.abs(off)<1.2)k=1+clampN(off*1.5,.22);
+      S.t+=dt*k;S.shake=damp(S.shake,0,.12,dt);
+      while(S.film&&S.cue<CUES.length&&CUES[S.cue][0]())CUES[S.cue++][1]();
+    }
+    /* the beat everybody dances on: the song's; without one, the film's own. It
+       never jumps: another record, or one that would not start where it was asked
+       to, is joined on its nearest beat, in slow motion or a little faster for
+       half a second, the way a room does it */
+    S.dancing=S.t>=LEAD&&(S.film||JB.playing);
+    if(!S.dancing&&S.film)S.beat=(S.t-LEAD)/S.bt;
+    else if(S.dancing){
+      let e=(rolling||!S.film?JB.beat-S.kick:(S.t-LEAD)/S.bt)+S.turn-S.beat;
+      if(Math.abs(e)>.6){S.turn-=Math.round(e);e-=Math.round(e);}
+      S.beat+=clamp2(dt*.3,dt*4,e);
+    }
+    if(S.t>=LEAD){lamps(true);dim(S.film?1:damp(S.dim,S.dancing?1:0,.04,dt));}
+  }
+  /* ten times a second: who looks at whom, and who smiles */
+  function crowd(dtT){
+    if(!S.on||S.out)return;
+    if(S.t<LEAD){                               /* they turn to him, each in his own time */
+      for(const a of agents)if(a.rig.root.visible&&a.kind!=="passer"&&S.t>a.hear&&!(a.walkK>.3)){a.gazeLock={obj:simonHead};a.typing=false;}
+      const y=Math.atan2(-guest.pos.x,-1.08-guest.pos.z);guest.yaw=angleDamp(guest.yaw,y,.35,dtT);
+      return;
+    }
+    for(const a of agents){
+      if(!a.dn){if(a!==guest&&ready(a)&&JB_DANCERS.indexOf(a)<0)stay(a);continue;}
+      a.lookT-=dtT;if(a.lookT>0)continue;
+      a.lookT=jit(2.6,.5);
+      const r=Math.random(),o=JB_DANCERS[Math.floor(Math.random()*JB_DANCERS.length)];
+      a.gazeLock=a===guest?(r<.62?{obj:simonHead}:{obj:o.rig.J.head})
+        :r<.45?{obj:simonHead}:r<.75||o===a?{obj:guest.rig.J.head}:{obj:o.rig.J.head};
+      const f=castFace(a);if(f&&Math.random()<.7)f.react(Math.random()<.4?"laugh":"enthusiastic",1.6+Math.random()*1.4);
+    }
+    S.lookT-=dtT;
+    if(S.lookT<=0){
+      S.lookT=jit(2.4,.4);
+      const o=Math.random()<.5?guest:JB_DANCERS[Math.floor(Math.random()*JB_DANCERS.length)];
+      S.look=S.film&&S.shot==="hero"?null:o.rig.J.head;
+      FACE.simon.react(Math.random()<.5?"laugh":"enthusiastic",2+Math.random());
+    }
+  }
+
+  /* ---- him ---- */
+  function foot(S_,x,y,z,r,lift){const f=simonBody.feet[S_];f.x=x-SI.x;f.y=y;f.z=z-SI.z;f.r=r;f.lift=lift||0;f.to=null;}
+  /* he stands up between his chair and the table, one hand on it, the other in the air;
+     then both arms open on the second sentence and up on its last word */
+  function call(P,t){
+    const u=smooth01(.42,1.28,t),m=Math.sin(Math.PI*u),two=smooth01(1.55,1.95,t),up=smooth01(2.35,2.75,t),d=.5-.5*Math.cos(Math.max(0,t-1.3)*7.4);
+    SI.z=mix(-1.08,-1.0,u);SI.y=mix(-.258,0,u);
+    T(P,1,0,-.012*d*u,0, 0,0,0, .01+.26*m-.03*up,0,.03*(1-two)*u, mix(.12,.03,u)+.16*m-.07*up,.12*(two-.5)*u,0, -.10*m-.06*up,0,.05*u*(1-two));
+    /* the right one pushes on the wood, then joins the other */
+    const wy=.862-SI.y,wz=-.80-SI.z,k=smooth01(1.05,1.6,t);
+    H(P,-1,mix(mix(.27,.30,k),.50,up),mix(mix(wy,1.26,k),1.90,up)+.02*d*two,mix(mix(wz,.36,k),.14,up),
+      mix(mix(-.30,.25,k),.45,up),mix(mix(-.1,.30,k),1,up),mix(mix(1,.95,k),.05,up),mix(-.05,.1,up),mix(mix(-1,.9,k),.1,up),mix(.25*k,1,up),.9,-.8,-.3);
+    const h=smooth01(.35,1.0,t)*(1-smooth01(1.45,1.85,t)),q=Math.sin(t*9)*.05*h;
+    H(P,1,mix(mix(.24,.30,smooth01(.4,1.4,t)),.50,up)+q,mix(mix(mix(.95,1.12,u),1.74,h),1.90,up)+(1-h)*(1-up)*.14*two+.02*d*two,mix(mix(.30,.36,two),.14,up),
+      mix(.25+q*4,.45,up),mix(mix(.30,1,h),1,up),mix(mix(.95,.06,h),.05,up),mix(-.1,.1,up),mix(mix(.9,.05,h),.1,up),mix(mix(.25,1,h),1,up),.9,-.8,-.2);
+    const f=smooth01(.30,.62,t),g=smooth01(.42,.74,t);
+    foot("L",mix(-.10,-.11,f),0,mix(-1.08+.40,-.99,f),mix(.10,.2,f),Math.sin(Math.PI*f)*.03);
+    foot("R",mix(.12,.11,g),0,mix(-1.08+.22,-.96,g),.2,Math.sin(Math.PI*g)*.03);
+    simonBody.groundY=0;return "open";
+  }
+  /* and up: a shoe two beats before the take-off, the other a beat before */
+  function climb(P,t){
+    const a=LEAD-2*S.bt,b=LEAD-S.bt,k=smooth01(a-.40,a,t),r=smooth01(a+.04,b-.06,t),q=smooth01(b-.34,b,t),z=smooth01(b+.05,LEAD+.25,t),tap=smooth01(b+S.bt*.35,b+S.bt*.95,t);
+    const drop=t>b?Math.exp(-(t-b)*9)*Math.sin(Math.min(1,(t-b)*9)*Math.PI*.5):0;
+    SI.z=mix(mix(-1.0,-.84,k),-.50,r)+.20*z;SI.y=mix(0,TOP,r)-.05*drop;
+    T(P,1,.05*k-.05*r,-.06*drop,0, .10*(k-r),0,0, .20*k-.14*r,0,0, .24*k-.16*r,0,0, -.12*k,0,0);
+    for(const s of[1,-1])H(P,s,.46,1.20+.10*r,.20,.7,.1,.6,.1,-.8,.5,.6,-.7,-.4);
+    const fy=e=>TOP*smooth01(0,.62,e)+.11*Math.sin(Math.PI*e),fz=(e,n,f)=>mix(n,f,smooth01(.42,1,e));
+    foot("R",.12,fy(k),fz(k,-.98,-.60)+.16*tap,.18,Math.sin(Math.PI*tap)*.05);
+    foot("L",-.12,fy(q),fz(q,-.98,-.40),.18,0);
+    simonBody.groundY=0;return "open";
+  }
+  /* called by mapSimon in place of the chair's pose: his whole body, but the face */
+  function body(b,J,br,dt){
+    const d=b.dn,P=d.P,R=simonRig,ped=R.restJ.pelvis;let g;
+    if(S.t>=LEAD||S.out){
+      SI.w=b.snap?1:damp(SI.w,S.dancing?1:0,.08,dt);
+      SI.x=STAGE_AT[0];SI.z=STAGE_AT[1];SI.y=b.groundY=TOP;
+      /* he turns to the visitor, wherever they went; slowly, he has shoes on; and
+         by the front: right round, his hands would be in the globe */
+      if(!S.film)SI.yaw=damp(SI.yaw,clampN(Math.atan2(guest.pos.x-SI.x,guest.pos.z-SI.z),1.9),.012,dt);
+      DANCE.pose(d,S.beat,SI.w,.92+.25*JB.levelSlow);DANCE.feet(b);g=d.g;
+    }else{P[TURN]=0;SI.yaw=0;g=S.shot==="call"?call(P,S.t):climb(P,S.t);d.fore="";}
+    b.yaw=SI.yaw+P[TURN];b.pos.x=SI.x;b.pos.z=SI.z;b.rootY=SI.y;
+    R.root.position.set(SI.x-simon.position.x,SI.y-simon.position.y,SI.z-simon.position.z);R.root.rotation.y=b.yaw;
+    J.pelvis.position.set(ped[0]+P[0],ped[1]+P[1],ped[2]+P[2]);J.pelvis.rotation.set(P[3],P[4],P[5]);
+    J.spine.rotation.set(P[6]+br*.5,P[7],P[8]);J.chest.rotation.set(P[9]+br,P[10],P[11]);
+    J.neck.rotation.x+=P[12];J.neck.rotation.y+=P[13];J.neck.rotation.z+=P[14];J.head.rotation.x+=P[15];J.head.rotation.y+=P[16];J.head.rotation.z+=P[17];
+    R.root.updateMatrixWorld(true);
+    legsReach(b,1);
+    if(S.t>.34)for(const s of["L","R"])b.hands[s].want=DANCE.holds[g==="point"&&s!==d.fore?"rest":g];
+  }
+  /* where he looks, as turns of his own head: the room while he calls it, then whoever dances */
+  function aim(){
+    const b=simonBody,t=S.t;let x,y,z;
+    if(S.look&&t>=LEAD){S.look.getWorldPosition(_c);x=_c.x;y=_c.y;z=_c.z;}
+    else if(t>=LEAD){x=camera.position.x;y=camera.position.y;z=camera.position.z;}
+    else if(t<1.0){x=-1.3;y=1.45;z=1.7;}else if(t<1.75){x=2.0;y=1.45;z=1.5;}else{x=camera.position.x;y=camera.position.y+.05;z=camera.position.z;}
+    x-=SI.head.x;y-=SI.head.y;z-=SI.head.z;
+    return [turnOf(Math.atan2(x,z),b.yaw),Math.atan2(y,Math.hypot(x,z))];
+  }
+
+  /* ---- the picture ---- */
+  function shoot(n){S.shot=n;S.cut=true;}
+  const lens=(f,fit)=>Math.atan(Math.tan(f*Math.PI/360)*Math.max(1,fit/camera.aspect))*360/Math.PI;
+  function direct(dt){
+    const s=SHOTS.party,t=S.t,tall=camera.aspect<.9,set=(p,l,f,fit,focus,range)=>{
+      s.pos[0]=p[0];s.pos[1]=p[1];s.pos[2]=p[2];s.look[0]=l[0];s.look[1]=l[1];s.look[2]=l[2];s.fov=lens(f,fit);s.focus=focus;s.range=range;};
+    if(S.shot==="call"){
+      const u=smooth01(.5,1.45,t),g=smooth01(1.4,3.6,t);
+      set([.62-.10*g,1.30+.10*u,1.42-.22*g],[-.02,1.12+(tall?.42:.34)*u,-1.05],36,tall?.80:1.25,2.4,5);
+    }else if(S.shot==="shoes"){
+      set([.16,.985,.86],[-.01,.93,-.46],34,tall?.62:1,1.35,1.6);
+      s.pos[1]-=.016*S.shake*Math.sin(t*70);s.look[1]-=.022*S.shake*Math.sin(t*63);
+    }else if(S.shot==="wide"){
+      const g=clamp2(0,1,S.beat/4);
+      set([mix(2.30,1.95,g),mix(2.10,1.95,g),mix(3.20,2.95,g)],[-.02,mix(1.42,1.50,g)+(tall?.16:0),-.30],50,tall?.90:1.35,3.7,14);
+    }else if(S.shot==="hero"){
+      const g=clamp2(0,1,S.beat/4-1);
+      set([mix(-.28,.06,g),1.06,mix(1.86,1.80,g)],[mix(-.04,.02,g),1.98,.10],54,tall?.85:1,2.0,6);
+    }else if(S.shot==="faces"){
+      const g=clamp2(0,1,S.beat/4-2);
+      set([mix(-.12,.12,g),1.34,-1.30],[.38,1.16,1.3],50,1.3,2.8,8);
+    }
+    if(tall)s.look[1]-=.06;
+    if(S.cut){S.cut=false;cutTo("party",true);levelK=0;}
+    CARD.value=0;
+  }
+  /* THE LIGHT. The colours leave the counter for the dance floor: the lamps are the
+     box's own, moved, because one more in the scene and every material in it is
+     compiled again. High and between people: a metre from a shirt they burned a
+     white patch in it. The daylight goes down by half under them (its bakes, the
+     sky's fill, the sun), or nobody sees a colour at five in the afternoon. And the
+     table's own spot, whose bulb would be a hand from his hair, comes round in
+     front of him: he is the one face in the room that keeps its colour. */
+  const AT=[[-2.3,3.05,.2],[2.2,3.05,-1.1],[.1,3.05,2.6],[3.0,3.05,1.6],[-.9,3.05,-2.6]];
+  function lamps(on){
+    if(S.light===on||!JB.gels||!JB.sconceGels)return;S.light=on;
+    const q=on?SPOT:SPOT0;keySpot.position.fromArray(q);keySpot.target.position.fromArray(q,3);keySpot.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate=true;
+    JB.gels.concat(JB.sconceGels).forEach((l,i)=>{
+      const u=l.userData;if(!u.at){u.at=l.position.clone();u.far=l.distance;}
+      const p=on&&AT[i];if(p){l.position.set(p[0],p[1],p[2]);l.distance=7;}else{l.position.copy(u.at);l.distance=u.far;}
+    });
+  }
+  const SPOT=[.55,3.15,2.0, 0,1.75,.12],SPOT0=keySpot.position.toArray().concat(keySpot.target.position.toArray());
+  function dim(k){
+    if(Math.abs(k-S.dim)<.002&&k!==0||k===S.dim)return;
+    if(!S.day)S.day=[hemi.intensity,winDir.intensity];
+    S.dim=k;dimLightMaps(1-.58*k);hemi.intensity=S.day[0]*(1-.55*k);winDir.intensity=S.day[1]*(1-.6*k);
+    if(!k)S.day=null;
+  }
+
+  /* while it runs, the film has every key and every tap */
+  const own=e=>{
+    if(!S.film)return;
+    const t=e.target,pill=t&&t.closest&&t.closest(".skip");
+    if(e.type==="keydown"){
+      if(e.key==="Tab"||e.metaKey||e.ctrlKey||e.altKey||e.key==="m"||e.key==="M")return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(e.key==="Escape"||e.key===" "||e.key==="Enter")skip();
+    }else if(!pill)e.stopPropagation();
+  };
+  for(const n of["keydown","pointerdown"])addEventListener(n,own,true);
+
+  return {S,SI,LEAD,SPOTS,FLOOR,STAGE_AT,get on(){return S.on;},get film(){return S.film;},get dancing(){return S.dancing;},get beat(){return S.beat;},get up(){return SI.up;},get dim(){return S.dim;},
+    /* the visitor is on the dance floor, dancing: not a moment to be offered a diploma */
+    get close(){return S.on&&guest.jbDance&&!TOUR.item&&Math.hypot(guest.pos.x-STAGE_AT[0],guest.pos.z-STAGE_AT[1])<2.3;},
+    can,start,song,skip,end,over,tick,crowd,body,aim,direct};
+})();
 
 /* ---------------- VIENNOISERIE ----------------
    A croissant was three squashed spheres in a row — from the chair, three
@@ -27288,6 +27622,7 @@ function nextLine(){
 /* « Stop », space: the talking ends here and the questions are back. What was
    already said counts, a topic cut in the middle can be taken up where it was */
 function hush(){
+  if(PARTY.film){PARTY.skip();return;}       /* « Skip », during the film of the party */
   const A=ACT;
   if(A&&A.topic&&A.key!=="outro"){
     if(A.wait||A.past){heard.add(A.key);TALKED.last=A.key;}
@@ -28641,6 +28976,7 @@ function pilotPrompt(){
   return "Walking you to Simon's table";
 }
 function startPilot(){
+  if(PARTY.on)jbExitMode();          /* he is wanted at his table: he gets down from it, and the room with him */
   guest.mode="auto";
   guest.moveTo=null;guest.walkTarget=null;guestKeys.clear();
   /* floorDiscs go with the route: the last run's discs, with exemptions
@@ -29072,6 +29408,8 @@ const SHOTS={
   overS: {two:1,pos:[.95,1.40,-1.95],look:[-.52,1.10,.52], lens:34,fov:34,fit:1.7,focus:2.8,range:14, roll:0, shake:.6},
   soloV: {two:1,pos:[1.00,1.27,-.16],look:[-.62,1.14,.36], lens:30,fov:30,fit:.8,low:.09,focus:1.65,range:14, roll:0, shake:.6},
   soloS: {two:1,pos:[.72,1.27,.62],  look:[.02,1.17,-1.08],lens:30,fov:30,fit:.8,low:.09,focus:1.80,range:14, roll:0, shake:.6},
+  /* written by THE PARTY, frame by frame: it moves by itself, nothing eases behind it */
+  party: {pos:[.6,1.3,1.4],look:[0,1.2,-1],fov:40,focus:2.4,range:14,roll:0,shake:.6,k:1,lookK:1},
   /* written by THE STORIES, cue by cue */
   story: {pos:[0,1.4,3],look:[0,1.1,0],fov:40,focus:3,range:14,roll:0,shake:.5},
   /* Third-person chase for the walk in — the arrays below are rewritten
@@ -29238,7 +29576,7 @@ function updateFollowShot(dt){
      not notice. Never through anything: the line to the lens is probed at the
      same rate as the one above. */
   const door=Math.hypot(guest.pos.x-GUEST_SPAWN[0],guest.pos.z-GUEST_SPAWN[1])<1&&!everSat&&!STORY.on;      /* a story is a narrow picture: he stays in the middle of it */
-  let side=door?.62:TOUR.item&&!guest.moveTo?.46:0;
+  let side=door||PARTY.close?.62:TOUR.item&&!guest.moveTo?.46:0;      /* dancing: Simon is straight ahead, above him (PARTY) */
   if(side){
     side=Math.min(side,CAM.distNow*Math.tan(s.fov*Math.PI/360)*camera.aspect*.46);
     if(CAM.rayT===.09){                       /* the frame the probe above ran on */
@@ -29348,7 +29686,7 @@ const zoomNow=document.getElementById("zoomNow");
 const zoomSeg=document.getElementById("zoomSeg");
 const zoomEnd=document.getElementById("zoomEnd");
 const readHint=document.getElementById("readHint");
-const JB_HINT={get mesh(){return jbScreen;},title:"Silent disco",verb:"play a record",rank:2};
+const JB_HINT={get mesh(){return jbScreen;},title:"Jukebox",verb:"play a record",rank:2};
 const ZOOM_BUFFER=1.15;               /* seconds of "connecting to the live" */
 let zoomItem=null,zoomT0=0,hintItem=null,hintT=0,hintW=0;
 /* chapter marks on the scrub bar, one per story */
@@ -29433,8 +29771,8 @@ function updateReadHint(dt){
   if(hintT>0)return;
   hintT=.1;
   /* nor over the exchange: from Simon's side the visitor sits in front of the
-     whole cabinet, and "Click to open" is not what the picture is about */
-  if(zoomItem||guest.state==="off"||shot.two||ACT||!READABLES.length){
+     whole cabinet, and "Click to open" is not what the picture is about; nor over a dance */
+  if(zoomItem||guest.state==="off"||shot.two||ACT||PARTY.close||!READABLES.length){
     readHint.classList.remove("on");hintItem=null;return;
   }
   /* Among what is in reach AND in the picture, the nearest — measured to the
@@ -29784,7 +30122,7 @@ const DOT_AT={jukebox:[-.475,.02],tv:[0,0],diplomas:[-.05,-.05],nagelmackers:[-.
 }
 const _dtU=new THREE.Vector3(),_dtR=new THREE.Vector3(),_dtC=new THREE.Vector3();
 function tickDots(dt,t){
-  const m=DOTS.mesh,want=guest.state==="walk"&&(entering||STORY.dots)&&!cafeClosed&&CAFE.ready?1:0;
+  const m=DOTS.mesh,want=guest.state==="walk"&&(entering||STORY.dots)&&!PARTY.film&&!cafeClosed&&CAFE.ready?1:0;
   DOTS.a=damp(DOTS.a,want,.08,dt);
   if(DOTS.a<.02){m.visible=false;return;}
   if(!DOTS.items)DOTS.items=READABLES.map(function(r){
@@ -29928,7 +30266,7 @@ function dropPointer(id){
   dragId=only;dragX=q.x;dragY=q.y;
 }
 function lookActive(){
-  if(guest.state!=="walk"||RM||cafeClosed||STORY.on)return false;
+  if(guest.state!=="walk"||RM||cafeClosed||STORY.on||PARTY.film)return false;
   if(helpOpen())return false;        /* the manual is over the room */
   if(zoomItem)return false;          /* something is open over the room */
   /* the text resume is a scrollable panel over the whole page: while it
@@ -30057,6 +30395,7 @@ function acrossOf(n,x,z){
 }
 function updateDirection(t,dt){
   if(STORY.on){STORY.direct(dt);return;}
+  if(PARTY.film){PARTY.direct(dt);return;}
   /* the chase camera owns the walk; the moment he sits, the damping
      carries the frame back to the interview shot on its own */
   if(!RM&&!cafeClosed&&guest.state==="walk"){
@@ -30082,12 +30421,12 @@ function updateCamera(dt,t){
      walk-in line is Simon naming the very keys that prompt shows —
      letterboxing it hides the instruction exactly as it is spoken. */
   document.body.classList.toggle("cine",
-    busy()&&!RM&&!cafeClosed&&guest.state!=="walk");     /* through the silences of a scene as well */
+    (busy()&&guest.state!=="walk"||PARTY.film)&&!RM&&!cafeClosed);     /* through the silences of a scene as well */
   /* the box steps aside while he talks and the skip pill takes its
      place. Not keyed off .cine: that one is suppressed for the walk and
      under reduced motion, and both are moments you still want a way to
      cut him off. */
-  document.body.classList.toggle("talking",busy()&&!cafeClosed&&!(ACT&&ACT.wait));
+  document.body.classList.toggle("talking",(busy()||PARTY.film)&&!cafeClosed&&!(ACT&&ACT.wait));
   document.body.classList.toggle("turn",!!(ACT&&ACT.wait));
   document.body.classList.toggle("scene",!!ACT);
   document.body.classList.toggle("band",twoShots()&&atTable()&&!cafeClosed);
@@ -30129,7 +30468,7 @@ function updateCamera(dt,t){
      keeps the same framing with square verticals. The chase keeps a real
      tilt: its pitch runs to 30°, and a shift that large stretches the
      frame's edges. levelK blends the two, so the cut between them glides. */
-  levelK=damp(levelK,shotName==="follow"?0:1,.06,dt);
+  levelK=damp(levelK,shotName==="follow"||shotName==="party"?0:1,.06,dt);
   const lh=Math.hypot(camLook.x-camera.position.x,camLook.z-camera.position.z);
   const pitch=Math.atan2(camLook.y-camera.position.y,lh);
   _level.set(camLook.x,camera.position.y+Math.tan(pitch*(1-levelK))*lh,camLook.z);
@@ -30294,6 +30633,7 @@ function animate(){
     guest.ctl=guestCtl();      /* read the arrows at frame rate, not tick rate */
     tickNudge(raw);
     tickClosing(dt);
+    PARTY.tick(raw);
     updateLife(dt);
     updateSkyTraffic(dt);
     updateDoor(dt);
@@ -30328,6 +30668,7 @@ function animate(){
                (hasGuest?guest.pos.z:camera.position.z)+1.08));
   const to=STAGE.s>0&&hasGuest?STAGE.to:null;                 /* the sheet he shows, the street he looks at (STAGE) */
   if(to){tYaw=Math.atan2(to[0]-simonHead.position.x,to[2]-simonHead.position.z);tPit=Math.atan2(to[1]-SIMON_EYE_Y,Math.hypot(to[0]-simonHead.position.x,to[2]-simonHead.position.z));}
+  if(PARTY.up){const q=PARTY.aim();tYaw=q[0];tPit=q[1];}      /* on his feet, on his table: from where he is */
   STAGE.down=damp(STAGE.down,to?Math.max(0,-tPit-.16)*.6:0,.07,dt);
   simonLook=damp(simonLook,clampN(tYaw,.62),to?.10:.055,dt);
   simonHead.rotation.y=simonLook;
@@ -30369,7 +30710,7 @@ function animate(){
   /* the seat marker: bob, slow spin, breathing ring — and a fade so it
      leaves the frame instead of blinking out when he sits down */
   {
-    const want=seatMarker.userData.want||0;
+    const want=PARTY.on?0:seatMarker.userData.want||0;      /* not while its owner is dancing on the table */
     /* stopped by the tour with the chair between the lens and what he came
        to see (the cabinet, on a phone): the beacon stands down until he moves */
     const inWay=want&&TOUR.item&&!guest.moveTo&&

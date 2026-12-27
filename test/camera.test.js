@@ -17,7 +17,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const html = fs.readFileSync(process.env.VC_INDEX || path.join(__dirname, '..', 'index.html'), 'utf8');
 const span = (a, b) => { const i = html.indexOf(a); assert(i >= 0, a + ' not found'); const j = html.indexOf(b, i); assert(j > i, b + ' not found'); return html.slice(i, j); };
 const line = (n) => { const m = new RegExp('^(const|function) ' + n + '[=(].*', 'm').exec(html); assert(m, n + ' not found'); return m[0]; };
-const box = { Math }; vm.createContext(box);
+const box = { Math, PARTY: { film: false } }; vm.createContext(box);
 vm.runInContext([line('smooth01'), line('clampN'), line('turnOf'), span('function damp(', '\n}') + '\n}', span('const GUEST_KEYMAP=', 'const guestKeys'), 'const guestKeys=new Set(),guest={state:"walk",pos:{x:0,z:0},yaw:0,walkK:0,ctl:null};',
   span('function guestCtl(){', '\n}') + '\n}', span('const CAM={', '\n};') + '\n};', span('function lensRoom(yaw){', 'function updateFollowShot(dt){'),
   'function lens(dt){' + span('  const moving=guest.walkK>.35;', '  /* --- inertia') + '}', 'this.api={CAM,guest,guestKeys,guestCtl,lens,lensRoom,turnOf};'].join('\n'), box);

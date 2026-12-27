@@ -14,7 +14,7 @@
  *   5. standing, sitting and between the two, the soles are on the floor (a customer who sat down
  *      had his feet 30 cm under it);
  *   6. the two at the end of the window bar never let an arm hang inside it, lean on it only when
- *      they are there, and survive their group being dissolved (the silent disco does that).
+ *      they are there, and survive their group being dissolved (the jukebox's party does that).
  *
  * What only a picture shows is in tools/vues/personnages.js.
  *

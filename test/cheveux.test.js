@@ -6,11 +6,10 @@
  *   2. every style the page can deal out is in the file, and without the file the shells are there;
  *   3. every lock starts on the scalp, inside the hairline, and none hangs over the face or goes
  *      through the throat; the hairline is the same table in the page and in the generator;
- *   4. nothing stands where the silent disco's headset goes;
- *   5. the page's own parseHair: strips that face outward, weights that add up to 255, a far level
+ *   4. the page's own parseHair: strips that face outward, weights that add up to 255, a far level
  *      of less than half the triangles; a lock on the skull moves with the head alone;
- *   6. a crop has nothing left at the ear, and the three short cuts are three different things;
- *   7. the shader cuts locks by whole strands, and stops doing it when they are finer than a pixel.
+ *   5. a crop has nothing left at the ear, and the three short cuts are three different things;
+ *   6. the shader cuts locks by whole strands, and stops doing it when they are finer than a pixel.
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -52,14 +51,6 @@ check('every lock is rooted inside the hairline', () => {
 });
 check('no lock hangs over the face or goes through the throat', () => {
   for (const s of hair) { let n = 0; for (const k of locks(s)) for (const q of k) { if (q[2] > .07 && Math.abs(q[0]) < .045 && q[1] < 1.695 && q[1] > 1.535) n++; if (q[1] < 1.53 && q[1] > 1.40 && (q[0] / .050) ** 2 + ((q[2] - .004) / .054) ** 2 < 1) n++; } assert.strictEqual(n, 0, s + ': ' + n + ' rows'); }
-});
-check('the headset fits: nothing under its band, nothing through its cups', () => {
-  /* jbHeadset on the head joint: band r .185 / tube .017, scale (.5,.62,.6) at (0,-.025,-.004); cups at x .181 */
-  const J = P.joints.head, top = J[1] - .025 + (.185 - .017) * .62, side = (.181 - .02) * .5 + .0205;
-  for (const s of hair) for (const k of locks(s)) for (const q of k) {
-    if (Math.abs(q[2] - J[2]) < .012 && Math.abs(q[0]) < .03) assert(q[1] < top + .012, s + ': hair at ' + q[1].toFixed(3) + ' m under a band at ' + top.toFixed(3));
-    if (Math.abs(q[2] - J[2]) < .025 && Math.abs(q[1] - (J[1] - .028)) < .025) assert(Math.abs(q[0]) < side, s + ': ' + (Math.abs(q[0]) * 1000).toFixed(0) + ' mm out, through a cup');
-  }
 });
 check('the page\'s strips: outward, weighted to 255, lighter far away', () => {
   const HB = P.bones.indexOf('head');

@@ -1542,64 +1542,87 @@ It is pinned over Simon's head by projecting a 3D point each frame, anchored
 head and the top of the window, so the position is clamped to the viewport and
 the café sign fades out while a bubble is up.
 
-## The jukebox — silent disco
+## The jukebox — and the party
 
 On the front wall, between the press frames and the plant, stands a jukebox.
 It is a room object like the plaque and the televisions — same hint bubble,
-same tap — but what opens is a player, not a picture: pick a track and it
-hands out **wireless headsets**. Your character puts one on, five regulars
-put down what they were doing, walk over one by one, take a headset off the
-rail as they arrive, and dance **to the actual audio** — a per-frame RMS
-drives head, shoulders, hips and knees, each dancer on an individual phase,
-rate and amplitude so the five are visibly together and never in sync. The
-barista never leaves the bar, and the reader never looks up from her book,
-because in every real café one person ignores the party.
+same tap — but what opens is a player, not a picture. Pick a track and the page
+takes the camera for some fifteen seconds (2026-12-27, `PARTY`):
 
-The framing — headsets everywhere, one transmitter — is what keeps the
-audio honest. The gain chain is
+| Shot | What happens |
+|---|---|
+| `call` | Simon looks up from his coffee, stands, waves: "Hey, people! It's time for some music!" |
+| `shoes` | the table top, close: one shoe on it, then the other |
+| `wide` | **the cut**, on the beat where the song takes off: the whole room is already dancing, him above it |
+| `hero` | him, from the floor |
+| `faces` | the room, from between his feet |
+
+then the visitor has the keys again, on the dance floor, and it goes on for as
+long as the music does. "Skip", Escape, Space and Enter end the film, not the
+party. Under `prefers-reduced-motion`, or for a record played from the chair,
+there is the music and no film.
+
+**The film is cut on the song.** Each entry of `MUSIC` carries `grid` — where the
+beat is, one figure every eight beats, measured on the master, because a played
+song drifts from any ruler — and `kick`, the moment it takes off. The record
+starts 5.2 s before that, under his voice, and every cut after it is a whole
+number of beats away. `jbBeat()` keeps the beat of what is *heard*: in WebKit
+an element that goes through the audio graph can sound late, so the lag is
+measured on the first sound that reaches the analyser. A record that is slow to
+load is waited for (two seconds), one that never comes does not stop the film.
+
+**The dance is made of moves** (`DANCE`), and a move is places: where the feet
+land, where the hands go, reached ON the beat, the legs and arms solved to them
+by the same code that holds a cup. Nine moves, phrases of eight beats; every other
+phrase the whole room does Simon's move with him, in between each has their own.
+Five regulars are put round the table; whoever else is in the room dances where
+they are, behind the bar or on their stool. **Nobody walks to their place**: they are
+there when the picture comes back, and the end is a blink of black with everybody
+exactly where they were and Simon on his chair with his coffee. The lamps are the
+jukebox's own, moved over the dance floor, under half the daylight; the table's
+spot comes round in front of Simon, the one face that keeps its colour.
+
+It was a silent disco until then, a wireless headset on every head. They are
+gone, all of them (Simon, 2026-12-27).
+
+The gain chain is
 
 ```
 elements → track gains (crossfade) → analyser → distance → duck → volume → mute → out
 ```
 
-with the analyser tapped **upstream** of every gain: the crowd dances to the
-track itself, not to how loud you currently hear it, so walking away, muting
-or ducking never stops the dance. Distance is camera → transmitter: full
-inside 3 m, floored at 25 % past 12 m — the signal weakens, it never cuts,
-and the dancers stay at the box rather than following you. Any voice clip —
-mp3 or browser-voice fallback — ducks the music to 20 % in ~300 ms and
-releases half a second after the line ends: when Simon starts talking over
-running music, Simon wins. The other direction is not a duck but a cut:
-**pressing play while he is mid-sentence stops him**, exactly like the skip
+with the analyser tapped **upstream** of every gain: the lights follow the
+track itself, not how loud you currently hear it. Distance is camera → jukebox:
+full inside 3 m, floored at 25 % past 12 m — the music weakens, it never cuts.
+Any voice clip — mp3 or browser-voice fallback — ducks the music to 20 % in
+~300 ms and releases half a second after the line ends: when Simon starts
+talking over running music, Simon wins. The other direction is not a duck but a
+cut: **pressing play while he is mid-sentence stops him**, exactly like the skip
 pill, because the click is the visitor's answer and two voices sharing one
 pair of ears is not deference. Only real gestures do it — the auto-advance
-at the end of a track never silences a narration it happens to overlap. The
-music mute is its own pill in the HUD (the note), separate from Simon's;
-each silences only its own graph.
+at the end of a track never silences a narration it happens to overlap, and
+never starts the film again either. The music mute is its own pill in the HUD
+(the note), separate from Simon's; each silences only its own graph.
 
-**Sitting down at the table ends the party — all of it.** The table is where
-Simon talks, and the voice does not share the room, so arriving at the seat
-with the headset on runs the very exit the eject pill runs: every headset
-off, the five walk home to positions and orientations recorded once at
-scene init (`JB_HOME`, never recomputed — recomputing is how positions
-drift across cycles; mid-arrival dancers turn around from wherever they
-are), the music fades out — never cuts — and every gain returns to nominal.
-The panel exit and the HUD eject pill still work from anywhere. The user
-volume survives in `localStorage` (`vc:musicVol`). This overrides US-10,
-which kept the music running in the headset at the seated level.
+**Asking for Simon ends the party — all of it.** The table is where he talks, he
+cannot be on it, and the voice does not share the room: "Talk to Simon", or
+sitting down, runs the very exit the eject pill runs. The five go back to
+positions and orientations recorded once at scene init (`JB_HOME`, never
+recomputed — recomputing is how positions drift across cycles), the music fades
+out — never cuts — and every gain returns to nominal. The panel exit and the HUD
+eject pill work from anywhere. The user volume survives in `localStorage`
+(`vc:musicVol`). `node test/fete.test.js` checks the cuts, the return, the pace
+of the dance and the spots.
 
 The jukebox plays **four tracks, all Simon's own songs**, supplied as
 finished masters and his to publish: *Balance Sheet Heart*, *The Verdict
-Is The Prod*, *Arbitrage* and *It's the PO*. They took the slot the README
-predicted — "adding a real track later is one file under `audio/music/`
-plus one line in the `MUSIC` map" — and the three `preprocess_music.py`
-renders (disco, funk, lo-fi in a few hundred lines of numpy at −14 LUFS)
-left to make room. The script stays as their source, and git keeps the
-files. Every `bpm` in the map was measured from the audio, never assumed,
-because the dancers' groove clock reads it and a wrong guess is visible on
-five bodies at once; when the onset grid and the accent structure disagree
-by an octave, the crowd dances the felt beat (Balance Sheet Heart: eighths
-at 152, felt 76; It's the PO: a flat 172 grid, danced at its half).
+Is The Prod*, *Arbitrage* and *It's the PO*. Adding one is a file under
+`audio/music/` plus one entry in `MUSIC`, its `grid` and `kick` measured from the
+audio, never assumed: a wrong guess is visible on ten bodies at once. When the
+onset grid and the accents disagree by an octave, the crowd dances the felt beat
+(Balance Sheet Heart: eighths at 152, felt 76; It's the PO: a flat 172 grid,
+danced at its half). The three `preprocess_music.py` renders they replaced are in
+git, the script stays as their source.
 
 **And you can see that it plays**: a CD sits in the jukebox's glass dome
 and spins while a track is on air — asymmetric glints on purpose, a
@@ -1613,12 +1636,10 @@ the room, the opal globes themselves taking the gel, and the trophy
 cabinet's LED strips plus three wall washes over the press frames running
 the same wheel half a turn out of phase (the strips are the only meshes
 left on the shared bulb material, kept apart from the pendants' SPECIAL
-clones — tint one, touch nothing else) — and the crowd dances on spots spread so **no two dancers can
-ever touch**, looking at **you** three glances out of four. The HUD's way
-out is a labelled button — "⏏ Stop the music" — because a bare headset
-glyph made people guess.
-`window.__jukebox()` dumps the whole state — mode, gains, per-dancer phase —
-next to `__agents()` and `__guest()`.
+clones — tint one, touch nothing else). The HUD's way out is a labelled
+button — "⏏ Stop the music" — because a bare glyph made people guess.
+`window.__jukebox()` dumps the whole state — mode, gains, the shot or the beat
+of the party, who dances and where — next to `__agents()` and `__guest()`.
 
 ## Voice
 
