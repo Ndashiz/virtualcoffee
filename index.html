@@ -8933,8 +8933,13 @@ const REAL_PARENT={spine:"pelvis",chest:"spine",neck:"chest",head:"neck",
    the palette; only the cut is new, picked per character off the cast
    sheet (.work/characters/design/PLAN.md, section C). The extras roll
    theirs in reskin(). Shoes are [upper, sole]. */
-const REAL_TOPS={standA:"sweater",standB:"shirt",standC:"shirt",barista:"tee",
+const REAL_TOPS={standA:"sweater",standB:"shirt",standC:"shirt",barista:"sweater",
   worker:"shirt",drinker:"sweater",reader:"sweater",waiter:"shirt",courier:"tee",simon:"shirt"};
+/* THE BARISTA IS FLORENCE (Simon, 2026-12-27, from a portrait he gave): her
+   own head (tetes.json "florence"), her own hair (coiffures.py florence()),
+   an oatmeal roll-neck under the apron and two hammered gold discs. The face
+   and the pony tail the barista had stay in the files for the passers-by, so
+   nobody in the street wears hers (HEAD_OF, by headFor). */
 const REAL_SHOES=[[0x4a3424,0x1d1712],[0x27272b,0x141416],[0x6b4a32,0x2a2018],[0x2f3746,0x1c1d21]];
 /* [model, upper, sole, laces] (characters audit, lot 7) */
 const REAL_PAIRS={standA:["derby",0x6b4a32,0x2a2018,0x3a281b],standB:["boot",0x4a3424,0x1d1712],standC:["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],
@@ -8944,7 +8949,7 @@ const REAL_PAIRS={standA:["derby",0x6b4a32,0x2a2018,0x3a281b],standB:["boot",0x4
 const REAL_PAIR_POOL=[["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],["sneaker",0x55606e,0xe0dbd0,0xe9e6df],["derby",0x6b4a32,0x2a2018,0x3a281b],["boot",0x5a4130,0x1d1712],["loafer",0x5e3f2b,0x241b14],["derby",0x3a2c24,0x1d1712,0x241b14]];
 /* the regulars' cut where it is not the plain one (lot 10): their colours are the ones Simon approved */
 const REAL_CUT={standC:{top:"tee",topC:0xb9b3a6,outer:"over",outerC:0x9a7a22},courier:{pat:["work",3,0xb9b8ac]}};
-const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"pony",worker:"short",
+const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"florence",worker:"short",
   drinker:"bob",reader:"long",waiter:"fade",courier:"buzz",simon:"curly"};
 /* finger curl at rest, radians over the whole finger, one number or [L, R]
    (dressGeometry): a hand that lives round a cup is closed on it. REAL_FAN:
@@ -8963,7 +8968,7 @@ const REAL_BEARD={standA:1,worker:.35,courier:.55,waiter:.2,simon:.08};
    linearised colours the same day: a black leather upper showed as pale
    grey, a brown one as beige clay. */
 const REAL_SKIN={simon:0xcba384,standA:0xb48260,standB:0x6e4630,standC:0xd8b499,
-  barista:0xcea681,worker:0x9d6a48,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
+  barista:0xcfa588,worker:0x9d6a48,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
   courier:0xd3ad8f};
 const REAL_SKIN_POOL=[0xdfc1a7,0xd3ac8a,0xc59572,0xb27d5c,0x9a6645,0x6f462e,0x4f3121];
 /* what grows on which skin (lot 1): hair and eyes used to be drawn on their
@@ -8976,8 +8981,11 @@ const REAL_SKIN_EYE=[[0x2f5d8a,0x3f6b45,0x6b5230,0x4a2f1c],[0x6b5230,0x3f6b45,0x
    seen side by side). They go to the GPU raw, unlike the skin and the shoes:
    a navy written 1f2a44 shows as a soft blue. Do not linearise them. */
 const REAL_HAIRC={simon:0x221a15,standA:0x6a645e,standB:0x16110e,standC:0x8a6a4e,
-  barista:0x120e0c,worker:0x0e0b09,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
+  barista:0x84664a,worker:0x0e0b09,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
   courier:0x3a2c20};
+/* hair that is lighter where it is older: the colour it has got to at the
+   chest, and brows that kept the one it grows in (dressGeometry, paintFace) */
+const REAL_HAIR_TIP={barista:0xc49c6c},REAL_BROWC={barista:0x6b4f3a};
 const REAL_HAIR_POOL=[0x120e0c,0x2a1d15,0x4a3524,0x6b4e36,0x8a6a4e,0x6a645e];
 /* faces differ in more than colour: nose width and lip fullness, mild */
 const REAL_FACE={standB:{nose:1.14,lips:1.12},waiter:{nose:1.12,lips:1.1},worker:{nose:1.06,lips:1.04},
@@ -9000,7 +9008,7 @@ const lin=h=>new THREE.Color(h).convertSRGBToLinear().getHex();
    FACE.applyRig sets all twelve every frame. */
 const MOOD0={round:0,wide:0,press:0,cornerL:0,cornerR:0,browL:0,browR:0,furrow:0,cheek:0,lowerUp:0,upperUp:0};
 const REAL_MOOD={
-  barista:{cornerL:.7,cornerR:.7,cheek:.6,wide:.25,browL:.2,browR:.2},      /* behind a counter: a smile */
+  barista:{cornerL:.8,cornerR:.74,cheek:.6,wide:.4,browL:.2,browR:.15},     /* Florence: a smile; the wide one is FACE's "beaming" */
   waiter:{cornerL:.55,cornerR:.55,cheek:.45,wide:.2,browL:.35,browR:.35},   /* at your service */
   standA:{cornerL:.5,cornerR:.35,cheek:.4,browL:.45,browR:.1},              /* telling the story */
   standB:{cornerL:.3,cornerR:.6,cheek:.35,browL:.1,browR:.4},               /* not quite believing it */
@@ -9338,10 +9346,12 @@ function parseHeads(buf){
 }
 /* which head: a regular's own, or two mixed. hq is drawn with the outfit, so a
    passer-by who comes back in another coat comes back as somebody else */
+const HEAD_OF={barista:"florence"};            /* a regular whose head goes by her own name */
 const HEAD_MIX={w:["barista","reader","standB","drinker"],m:["standC","worker","courier","waiter","standA"]};
 function headFor(rig){
   const Q=REAL.heads;if(!Q)return null;
-  if(Q.h.who[rig.id])return {a:rig.id,b:rig.id,w:0};
+  const own=HEAD_OF[rig.id]||rig.id;
+  if(Q.h.who[own])return {a:own,b:own,w:0};
   if(rig.id==="simon")return null;
   const sk=outfitFor(rig).skin,dark=((sk>>16&255)*.3+(sk>>8&255)*.5+(sk&255)*.2)<112,q=Math.random();
   const old=(rig.age||35)>54,young=(rig.age||35)<34;                     /* the two faces with years on them go to those who have them */
@@ -9694,7 +9704,7 @@ function hairFree(st,root,p,tip){
     if(tip[2]>-.095||tip[1]>1.65||Math.hypot(root[0]-PONY_AT[0],root[1]-PONY_AT[1],root[2]-PONY_AT[2])>.045)return 0;
     return Math.pow(Math.min(1,Math.hypot(p[0]-PONY_AT[0],p[1]-PONY_AT[1],p[2]-PONY_AT[2])/.185),1.4);
   }
-  if(st==="long"||st==="bob")return Math.pow(Math.max(0,Math.min(1,(1.632-p[1])/.17)),1.3);
+  if(st==="long"||st==="bob"||st==="florence")return Math.pow(Math.max(0,Math.min(1,(1.632-p[1])/.17)),1.3);
   return 0;
 }
 const HAIR_LO_WIDE=[1.75,2.4];              /* one lock in two, one in three */
@@ -9710,7 +9720,7 @@ function parseHair(buf){
     /* what hangs below the skull goes with the cloth it lies on */
     const bones=h.chunks[st+".bones"]?get(st+".bones"):null,share=bones&&get(st+".share"),hang=new Int32Array(hd.length).fill(-1);
     for(let i=0,k=0;i<hd.length;i++)if(hd[i]<255)hang[i]=4*k++;
-    const keep=/long|bob/.test(st)?2:3;
+    const keep=/long|bob|florence/.test(st)?2:3;
     for(const lod of[0,1]){
       const pos=[],nrm=[],tan=[],uva=[],si=[],sw=[],idx=[];
       let r0=0;
@@ -9997,7 +10007,7 @@ function outfitFor(rig){
       apronC:rig.id==="barista"?0x9a6a3e:rig.id==="waiter"?0xe4ddcd:0,
       goatee:rig.id==="simon",
       skin:REAL_SKIN[rig.id]||REAL_SKIN_POOL[sk],
-      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[HP[(hq*HP.length)|0]],
+      hairC:REAL_HAIRC[rig.id]||REAL_HAIR_POOL[HP[(hq*HP.length)|0]],tipC:REAL_HAIR_TIP[rig.id],browC:REAL_BROWC[rig.id],
       /* and a pair of shoes that goes with the rest (characters audit, lot 7) */
       pair:REAL_PAIRS[rig.id]||REAL_PAIR_POOL[(Math.random()*REAL_PAIR_POOL.length)|0],extra:REAL_EXTRA[rig.id]||null};
     if(REAL_CUT[rig.id])Object.assign(rig.outfit,REAL_CUT[rig.id]);
@@ -10024,7 +10034,7 @@ function outfitFor(rig){
    arms and legs are for the build, and `age` in years. Age stoops the back,
    brings the head forward and shortens gestures and steps (ageLayer, WALKS). */
 const REAL_TRAITS={standA:{heavy:.35,wide:.25,belly:.35,age:52},standB:{heavy:0,wide:-.1,age:34},standC:{heavy:-.25,up:1.04,limb:-.35,age:27},
-  barista:{heavy:-.3,wide:.1,age:26},worker:{heavy:.05,belly:.15,wide:-.15,age:38},drinker:{heavy:.5,limb:-.4,age:64},reader:{heavy:.1,limb:-.2,age:31},
+  barista:{heavy:-.3,wide:.1,age:29},worker:{heavy:.05,belly:.15,wide:-.15,age:38},drinker:{heavy:.5,limb:-.4,age:64},reader:{heavy:.1,limb:-.2,age:31},
   waiter:{heavy:-.45,wide:.2,age:24},courier:{heavy:.65,wide:.45,limb:.25,age:43},simon:{heavy:.05}};
 /* four ages in the street, not one: a third under thirty, one in seven over sixty */
 const AGES=[[19,29,.34],[30,44,.32],[45,59,.20],[60,76,.14]];
@@ -10301,7 +10311,8 @@ function clothFree(m,ap){
   return m.free=o;
 }
 function fitApron(pos,parts,si,sw,lod){
-  const NA=72,DY=.012,Y0=.5,NY=42,BI={};REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
+  const NA=72,DY=.012,Y0=.5,NY=42,BI={},fat=parts.some(q=>q.kind==="sweater")?.006:0;      /* the bib was cut over a tee */
+  REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
   let R=new Float32Array(NA*NY),vv=0;
   const polar=v=>[(Math.atan2(pos[v*3],pos[v*3+2]-.02)/Math.PI*.5+.5)*NA,(pos[v*3+1]-Y0)/DY,Math.hypot(pos[v*3],pos[v*3+2]-.02)];
   for(const p of parts){
@@ -10328,7 +10339,7 @@ function fitApron(pos,parts,si,sw,lod){
   for(const p of parts){
     const cnt=p.m.pos.length/3;
     if(p.kind==="apron"||p.kind==="band")for(let i=0;i<cnt;i++){
-      const v=vv+i,q=polar(v),need=at(q[0],q[1])+(q[1]>36?.002:APRON_GAP)+(p.kind==="band"?(lod?.008:.004):0)+(lod?.006:0);
+      const v=vv+i,q=polar(v),need=at(q[0],q[1])+(q[1]>36?.002:APRON_GAP+fat)+(p.kind==="band"?(lod?.008:.004):0)+(lod?.006:0);
       if(q[2]<need&&q[2]>.01){const k=need/q[2];pos[v*3]*=k;pos[v*3+2]=.02+(pos[v*3+2]-.02)*k;}
     }
     vv+=cnt;
@@ -10376,10 +10387,11 @@ function dressGeometry(rig,lod){
   if(out.outer&&M[out.outer].worn)for(const g of[out.top,out.bottom])if(g&&M[g].worn)LY[g]=layerUnder(M[g],M[out.outer],out.outer,g===out.bottom);
   for(const g of worn)parts.push({m:M[g],F:M[g].worn?LY[g]?(loose&&g===out.bottom?LY[g].F.filter((v,i,A)=>{const f=i-i%3,P=M[g].pos;return Math.min(P[A[f]*3+1],P[A[f+1]*3+1],P[A[f+2]*3+1])<.952;}):LY[g].F):((g===out.bottom||g===out.top)&&(loose||out.apronC)?underTop(M[g],loose&&g===out.bottom,out.apronC&&M.apron.worn?M.apron:null,g===out.top):M[g].idx):g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
   if(out.apronC&&!M.apron.worn&&!M[out.top].worn){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
+  M.hair_florence=M.hair_long;                             /* without coiffures.bin, the nearest shell */
   const hm=REAL.locks&&REAL.locks[out.hair+sfx]||M["hair_"+out.hair],locks=!!hm.locks;
   parts.push({m:hm,F:hm.idx,kind:"hair"});
   /* a relief on the brows, and on a full beard; near only, and never on Simon */
-  if(locks&&!lod&&rig.id!=="simon")for(const n of[o.fem?"brow_f":"brow_m",out.beard>=.9?"beard":null])if(REAL.locks[n])parts.push({m:REAL.locks[n],F:REAL.locks[n].idx,kind:"hair",face:true});
+  if(locks&&!lod&&rig.id!=="simon")for(const n of[o.fem&&!out.browC?"brow_f":"brow_m",out.beard>=.9?"beard":null])if(REAL.locks[n])parts.push({m:REAL.locks[n],F:REAL.locks[n].idx,kind:"hair",face:true});
   if(HN){                                          /* six centimetres of it go up the sleeve: a bent wrist opens the cuff */
     parts.push({m:HN,F:HN.idx,kind:"hand"});
   }
@@ -10404,7 +10416,7 @@ function dressGeometry(rig,lod){
      sRGB, the palette is not, so his blue is linearised to show the same */
   const topHex=rig.id==="courier"?new THREE.Color(o.shirt).convertSRGBToLinear().getHex():out.topC||o.shirt;
   const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(lin(SHOE[0])),
-    SOLE=rgb(lin(SHOE[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),
+    SOLE=rgb(lin(SHOE[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),BROW=rgb(lin(out.browC||out.hairC)),TIP=out.tipC?rgb(lin(out.tipC)):null,
     LACE=rgb(lin(SHOE[2]||SHOE[1])),OUTER=rgb(out.outerC||0x1f2a44),APRON=rgb(out.apronC||0x1d232a);
   const SOCK=rgb(lin(out.sockC||0xd9d4c8));         /* seen under shorts and a skirt */
   const DARK=TOP[0]+TOP[1]+TOP[2]<150;             /* horn buttons on a black shirt, pearl on the others */
@@ -10422,14 +10434,21 @@ function dressGeometry(rig,lod){
       const q=(v0+i)*3,x=pos[q],y=pos[q+1],z=pos[q+2]+.005,w=(loose?m.inn[i]/255*.04:0)+(out.apronC?.019*smooth01(.47,.53,y)*smooth01(1.9,1.6,Math.abs(Math.atan2(x,z)))*smooth01(.97,.92,y):0);
       if(w){const d=1-w/Math.max(.02,Math.hypot(x,z));pos[q]=x*d;pos[q+2]=z*d-.005;}
     }
+    /* a jumper is thicker than the tee the bib was cut over: under it, it is held in by the strings */
+    if(m.worn&&out.apronC&&p.kind==="sweater")for(let i=0;i<cnt;i++){
+      const q=(v0+i)*3,x=pos[q],y=pos[q+1],z=pos[q+2],w=.010*smooth01(.90,.96,y)*smooth01(1.22,1.14,y)*smooth01(.150,.115,Math.abs(x))*smooth01(.02,.06,z);
+      if(w)pos[q+2]-=w;
+    }
     for(let i=0;i<p.F.length;i++)idx[i0+i]=p.F[i]+v0;
     if(m.extra){for(let i=0;i<cnt;i++){kin[v0+i]=m.kin[i];for(let k=0;k<3;k++)col[(v0+i)*3+k]=m.col[i*3+k];}}
     else for(let i=0;i<cnt;i++){
-      let C=p.kind==="body"?SKIN:m.hand?(out.gloves?GLOVE:SKIN):p.kind==="hair"?HAIR:p.kind==="apron"||p.kind==="band"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
+      let C=p.kind==="body"?SKIN:m.hand?(out.gloves?GLOVE:SKIN):p.kind==="hair"?(p.face?BROW:HAIR):p.kind==="apron"||p.kind==="band"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
         p.kind===out.shoes?(m.part&&m.part[i]?SOLE:UP):TOP;
       /* the courier's gloves: every vertex the wrist bone leads */
       if(C===SKIN&&out.gloves){const b=m.si[i*4];if(b===WL||b===WR)C=GLOVE;}
       const q=(v0+i)*3;col[q]=C[0];col[q+1]=C[1];col[q+2]=C[2];
+      /* darker where it grows, lighter where the sun has had it: down the length, and not two locks at the same height */
+      if(TIP&&C===HAIR&&m.uva){const y=m.pos[i*3+1],t=Math.min(1,Math.max(0,.92*smooth01(1.715,1.40,y)+.12*m.uva[i*4+1]/255+((m.uva[i*4+2]*37%101)/101-.5)*.42*smooth01(1.77,1.62,y)));for(let k=0;k<3;k++)col[q+k]+=(TIP[k]-C[k])*t;}
       /* 7 blazer and 8 shirt get their own shading (realShader): the file
          files the blazer with the sweater and the shirt with the tee, and a
          tailored jacket in rib-knit read as a cardigan (DA audit phase 3) */
@@ -10440,10 +10459,10 @@ function dressGeometry(rig,lod){
       if(p.kind==="body"&&(out.bottom||WD)&&m.pos[i*3+1]<(bare||.24)){kin[v0+i]=2;for(let k=0;k<3;k++)col[q+k]=bare?SOCK[k]:BOT[k]*.45;}
       if(hd&&p.kind==="body"&&i>=at){                      /* lashes; the inside of the lips; the rim behind the lids */
         const k=REAL.heads.kind[i-at];
-        if(k===3){kin[v0+i]=10;for(let e=0;e<3;e++)col[q+e]=HAIR[e]*.25+[5,3.5,3][e];}
+        if(k===3){kin[v0+i]=10;for(let e=0;e<3;e++)col[q+e]=BROW[e]*.25+[5,3.5,3][e];}
         else if(k>3){                                        /* teeth in their gums, a tongue: darker the further in */
           const B=REAL.heads.base,j=(i-at)*3,a=(.12+.88*smooth01(.078,.104,B[j+2])*smooth01(.027,.014,Math.abs(B[j])))*255,g=k===6?1:k===4?smooth01(1.5775,1.5835,B[j+1]):smooth01(1.5655,1.5605,B[j+1]);
-          kin[v0+i]=9;for(let e=0;e<3;e++)col[q+e]=a*([.60,.54,.44][e]*(1-g)+(k===6?[.34,.11,.10]:[.40,.15,.14])[e]*g);
+          kin[v0+i]=9;for(let e=0;e<3;e++)col[q+e]=a*(k<6&&hd.a==="florence"?1.6:1)*([.60,.54,.44][e]*(1-g)+(k===6?[.34,.11,.10]:[.40,.15,.14])[e]*g);
         }
         else if(k){const w=k===1?[.30,.14,.13]:REAL.heads.base[(i-at)*3+1]<1.6445?[.96,.70,.66]:[.55,.34,.31];for(let e=0;e<3;e++)col[q+e]*=w[e];}
       }
@@ -10978,7 +10997,7 @@ function headRadius(th,y){
    eyes. It is now the skin itself, painted on its own tone, and the shader reads
    how far each point is from that tone (uTone). Dithered: a dark skin has few
    steps to spare in eight bits. */
-const SKIN_MAP={young:0,freckles:1,old:2,african:3},SKIN_OF={standA:["old",.75],standB:["young",.9],standC:["freckles",1],barista:["young",1],
+const SKIN_MAP={young:0,freckles:1,old:2,african:3},SKIN_OF={standA:["old",.75],standB:["young",.9],standC:["freckles",1],barista:["young",1],florence:["young",1.1],
   worker:["young",1],drinker:["old",1.2],reader:["young",1],waiter:["african",.8],courier:["young",1.15]};
 function skinLayer(c,rig,skin,hd){
   const [n,k]=SKIN_OF[hd.a],t=SKIN_MAP[n],I=REAL.skins,W=I.width/2,H=I.height/2,cv=document.createElement("canvas"),q=cv.getContext("2d");
@@ -10988,7 +11007,7 @@ function skinLayer(c,rig,skin,hd){
   const im=q.getImageData(0,0,cv.width,cv.height),D=im.data,B=[skin>>16&255,skin>>8&255,skin&255].map(v=>Math.pow(v/255,2.2)),R=new Float32Array(256),S=new Float32Array(1025);
   for(let i=0;i<256;i++)R[i]=Math.pow(Math.max(i,4)/128,2.2*k)-1;
   for(let i=0;i<1025;i++)S[i]=255*Math.pow(i/1024,1/2.2);
-  const lip=rig.opts.fem?.85:.42;                        /* a man's lips are closer to his cheeks */
+  const lip=hd.a==="florence"?.60:rig.opts.fem?.85:.42;                        /* a man's lips are closer to his cheeks */
   for(let i=0,z=7;i<D.length;i+=4){
     const e=[R[D[i]],R[D[i+1]],R[D[i+2]]];z=(z*1103515245+12345)&0x7fffffff;
     if(e[0]-e[2]>.12){const m=(e[0]+e[1]+e[2])/3;for(let j=0;j<3;j++)e[j]=m+(e[j]-m)*lip;}
@@ -11090,9 +11109,9 @@ function paintFace(rig){
     stroke(lidLine(s,false,-.0004,-.9,1),.0007,hexA(o.hair,.32,.4));
   }
   /* brows: a soft base, then single hairs laid along their growth */
-  const browY=t=>1.6615+(fem?.0072:.0052)*Math.exp(-(((t-.62)/.36)**2))-.0035*t;
-  const browW=t=>(fem?.0036:.0055)*(1-.62*t);
-  const bc=o.hair===0xb9b3aa||age>.9?0x8a8580:o.hair;
+  const full=!!out.browC,browY=t=>1.6615+(fem&&!full?.0072:.0052)*Math.exp(-(((t-.62)/.36)**2))-.0035*t;
+  const browW=t=>(fem&&!full?.0036:.0055)*(1-.62*t);       /* Florence's are full, and nearly straight */
+  const bc=o.hair===0xb9b3aa||age>.9?0x8a8580:out.browC||o.hair;
   /* (lot 5) Finer hairs, laid the way a brow grows: up at the inner end, out
      along the arch, down at the tail, the upper row leaning on the lower one;
      fewer of them toward the nose, on a light tint. Simon's are his own. */
@@ -12410,7 +12429,7 @@ function patternOn(rig,m){
    shared shapes, for the count, once on the face and body as they came out.
    Same topology both times: nothing here may branch on a measure.
    An item is a name or [name, colour]. sub 9 is metal, 10 glass, 11 canvas. */
-const REAL_EXTRA={standA:["watch","ring"],standB:["hoops","bracelet"],standC:["bracelet"],barista:["studs","watch"],
+const REAL_EXTRA={standA:["watch","ring"],standB:["hoops","bracelet"],standC:["bracelet"],barista:["discs","rollneck","watch"],
   worker:["glasses","watch"],drinker:[["glasses",0x5a2a22],"ring"],reader:["studs","ring"],waiter:["watch"],courier:["cargo"]};
 const HATS={cap:(z)=>1.700+z*.10,beanie:(z)=>1.668+z*.30};       /* over this line hair is under it */
 function adorn(rig,out,lod,P,SI,SW,parts){
@@ -12485,6 +12504,29 @@ function adorn(rig,out,lod,P,SI,SW,parts){
     },
     studs:(c=0xd8b872)=>{for(const s of[-1,1]){const q=lobe(s);lump([q[0]+s*.0012,q[1],q[2]],[.0026,.0026,.0026],1,{c:c,sub:9,w:on("head"),m:5,n:8});}},
     hoops:(c=0xc79a4e)=>{for(const s of[-1,1]){const q=lobe(s),L=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2;L.push([q[0]+s*(.0015+.002*Math.cos(a)),q[1]-.0095+Math.cos(a)*.0100,q[2]+Math.sin(a)*.0100]);}tube(L,.0010,5,{loop:true,c:c,sub:9,w:on("head")});}},
+    /* a small ring and a hammered disc under it, turned half to the front */
+    discs:(c=0xd9a53a)=>{for(const s of[-1,1]){
+      const q=lobe(s),L=[],w=on("head"),x=q[0]+s*.0022;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;L.push([x,q[1]-.0038+Math.cos(a)*.0044,q[2]+Math.sin(a)*.0044]);}
+      tube(L,.0008,5,{loop:true,c:c,sub:9,w:w});
+      const A=s*.85,cs=Math.cos(A),sn=Math.sin(A);lump([x+s*.0006,q[1]-.0158,q[2]+.0006],[.0080,.0080,.0010],.8,{c:c,sub:9,w:w,m:9,n:20},p=>{const z=p[2]+Math.sign(p[2])*.0005*Math.sin(p[0]*1900+1)*Math.sin(p[1]*1700);return [p[0]*cs+z*sn,p[1],z*cs-p[0]*sn];});
+    }},
+    /* a collar rolled once on itself, ribbed, laid round this neck above the neckline of the jumper */
+    rollneck:()=>{
+      const n=lod?24:96,B=24,H=6,Y0=1.435,DY=.018,Z=-.006,top0=out.top,bin=(x,z)=>((Math.floor((Math.atan2(x,z)/Math.PI*.5+.5)*B))%B+B)%B,nk=Array.from({length:H},()=>new Float32Array(B)),ln=new Float32Array(B).fill(-1),lr=new Float32Array(B);
+      each(["body"],(i,x,y,z)=>{const r=Math.hypot(x,z-Z),h=Math.round((y-Y0)/DY);if(h>=0&&h<H&&r<.088){const b=bin(x,z-Z);nk[h][b]=Math.max(nk[h][b],r);}});
+      each([top0],(i,x,y,z)=>{const r=Math.hypot(x,z-Z);if(y>1.40&&r<.115){const b=bin(x,z-Z);if(y>ln[b]){ln[b]=y;lr[b]=r;}}});
+      const fill=(A,no,d)=>{for(let q=0;q<6;q++)for(let k=0;k<B;k++)if(A[k]<=no){const a=A[(k+1)%B],b=A[(k+B-1)%B];if(a>no||b>no)A[k]=a>no&&b>no?(a+b)/2:Math.max(a,b);}for(let k=0;k<B;k++)if(A[k]<=no)A[k]=d;for(let q=0;q<3;q++){const o=A.slice();for(let k=0;k<B;k++)A[k]=Math.max(o[k],(o[k]*2+o[(k+1)%B]+o[(k+B-1)%B])/4);}};
+      for(const A of nk)fill(A,0,.062);fill(ln,0,1.47);fill(lr,0,.070);
+      const at=(A,a)=>{const t=((a/Math.PI*.5+.5)%1+1)%1*B-.5,k=Math.floor(t),f=t-k;return A[(k+B)%B]*(1-f)+A[(k+1)%B]*f;};
+      const neck=(a,y)=>{const t=Math.max(0,Math.min(H-1.001,(y-Y0)/DY)),k=Math.floor(t);return at(nk[k],a)*(1-t+k)+at(nk[k+1],a)*(t-k);};
+      /* [out from the neck, how far down from the top edge to the neckline, millimetres more, rib]: from the inside, over, down to the jumper, and under */
+      const S=[[.0010,.30,0,0],[.0018,.06,0,0],[.0042,0,1.2,.3],[.0080,0,.6,.7],[.0108,.12,0,1],[.0120,.32,0,1],[.0124,.55,0,1],[.0126,.78,0,1],[.0122,.96,0,1],[.0095,1.06,0,.6],[.0050,1.06,0,0],[.0010,1.2,0,0]],K=new Map(),G=[];
+      for(const [o,f,mm,rb] of S)G.push(Array.from({length:n},(_,i)=>{
+        const a=i/n*Math.PI*2-Math.PI,back=.5-.5*Math.cos(a),y1=1.512+.022*back,yN=Math.min(y1-.022,at(ln,a)-.003),y=y1+(yN-y1)*f+mm*.001,r=Math.max(neck(a,y),f>.7?at(lr,a)-.004:0)+o+(i%2?-1:1)*(lod?0:.0006)*rb;
+        return [Math.sin(a)*r,y,Z+Math.cos(a)*r];}));
+      const w=p=>{const k=Math.round(p[0]*60)+"_"+Math.round(p[1]*70)+"_"+Math.round(p[2]*60);let v=K.get(k);if(!v)K.set(k,v=like(near(["body",top0],p[0],p[1],p[2])));return v;};
+      sheet(G,{closed:true,k:2,c:rig.opts.shirt,raw:1,w:w});
+    },
     glasses:(c=0x2a1c14)=>{
       const [ex,ey]=eye,ez=eye[2]+.0272,w=on("head"),wide=(y0,z0)=>{let b=.066;each(["body"],(i,x,y,z)=>{if(Math.abs(y-y0)<.008&&Math.abs(z-z0)<.012)b=Math.max(b,x);});return b+.0018;},x1=wide(1.650,.060),x2=wide(1.652,.022);
       for(const s of[-1,1]){
@@ -16068,7 +16110,7 @@ const MENU_W=2048,MENU_H=832;
    plaque and the press. */
 function drawCarte(x){
   x.fillStyle=MENU_GOLD;x.font="600 34px 'Space Grotesk',sans-serif";
-  spaced(x,"VIRTUAL COFFEE",1024,96,14);
+  spaced(x,"VIRTUAL COFFEE · FLORENCE AT THE BAR",1024,96,14);
   x.fillStyle=MENU_INK;x.font="600 112px 'Space Grotesk',sans-serif";
   x.textAlign="center";x.fillText("The Menu",1024,214);
   x.strokeStyle="rgba(202,168,124,.6)";x.lineWidth=3;
@@ -19274,7 +19316,7 @@ function faceLayer(a,buf,dt,ac){
   /* somebody has just come in and is looked at: a smile, or a brow goes up. Each in his own time. */
   if(guest.state!=="walk")a.greeted=false;
   else if(!a.greeted&&a!==guest&&!mine&&a.gaze&&!a.gazeLock&&a.gaze.obj===guest.rig.J.head){a.greeted=true;a.greetT=.3+Math.random()*1.5;}
-  if(a.greetT>0){a.greetT-=dt;if(a.greetT<=0)P.react(Math.random()<.6?"warm":"acknowledge",1.5+Math.random()*.9);}
+  if(a.greetT>0){a.greetT-=dt;if(a.greetT<=0)P.react(a===barista?"beaming":Math.random()<.6?"warm":"acknowledge",1.5+Math.random()*.9);}
   const o=a.faceO=P.tick(dt,ac,own&&guestSays()?voiceIn():null);
   /* the brows go with the eyes: up with a look up, down a little over a page */
   const up=clampN(a.eyeP+a.headP,.3);o.browL+=up*(up>0?.9:.4);o.browR+=up*(up>0?.9:.4);
@@ -19518,7 +19560,7 @@ standA.talkative=1.8;   /* the raconteur gets extra turns */
 /* Barista behind the counter, working a legible 5-beat loop. The model's
    aisle (counter back z=-4.18, back cabinet front z=-4.53) is narrow, but
    the counter top at y=1.22 hides everything below his chest anyway. */
-const barista=makeAgent("barista","barista",{shirt:0x35543f,pants:0x18181b,skin:0xeac39a,hair:0x2c2018,eye:0x4a2f1c,fem:true});
+const barista=makeAgent("barista","barista",{shirt:0xa39782,pants:0x18181b,skin:0xeac39a,hair:0x84664a,eye:0x675a3c,fem:true});   /* Florence */
 barista.pos.set(.42,0,-4.3);barista.yaw=.35;
 {
   const apron=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.03),
@@ -21677,6 +21719,7 @@ function tickBarista(a,dtT){
     case BAR.SERVE:
       if(enter){
         a.gazeLock={pos:[1.5,1.3,-2.85]};      /* toward the client side */
+        if(a.face&&a.near)a.face.react("beaming",2.4);
         playShot(a,2.6,(k,buf)=>{
           if(k<.4){const p=easeInOut(k/.4);
             addPose(buf,{chest:{y:-.5*p},shoulderR:{x:-.85*p},elbowR:{x:-.3*p}},1);
@@ -23932,7 +23975,7 @@ const EXIT=[6.6,-1.25];              /* the doorway, one step off-frame */
    a straight line from his post to the table walks him through the
    counter, the machine and the pastry case. */
 const BARISTA_TO_TABLE=[[3.55,-4.35],[3.6,-2.7],[2.0,-1.3],[1.35,-.5]];
-const ASIDE_LINE="Excuse me — we're closing now.";
+const ASIDE_LINE="Florence: “Excuse me, we're closing now.”";
 let closing=null;
 const asideEl=document.getElementById("aside");
 function showAside(txt){
@@ -23948,7 +23991,7 @@ function startClosing(){
   if(closing||cafeClosed)return;
   jbShutdown();     /* closing time: music off, every dancer freed for last orders */
   closing={phase:0,t:0};
-  barista.leaving=false;                 /* he has a line to deliver first */
+  barista.leaving=false;                 /* she has a line to deliver first */
   barista.scripted=true;                 /* tickBarista hands over to tickClosing */
   barista.active=true;barista.exitLeg=0;barista.vPauseT=0;
   barista.gazeLock=null;barista.shots.length=0;
@@ -23965,7 +24008,7 @@ function startClosing(){
 function tickClosing(dt){
   if(!closing)return;
   closing.t+=dt;
-  if(closing.phase===0){                 /* --- he comes round the counter --- */
+  if(closing.phase===0){                 /* --- she comes round the counter --- */
     const wp=BARISTA_TO_TABLE[barista.exitLeg];
     if(!wp||closing.t>13){               /* arrived, or long enough — say it */
       barista.walkTarget=null;
@@ -26665,6 +26708,8 @@ const FACE=(function(){
     rest:{cornerL:.14,cornerR:.12,cheek:.06},
     laugh:{cornerL:.92,cornerR:.88,cheek:.85,squint:.55,jaw:.42,upperUp:.35,wide:.35,nose:.3,eyeL:.6,eyeR:.6,dimpleL:.6,dimpleR:.6,headX:-.05},
     professional:{cornerL:.07,cornerR:.06,browL:.05,browR:.05,furrow:.08},
+    /* Florence's, off her portrait: the lips part on the upper teeth, the eyes narrow (her head has teeth, lot 9) */
+    beaming:{cornerL:1,cornerR:.95,cheek:.85,wide:.7,upperUp:1.5,jaw:.05,squint:.35,browL:.2,browR:.15,eyeL:.4,eyeR:.4,dimpleL:.35,dimpleR:.3},
     warm:{cornerL:.62,cornerR:.58,cheek:.42,browL:.16,browR:.14,squint:.12,eyeL:.3,eyeR:.3,dimpleL:.3,dimpleR:.25},
     attentive:{cornerL:.2,cornerR:.18,browL:.3,browR:.28,headZ:.045},
     enthusiastic:{cornerL:.78,cornerR:.74,cheek:.52,browL:.62,browR:.6,squint:-.07,headX:-.02,flare:.35,dimpleL:.35,dimpleR:.35},

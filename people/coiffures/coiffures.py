@@ -8,7 +8,7 @@ jumper as it goes, and is then cut to length.
 
 A lock is stored as its axis: per row a centre, half a width (a vector) and two
 bytes. index.html (parseHair) makes the two edges, the normals and the light
-version from that, so seven styles weigh about what one used to.
+version from that, so eight styles weigh about what one used to.
 
   blender -b -P coiffures.py            writes ../../coiffures.bin
 Reads ../../people.bin (the body and the jumper the hair lies on) and
@@ -93,7 +93,7 @@ tang = lambda v, n: v - dot(v, n) * n
 def turn(d, n, a): return d * np.cos(a)[:, None] + np.cross(n, d) * np.sin(a)[:, None]
 
 # ---------------- a lock grows ----------------
-def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0., stiff=.5, near=SK, cling=0., jitter=0., face=False, ears=0., stop=None, fall=None, hug=1.605):
+def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0., stiff=.5, near=SK, cling=0., jitter=0., face=False, ears=0., stop=None, fall=None, hug=1.605, comb_=0):
     """R roots. flow(P, N) the way it is combed. h(P, s) how far off the skin it rides,
     s metres from the root. length each lock's own, or end(P) True where it is cut.
     lift: radians off the scalp at the root. weight: how much it falls. cling: how
@@ -123,6 +123,19 @@ def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0
             q = P[i, :cnt[i]]
             for _ in range(14): q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
         L, M, D = near(P.reshape(-1, 3)); q = P.reshape(-1, 3); hh = h(q, np.full(len(q), .2)) * .8; low = D < hh; q[low] += (M * (hh - D)[:, None])[low]; P = q.reshape(P.shape)
+        for _ in range(comb_):                                                      # a high collar has a hollow under it: evened again and laid again, until it hangs
+            for i in range(n):
+                q = P[i, :cnt[i]]
+                for _ in range(8): q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
+            L, M, D = near(P.reshape(-1, 3)); q = P.reshape(-1, 3); low = D < hh * .8; q[low] += (M * (hh * .8 - D)[:, None])[low]; P = q.reshape(P.shape); N = M.reshape(P.shape).copy()
+        if comb_:
+            for i in range(n):
+                q, m = P[i, :cnt[i]], N[i, :cnt[i]]
+                for _ in range(3): q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
+                for _ in range(10): m[1:-1] = m[1:-1] * .5 + (m[:-2] + m[2:]) * .25                 # between a neck and a shoulder the nearest skin jumps: a lock does not turn over there
+            N = unit(N)
+            over = (P[..., 1] < 1.530) & (np.abs(P[..., 0]) < .046) & (P[..., 2] > .02)
+            for i in np.where(over.any(1))[0]: cnt[i] = min(cnt[i], np.argmax(over[i]))
         # a lock that found its way into the collar is cut where it goes in
         neck = (P[..., 1] < 1.535) & ((P[..., 0] / .060) ** 2 + ((P[..., 2] - .004) / .066) ** 2 < 1)
         for i in np.where(neck.any(1))[0]: cnt[i] = min(cnt[i], np.argmax(neck[i]))
@@ -177,9 +190,9 @@ def fuzz(n_gap=.0050, lo=-2.5, hi=4., L=(.008, .015), flow=None, amin=0, amax=18
     m = lambda P: (inside(P) > lo) & (inside(P) < hi) & (np.abs(polar(P)[0]) >= amin) & (np.abs(polar(P)[0]) <= amax) & noear(P); R = roots(n_gap, m); fl = flow or from_whorl(.3, .5)
     return cards("fuzz", grow(R, fl, lambda P, s: .0012 + s * .06, length=rng.uniform(*L, len(R)), steps=5, lift=.10, jitter=.45, stiff=.8), .0020, 3, .9, tip=.4, root=.8, sparse=True, mn=.004, shade=.9)
 
-def parting(px, flow, z0=-.035):
+def parting(px, flow, z0=-.035, gap=.0042, half=.013):
     """both banks of a parting: fine locks, close together, so that the line is a line and not a clearing"""
-    m = lambda P: (np.abs(P[:, 0] - px * sm(-.06, 0, P[:, 2])) < .013) & (P[:, 2] > z0) & above(1)(P); R = roots(.0042, m, 60000)
+    m = lambda P: (np.abs(P[:, 0] - px * sm(-.06, 0, P[:, 2])) < half) & (P[:, 2] > z0) & above(1)(P); R = roots(gap, m, 60000)
     return cards("part", grow(R, flow, lambda P, s: .0020 + .07 * s, length=rng.uniform(.045, .075, len(R)), steps=9, lift=.18, jitter=.06, stiff=.5), .0065, 6, .85, tip=.4, root=.7, shade=.75)
 def edge(flow, H, amax=76, **kw):
     """the first two centimetres of combed hair: many fine locks, so that no root shows as a tooth"""
@@ -210,11 +223,11 @@ def bob():
     R = roots(.0092, lambda P: above(12)(P) & (polar(P)[1] > 20)); out += cards("top", grow(R, fl, H(.0105, .005), end=cut(1.578), cling=.4, jitter=.06, lift=.4, **gr), .0085, 10, 1., tip=.45, both=True, wave=.0022)
     R = roots(.022, lambda P: (polar(P)[1] > 40) & above(14)(P)); out += cards("loose", grow(R, fl, H(.0135, .006), end=cut(1.584), cling=.40, jitter=.05, lift=.5, **gr), .0040, 9, 1., tip=.3, both=True, wave=.004, sparse=True)
     return comb(out + parting(.026, fl) + edge(fl, lambda P, s: .0022 + .05 * s, ears=.0125) + fuzz(amax=70, flow=fl))
-def over_shoulders(P0):
+def over_shoulders(P0, share=.62, back=62, y0=1.635, spread=None):
     """long hair does not run down a shoulder: it goes behind it, or in front of it, and which is settled at the root"""
-    az = np.abs(polar(P0)[0]); front = rng.random(len(P0)) < .62 * sm(88, 62, az); sd = np.where(P0[:, 0] < 0, -1., 1.)
+    az = np.abs(polar(P0)[0]); front = rng.random(len(P0)) < share * sm(back + 26, back, az); sd = np.where(P0[:, 0] < 0, -1., 1.); own = None if spread is None else rng.uniform(*spread, len(P0))
     def f(P):
-        k = sm(1.635, 1.555, P[:, 1]); x = np.abs(P[:, 0]); tx = np.where(front, np.clip(x, .064, .098), np.minimum(x, .092)); tz = np.where(front, np.maximum(P[:, 2], .060), np.minimum(P[:, 2], -.078 - .026 * sm(1.53, 1.46, P[:, 1])))
+        k = sm(y0, y0 - .080, P[:, 1]); x = np.abs(P[:, 0]); tx = np.where(front, np.clip(x, .064, .098) if own is None else np.clip(x, .070, .098) * sm(1.45, 1.53, P[:, 1]) + own * (1 - sm(1.45, 1.53, P[:, 1])), np.minimum(x, .092)); tz = np.where(front, np.maximum(P[:, 2], .060), np.minimum(P[:, 2], -.078 - .026 * sm(1.53, 1.46, P[:, 1])))
         return np.clip(np.c_[sd * (tx - x), 0 * x, tz - P[:, 2]] / .035, -1.1, 1.1) * k[:, None]
     return f
 # ---- long: parted near the middle, behind the shoulders at the back, over them in front
@@ -226,6 +239,23 @@ def long():
     R = roots(.0098, lambda P: above(12)(P) & (polar(P)[1] > 18)); out += cards("top", grow(R, fl, Hh(.0110, .008), end=cut(1.388, .018), cling=.25, fall=over_shoulders(R), jitter=.07, lift=.4, **gr), .0100, 13, 1., tip=.35, both=True, wave=.005)
     R = roots(.022, lambda P: (polar(P)[1] > 25) & above(16)(P)); out += cards("loose", grow(R, fl, Hh(.0140, .010), end=cut(1.40, .03), cling=.12, fall=over_shoulders(R), jitter=.16, lift=.5, **gr), .0042, 11, 1., tip=.3, both=True, wave=.008, sparse=True)
     return comb(out + parting(-.012, fl) + edge(fl, lambda P, s: .0022 + .05 * s, ears=.0125) + fuzz(amax=70, flow=fl))
+# ---- florence: the barista's own (2026-12-27). Parted high on her left, lifted off the forehead and swept across,
+# long to the chest, most of it in front of the shoulders; it goes round a rolled collar, not into it
+def florence():
+    px = .021; base = from_part(px, .24); out = []; W = lambda P, s: .06 + .82 * sm(.045, .14, s)
+    def fl(P, N):
+        k = (sm(.045, .08, P[:, 2]) * sm(1.700, 1.725, P[:, 1]))[:, None]; t = (sm(1.735, 1.700, P[:, 1]) * sm(.0, .035, P[:, 2]))[:, None]; return tang(base(P, N) + k * np.array([[0, .15, -.50]]) + t * np.array([[0, -.5, .42]]), N)
+    up = lambda P: sm(1.705, 1.750, P[:, 1]) * sm(-.055, .015, P[:, 2]) * sm(.004, .026, np.abs(P[:, 0] - px))           # the lift beside the parting
+    Hh = lambda b, r: (lambda P, s: b * sm(0, .03, s) + .0065 * up(P) * sm(.006, .035, s) + r * sm(1.68, 1.58, P[:, 1]) + .0085 * sm(1.555, 1.515, P[:, 1]) * sm(1.40, 1.44, P[:, 1]) + .0060 * sm(1.54, 1.49, P[:, 1]) + .0014)
+    cut = lambda y, j: (lambda P: (P[:, 1] < y - .030 * sm(-.02, .06, P[:, 2]) + 1.7 * j * np.sin(np.arange(len(P)) * 2.4)) | (np.abs(P[:, 0]) > .150)); gr = dict(ds=.0115, steps=52, weight=W, stiff=.64, face=True, ears=.0125, near=SW, comb_=3); sh = lambda R: over_shoulders(R, .92, 92, 1.675, (.052, .128))
+    R = roots(.0114, lambda P: above(1)(P)); out += cards("under", grow(R, fl, Hh(.0035, .003), end=cut(1.330, .010), cling=.35, fall=sh(R), jitter=.04, **gr), .021, 11, .42, tip=.7, both=True, wave=.002)
+    R = roots(.0098, lambda P: above(2)(P)); out += cards("mid", grow(R, fl, Hh(.0070, .006), end=cut(1.312, .014), cling=.30, fall=sh(R), jitter=.05, lift=.30, **gr), .0165, 13, .72, tip=.5, both=True, wave=.0040)
+    R = roots(.0092, lambda P: above(10)(P) & (polar(P)[1] > 18)); out += cards("top", grow(R, fl, Hh(.0110, .008), end=cut(1.300, .018), cling=.25, fall=sh(R), jitter=.07, lift=.5, **gr), .0100, 14, 1., tip=.35, both=True, wave=.0060)
+    R = roots(.021, lambda P: (polar(P)[1] > 25) & above(14)(P)); out += cards("loose", grow(R, fl, Hh(.0145, .011), end=cut(1.31, .03), cling=.10, fall=sh(R), jitter=.18, lift=.6, **gr), .0040, 12, 1., tip=.3, both=True, wave=.009, sparse=True)
+    # the near bank thrown over the line: one sees where it parts, not the skin
+    R = roots(.0050, lambda P: (P[:, 0] > px * sm(-.06, 0, P[:, 2]) - .003) & (P[:, 0] < px * sm(-.06, 0, P[:, 2]) + .015) & (P[:, 2] > -.060) & above(2)(P), 60000); fo = from_part(px + .030, .24)
+    out += cards("over", grow(R, fo, lambda P, s: .0022 + .0072 * sm(0, .022, s), length=rng.uniform(.045, .085, len(R)), steps=12, lift=.10, jitter=.10, stiff=.45, cling=.85), .0060, 8, .9, tip=.2, root=.6, both=True)
+    return comb(out + parting(px, fl, gap=.0034, half=.019) + edge(fl, lambda P, s: .0024 + .07 * s, ears=.0125) + fuzz(amax=70, flow=fl))
 # ---- pulled back: to an elastic, every lock running from the hairline to it
 def pulled(T, h0=.0030):
     d = lambda P: np.linalg.norm(P - T, axis=1); fl = toward(T); near_t = lambda P: sm(.075, .015, d(P)); H = lambda b: (lambda P, s: (b * sm(0, .02, s)) + .0055 * near_t(P) + .0010); wf = lambda q: .42 + .58 * sm(.012, .075, d(q)); out = []
@@ -279,7 +309,7 @@ def beard():
     R = roots(.0033, m, 60000); fl = lambda P, N: np.array([[0, -1., .25]]) + P * [[2.5, 0, 0]]
     return cards("beard", grow(R, fl, lambda P, s: .0004 + .35 * s, length=rng.uniform(.0045, .0095, len(R)), steps=4, lift=.45, jitter=.45, stiff=.8, near=BODY), .0014, 3, .9, tip=.35, root=.7, sparse=True, mn=.002, roll=.5)
 # ---- buzz: no lock at all, the cut is on the scalp (index.html paints and grains it)
-STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pony, bun=bun, brow_f=lambda: brow(True), brow_m=lambda: brow(False), beard=beard)
+STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pony, bun=bun, brow_f=lambda: brow(True), brow_m=lambda: brow(False), beard=beard, florence=florence)
 
 # ---------------- written ----------------
 def skullT(y, z): y1 = 1.5645 - .425 * z; t = np.clip((y - (y1 - .065)) / .065, 0, 1); return t * t * (3 - 2 * t)

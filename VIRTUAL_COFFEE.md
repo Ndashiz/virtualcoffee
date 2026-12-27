@@ -208,7 +208,10 @@ a sa propre horloge interne (jamais deux animations synchrones).
   (tours de 3 à 9 s, jamais deux fois le même), gestes de parole du locuteur,
   hochements de tête des auditeurs, changements de posture, éclats de rire
   collectifs légèrement décalés entre eux.
-- **Le barista travaille** — boucle lisible en cinq temps : moudre → tasser
+- **Florence tient le bar** (depuis le 27 décembre 2026) — sa tête, ses cheveux longs
+  châtain-miel, son col roulé écru et ses médailles dorées sont à elle seule ; son nom
+  est en haut du menu et devant sa phrase de fermeture. Elle sourit franchement quand
+  elle sert ou qu'elle voit entrer quelqu'un. Boucle lisible en cinq temps : moudre → tasser
   (deux pressions franches) → extraction (il se redresse, essuie le comptoir,
   balaie la salle du regard) → **fait glisser la tasse** sur le comptoir →
   range, consulte, salue.

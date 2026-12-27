@@ -23,4 +23,9 @@ Teeth and tongue are set behind each person's OWN lips (since lot 9): the
 sliders move the lips by up to 2 cm, and a set of teeth left where the base has
 it is out of sight in every open mouth.
 
+`florence` is the barista's head since 2026-12-27 (`HEAD_OF` in `index.html`), modelled
+from a portrait that is not in the repository. `barista`, the face she had before, is
+kept for the passers-by, who are mixed from the cast: nobody else wears Florence's.
+Her hair is `florence()` in `../coiffures/coiffures.py`.
+
 `node test/tetes.test.js` checks the file and what the page makes of it.

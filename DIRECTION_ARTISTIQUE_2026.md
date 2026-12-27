@@ -392,7 +392,7 @@ rue bleue où les réverbères s'allument.
 
 Anatomie, rig, animations : **inchangés**. Seule la garde-robe rejoint la pièce :
 le prune et le moutarde, rendus lilas et jaune pastel sous la nouvelle lumière,
-cèdent la place au bordeaux et au camel. La barista garde son vert, Simon son
+cèdent la place au bordeaux et au camel. La barista garde son vert (écru depuis que c'est Florence, 27 décembre 2026), Simon son
 bleu marine.
 
 ---
