@@ -1460,7 +1460,9 @@ mesh not in the repo — see `people/README.md`).
   `test/stories.test.js` says if you forgot. Anything that counts a visit from
   `guest.state` (nudge, chase, reader, chair) must ask `STORY.on` first. The
   shots are framed for the CARD, not the window: use `frame()`, never a raw
-  `SHOTS` entry. A pause skips the whole frame (`STORY.frozen()`), it never
+  `SHOTS` entry. Three cards exist: wide (`flat()`), upright, and a phone on its
+  side (`low()`, words on the left, so `frame()` turns the lens to put the
+  subject on the right). Every gesture and every word forks on `TOUCH`. A pause skips the whole frame (`STORY.frozen()`), it never
   runs the room at dt 0: the hair springs divide by it.
 - **The welcome card staggers in on `.howto:not(.hide)`**, not on load, so
   it plays when the card opens and not under the wake-up screen. No

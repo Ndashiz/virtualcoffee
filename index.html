@@ -825,25 +825,29 @@
      a WINDOW on the running café, not a film of it: the canvas plays the scene
      (THE STORIES, in the script), the card is transparent and its shadow is
      what darkens the rest. So it never goes out of date, weighs nothing and
-     shows today's walls. A 9:16 card in the middle of a computer, the whole
-     screen on a phone, the whole screen too on a window with no height. */
-  .story{position:fixed;inset:0;z-index:50;overflow:hidden;opacity:1;transition:opacity .35s;
+     shows today's walls. It was a 9:16 card in the middle of a computer, over a
+     darkened room; Simon, the same day: « élargis l'écran de démo, et en dehors
+     du cadre on ne voit rien ». So it takes what the window has, and around it
+     there is only the dark. The whole screen on a phone, either way up. */
+  .story{--cw:min(94vw,158vh,1840px);--ch:min(90vh,1040px);--cw:min(94vw,158dvh,1840px);--ch:min(90dvh,1040px);
+    position:fixed;inset:0;z-index:50;overflow:hidden;opacity:1;transition:opacity .35s;
     font-family:"Inter",system-ui,sans-serif;color:#fff;outline:none;-webkit-user-select:none;user-select:none;}
   .story[hidden]{display:none;}
   .story.hide{opacity:0;pointer-events:none;}
   .stcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    height:min(88vh,860px);height:min(88dvh,860px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;
+    width:var(--cw);height:var(--ch);border-radius:20px;overflow:hidden;
     display:flex;flex-direction:column;justify-content:space-between;}
-  /* the dark around the card is its own layer: the card clips what is in it */
   .stcard::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-    background:linear-gradient(180deg,rgba(10,12,16,.82) 0,rgba(10,12,16,.52) 10%,rgba(10,12,16,0) 21%,rgba(10,12,16,0) 50%,rgba(10,12,16,.82) 74%,rgba(10,12,16,.93) 100%);}
+    background:linear-gradient(180deg,rgba(10,12,16,.72) 0,rgba(10,12,16,.4) 9%,rgba(10,12,16,0) 18%,rgba(10,12,16,0) 62%,rgba(10,12,16,.8) 84%,rgba(10,12,16,.92) 100%);}
+  /* the dark around the card is its own layer (the card clips what is in it),
+     and it is solid: the only café to look at is the one in the frame */
   .stdark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
-    height:min(88vh,860px);height:min(88dvh,860px);aspect-ratio:9/16;border-radius:20px;
-    box-shadow:0 0 0 1px rgba(255,255,255,.14),0 0 0 200vmax rgba(10,9,10,.84);}
+    width:var(--cw);height:var(--ch);border-radius:20px;
+    box-shadow:0 0 0 1px #2b3239,0 0 0 200vmax #0b0d10;}
   .stveil{position:absolute;inset:0;z-index:1;background:#0c0f13;opacity:0;transition:opacity .4s;pointer-events:none;}
   .stveil.on{opacity:1;transition:none;}
   .sttop,.stbot{position:relative;z-index:5;}
-  .sttop{padding:12px 14px 0;}
+  .sttop{padding:14px 18px 0;}
   .stbars{display:flex;gap:5px;}
   .stbars[hidden]{display:none;}
   .stbars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.34);overflow:hidden;}
@@ -859,13 +863,14 @@
   .stbtn.ico{padding:0;width:36px;}
   .stbtn[hidden]{display:none;}
   .story button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
-  .stbot{padding:0 20px calc(18px + env(safe-area-inset-bottom));}
+  .stbot{display:flex;align-items:flex-end;justify-content:space-between;gap:36px;padding:0 28px 26px;}
+  #stText{max-width:36em;}
   .stbot h2{margin:0;font-family:"Caveat",cursive;font-weight:700;font-size:37px;line-height:1.05;color:var(--gold);}
-  .stbot p{margin:6px 0 0;font-size:15.5px;line-height:1.45;color:#f0f4f8;min-height:4.35em;text-wrap:pretty;}
-  .stgo{display:flex;gap:10px;margin-top:12px;}
-  .stgo button{flex:1;border-radius:999px;padding:12px 18px;font:700 15px/1.1 "Space Grotesk",sans-serif;cursor:pointer;}
-  #stNext{background:var(--gold);color:#20303a;border:1.5px solid var(--gold);flex:2;}
-  #stPrev{background:rgba(15,20,26,.4);color:#fff;border:1.5px solid rgba(255,255,255,.5);}
+  .stbot p{margin:6px 0 0;font-size:15.5px;line-height:1.45;color:#f0f4f8;text-wrap:pretty;}
+  .stgo{display:flex;gap:10px;}
+  .stgo button{border-radius:999px;padding:12px 18px;font:700 15px/1.1 "Space Grotesk",sans-serif;cursor:pointer;}
+  #stNext{background:var(--gold);color:#20303a;border:1.5px solid var(--gold);min-width:176px;}
+  #stPrev{min-width:110px;background:rgba(15,20,26,.4);color:#fff;border:1.5px solid rgba(255,255,255,.5);}
   #stPrev[hidden]{display:none;}
   /* the two halves you tap, under everything that has a name */
   .stzone{position:absolute;inset:0;z-index:2;cursor:pointer;touch-action:none;-webkit-touch-callout:none;}
@@ -874,8 +879,8 @@
   .stplay{position:absolute;inset:0;z-index:3;pointer-events:none;}
   .stplay>*{position:absolute;opacity:0;transition:opacity .25s;}
   .stplay>.on{opacity:1;}
-  .stkeys{right:16px;bottom:33%;display:grid;grid-template-columns:repeat(3,42px);gap:5px;}
-  .stkeys kbd{height:40px;border-radius:9px;display:grid;place-items:center;
+  .stkeys{right:34px;bottom:120px;display:grid;grid-template-columns:repeat(3,54px);gap:7px;}
+  .stkeys kbd{height:50px;border-radius:9px;display:grid;place-items:center;
     font:700 17px/1 "Space Grotesk",sans-serif;color:#e9eef3;background:rgba(20,27,34,.86);
     border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;transition:transform .08s,background .08s,color .08s;}
   .stkeys kbd:first-child{grid-column:2;}
@@ -888,6 +893,26 @@
   .stcur::after{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;
     border:3px solid #fff;opacity:0;transform:scale(.25);}
   .stcur.tap::after{animation:sttap .55s ease-out;}
+  /* the gesture has a name, beside the hand that makes it: a tap is not a click */
+  .stcur em{position:absolute;left:34px;top:-14px;font:700 14px/1 "Space Grotesk",sans-serif;font-style:normal;white-space:nowrap;
+    color:#20303a;background:#fff;border-radius:999px;padding:7px 12px;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;}
+  .stcur.touch em{left:38px;font-size:15px;}
+  .stcur.under em{left:-22px;top:42px;}       /* on a button: below it, its name stays readable */
+  .stcur.touch.under em{top:50px;}
+  .stcur.over em{left:-12px;top:-58px;}       /* on a question of an upright card: above it, the line goes to the edge */
+  .stcur em.on{opacity:1;}
+  /* a finger that slides leaves its trace; two fingers are two dots that part */
+  .stcur.sl::before{content:"";position:absolute;left:2px;top:-6px;height:15px;width:120px;border-radius:9px;transform-origin:0 50%;
+    background:linear-gradient(90deg,rgba(255,255,255,.8),rgba(255,255,255,0));animation:stsl .5s ease-out;}
+  @keyframes stsl{0%{transform:scaleX(0);}100%{transform:scaleX(1);}}
+  .stpinch{left:50%;top:44%;width:0;height:0;}
+  .stpinch i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.42);
+    border:3px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.45);transform:translate(-26px,20px);transition:transform 1.3s cubic-bezier(.4,.1,.3,1);}
+  .stpinch i+i{transform:translate(26px,-20px);}
+  .stpinch.far i{transform:translate(-78px,60px);}
+  .stpinch.far i+i{transform:translate(78px,-60px);}
+  .stpinch em{position:absolute;left:0;top:98px;transform:translateX(-50%);font:700 15px/1 "Space Grotesk",sans-serif;font-style:normal;white-space:nowrap;
+    color:#20303a;background:#fff;border-radius:999px;padding:7px 12px;box-shadow:0 4px 12px rgba(0,0,0,.4);}
   @keyframes sttap{0%{opacity:.95;transform:scale(.25);}100%{opacity:0;transform:scale(1);}}
   .stpill{transform:translate(-50%,-100%);white-space:nowrap;border-radius:999px;padding:8px 15px;
     font:600 13px/1.2 "Space Grotesk",sans-serif;background:rgba(15,21,27,.93);border:1px solid rgba(240,182,74,.6);
@@ -895,46 +920,82 @@
   .stpill b{color:var(--gold);}
   .stpill.gold{background:var(--gold);color:#20303a;border-color:var(--gold);font-size:15px;padding:12px 21px;}
   .stpill.dn{filter:brightness(.86);}
-  .stpaper{left:50%;top:44%;width:min(74%,300px);transform:translate(-50%,-50%) scale(.25);border-radius:4px;
+  .stpaper{left:67%;top:46%;height:64%;transform:translate(-50%,-50%) scale(.25);border-radius:4px;
     box-shadow:0 24px 60px rgba(0,0,0,.6);background:#f6f0e3;transition:opacity .2s,transform .42s cubic-bezier(.16,1,.3,1);}
   .stpaper.on{transform:translate(-50%,-50%) scale(1);}
-  .stask{left:20px;right:20px;bottom:235px;display:flex;flex-direction:column;gap:7px;}
+  .stask{left:28px;width:min(380px,40%);bottom:148px;display:flex;flex-direction:column;gap:7px;}
   .stask em{font:700 22px/1.15 "Caveat",cursive;color:#f5e6c4;font-style:normal;align-self:flex-start;
     background:rgba(19,25,31,.78);border-radius:10px;padding:2px 8px 4px;}
   .stask span{border:1px solid #3a4d56;border-left:3px solid #3a4d56;border-radius:9px;background:rgba(19,25,31,.93);
     color:#dfe8f2;padding:10px 13px;font:500 14px/1.3 "Space Grotesk",sans-serif;transition:.15s;}
   .stask span.dn{border-color:var(--gold);border-left-color:var(--gold);color:#fff;transform:translateX(3px);}
-  .stsay{left:20px;right:20px;bottom:240px;text-align:center;font:500 17px/1.4 "Inter",system-ui,sans-serif;text-wrap:balance;}
+  .stsay{left:20px;right:20px;bottom:128px;text-align:center;font:500 20px/1.4 "Inter",system-ui,sans-serif;text-wrap:balance;}
   .stsay span{background:rgba(10,14,18,.78);border-radius:8px;padding:3px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
   .stsay b{color:var(--gold);font-weight:600;}
   /* the room's own signs keep quiet meanwhile */
   body.storying .sign,body.storying .dock,body.storying .prompt,body.storying .subs,body.storying .readhint,
   body.storying .nametag,body.storying .seathud,body.storying .aside,body.storying .bars,body.storying .tools{visibility:hidden;}
-  @media(max-width:640px),(max-height:560px){
-    .stcard,.stdark{height:100%;width:100%;aspect-ratio:auto;border-radius:0;}
-    .sttop{padding-top:calc(10px + env(safe-area-inset-top));}
+  /* a big screen: the card grew, what is written on it grows with it */
+  @media(min-width:1400px) and (min-height:880px){
+    .stwho{font-size:15.5px;}
+    .stwho small{font-size:13px;}
+    .stava{width:40px;height:40px;font-size:19px;}
+    .stbtn{height:40px;min-width:40px;font-size:14.5px;}
+    .stbtn.ico{width:40px;}
+    .stbot{padding:0 36px 34px;}
+    .stbot h2{font-size:48px;}
+    .stbot p{font-size:19px;}
+    .stgo button{font-size:17px;padding:15px 24px;}
+    #stNext{min-width:210px;}
+    .stkeys{right:44px;bottom:150px;grid-template-columns:repeat(3,64px);}
+    .stkeys kbd{height:58px;font-size:20px;}
+    .stcur em{font-size:16px;}
+    .stpill{font-size:15px;}
+    .stpill.gold{font-size:18px;padding:14px 26px;}
+    .stask{left:36px;width:470px;bottom:186px;gap:9px;}
+    .stask em{font-size:27px;}
+    .stask span{font-size:17px;padding:13px 16px;}
+    .stsay{font-size:24px;bottom:166px;}
   }
-  /* a small laptop: the card is 350 px wide, three questions must stay three lines and off the faces */
-  @media(max-height:800px) and (min-width:641px){
-    .stask{left:14px;right:14px;bottom:208px;gap:5px;}
-    .stask span{font-size:12.5px;padding:8px 10px;}
-    .stsay{bottom:214px;font-size:15.5px;}
-    .stbot h2{font-size:33px;}
-    .stbot p{font-size:14.5px;}
+  /* THE CARD UPRIGHT (a phone, a tablet held upright, a narrow window): the
+     words under the picture and the buttons under the words, thumb side */
+  @media(max-aspect-ratio:1/1){
+    .story{--cw:92vw;--ch:90vh;--ch:90dvh;}
+    .stcard::before{background:linear-gradient(180deg,rgba(10,12,16,.82) 0,rgba(10,12,16,.52) 10%,rgba(10,12,16,0) 21%,rgba(10,12,16,0) 50%,rgba(10,12,16,.82) 74%,rgba(10,12,16,.93) 100%);}
+    .stbot{display:block;padding:0 20px calc(18px + env(safe-area-inset-bottom));}
+    .stbot p{min-height:4.35em;}
+    .stgo{margin-top:12px;}
+    #stPrev{flex:1;min-width:0;}
+    #stNext{flex:2;min-width:0;}
+    .stkeys{right:16px;bottom:33%;grid-template-columns:repeat(3,42px);gap:5px;}
+    .stkeys kbd{height:40px;}
+    .stpaper{left:50%;top:44%;height:auto;width:min(74%,340px);}
+    .stask{left:20px;right:20px;width:auto;bottom:235px;}
+    .stsay{bottom:240px;font-size:17px;}
+  }
+  /* small screens: no margin to lose, the card is the screen */
+  @media(max-width:640px),(max-height:560px){
+    .story{--cw:100%;--ch:100%;}
+    .stcard,.stdark{border-radius:0;}
+    .sttop{padding-top:calc(10px + env(safe-area-inset-top));}
   }
   /* a phone on its side: the words on the left, the room keeps the right */
   @media(max-height:560px){
     .stcard::before{background:linear-gradient(90deg,rgba(10,12,16,.86) 0,rgba(10,12,16,.7) 34%,rgba(10,12,16,0) 58%),linear-gradient(180deg,rgba(10,12,16,.6) 0,rgba(10,12,16,0) 26%);}
-    .stbot{width:46%;padding-left:calc(20px + env(safe-area-inset-left));}
+    .stbot{display:block;width:46%;padding:0 0 calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));}
     .stbot h2{font-size:29px;}
-    .stbot p{font-size:14px;line-height:1.4;min-height:0;}
-    .stgo button{padding:9px 14px;font-size:14px;}
+    .stbot p{font-size:14px;line-height:1.4;}
+    .stgo{margin-top:12px;}
+    .stgo button{padding:9px 14px;font-size:14px;min-width:0;}
+    #stPrev{flex:1;}
+    #stNext{flex:2;}
     .sttop{padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right));}
     .stkeys{bottom:22px;right:calc(20px + env(safe-area-inset-right));}
-    .stask,.stsay{left:50%;right:calc(20px + env(safe-area-inset-right));bottom:20px;}
+    .stask,.stsay{left:50%;right:calc(20px + env(safe-area-inset-right));bottom:20px;width:auto;}
     .stask{gap:5px;}
     .stask span{padding:7px 11px;font-size:13px;}
-    .stpaper{left:74%;top:56%;width:auto;height:72%;}
+    .stsay{font-size:16px;}
+    .stpaper{left:74%;top:56%;height:72%;}
   }
   @media(prefers-reduced-motion:reduce){.story,.stplay>*,.stveil,.stpaper{transition:none;}.stcur.tap::after{animation:none;}}
   #enterBtn:focus-visible,#altBtn:focus-visible,.hmore:focus-visible,.dbtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
@@ -1416,6 +1477,7 @@ window.VCBoot=(function(){
       <canvas class="stpaper" id="stPaper"></canvas>
       <div class="stsay" id="stSay"></div>
       <div class="stcur" id="stCur"></div>
+      <div class="stpinch" id="stPinch"><i></i><i></i><em>Two fingers</em></div>
     </div>
     <div class="sttop">
       <div class="stbars" id="stBars" aria-hidden="true"></div>
@@ -28050,7 +28112,7 @@ const HOWTO={
             "🔊 A written conversation, AI voices — turn your sound on (→ next line, space to stop)",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
            stepsTouch:["👆 Tap the floor and he walks there — have a wander, the place is mine",
-            "🤳 Drag a finger to look around the room",
+            "🤳 Slide one finger to look around, spread two to zoom in",
             "☕ To hear about my experience, press “Talk to Simon” or step into the yellow circle, then pick a question",
             "⏭ Tap Simon to hear the next line, “Stop” to ask something else",
             "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
@@ -28271,14 +28333,16 @@ function startEntrance(how){
 const STORY=(()=>{
   const $=id=>document.getElementById(id);
   const el=$("story"),card=$("stCard"),veil=$("stVeil"),keys=$("stKeys"),pill=$("stPill"),ask=$("stAsk"),
-        say=$("stSay"),cur=$("stCur"),pap=$("stPaper"),bars=$("stBars"),holdB=$("stHold");
+        say=$("stSay"),cur=$("stCur"),pap=$("stPaper"),two=$("stPinch"),bars=$("stBars"),holdB=$("stHold");
   const SEEN_KEY="vc:stories";
   const S={on:false,i:0,t:0,n:0,wait:false,held:false,press:false,follow:false,cut:false,dots:false,light:0,redraw:0,cues:[]};
   const _v=new THREE.Vector3();
   cur.innerHTML=TOUCH
     ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 2.2c1 0 1.8.8 1.8 1.8v6l.5-.1c.8-.2 1.7.1 2.1.8.9-.4 1.9-.1 2.4.7.9-.3 1.9.1 2.4.9l.6 1c.5.9.8 1.9.8 2.9v1.6c0 2.3-1.9 4.2-4.2 4.2h-2.6c-1.3 0-2.5-.6-3.3-1.6l-4.4-5.6c-.6-.8-.5-1.9.3-2.5.7-.5 1.6-.5 2.2.1l.1.1V4c0-1 .5-1.8 1.3-1.8z" fill="#fff" stroke="#1b2126" stroke-width="1.1" stroke-linejoin="round"/></svg>'
     :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.5 4 19.2 8.4 15.3 11.2 21.6 14.2 20.3 11.4 14.1 17.3 13.7Z" fill="#fff" stroke="#1b2126" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  cur.innerHTML+="<em></em>";
   cur.classList.toggle("touch",TOUCH);
+  const tip=cur.lastElementChild;
 
   /* ---- what is drawn over the room ---- */
   const at=v=>{                    /* a point of the room, in the card's own pixels */
@@ -28286,11 +28350,16 @@ const STORY=(()=>{
     _v.copy(v).project(camera);
     return [r.left+(_v.x*.5+.5)*r.width-c.left,r.top+(-_v.y*.5+.5)*r.height-c.top];
   };
-  const mid=e=>{const a=e.getBoundingClientRect(),c=card.getBoundingClientRect();return [a.left-c.left+a.width*.62,a.top-c.top+a.height*.6];};
-  const flat=()=>card.clientWidth>card.clientHeight;             /* a phone on its side: the words are on the left */
+  const mid=(e,k)=>{const a=e.getBoundingClientRect(),c=card.getBoundingClientRect();return [a.left-c.left+a.width*(k||.62),a.top-c.top+a.height*.6];};
+  const flat=()=>card.clientWidth>card.clientHeight;             /* a computer, or a phone on its side: two people fit */
+  const low=()=>card.clientHeight<=560;                          /* the phone: the words are on the left */
   const part=(x,y)=>[card.clientWidth*x,card.clientHeight*y];
   function hand(p,ms){if(RM)ms=0;cur.style.transition="transform "+(ms||0)+"ms cubic-bezier(.35,.1,.25,1),opacity .25s";cur.style.transform="translate("+p[0].toFixed(1)+"px,"+p[1].toFixed(1)+"px)";cur.classList.add("on");}
+  /* what the hand is doing, in the words of the machine they hold */
+  function name(w,on){if(w){tip.textContent=w;cur.classList.toggle("under",on===pill);cur.classList.toggle("over",!!on&&on!==pill&&!flat());}tip.classList.toggle("on",!!w);}
+  const TAP=TOUCH?"Tap":"Click",DRAG=TOUCH?"Slide":"Hold and drag";
   function tap(also){
+    name(TAP,also);
     cur.classList.remove("tap");void cur.offsetWidth;cur.classList.add("tap","dn");if(also)also.classList.add("dn");
     setTimeout(()=>{cur.classList.remove("dn");if(also)also.classList.remove("dn");},220);
   }
@@ -28324,10 +28393,16 @@ const STORY=(()=>{
   /* ---- the lens ----
      `high` is the field the CARD shows from top to bottom, `wide` the narrowest
      card it still fits in: the canvas is the whole window, the card a part of it. */
-  function frame(pos,look,high,wide,light){
+  function frame(pos,look,high,wide,light,aside){
     const LENS=SHOTS.story,c=card.getBoundingClientRect(),d=Math.hypot(look[0]-pos[0],look[1]-pos[1],look[2]-pos[2]);
     LENS.pos=pos;LENS.look=look;LENS.focus=d;
+    S.last=[pos,look,high,wide,light,aside];
     LENS.fov=Math.atan(Math.tan(high*Math.PI/360)*Math.max(1,wide/(c.width/c.height))*innerHeight/c.height)*360/Math.PI;
+    /* a phone on its side has the words on the left: the lens turns that way, and what it films lands on the right */
+    if(low()){
+      const a=Math.atan(Math.tan(LENS.fov*Math.PI/360)*c.width/c.height*2*(aside===undefined?.2:aside)),x=look[0]-pos[0],z=look[2]-pos[2];
+      LENS.look=[pos[0]+x*Math.cos(a)+z*Math.sin(a),look[1],pos[2]-x*Math.sin(a)+z*Math.cos(a)];
+    }
     S.follow=false;S.cut=true;S.light=light||0;
   }
   function direct(dt){
@@ -28339,8 +28414,8 @@ const STORY=(()=>{
   /* ---- THE THREE ---- */
   const first=t=>t.split(/(?<=[.?!])\s+/);
   const LIST=[
-    {key:"walk",len:TOUCH?9.4:11.2,title:"Walk around",
-     text:TOUCH?"Tap the floor and you walk there. Drag a finger to look around the café."
+    {key:"walk",len:TOUCH?10.4:11.2,title:TOUCH?"Tap to walk":"Walk around",
+     text:TOUCH?"Tap the floor to walk there. Slide one finger to look around, spread two to zoom in."
                :"Use the arrow keys, or click the floor. Hold and drag to look around the café.",
      set(){
        stand(GUEST_SPAWN[0],GUEST_SPAWN[1],Math.atan2(GUEST_SEAT.x-GUEST_SPAWN[0],GUEST_SEAT.z-GUEST_SPAWN[1]));
@@ -28350,49 +28425,56 @@ const STORY=(()=>{
      },
      cues:TOUCH?[
        [.5,()=>hand(part(.8,.72))],[.7,()=>hand(at(_a.set(1.2,0,.8)),650)],
-       [1.5,()=>{tap();walkTo(1.2,.8);}],[1.9,()=>hand(part(.66,.6),900)],
-       [4.3,()=>hand(at(_a.set(-.2,0,1)),650)],[5.1,()=>{tap();walkTo(-.2,1);}],[5.6,()=>hand(part(.72,.52),700)],
-       [6.9,()=>{cur.classList.add("dn");S.drag=[part(.72,.52)[0],1.5];hand(part(.24,.52),1500);}],[8.5,()=>{cur.classList.remove("dn");S.drag=null;}]
+       [1.5,()=>{tap();walkTo(1.2,.8);}],[2.7,()=>{name();hand(part(.76,.5),800);}],
+       [4.4,()=>{name(DRAG);cur.classList.add("dn","sl");S.drag=[part(.76,.5)[0],1.6];hand(part(.24,.5),1600);}],[6.1,()=>{name();cur.classList.remove("dn","sl");S.drag=null;}],[6.4,()=>off(cur)],
+       [6.9,()=>two.classList.add("on")],[7.5,()=>{two.classList.add("far");S.zoom=-.85;}],[8.9,()=>{S.zoom=0;}],[9.3,()=>off(two)]
      ]:[
        [.3,()=>keys.classList.add("on")],[.8,()=>key("ArrowUp",1)],[2.4,()=>key("ArrowLeft",1)],[3.5,()=>key("ArrowUp",0)],[3.9,()=>key("ArrowLeft",0)],
        [4.4,()=>{off(keys);hand(part(.82,.7));}],[4.7,()=>hand(at(_a.set(-.4,0,1.6)),700)],
-       [5.6,()=>{tap();walkTo(-.4,1.6);}],[6.2,()=>hand(part(.74,.5),700)],
-       [8.2,()=>{cur.classList.add("dn");S.drag=[part(.74,.5)[0],1.6];hand(part(.24,.5),1600);}],[9.9,()=>{cur.classList.remove("dn");S.drag=null;}]
+       [5.6,()=>{tap();walkTo(-.4,1.6);}],[6.6,()=>{name();hand(part(.74,.5),700);}],
+       [8.2,()=>{name(DRAG);cur.classList.add("dn");S.drag=[part(.74,.5)[0],1.6];hand(part(.24,.5),1600);}],[9.9,()=>{name();cur.classList.remove("dn");S.drag=null;}]
      ]},
     {key:"open",len:9.5,title:"Open what you like",
      text:"A gold dot marks what opens: my jobs, my diplomas, my projects. Walk up to it and "+(TOUCH?"tap":"click")+" it.",
      set(){
        this.it=READABLES.find(r=>r.key==="nagelmackers")||READABLES.find(r=>r.card);
        stand(1.8,1.6,.1);S.dots=true;
-       frame([1.1,1.5,.15],[1.62,1.5,3.79],46,.5);
+       if(flat())frame([1.02,1.5,.55],[1.16,low()?1.5:1.42,3.79],low()?52:42,1.3);else frame([1.1,1.5,.15],[1.62,1.5,3.79],46,.5);
      },
      cues:[
        [.3,()=>walkTo(1.74,2.5)],[1.5,()=>hand(part(.84,.66))],
        [1.7,s=>{const p=_a.set(-.02,.27,0);s.it.mesh.localToWorld(p);const q=at(p);bubble("<b>"+(TOUCH?"Tap":"Click")+"</b> · My job today",false,[Math.max(108,Math.min(card.clientWidth-108,q[0])),q[1]-6]);}],
        [2.1,s=>{const p=_a.set(-.05,0,0);s.it.mesh.localToWorld(p);hand(at(p),800);}],
-       [3.2,()=>tap()],[3.4,s=>{sheet(s.it);off(pill);}],[4.1,()=>off(cur)]
+       [3.2,()=>{tap();name();}],[3.4,s=>{sheet(s.it);off(pill);}],[4.1,()=>off(cur)]
      ]},
     {key:"talk",len:12.6,title:"Ask me anything",still:t=>t<4,          /* the still picture is the choice: the three questions, and the hand on one */
-     text:(RM?"Sit down":"Press “Talk to Simon”, sit down")+" and pick a question. I answer out loud, always with subtitles.",
+     text:(RM?"Sit down and pick a question.":TOUCH?"Tap “Talk to Simon”, then tap a question.":"Click “Talk to Simon”, sit down and pick a question.")+" I answer out loud, always with subtitles.",
      set(){
        stand(1.9,1.6,-2.2);guest.rig.root.visible=guest.blob.visible=false;
-       showSeatMarker(true);seatMarker.userData.want=markerA=.55;seatMarker.userData.label.visible=false;      /* the ring and the arrow; the sign would be cut by the card */
-       frame([.05,1.55,3.3],[-.4,1.06,-.4],44,.5);
+       showSeatMarker(true);seatMarker.userData.want=markerA=.55;seatMarker.userData.label.visible=false;      /* the ring and the arrow; the sign would sit under the bars at the top */
+       if(flat())frame([.55,1.5,3.1],[-.2,1.06,-.7],44,1.3);else frame([.05,1.55,3.3],[-.4,1.06,-.4],44,.5);
      },
      cues:[
-       [.3,()=>bubble("☕ Talk to Simon",true,flat()?part(.74,.88):part(.5,.6))],[.8,()=>hand(part(.86,.7))],[1.0,()=>hand(mid(pill),700)],
+       [.3,()=>bubble("☕ Talk to Simon",true,low()?part(.74,.88):flat()?part(.5,.76):part(.5,.6))],[.8,()=>hand(part(.86,.7))],[1.0,()=>hand(mid(pill),700)],
        [1.9,()=>tap(pill)],
-       [2.3,()=>{off(pill);veil.classList.add("on");showSeatMarker(false);markerA=0;seat();guest.rig.root.visible=guest.blob.visible=true;hand(part(.86,.7));table("both");}],
+       [2.3,()=>{name();off(pill);veil.classList.add("on");showSeatMarker(false);markerA=0;seat();guest.rig.root.visible=guest.blob.visible=true;hand(part(.86,.7));table("both");}],
        [2.45,()=>veil.classList.remove("on")],
        [2.7,()=>{ask.innerHTML="<em>What would you like to know?</em>"+["experience","education","skills"].map(k=>"<span>"+SCENES[k][0].text+"</span>").join("");ask.classList.add("on");}],
-       [3.3,()=>hand(mid(ask.children[1]),700)],[4.3,()=>tap(ask.children[1])],[4.6,()=>off(ask,cur)],
+       [3.3,()=>hand(mid(ask.children[1],.8),700)],[4.3,()=>tap(ask.children[1])],[4.6,()=>off(ask,cur)],
        [4.75,()=>{table("v");speaks("v",SCENES.experience[0].text,2.3,SCENES.experience[0].mood);}],
        [7.4,()=>{table("s");speaks("s",first(SCENES.experience[1].text)[0],2.9,["warm"]);}],
        [10.2,()=>speaks("s",first(SCENES.experience[1].text)[1],2.0,["professional"])]
      ]}
   ];
   const _a=new THREE.Vector3();
+  /* a wide card gets the shots of the real exchange, both of them in the picture;
+     an upright one gets the visitor's shoulder, then one face at a time */
   function table(who){
+    if(flat()){
+      const n=who==="both"?"duo":SCENES.experience[who==="v"?0:1].cam,w=SHOTS[n];
+      frame(w.pos.slice(),w.look.slice(),w.lens+(who==="both"?4:2),w.fit,n==="soloV"?.055:n==="duo"||n==="overS"?.08:0,n==="duo"?.06:.16);
+      return;
+    }
     const q=SHOTS[who==="v"?"soloV":"soloS"];
     if(who==="both")frame([-.62,1.5,2.05],[-.16,.96,-.7],42,.5);        /* over the visitor's shoulder: two faces side by side do not fit a card */
     else frame(q.pos.slice(),[q.look[0],q.look[1]-(who==="v"?.03:.06),q.look[2]],34,.62,who==="v"?.055:0);
@@ -28406,7 +28488,7 @@ const STORY=(()=>{
 
   /* ---- the card ---- */
   function clear(){
-    off(keys,pill,ask,say,cur,pap);[...keys.children].forEach(b=>b.classList.remove("dn"));
+    name();off(keys,pill,ask,say,cur,pap,two);cur.classList.remove("sl");two.classList.remove("far");S.zoom=0;[...keys.children].forEach(b=>b.classList.remove("dn"));
     guestKeys.clear();S.drag=null;S.dots=false;S.light=0;S.follow=false;
     guest.moveTo=null;guest.murT=0;
     showSeatMarker(false);markerA=0;seatMarker.userData.label.visible=true;walkPingA=0;
@@ -28446,7 +28528,7 @@ const STORY=(()=>{
     guest.active=true;guest.vPauseT=0;guest.walkK=0;guest.walkPhase=0;guest.speed=1.20;
     document.body.classList.add("storying");
     clearTimeout(howtoHideT);$("howto").style.display="none";
-    el.hidden=false;el.classList.remove("hide");
+    el.hidden=false;el.classList.remove("hide");was=flat();
     go(0);
     el.focus({preventScroll:true});
   }
@@ -28488,6 +28570,7 @@ const STORY=(()=>{
       S.t+=d;
       while(S.n<s.cues.length&&S.t>=s.cues[S.n][0])s.cues[S.n++][1](s);
       if(S.drag){CAM.yaw+=d*1.1/S.drag[1];CAM.idle=0;}            /* the room turns under the hand */
+      if(S.zoom){CAM.dist=Math.max(CAM.minDist,Math.min(CAM.maxDist,CAM.dist+d*S.zoom));CAM.idle=0;}      /* and comes to two fingers */
     }
     if(S.t>.14&&S.t<.5||RM)veil.classList.remove("on");
     mark();
@@ -28512,7 +28595,14 @@ const STORY=(()=>{
   $("stPrev").addEventListener("click",()=>go(S.i-1));
   $("stSkip").addEventListener("click",close);
   holdB.addEventListener("click",()=>hold(!S.held));
-  addEventListener("resize",()=>{S.redraw=2;});
+  /* a phone turned over: another card, other shots, the story starts again. A
+     window pulled by its corner: the same shot, fitted to what the card became */
+  let was=null;
+  addEventListener("resize",()=>{
+    S.redraw=2;if(!S.on)return;
+    if(was!==flat()){was=flat();go(S.i);}
+    else if(S.last&&!S.follow)frame(...S.last);
+  });
   addEventListener("keydown",e=>{
     if(!S.on||cvPanelOpen())return;
     const btn=e.target&&e.target.tagName==="BUTTON";
@@ -28540,7 +28630,7 @@ const STORY=(()=>{
    that opened on "arrows": the keys and the beacon under one word. */
 const HINT_LOOK='<i class="gdot"></i> marks what opens. Start with my jobs and my diplomas';
 const HINTS=TOUCH
-  ?{keys:"👆 Tap the floor to walk · drag to look around",
+  ?{keys:"👆 Tap the floor to walk · slide to look around",
     look:HINT_LOOK}
   :{keys:"<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or click the floor to walk · drag to look around",
     look:HINT_LOOK};

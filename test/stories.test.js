@@ -65,6 +65,7 @@ function room(opt) {
   };
   const mate = face(); g.castFace = () => mate; g.mate = mate;
   E.boot = opt.boot || null; g.document.getElementById = (id) => (id === 'boot' ? E.boot : (E[id] = E[id] || el()));
+  E.stCur = el(); Object.defineProperty(E.stCur, 'lastElementChild', { get: () => (E.tip = E.tip || el()) });
   E.stKeys = el(); E.stKeys.children = ['ArrowUp', 'ArrowLeft'].map(() => el());
   const ctx = vm.createContext(g); vm.runInContext(src, ctx);
   g.run = (s) => { for (let t = 0; t < s; t += 1 / 60) { if (g.STORY.on && !g.STORY.frozen()) g.STORY.tick(1 / 60); g.STORY.direct && g.STORY.on && g.STORY.direct(1 / 60); } };
@@ -92,6 +93,13 @@ for (const touch of [false, true]) {
   }
   assert(touch ? /Tap the floor/.test(L[0].text) && !/arrow|click/i.test(L[0].text) : /arrow keys/.test(L[0].text) && !/tap/i.test(L[0].text));
   assert(new RegExp(touch ? 'tap it' : 'click it').test(L[1].text));
+  /* a finger is not a mouse: no word of one in the stories of the other, and two fingers only where there are fingers */
+  assert(!L.some((s) => (touch ? /click|arrow|\bkeys?\b|hold and drag/i : /\btap\b|finger|slide/i).test(s.title + ' ' + s.text)), 'the words of the other machine');
+  assert.strictEqual(/one finger.*two/.test(L[0].text), touch);
+  const g = room({ touch }); let names = new Set(), near = 0; g.STORY.open();
+  for (let t = 0; t < L[0].len - .1; t += 1 / 60) { g.run(1 / 60); if (g.E.tip.classList.contains('on')) names.add(g.E.tip.textContent); if (g.STORY.S.zoom) near = 1; }
+  assert.strictEqual([...names].sort().join(), touch ? 'Slide,Tap' : 'Click,Hold and drag', 'the gesture is named'); assert.strictEqual(!!near, touch, 'the zoom of two fingers');
+  g.STORY.go(1); assert(!g.STORY.S.zoom && !g.E.stPinch.classList.contains('on') && !g.E.tip.classList.contains('on'), 'a gesture stayed on the next story');
 }
 
 /* 2 */
@@ -166,5 +174,10 @@ has('if(STORY.on)return;                        /* the visitor of a story', 'the
 has('||cafeClosed||STORY.on)return false;', 'the nudge and the drag: lookActive');
 has('if(STORY.on)STORY.leave();\n  entering=true;', 'going in from under a story');
 has('if(STORY.on)STORY.leave();\n  if(entered||entering)return;', 'closing time');
+
+/* 8. Around the card there is nothing to see (Simon, 2026-12-26): the dark is solid, and the card takes the window */
+const dark = /\.stdark\{[^}]*\}/.exec(html)[0];
+assert(/0 0 0 200vmax #[0-9a-f]{6};/.test(dark), 'the room shows through around the card');
+assert(!/\.stcard\{[^}]*aspect-ratio/.test(html) && /--cw:min\(94vw,/.test(html), 'the card is narrow again');
 
 console.log('stories.test.js OK');

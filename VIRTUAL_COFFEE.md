@@ -37,6 +37,11 @@ on touche à droite pour la suivante, à gauche pour la précédente, on laisse 
 doigt pour arrêter ; « Next », « Back », pause et « Skip » disent la même chose,
 et les flèches, Espace et Échap aussi. Ce ne sont pas des vidéos : la carte est
 une fenêtre sur le vrai café, avec le visiteur qui entrera ensuite. Sans son.
+Sur ordinateur, le cadre prend presque toute la fenêtre et on ne voit rien
+autour (Simon, le même jour : « élargis l'écran de démo ») ; sur téléphone, il
+prend tout l'écran. **Un téléphone a ses propres consignes** : toucher le sol
+pour marcher, glisser un doigt pour regarder, en écarter deux pour zoomer. Le
+geste montré porte son nom (« Tap », « Slide » ; « Click », « Hold and drag »).
 Elles mènent à la carte d'accueil, dont « How the café works » les rejoue. Qui
 revient ne les revoit pas d'office. En mouvement réduit : une seule image fixe,
 les questions, parce qu'on y est assis dès l'entrée.

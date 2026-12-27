@@ -81,8 +81,10 @@ barista comes over, says they're closing, and the room empties around you.
 On a first visit, once the wake-up screen is gone, the café shows what can be
 done in it: walk, open what carries a gold dot, ask Simon. They play by
 themselves; tap right or left, hold to pause, `←` `→` `Space` `Esc`, or the
-buttons. Nothing is recorded: the card is a transparent window on the running
-room (`STORY`, "THE STORIES" in `index.html`), the visitor in it is the one who
+buttons. A touch screen gets its own gestures and its own words (tap, slide one
+finger, spread two), a computer the keys and the mouse. The card takes nearly
+the whole window and what is around it is solid dark. Nothing is recorded: the
+card is a transparent window on the running room (`STORY`, "THE STORIES" in `index.html`), the visitor in it is the one who
 will walk in, and each story is a list of cues, `[second, what happens]`, plus a
 camera (`SHOTS.story`). They end on the welcome card, whose "How the café works"
 plays them again; in the room `?` is still the written list. Seen once, they are
