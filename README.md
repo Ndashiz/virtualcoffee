@@ -78,7 +78,7 @@ minutes of audio. The outro ends the visit. When Simon finishes that outro the
 barista comes over, says they're closing, and the room empties around you.
 
 **Three stories before the door** (2026-12-26: "like a story on Instagram").
-On a first visit, once the wake-up screen is gone, the café shows what can be
+At every arrival, once the wake-up screen is gone, the café shows what can be
 done in it: walk, open what carries a gold dot, ask Simon. They play by
 themselves; tap right or left, hold to pause, `←` `→` `Space` `Esc`, or the
 buttons. A touch screen gets its own gestures and its own words (tap, slide one
@@ -87,9 +87,10 @@ the whole window and what is around it is solid dark. Nothing is recorded: the
 card is a transparent window on the running room (`STORY`, "THE STORIES" in `index.html`), the visitor in it is the one who
 will walk in, and each story is a list of cues, `[second, what happens]`, plus a
 camera (`SHOTS.story`). They end on the welcome card, whose "How the café works"
-plays them again; in the room `?` is still the written list. Seen once, they are
-not shown again (`localStorage["vc:stories"]`; remove it to get them back, or
-call `STORY.open()` from the scene). Reduced motion gets one still picture.
+plays them again; in the room `?` is still the written list. They were for the
+first visit only until 2026-12-27; now whoever comes back gets them too, and
+"Skip" is one press. Not on a page reloaded in the middle of the conversation,
+which goes back to the chair, nor under a hand already on a button. Reduced motion gets one still picture.
 `node test/stories.test.js` leaves each story at every cue and checks that
 nothing of it stays in the room.
 
