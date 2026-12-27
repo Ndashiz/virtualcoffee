@@ -10359,7 +10359,7 @@ function clothFree(m,ap){
   return m.free=o;
 }
 function fitApron(pos,parts,si,sw,lod){
-  const NA=72,DY=.012,Y0=.5,NY=42,BI={},fat=parts.some(q=>q.kind==="sweater")?.006:0;      /* the bib was cut over a tee */
+  const NA=72,DY=.012,Y0=.5,NY=42,BI={},fat=parts.some(q=>q.kind==="sweater")?.006:0;      /* the bib was cut over a tee; and she walks the room in it now: a little more at the hem, or a thigh comes through */
   REAL.hdr.bones.forEach((n,i)=>{BI[n]=i;});
   let R=new Float32Array(NA*NY),vv=0;
   const polar=v=>[(Math.atan2(pos[v*3],pos[v*3+2]-.02)/Math.PI*.5+.5)*NA,(pos[v*3+1]-Y0)/DY,Math.hypot(pos[v*3],pos[v*3+2]-.02)];
@@ -10387,7 +10387,7 @@ function fitApron(pos,parts,si,sw,lod){
   for(const p of parts){
     const cnt=p.m.pos.length/3;
     if(p.kind==="apron"||p.kind==="band")for(let i=0;i<cnt;i++){
-      const v=vv+i,q=polar(v),need=at(q[0],q[1])+(q[1]>36?.002:APRON_GAP+fat)+(p.kind==="band"?(lod?.008:.004):0)+(lod?.006:0);
+      const v=vv+i,q=polar(v),need=at(q[0],q[1])+(q[1]>36?.002:APRON_GAP+fat+(fat?.009*smooth01(17,10,q[1]):0))+(p.kind==="band"?(lod?.008:.004):0)+(lod?.006:0);
       if(q[2]<need&&q[2]>.01){const k=need/q[2];pos[v*3]*=k;pos[v*3+2]=.02+(pos[v*3+2]-.02)*k;}
     }
     vv+=cnt;
@@ -19626,7 +19626,7 @@ const grinder=new THREE.Group();
 }
 const serveCup=new THREE.Mesh(CARRY_CUP,CARRY_MAT);
 serveCup.castShadow=true;serveCup.position.set(1.605,1.253,-3.3);scene.add(serveCup);
-const BAR={GRIND:0,TAMP:1,PULL:2,SERVE:3,IDLE:4};
+const BAR={GRIND:0,TAMP:1,PULL:2,SERVE:3,IDLE:4,ROUND:5};   /* ROUND: she is out with a tray (tickService) */
 
 /* Laptop worker on a counter stool, machine side — "someone actually
    working", and the barista's serve slides the cup right to him. Bar
@@ -20195,11 +20195,18 @@ function sitterSeat(a,s){
   a.pos.set(s.pos[0],0,s.pos[1]);a.yaw=s.yaw;a.rootY=seatPelvisY(a.rig)-.855*a.rig.root.scale.y;
   a.walkK=0;a.seK=1;a.feet=null;       /* nothing left of the walk: it pushed the feet through the floor */
 }
-/* ---------------- THE WAITER ----------------
+/* ---------------- THE ROUND ----------------
    The room had a barista who made coffee and customers who sat down, and
    nothing in between: cups appeared on the counter and were never carried
-   anywhere, tables were never cleared. He is the join. Sit at a window
-   table and a coffee arrives; leave, and someone comes for the cup.
+   anywhere, tables were never cleared. Sit at a window table and a coffee
+   arrives; leave, and someone comes for the cup.
+
+   IT IS FLORENCE WHO COMES (Simon, 2026-12-27: "et c'est aussi elle qui sert
+   le café"). A waiter did it until then; the notes below were measured on him
+   and are kept, the lanes and the stands being the same. She makes the coffee
+   first (tickBarista), then takes it out, and the waiter minds the till
+   (tickTill): somebody is behind the bar while she is in the room, and nobody
+   is left in the aisle, where two people cannot pass.
 
    He works the customer side, coming round the EAST end of the counter the
    way the barista's own closing route does — a straight line from the pass
@@ -20210,22 +20217,27 @@ function sitterSeat(a,s){
    so three states of the same object say everything, and nothing has to be
    created or destroyed while the café is running.
 
-   He is a normal agent, so separateAgents() keeps him out of the customers
-   and the courier keeps right of way over him. */
-/* HIS STATION IS BEHIND THE COUNTER, not out on the floor — and WEST of the
+   She is a normal agent, so separateAgents() keeps her out of the customers
+   and the courier keeps right of way over her. */
+/* THE STAFF STAND BEHIND THE COUNTER, not out on the floor — and WEST of the
    delivery corner, which is the whole point of these numbers.
-   The first placement put him at (3.48,-4.45), and that is 21 cm from
+   The first placement of the waiter put him at (3.48,-4.45), and that is 21 cm from
    ICE_CARRY's last waypoint. The courier sets the ice down at (3.12,-4.44)
    and leaves through (3.5,-4.24): the waiter's post was standing on both.
    The courier never yields — his route threads authored clearances — so his
    target sat inside a body that never moved, and he circled it. Measured
-   against every point of all four ICE_* paths, the station is now .92 m
+   against every point of all four ICE_* paths, a station at 2.20 was .92 m
    clear and the collection point 1.42, while the barista at (.42,-4.30) is
    1.79 and 1.28 away. The corridor is only .27 m wide this far west and he
    stands half inside the marble, exactly as she already does — the camera
    grazes the counter top at under two degrees and neither of them has ever
    been seen doing it. */
-const WAITER_HOME=[2.20,-4.40];
+const BARISTA_HOME=[.42,-4.3];          /* her post, since the first day */
+/* THE TILL, and west of her on purpose: at (2.20,-4.40) he stood between her
+   and the way out. The sign on the stone says "commandez ici". Eighteen centimetres
+   east of the tablet: straight behind it he looked over Simon's shoulder in the
+   close-up (soloS), a second head beside his; here every shot has wall between them. */
+const WAITER_HOME=[-.92,-4.34],TILL_AT=[-1.11,1.43,-3.72];
 /* BEHIND THE COUNTER, where the cups come from and where they go. Simon's
    rule, and it is the right one: a customer should never watch a waiter
    collect a coffee or dump a dirty cup — those two moments belong off the
@@ -20250,13 +20262,15 @@ const WAITER_LANE=[[2.90,-1.60],[3.15,-0.20],[3.10,1.05]];
 const waiter=makeAgent("waiter","waiter",
   {shirt:0x151517,pants:0x101012,skin:0xdcae86,hair:0x1c1712,eye:0x24150c});
 waiter.pos.set(WAITER_HOME[0],0,WAITER_HOME[1]);
-waiter.yaw=.35;waiter.active=false;waiter.st="home";waiter.stT=6;
-waiter.job=null;waiter.leg=0;waiter.plan=null;waiter.phase=0;
+waiter.yaw=.25;waiter.active=false;waiter.stT=6;
 { /* a short apron, the same cut the barista wears */
   const ap=new THREE.Mesh(new THREE.BoxGeometry(.30,.34,.055),
     stdMat(0x1d232a,.92,0,.25));
   ap.position.set(0,-.16,.11);ap.userData.acc="apron";waiter.rig.J.chest.add(ap);
-  /* THE TRAY, and he never puts it down. It is NOT a child of the hand:
+}
+barista.st="home";barista.stT=0;barista.job=null;barista.leg=0;barista.plan=null;barista.phase=0;
+{
+  /* THE TRAY, and it is never put down on the way. It is NOT a child of the hand:
      parented to the wrist it inherits every rotation in the arm chain, so
      it tips with the forearm and a tray carrying a coffee turns into a
      blade held edge-on — which is precisely how the first version looked.
@@ -20265,12 +20279,12 @@ waiter.job=null;waiter.leg=0;waiter.plan=null;waiter.phase=0;
      and the cup standing on it stays put. */
   const tray=new THREE.Mesh(new THREE.BoxGeometry(.30,.014,.22),
     stdMat(0x3a2a1c,.55,.1,.6));
-  /* AND HE DOES NOT START WITH IT. The tray belongs to the round, not to
-     the man: he picks it up when he goes for the order and puts it back
-     when he is done. A tray permanently welded to his hand made every idle
+  /* AND SHE DOES NOT START WITH IT. The tray belongs to the round, not to
+     her: she picks it up when she goes for the order and puts it back
+     when she is done. A tray permanently welded to his hand made every idle
      moment look like an interrupted delivery. */
   tray.castShadow=true;tray.visible=false;scene.add(tray);
-  waiter.tray=tray;
+  barista.tray=tray;
 }
 /* One cup per table. A cup is only ever in three places — out of sight in
    the back, riding the tray, or standing on a table — so three states of
@@ -20298,7 +20312,7 @@ function seatTaken(i){
 }
 /* what wants doing, in priority order: a seated customer with no coffee
    first, an abandoned cup second, nothing third */
-function waiterJob(){
+function serviceJob(){
   for(let i=0;i<2;i++){
     const seat=seatTaken(i);
     if(seat>=0&&tableCups[i].userData.where==="back"&&seatOpen(SIT_SEATS[seat]))
@@ -20312,19 +20326,50 @@ function waiterJob(){
 /* Called from trayLayer, which runs every frame whatever state he is in —
    not from the tick, which only visits two of them. A cup that follows the
    tray in some states and not others is a cup that teleports. */
-function waiterCarry(a){
+function serviceCarry(a){
   /* a carried cup stands ON THE TRAY, not beside it. The drinker's cup
      rides his wrist because he is drinking from it; this one is being
      ferried, and the whole point of giving him a tray was that the coffee
      travels on something. */
   const c=a.job&&tableCups[a.job.t];
   if(!c||c.userData.where!=="held"||!a.tray)return;
-  c.position.copy(a.tray.position);
-  c.position.y+=.042;
+  if(a.sv&&a.sv.c===c)serveAt(a,c.position);       /* between the tray and the table, in her hand */
+  else{c.position.copy(a.tray.position);c.position.y+=.042;}
+}
+/* SETTING IT DOWN, now that it is Florence and she is looked at from two metres.
+   The cup used to be on the tray one frame and on the table the next, with the tray
+   under the customer's nose. She takes it off the tray, the tray goes out to the
+   other side, and the cup travels in her fingers (HOLD_SERVE); she serves with the
+   hand that is on the customer's side. Clearing is the same, backwards.
+   a.sv: S the hand, c the cup, B its place on the table, u from the tray (0) to
+   there (1), hold the fingers are on it, aside the tray is out of the way. */
+function serveAt(a,out){
+  const s=a.sv,T=a.tray.position;out.set(T.x,T.y+.042,T.z).lerp(s.B,s.u);
+  out.y+=(T.y+.042-s.B.y)*s.u*(1-s.u)+.06*Math.sin(Math.PI*s.u);return out;      /* up and over the edge of the tray, then down */
+}
+function setCupDown(a,give,then){
+  const j=a.job,q=SEAT_SERVE[j.seat],p0=SIT_SEATS[j.seat].pos,D=2.7,
+    right=Math.cos(a.yaw)*(p0[0]-a.pos.x)-Math.sin(a.yaw)*(p0[1]-a.pos.z)>0,
+    s=a.sv={S:right?"R":"L",c:tableCups[j.t],B:new THREE.Vector3(q.cup[0],q.cup[1],q.cup[2]),u:give?0:1,hold:false,aside:!give};
+  a.trayHand=right?"L":"R";a.gazeLock={pos:q.cup};let did=false;
+  playShot(a,D,(k,buf)=>{
+    const t=k*D;let p;
+    if(give){
+      s.hold=t<1.95;s.aside=t>.75&&t<2.05;s.u=easeInOut(clamp2(0,1,(t-.70)/.95));
+      p=smooth01(.65,1.5,t)*(1-smooth01(1.85,2.6,t));if(t>=1.7&&!did){did=true;then();}
+    }else{
+      s.hold=t>.10&&t<2.2;s.aside=t<1.35;s.u=1-easeInOut(clamp2(0,1,(t-1.15)/.95));
+      p=smooth01(.10,.95,t)*(1-smooth01(1.15,1.95,t));if(t>=1.05&&!did){did=true;then();}
+    }
+    a.dip=-.15*p;
+    addPose(buf,{chest:{x:.40*p},spine:{x:.24*p},neck:{x:-.06*p},
+      hipL:{x:-.37*p},hipR:{x:-.37*p},kneeL:{x:.43*p},kneeR:{x:.43*p}},1);
+    if(k>=1){a.dip=0;a.sv=null;}
+  });
 }
 /* reach out, then straighten: one gesture serves putting a cup down and
    picking one up, because from across the room they are the same move */
-function waiterReach(a,then){
+function serviceReach(a,then){
   /* 1.25 s, not 1.9. Setting a cup down is a quick move, and the first
      version held the pose long enough that Simon read it as the waiter
      being stuck — which is a fair reading of a man standing motionless
@@ -20351,7 +20396,7 @@ function waiterReach(a,then){
    are the same three moves in the opposite order, and two hand-written
    state machines that mirror each other drift apart the first time one of
    them is touched. */
-function waiterPlan(j){
+function servicePlan(j){
   const toTable=BACK_OUT.concat(WAITER_LANE,[SEAT_SERVE[j.seat].stand]);
   const toBack =WAITER_LANE.slice().reverse().concat(BACK_IN,[WAITER_BACK]);
   /* Both rounds begin the same way and for the same reason: he walks to the
@@ -20363,14 +20408,14 @@ function waiterPlan(j){
     {legs:[WAITER_BACK], act:"take", face:"back"},   /* tray AND cup */
     {legs:toTable,       act:"give", face:"cup"},
     {legs:toBack,        act:"stow", face:"back"},
-    {legs:[WAITER_HOME], act:null,   face:"idle"}];
+    {legs:[BARISTA_HOME],act:null,   face:"idle"}];
   return [
     {legs:[WAITER_BACK], act:"tray", face:"back"},   /* the tray alone */
     {legs:toTable,       act:"take", face:"cup"},
     {legs:toBack,        act:"stow", face:"back"},
-    {legs:[WAITER_HOME], act:null,   face:"idle"}];
+    {legs:[BARISTA_HOME],act:null,   face:"idle"}];
 }
-function waiterAct(a,what){
+function serviceAct(a,what){
   const j=a.job,c=tableCups[j.t];
   if(what==="tray"){
     a.tray.visible=true;
@@ -20380,41 +20425,46 @@ function waiterAct(a,what){
     const sv=SEAT_SERVE[j.seat];
     c.userData.where="table";c.userData.seat=j.seat;
     c.position.set(sv.cup[0],sv.cup[1],sv.cup[2]);
+    /* a coffee is drunk before anybody leaves; and she looks at who it is for */
+    const s=sitters.find(s=>s.seat===SIT_SEATS[j.seat]&&s.st==="sat");
+    if(s){s.stT=Math.max(s.stT,25);a.gazeLock={obj:s.rig.J.head};if(a.face&&a.near)a.face.react("beaming",2.4);const f=s.face;if(f&&s.near)f.react("warm",2);}
   }else if(what==="stow"){
     if(c.userData.where==="held")cupToBack(c,j.t);
     a.tray.visible=false;
   }
 }
-function tickWaiter(a,dtT){
-  if(RM)return;                    /* reduced motion: he stays put */
-  /* Closing time: he abandons the round rather than freezing mid-room with
-     a coffee in the air. Anything in his hands goes back out of sight and
-     he walks to his station — staff stay when the customers leave, and a
-     waiter caught halfway to a table for the rest of the evening is the
-     kind of detail that says "the simulation stopped". */
-  if(closing){
-    if(a.job){
-      const c=tableCups[a.job.t];
-      if(c.userData.where==="held")cupToBack(c,a.job.t);
-      if(a.tray)a.tray.visible=false;
-      a.job=null;a.plan=null;a.st="shutWalk";a.leg=0;a.active=true;
-      a.shots.length=0;a.dip=0;
-    }
-    if(a.st==="shutWalk"&&walkLeg(a,WAITER_HOME)){
-      a.active=false;a.walkTarget=null;a.yaw=Math.PI*.15;a.st="shut";
-    }
-    return;
-  }
+/* a round dropped where it stands, whatever it had got to: anything in her hands
+   goes back out of sight (closing time, startClosing) */
+function serviceDrop(a){
+  if(!a.job)return;
+  const c=tableCups[a.job.t];
+  if(c.userData.where==="held")cupToBack(c,a.job.t);
+  a.tray.visible=false;a.job=null;a.plan=null;a.st="home";a.leg=a.phase=0;a.shots.length=0;a.dip=0;a.gazeLock=a.sv=null;
+}
+/* she sets off, if there is anything of that kind to do: "serve" once the coffee
+   she has just made is in the cup, "clear" whenever her hands are free */
+function serviceStart(a,mode){
+  if(RM||closing)return false;
+  const j=serviceJob();if(!j||j.mode!==mode)return false;
+  a.job=j;a.plan=servicePlan(j);a.phase=a.leg=0;a.active=true;a.st="walk";a.gazeLock=null;
+  setMode(a,BAR.ROUND,1e9);return true;
+}
+/* THE TILL. He takes the orders: a look at the screen, a few taps on it, and the
+   room the rest of the time. */
+function tickTill(a,dtT){
+  if(RM||closing)return;
+  if(a.tillT>0&&(a.tillT-=dtT)<=0)a.gazeLock=null;
+  if((a.stT-=dtT)>0)return;
+  a.stT=jit(13,.4);a.tillT=3.4;a.gazeLock={pos:TILL_AT};
+  if(a.shots.length===0)playShot(a,2.6,(k,buf)=>{
+    const p=smooth01(0,.22,k)*(1-smooth01(.78,1,k)),tap=p*Math.pow(Math.abs(Math.sin(k*13)),3);
+    addPose(buf,{shoulderL:{x:-.92*p-.05*tap,z:.02*p},elbowL:{x:-.72*p+.14*tap},chest:{x:.07*p},neck:{x:.06*p}},1);
+  });
+}
+function tickService(a,dtT){
   a.stT-=dtT;
-  waiterWatchdog(a,dtT);
+  serviceWatchdog(a,dtT);
   switch(a.st){
-    case "home":{
-      if(a.stT>0)return;
-      const j=waiterJob();
-      if(!j){a.stT=2.5;return;}
-      a.job=j;a.plan=waiterPlan(j);a.phase=0;a.leg=0;a.active=true;a.st="walk";
-      return;
-    }
     case "walk":{
       /* on his way to a seat the interview has just shut: he turns round where
          he is, back along the points he came by (toBack is toTable reversed,
@@ -20432,16 +20482,17 @@ function tickWaiter(a,dtT){
       }else if(ph.face==="back")a.yaw=Math.PI;   /* to the back unit */
       else a.yaw=.35;                            /* at his post, facing the room */
       if(!ph.act){                                /* end of the round */
-        a.job=null;a.plan=null;a.st="home";a.stT=1.5;
+        a.job=null;a.plan=null;a.st="home";setMode(a,BAR.IDLE,jit(4,.4));
         return;
       }
       a.st="act";a.stT=1.35;
-      const what=ph.act;
-      waiterReach(a,function(){waiterAct(a,what);});
+      const what=ph.act,then=function(){serviceAct(a,what);};
+      if(ph.face==="cup"&&a.rig.fing){a.stT=what==="give"?3.1:2.8;setCupDown(a,what==="give",then);}
+      else serviceReach(a,then);
       return;
     }
     case "act":
-      if(a.stT<=0){a.phase++;a.leg=0;a.active=true;a.st="walk";}
+      if(a.stT<=0){a.phase++;a.leg=0;a.active=true;a.st="walk";a.gazeLock=null;}
       return;
   }
 }
@@ -20452,18 +20503,20 @@ function tickWaiter(a,dtT){
    seconds, the round is abandoned: whatever he is holding goes back out of
    sight and he walks to his post. A café that quietly recovers beats one
    that needs a reload. */
-const WAITER_WD=12;
-function waiterWatchdog(a,dtT){
+const SERVICE_WD=12;
+function serviceWatchdog(a,dtT){
   const k=a.st+"/"+a.phase+"/"+a.leg;
   if(k!==a.wdKey){a.wdKey=k;a.wdT=0;return;}
-  if(a.st==="home"||!a.job)return;             /* idling is not stalling */
-  if((a.wdT=(a.wdT||0)+dtT)<WAITER_WD)return;
+  if(!a.job)return;                            /* already on her way home */
+  if((a.wdT=(a.wdT||0)+dtT)<SERVICE_WD)return;
   const c=tableCups[a.job.t];
   if(c.userData.where==="held")cupToBack(c,a.job.t);
   if(a.tray)a.tray.visible=false;
-  a.shots.length=0;a.dip=0;a.job=null;a.plan=null;
+  /* from the floor, home is round the end of the counter, not through it */
+  const back=a.pos.z>-3.1?BACK_IN:[];
+  a.shots.length=0;a.dip=0;a.job=null;a.gazeLock=a.sv=null;
   a.leg=0;a.phase=0;a.active=true;a.st="walk";
-  a.plan=[{legs:[WAITER_HOME],act:null,face:"idle"}];
+  a.plan=[{legs:back.concat([BARISTA_HOME]),act:null,face:"idle"}];
   a.wdT=0;
 }
 /* true the frame he arrives — the same .2 m acceptance the customers use,
@@ -20535,6 +20588,8 @@ function tickSitter(a,dtT){
     }
     case "sat":
       if(a.stT>0)return;
+      /* nobody gets up as their coffee arrives */
+      if(barista.job&&barista.job.mode==="serve"&&barista.phase<2&&SIT_SEATS[barista.job.seat]===a.seat){a.stT=2;return;}
       if(!a.sitUp&&!seatOpen(a.seat)){a.stT=2;return;}          /* he stays, out of the frame, until the visitor gets up */
       if(a.rig.real&&!RM&&a.stT>-1.2){a.sitUp=true;return;}      /* gets up first (seatLayer) */
       a.sitUp=false;a.sitIn=1;
@@ -20829,7 +20884,7 @@ function tickCourier(a,dtT){
         shotDrop(a);
         /* the barista clocks the delivery — a room where nobody notices
            a man carrying twenty kilos through it is a dead room */
-        if(!closing&&!barista.scripted&&!barista.leaving){
+        if(!closing&&!barista.scripted&&!barista.leaving&&barista.st==="home"){
           barista.gazeLock={obj:a.rig.J.head};barista.blinkQueue=true;
         }
         courierSt(a,"drop",1.8);
@@ -21714,6 +21769,7 @@ function tickStand(a,dtT){
   }
 }
 function tickBarista(a,dtT){
+  if(a.st!=="home"){a.onModeEnter=false;tickService(a,dtT);return;}
   if(a.onModeEnter&&a.mode===BAR.GRIND&&a.modeDur===0)setMode(a,BAR.GRIND,jit(4.5,.2));
   /* Captured and cleared HERE, at the top, and that is the whole bug.
      setMode() raises onModeEnter, but every setMode in this function is
@@ -21762,6 +21818,8 @@ function tickBarista(a,dtT){
           });
         }
       }
+      /* this one is for a table: she takes it there herself */
+      if((done||a.modeT>8)&&serviceStart(a,"serve"))break;
       if(done)setMode(a,BAR.SERVE,jit(3.2,.2));
       break;
     case BAR.SERVE:
@@ -21790,7 +21848,8 @@ function tickBarista(a,dtT){
             addPose(buf,{chest:{y:.4*p},shoulderL:{x:-.8*p},elbowL:{x:-.6*p}},1);
           });
       }
-      if(done)setMode(a,BAR.GRIND,jit(4.5,.2));
+      if(a.modeT>1.2&&serviceStart(a,"clear"))break;
+      if(done||a.modeT>1.2&&(serviceJob()||{}).mode==="serve")setMode(a,BAR.GRIND,jit(4.5,.2));   /* somebody has sat down: no dawdling */
       break;
   }
 }
@@ -22655,7 +22714,7 @@ function hopLayer(a,buf,dt){
    its arms — blending against the swing would only halve it. */
 const _tw=new THREE.Vector3(),_tw2=new THREE.Vector3();
 function trayLayer(a,buf){
-  if(a.kind!=="waiter"||!a.tray||!a.tray.visible)return;
+  if(!a.tray||!a.tray.visible)return;
   /* BOTH HANDS, UNDERNEATH. A tray is carried on the flat of two hands, not
      pinched at a corner — one-handed it read as a clipboard. These angles
      are swept against the rig rather than reasoned: they put the wrists
@@ -22681,21 +22740,20 @@ function trayLayer(a,buf){
      it instead of lurching after the arm that walked away. */
   if(!a.rig.fing)trayPlace(a,two);
 }
-function trayPlace(a,two){
-  gripPoint(a.rig,"L",_tw);
-  if(two){
-    gripPoint(a.rig,"R",_tw2);
-    a.tray.position.lerpVectors(_tw,_tw2,.5);
-    a.tray.position.y+=a.rig.fing?.033:.035;
-    if(!a.trayOff)a.trayOff=new THREE.Vector3();
-    a.trayOff.copy(a.tray.position).sub(_tw);
-  }else if(a.trayOff){
-    a.tray.position.copy(_tw).add(a.trayOff);
-  }else{
-    a.tray.position.copy(_tw);a.tray.position.y+=.035;
-  }
+function trayPlace(a,two,dt){
+  const S=a.trayHand||"L",O=S==="L"?"R":"L";
+  gripPoint(a.rig,S,_tw);
+  /* on two hands it lies between them, on one over that palm; and it only goes
+     back between them once the other hand has come up under it */
+  const h=a.hands&&a.hands[O];
+  if(a.rig.fing)two=!!h&&h.spec===HOLDS.tray&&h.t>=.8&&h.k>.9;
+  a.trayW=damp(a.trayW===undefined?1:a.trayW,two?1:0,.13,dt||1/60);
+  gripPoint(a.rig,O,_tw2).sub(_tw).multiplyScalar(.5);
+  if(two||!a.trayOff)(a.trayOff||(a.trayOff=new THREE.Vector3())).copy(_tw2);
+  a.tray.position.copy(_tw).addScaledVector(a.trayOff,a.trayW);
+  a.tray.position.y+=a.rig.fing?.033-a.trayOff.y*a.trayW*(two?0:1):.035;
   a.tray.rotation.set(0,a.yaw,0);      /* level, always */
-  waiterCarry(a);                      /* and whatever is standing on it */
+  serviceCarry(a);                      /* and whatever is standing on it */
 }
 function typingLayer(a,buf,ac){
   if(!a.typing)return;
@@ -22789,6 +22847,7 @@ const HOLDS=(function(){
     holds:on({at:"chest",out:1,w:[.062,1.000,-.232],f:[-1,-.10,.10],n:[0,.1,1],p:[1,0,-.6]},C),
     pocket:on({at:"hip",still:1,out:1,w:[.148,.956,.030],f:[-.42,-1,.10],n:[-1,.36,-.1],p:[.75,.1,-.75]},[.09439,.855,.03083]),
     tray:{at:"root",w:[.095,1.245,.345],f:[.02,.0,1],n:[0,1,0],p:[.55,-1,-.35]},
+    trayOne:{at:"root",dur:.75,arc:0,w:[.30,1.17,.20],f:[.30,.0,1],n:[0,1,0],p:[.7,-1,-.35]},      /* out to the side, on one palm */
     chin:on({at:"head",w:[.046,1.402,.124],f:[-.30,1,-.02],n:[-.15,.1,-1],p:[.5,-1,.35]},H)
   };
 })();
@@ -22923,6 +22982,18 @@ const HOLD_CUP={arc:.06,fn:function(a,S,h){
   }
   gripFrom(h,h.t>=1?c.position:a.cupRest,g);
   h.P.copy(_cs).multiplyScalar(.75-.25*u).addScaledVector(_cf,-.35);h.P.y=-.8-.6*u;
+}};
+/* the cup she sets down (setCupDown): the hand is read off it, like the one above,
+   from the outside and a little from above */
+const HOLD_SERVE={dur:.6,arc:.03,fn:function(a,S,h){
+  const m=S==="R"?1:-1,s=a.sv;if(!s)return;
+  const y=a.yaw,q=.50,low=.38*s.u;_cf.set(Math.sin(y),0,Math.cos(y));_cs.set(Math.cos(y)*m,0,-Math.sin(y)*m);_cu.set(0,1,0);
+  h.F.copy(_cf).multiplyScalar(Math.cos(q)).addScaledVector(_cs,-Math.sin(q));
+  h.N.copy(_cs).multiplyScalar(-Math.cos(q)).addScaledVector(_cf,-Math.sin(q));
+  h.F.multiplyScalar(Math.cos(low));h.F.y-=Math.sin(low);h.u=0;
+  if(s.c.userData.where==="held")serveAt(a,_cm);else _cm.copy(s.c.position);
+  gripFrom(h,_cm,gripOf(a));
+  h.P.copy(_cs).multiplyScalar(.9).addScaledVector(_cf,-.35);h.P.y=-.55+.5*s.u;
 }};
 /* asks for a sip: the hand takes the cup first if it was elsewhere */
 function sipLayer(a,dt){
@@ -23059,7 +23130,7 @@ function touchOf(a,S){
     }
     return ["wrap",FINGERS.board,v,.62];
   }
-  if(o===HOLDS.tray&&h.k>.7&&a.tray.visible){       /* flat under the tray */
+  if((o===HOLDS.tray||o===HOLDS.trayOne)&&h.k>.7&&a.tray.visible){       /* flat under the tray */
     const n=inHand(S,0,-1,0,true);return ["lay",FINGERS.tray,[0,n[0],n[1],n[2],(a.tray.position.y-.0075-w.matrixWorld.elements[13])/a.rig.root.scale.y]];
   }
   if(!o||h.k<.7||h.t<.6)return null;
@@ -23128,7 +23199,7 @@ function fingersLayer(a,ac,dt){
     const H=F[S],h=a.hands&&a.hands[S],o=h&&h.spec,m=S==="R"?1:-1;let want=_fg,quick=.16,life=.02;
     H.n=(H.n||0)+1;
     let t=null;
-    if(o===HOLD_CUP&&h.k>.5){want=h.t<.80?flatten(FINGERS.open):cupFingers(a,S);life=0;quick=.2;}
+    if((o===HOLD_CUP||o===HOLD_SERVE)&&h.k>.5){want=h.t<.80?flatten(FINGERS.open):cupFingers(a,S);life=0;quick=.2;}
     else{
       if(H.o!==o||(H.n&3)===(m>0?0:2)||H.n<3){const w=a.rig.J["wrist"+S];w.updateWorldMatrix(true,false);_fi.copy(w.matrixWorld).invert();t=touchOf(a,S);H.on=!!t;H.o=o;}
       if(!t&&H.on)want=H.fit,life=0;                        /* looked at one frame in four */
@@ -23140,7 +23211,7 @@ function fingersLayer(a,ac,dt){
       }else{
         H.how=null;
         const g=o&&h.k>.6&&GRIP_OF.get(o),talks=a.group&&a.group.speaker===a||o===SIMON_FREE||o===GUEST_FREE;
-        want=flatten(g||(a.kind==="courier"&&courierBags[0].visible?FINGERS.carry:a.kind==="waiter"&&a.tray&&a.tray.visible?FINGERS.tray:
+        want=flatten(g||(a.kind==="courier"&&courierBags[0].visible?FINGERS.carry:a.tray&&a.tray.visible?FINGERS.tray:
           a.kind==="reader"&&a.turn?FINGERS.pinch:(a.walkK||0)>.25?FINGERS.walk:FINGERS.rest));
         if(talks&&!g&&a.grip&&a.grip[S])want=flatten(FINGERS[a.grip[S]]),quick=.12;      /* the gesture says how (lot 9) */
         else if(talks&&!g){                  /* a hand that speaks opens and closes with the sentence */
@@ -23377,7 +23448,10 @@ function handWants(a){
     L=busy?null:g(p.L);R=busy?null:g(p.R);
     if(busy&&a.atBar&&a.id==="standB")R=BAR_AT.standB;
     if(busy&&a.atBar&&a.id==="standC")L=BAR_AT.standC;
-  }else if(a.kind==="waiter"&&a.rig.fing&&a.tray&&a.tray.visible){L=HOLDS.tray;R=a.shots.length?null:HOLDS.tray;}
+  }else if(a.rig.fing&&a.tray&&a.tray.visible){
+    const s=a.sv;L=HOLDS.tray;R=a.shots.length&&!s?null:HOLDS.tray;
+    if(s){const up=s.aside?HOLDS.trayOne:HOLDS.tray,on=s.hold?HOLD_SERVE:HOLDS.tray;L=s.S==="L"?on:up;R=s.S==="R"?on:up;}
+  }
   else if(a.waveT>0&&a.waveT<2.4&&a.rig.fing&&!a.shots.length)R=HOLD_WAVE;
   H.L.want=L;H.R.want=R;
 }
@@ -23427,7 +23501,7 @@ function contactLayer(a,ac,dt){
   if(a.cup&&a.cupHand)sipLayer(a,dt);
   handsClear(a,dt);
   handsLayer(a,ac,dt);
-  if(a.kind==="waiter"&&a.rig.fing&&a.tray&&a.tray.visible)trayPlace(a,!a.shots.length);
+  if(a.rig.fing&&a.tray&&a.tray.visible)trayPlace(a,!a.shots.length,dt);
   fingersLayer(a,ac,dt);
 }
 const STAND_L={home:[-HANG_FOOT[0],0,HANG_FOOT[2],HANG_FOOT[3]],free:[-FREE_FOOT[0],0,FREE_FOOT[2],FREE_FOOT[3]]},
@@ -24000,7 +24074,7 @@ function behaviourTick(dtT){
       case "visitor":tickVisitor(a,dtT);break;
       case "passer":tickPasser(a,dtT);break;
       case "sitter":tickSitter(a,dtT);break;
-      case "waiter":tickWaiter(a,dtT);break;
+      case "waiter":tickTill(a,dtT);break;
       case "courier":tickCourier(a,dtT);break;
       case "guest":tickGuest(a,dtT);break;
     }
@@ -24023,6 +24097,14 @@ const EXIT=[6.6,-1.25];              /* the doorway, one step off-frame */
    a straight line from his post to the table walks him through the
    counter, the machine and the pastry case. */
 const BARISTA_TO_TABLE=[[3.55,-4.35],[3.6,-2.7],[2.0,-1.3],[1.35,-.5]];
+/* and from the room, if closing time finds her on her round: up her own lane from
+   the point nearest to her, then to the table like the rest */
+function toTableFrom(a){
+  if(a.pos.z<-3.1)return BARISTA_TO_TABLE;
+  const L=WAITER_LANE,d=p=>Math.hypot(p[0]-a.pos.x,p[1]-a.pos.z);let i=0;
+  for(let k=1;k<L.length;k++)if(d(L[k])<d(L[i]))i=k;
+  return (a.pos.z<-1.4?[]:L.slice(1,i+1).reverse()).concat(BARISTA_TO_TABLE.slice(2));
+}
 const ASIDE_LINE="Florence: “Excuse me, we're closing now.”";
 let closing=null;
 const asideEl=document.getElementById("aside");
@@ -24040,6 +24122,7 @@ function startClosing(){
   jbShutdown();     /* closing time: music off, every dancer freed for last orders */
   closing={phase:0,t:0};
   barista.leaving=false;                 /* she has a line to deliver first */
+  serviceDrop(barista);closing.path=toTableFrom(barista);
   barista.scripted=true;                 /* tickBarista hands over to tickClosing */
   barista.active=true;barista.exitLeg=0;barista.vPauseT=0;
   barista.gazeLock=null;barista.shots.length=0;
@@ -24057,7 +24140,7 @@ function tickClosing(dt){
   if(!closing)return;
   closing.t+=dt;
   if(closing.phase===0){                 /* --- she comes round the counter --- */
-    const wp=BARISTA_TO_TABLE[barista.exitLeg];
+    const wp=closing.path[barista.exitLeg];
     if(!wp||closing.t>13){               /* arrived, or long enough — say it */
       barista.walkTarget=null;
       barista.gazeLock={obj:simonHead};
@@ -25778,7 +25861,7 @@ const PARTY=(()=>{
   const STAGE_AT=[0,.12];
   /* round the table, .94 m or more from one another and .55 from any chair, stool
      or table; the visitor's comes first. The spares are for a spot somebody is
-     already standing on when the music starts (a waiter on his way). */
+     already standing on when the music starts (Florence on her round). */
   const FLOOR=[1.75,.95],SPOTS=[[1.30,-.45],[.72,1.44],[-.95,1.25],[1.05,-1.55],[-1.00,-1.65],[2.45,-.35],[2.15,-1.35],[2.75,.55]];
   const S={on:false,film:false,dancing:false,out:0,t:0,cue:0,wait:0,free:false,shot:"",cut:false,beat:0,turn:0,kick:0,bt:.69,tr:null,shake:0,light:false,dim:0,day:null,pitch:null,props:null,look:null,lookT:0};
   const SI={x:0,y:0,z:-1.08,yaw:0,w:1,up:false,head:new THREE.Vector3(0,1.3,-1.05)};
@@ -25801,7 +25884,7 @@ const PARTY=(()=>{
   function put(a,x,z,yaw){a.pos.x=x;a.pos.z=z;a.yaw=yaw;a.gait=null;a.feet=null;a.feetHeld=false;a.walkK=0;a.stK=0;a.seK=0;a.snap=2;}
   /* whoever is in the room and not one of the five: where he is, as he is */
   function stay(a){
-    const tray=a.kind==="waiter"&&a.tray&&a.tray.visible;
+    const tray=a.tray&&a.tray.visible;
     join(a,{seat:a.rootY<0&&a.kind!=="courier",tight:a.kind!=="courier"&&!tray,body:a.kind==="courier"||tray});
   }
   const ready=a=>a.rig.root.visible&&a.kind!=="passer"&&!a.hop&&!a.sit&&!a.leaving;

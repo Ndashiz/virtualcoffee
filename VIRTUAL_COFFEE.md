@@ -169,7 +169,7 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 | Clic / tap sur le sol | Il marche jusqu'au point visé (la seule commande d'un mobile) |
 | Glisser à la souris · molette · `Maj` | Tourner la caméra · reculer · sprinter |
 | Pastille 🔊 ou touche `M` | Coupe / rétablit la voix (mémorisé) |
-| Touche `0` (l'outro) | …et le café ferme : le serveur vient vous le dire, la salle se vide |
+| Touche `0` (l'outro) | …et le café ferme : Florence vient vous le dire, la salle se vide |
 | Feuille en plein écran | Il la commente ; elle redescend quand il a fini — ou dès un clic à côté d'elle, ou sur sa croix ✕ — et la boîte s'ouvre |
 | Survoler le CV sur la table | La feuille se soulève, la mise au point se tire dessus (rack focus) |
 | Une section de la boîte (ou touches `1`–`5`) | Simon la raconte, sous-titres à l'écran, letterbox cinéma ; entendue en entier, elle garde un point vert |
@@ -181,7 +181,7 @@ en muet il parle toujours, sous-titres compris, on ne l'entend simplement pas.
 | « 📄 See the resume » (barre du bas) / « ⬇ Download the resume » / « in — LinkedIn » (sous la boîte) | Dès la première option, même pendant qu'il parle : la feuille remonte (au doigt, c'est la visionneuse plein écran qui s'ouvre — voir plus bas), le CV se télécharge (le **PDF**, `CV_Simon_Goffin_2026.pdf`), ou le profil s'ouvre |
 | « 🚶 Explore the café » (barre du bas, à table) | Il se lève (même animation qu'à l'assise, jouée à l'envers) et la salle est à vous ; l'anneau se rallume, et en revenant s'asseoir la boîte rouvre telle quelle — sections validées, palier, outro compris |
 | Les tables de la vitrine | Deux clients épisodiques entrent par la porte, s'installent aux tables du devant et repartent — les chaises de la vitrine ne sont plus jamais toutes vides bien longtemps |
-| Le serveur | Plateau en main, il porte un café à qui vient de s'asseoir — posé **devant** le client, pas au milieu de la table — et revient débarrasser la tasse quand la place se libère |
+| Florence | Elle prépare le café, puis le porte elle-même, plateau en main, à qui vient de s'asseoir — posé **devant** le client, pas au milieu de la table — et revient débarrasser la tasse quand la place se libère. Le serveur, lui, tient la caisse (27 décembre 2026) |
 | Le jukebox du mur avant | La fête : on met un disque, Simon se lève, appelle la salle, monte sur sa table, et tout le monde danse sur le temps du morceau ; sa voix garde toujours la priorité (ducking), aller lui parler termine la fête, le son suit la distance au meuble |
 | Version texte (sans WebGL, café fermé, ou lien d'évitement au clavier) | Le CV complet, accessible et indexable — sa croix ✕, `Échap` ou un clic dans la marge sombre la referment. La pastille qui l'ouvrait a disparu du café : la feuille sur la table et « See the resume » font le travail |
 

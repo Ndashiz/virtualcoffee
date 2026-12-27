@@ -1133,9 +1133,15 @@ mesh not in the repo — see `people/README.md`).
   the cast, zero second allowed). `onAir()` is « Simon is talking to somebody
   seated », and what is loud waits for it to end: stretches, laughs, the ice man's
   round, the chase, the advert on the television. A new loud thing asks it too.
-  **One clock, one name**: `a.stT` is the state clock of the waiter, the courier
+  **One clock, one name**: `a.stT` is the state clock of Florence's round, the courier
   and the sitters; the stance's is `a.stNext`. Shared, they kept the waiter
   standing at a table for up to 12 s instead of 1.35.
+- **Florence serves** (Simon, 2026-12-27). The barista makes the coffee, carries it out
+  and clears the table (`tickService`, started by `tickBarista`: "serve" once a shot is
+  pulled, "clear" from idle); the waiter minds the till (`tickTill`). Two people cannot
+  pass behind the counter (.61 m), so nobody's post is between hers and the east end.
+  The cup travels in her hand (`setCupDown`, `HOLD_SERVE`), the tray on the other palm:
+  `a.sv` is that gesture, and whoever drops a round clears it (`serviceDrop`).
 - **Every topic is played by two people** (dialogue audit, lots 2 and 3, 2026-12-25).
   `SCENES[topic]` is the script: who, shot, silence before (as heard: `CLIP_AIR` is
   taken off), face in that silence, intention per sentence, look, hand; `pick` is the

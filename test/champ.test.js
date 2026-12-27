@@ -9,9 +9,9 @@
  *      screen: phone, tablet, 16:9, very wide;
  *   2. they shut early enough for somebody on his way to turn round, and open again once the
  *      visitor is across the room;
- *   3. no other route of the room comes into the picture: the waiter's lane, the courier, the
+ *   3. no other route of the room comes into the picture: Florence's round, the courier, the
  *      stroller. If one of these fails, a waypoint has moved into the shot;
- *   4. the waiter's and the stance's clocks are two names. They were one for two days, and he stood
+ *   4. the round's and the stance's clocks are two names. They were one for two days, and the waiter stood
  *      in front of the camera for up to twelve seconds per cup.
  *
  * Forty minutes of the whole cast are in tools/vues/champ.js.
@@ -51,7 +51,7 @@ const box = { console, Math, speaking: false, ACT: null, camera: { aspect: 16 / 
 vm.createContext(box);
 vm.runInContext([line('const GUEST_SEAT='), line('const SIT_LANE='),
   span('const SIGHTS=', 'const _lh='), span('const SIT_SEATS=[', '/* A cup belongs'), span('const SEAT_SERVE=[', 'const SIT_ROOTY'),
-  span('function freeSeat(a){', '\nfunction sitterSeat'), line('const WAITER_HOME='), line('const WAITER_BACK='), line('const BACK_OUT='), line('const BACK_IN ='), line('const WAITER_LANE='),
+  span('function freeSeat(a){', '\nfunction sitterSeat'), line('const BARISTA_HOME='), line('const WAITER_HOME='), line('const WAITER_BACK='), line('const BACK_OUT='), line('const BACK_IN ='), line('const WAITER_LANE='),
   line('const VISIT_PATH='), line('const ICE_CARRY='), line('const ICE_OUT=')].join('\n').replace(/^const /gm, 'var '), box);
 
 let failed = 0;
@@ -91,15 +91,26 @@ test('a line stays on air over the breath between two clips, and only at the tab
 
 test('no other route comes into the picture', () => {
   box.guest.state = 'seated';
-  const R = { waiter: [box.WAITER_HOME, box.WAITER_BACK].concat(box.BACK_OUT, box.WAITER_LANE), 'waiter, back': box.WAITER_LANE.slice().reverse().concat(box.BACK_IN, [box.WAITER_BACK]),
+  const R = { florence: [box.BARISTA_HOME, box.WAITER_BACK].concat(box.BACK_OUT, box.WAITER_LANE), 'florence, back': box.WAITER_LANE.slice().reverse().concat(box.BACK_IN, [box.WAITER_BACK, box.BARISTA_HOME]),
     trunk: box.SIT_LANE, stroller: box.VISIT_PATH, courier: box.ICE_CARRY, 'courier, out': box.ICE_OUT };
   each((k) => { for (const n in R) assert(box.sightClear(R[n]), n + ' crosses the shot on ' + k); });
   return Object.keys(R).length + ' routes';
 });
 
-test('the waiter has his own clock', () => {
+test('Florence serves: the tray is hers, her round ends at her post, and nobody stands in her aisle', () => {
+  assert(/\n  barista\.tray=tray;/.test(html), 'the tray is not hers'); assert(!/waiter\.tray/.test(html), 'the waiter still has one');
+  const P = vm.runInContext(span('function servicePlan(j){', '\nfunction serviceAct') + '\nservicePlan', box);
+  for (const mode of ['serve', 'clear']) for (let seat = 0; seat < 4; seat++) {
+    const p = P({ mode, seat, t: box.SIT_SEATS[seat].table });
+    assert.strictEqual(p[p.length - 1].legs[0], box.BARISTA_HOME); assert.strictEqual(p[1].legs[p[1].legs.length - 1], box.SEAT_SERVE[seat].stand);
+  }
+  /* two people cannot pass behind the counter (.61 m): the till is on the other side of her */
+  assert(box.WAITER_HOME[0] < box.BARISTA_HOME[0] - .9, 'he is ' + (box.BARISTA_HOME[0] - box.WAITER_HOME[0]).toFixed(2) + ' m west of her');
+});
+
+test('her round has its own clock', () => {
   const s = span('function stanceLayer(', '\nfunction ');
-  assert(!/a\.stT\b/.test(s), 'stanceLayer() winds a.stT, the state clock of the waiter, the courier and the sitters');
+  assert(!/a\.stT\b/.test(s), 'stanceLayer() winds a.stT, the state clock of the round, the courier and the sitters');
 });
 
 console.log(failed ? '\n' + failed + ' failed' : '\nall green');

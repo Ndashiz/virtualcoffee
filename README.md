@@ -69,9 +69,9 @@ five-pixel body copy — so the phone gets the page whole, at 17 px, panning und
 a finger. Leaving is not quitting — stand up mid-visit (the sit-down blend,
 run backwards), wander the room, and the moment you take the chair again the
 box reopens exactly as you left it, green markers, tier and all. Sit at one of
-the window tables and **a waiter brings you a coffee** — tray in hand, stooping
-to set the cup down in front of you — and comes back for the cup once you have
-gone. The **LinkedIn
+the window tables and **Florence, the barista, brings you a coffee** — she makes
+it, carries it over on a tray, sets the cup down in front of you — and comes back
+for the cup once you have gone, while the waiter minds the till. The **LinkedIn
 link rides in that row too, from the very first option** — it used to be the
 outro's reveal, which put the one link a recruiter actually wants behind eight
 minutes of audio. The outro ends the visit. When Simon finishes that outro the
