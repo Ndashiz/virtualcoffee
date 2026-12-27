@@ -28723,7 +28723,7 @@ function closeHelp(){
    capsule would be lost with it. */
 function dressGuest(){
   if(guest.dressed)return;
-  reskin(guest);                       /* a fresh coat every visit — it's you */
+  reskin(guest,guest.fem);             /* a fresh coat every visit — it's you, and still you after a reload */
   /* the shared wardrobe holds three skin-like tans (the two rusts and the
      camel) — fine on a background stroller, naked-looking on the guest of
      honour: re-pick the shirt from the clearly-clothed end of the rack */
@@ -28825,8 +28825,10 @@ function startEntrance(how){
    At every arrival (Simon, 2026-12-27: « sois sûr que sur le site on ait
    toujours le tuto »). They were for the first visit only, remembered in the
    browser, and whoever came back never saw them again; « Skip » is one press.
-   A page reloaded in the middle of the conversation is not an arrival: it goes
-   back to the chair (loadVisit). */
+   A page reloaded in the middle of the conversation gets them too (Simon, the
+   same day: « affiche le tuto même quand on recharge la page »): the chair
+   waits behind them (backToTable), and they end on it, not on the front door. */
+let backToTable=null;            /* set by the restore, below: puts the visitor back where the reload took them from */
 const STORY=(()=>{
   const $=id=>document.getElementById(id);
   const el=$("story"),card=$("stCard"),veil=$("stVeil"),keys=$("stKeys"),pill=$("stPill"),ask=$("stAsk"),
@@ -28986,7 +28988,7 @@ const STORY=(()=>{
   function clear(){
     name();off(keys,pill,ask,say,cur,pap,two);cur.classList.remove("sl");two.classList.remove("far");S.zoom=0;[...keys.children].forEach(b=>b.classList.remove("dn"));
     guestKeys.clear();S.drag=null;S.dots=false;S.light=0;S.follow=false;
-    guest.moveTo=null;guest.murT=0;
+    guest.moveTo=guest.walkTarget=null;guest.murT=0;      /* walkTarget as well: left on their way, they got up from the chair to finish it */
     showSeatMarker(false);markerA=0;seatMarker.userData.label.visible=true;walkPingA=0;
     FACE.simon.stop();const P=castFace(guest);if(P)P.stop();
   }
@@ -29008,7 +29010,7 @@ const STORY=(()=>{
     $("stText").querySelector("h2").textContent=s.title;
     $("stText").querySelector("p").textContent=s.text;
     $("stPrev").hidden=S.i===0;
-    $("stNext").textContent=S.i===run.length-1?"Come in":"Next";
+    $("stNext").textContent=S.i===run.length-1?(backToTable?"Back to the table":"Come in"):"Next";
     hold(false);mark();S.redraw=2;
   }
   function hold(on){
@@ -29040,7 +29042,8 @@ const STORY=(()=>{
   function close(){
     if(!S.on)return;
     leave();
-    if(!cafeClosed&&!entering){
+    if(backToTable)backToTable();
+    else if(!cafeClosed&&!entering){
       renderHowto("welcome");showHowto();
       if(document.body.classList.contains("keys"))$("enterBtn").focus({preventScroll:true});
     }
@@ -29390,20 +29393,27 @@ addEventListener("pagehide",saveVisit);
     }
     (Array.isArray(v.found)?v.found:[]).forEach(k=>FOUND.add(k));
     dismissHowto();
-    entering=true;
-    reskin(guest,v.fem);          /* a fresh coat, but the same person: dressed as who he is, not turned into it after */
-    guest.rig.root.visible=true;guest.blob.visible=true;
-    guest.active=true;guest.prop=paper;
-    guest.pos.set(GUEST_SIT.x,0,GUEST_SIT.z);
-    guest.yaw=GUEST_SIT.yaw;
-    guest.rootY=seatPelvisY(guest.rig)-.855*guest.rig.root.scale.x;
-    guest.sit={k:1,fx:GUEST_SIT.x,fz:GUEST_SIT.z,rY:guest.rootY};
-    guest.state="seated";
-    showSeatMarker(false);
-    everSat=true;                 /* the no-ceremony branch of arriveAtTable */
-    arriveAtTable();
-    showAside("Right where you left off ☕");
-    setTimeout(()=>showAside(""),5200);
+    guest.fem=v.fem;reskin(guest,v.fem);          /* a fresh coat, but the same person: dressed as who he is, not turned into it after */
+    backToTable=()=>{
+      backToTable=null;
+      entering=true;
+      guest.rig.root.visible=true;guest.blob.visible=true;
+      guest.active=true;guest.prop=paper;
+      guest.walkK=0;guest.gait=guest.feet=null;guest.feetHeld=false;guest.snap=2;      /* the story may have left them in mid stride */
+      guest.pos.set(GUEST_SIT.x,0,GUEST_SIT.z);
+      guest.yaw=GUEST_SIT.yaw;
+      guest.rootY=seatPelvisY(guest.rig)-.855*guest.rig.root.scale.x;
+      guest.sit={k:1,fx:GUEST_SIT.x,fz:GUEST_SIT.z,rY:guest.rootY};
+      guest.state="seated";
+      showSeatMarker(false);
+      everSat=true;                 /* the no-ceremony branch of arriveAtTable */
+      arriveAtTable();
+      showAside("Right where you left off ☕");
+      setTimeout(()=>showAside(""),5200);
+    };
+    /* the stories come first, with the room (animate). A room that never comes
+       has none to show: the conversation does not wait for it for ever */
+    setTimeout(()=>{if(backToTable&&!STORY.on)backToTable();},25000);
   }
 }
 /* Closed only: tapping the backdrop puts the card away so you can look at
@@ -29435,6 +29445,7 @@ document.getElementById("howto").addEventListener("click",e=>{
 function closeCafe(){
   if(cafeClosed)return;
   if(STORY.on)STORY.leave();
+  if(backToTable)backToTable();
   if(entered||entering)return;  /* seated, or walking to the chair — nobody gets thrown out */
   cafeClosed=true;
 
@@ -30787,6 +30798,7 @@ function animate(){
   if(bootWait&&CAFE.ready&&++bootWait>4){
     bootWait=0;warmPrograms();
     if(STORY.due())STORY.open(true);      /* set up behind the wake-up screen, played when it leaves */
+    else if(backToTable)backToTable();
     if(window.VCBoot)window.VCBoot.done();
   }
   if(STORY.on){STORY.drawn();if(!STORY.frozen())STORY.tick(raw);}

@@ -6,6 +6,7 @@
  *      end, a title and a sentence that names the right gesture on a computer and on a phone;
  *   2. played alone they go to the front door by themselves, at every visit, the tenth as the first;
  *      they come with the room, even when the wake-up screen has given up on it, unless a hand is on a button;
+ *      on a page reloaded in the middle of the conversation they end on the chair;
  *   3. nothing of a story stays behind, whenever it is left: no key held, no visitor in the room, no
  *      gold ring, the interview's shot back, and the stage is empty between two stories as well;
  *   4. a pause stops the clock and the picture; next, back, skip, the arrows and Escape do what they say;
@@ -48,7 +49,7 @@ function room(opt) {
   const face = () => ({ active: false, start(t) { this.active = true; log.push(t); }, stop() { this.active = false; } });
   const g = {
     THREE: { Vector3: V }, Math, setTimeout: () => 0, clearTimeout() {}, innerHeight: 900,
-    RM: !!opt.RM, TOUCH: !!opt.touch, cafeClosed: false, entering: false, howtoHideT: 0, camColliders: null, markerA: 0, walkPingA: 0,
+    RM: !!opt.RM, TOUCH: !!opt.touch, backToTable: null, cafeClosed: false, entering: false, howtoHideT: 0, camColliders: null, markerA: 0, walkPingA: 0,
     document: { getElementById: (id) => (E[id] = E[id] || el()), body: el() },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
     addEventListener: (n, f, c) => { (W.all = W.all || []).push([n, f]); if (n !== 'keydown' || String(f).includes('S.on')) W[n] = f; }, navigator: { webdriver: !!opt.robot }, location: { search: opt.search || '' },
@@ -114,6 +115,13 @@ for (const touch of [false, true]) {
   assert.strictEqual(g.dressed, 1); assert.deepStrictEqual(g.store, {}, 'something is remembered'); assert(room({ store: g.store }).STORY.due(), 'the next visit does not get them');
 }
 
+/* 2 again, on a page reloaded in the middle of the conversation: they end on the chair, not on the front door */
+for (const how of ['alone', 'skip']) {
+  const g = room(); let back = 0; g.backToTable = () => { back++; g.backToTable = null; assert(!g.STORY.on && g.guest.state === 'off', 'seated under a story'); assert(!g.guest.walkTarget && !g.guest.moveTo, 'they get up from the chair to finish the walk of the story'); };
+  g.STORY.open(true); g.run(2); assert(g.STORY.on && !back); g.guest.walkTarget = [1.7, 1.9]; if (how === 'skip') g.STORY.close(); else g.run(g.STORY.LIST.reduce((a, s) => a + s.len, 0));
+  assert(!g.STORY.on); assert.strictEqual(back, 1, how + ': not taken back to the chair'); assert.strictEqual(g.door || 0, 0, how + ': the front door');
+}
+
 /* 2 again, on a slow line: the wake-up screen has gone before the room is there */
 {
   let g = room(); assert(!g.STORY.booting() && g.STORY.due(), 'a first visitor on a slow line does not get them'); g.STORY.open(true); g.run(1); assert(g.STORY.S.t > .9);
@@ -175,7 +183,8 @@ has('function tableSoon(){\n  if(STORY.on)return false;', 'the reader would give
 has('if(STORY.on)return;                        /* the visitor of a story', 'the chase would count from here');
 has('||cafeClosed||STORY.on||PARTY.film)return false;', 'the nudge and the drag: lookActive');
 has('if(STORY.on)STORY.leave();\n  entering=true;', 'going in from under a story');
-has('if(STORY.on)STORY.leave();\n  if(entered||entering)return;', 'closing time');
+has('if(STORY.on)STORY.leave();\n  if(backToTable)backToTable();\n  if(entered||entering)return;', 'closing time, and nobody in the middle of a conversation is put out by it');
+has('if(STORY.due())STORY.open(true);', 'they come with the room'); has('else if(backToTable)backToTable();', 'the chair without them: somebody is already on a button');
 
 /* 8. Around the card there is nothing to see (Simon, 2026-12-26): the dark is solid, and the card takes the window */
 const dark = /\.stdark\{[^}]*\}/.exec(html)[0];

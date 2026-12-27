@@ -44,8 +44,8 @@ pour marcher, glisser un doigt pour regarder, en écarter deux pour zoomer. Le
 geste montré porte son nom (« Tap », « Slide » ; « Click », « Hold and drag »).
 Elles mènent à la carte d'accueil, dont « How the café works » les rejoue. Qui
 revient les revoit (Simon, 27 décembre 2026 : « toujours le tuto ») ; « Skip » les
-passe d'un geste. Recharger la page en pleine conversation ramène à la chaise,
-sans elles. En mouvement réduit : une seule image fixe,
+passe d'un geste. Recharger la page en pleine conversation les montre aussi, et
+elles ramènent à la chaise, là où on en était. En mouvement réduit : une seule image fixe,
 les questions, parce qu'on y est assis dès l'entrée.
 
 **La carte d'accueil dit qui, quoi, et par où entrer** (lot « clarté »,

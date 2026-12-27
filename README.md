@@ -89,16 +89,17 @@ will walk in, and each story is a list of cues, `[second, what happens]`, plus a
 camera (`SHOTS.story`). They end on the welcome card, whose "How the café works"
 plays them again; in the room `?` is still the written list. They were for the
 first visit only until 2026-12-27; now whoever comes back gets them too, and
-"Skip" is one press. Not on a page reloaded in the middle of the conversation,
-which goes back to the chair, nor under a hand already on a button. Reduced motion gets one still picture.
+"Skip" is one press. A page reloaded in the middle of the conversation gets them
+as well, and they end on the chair, where it was left (`backToTable`). Only a hand
+already on a button keeps them away. Reduced motion gets one still picture.
 `node test/stories.test.js` leaves each story at every cue and checks that
 nothing of it stays in the room.
 
 **A reload costs nothing.** The visit rides in `sessionStorage` — per tab,
 gone when the tab closes — so a page that comes back (a phone discarding a
 background tab is the usual reason, and why "left alone for ten minutes" used
-to return you to the front door) puts you straight back in the chair with your
-green markers, your unlocked tier and your outro state. No welcome, no walk, no
+to return you to the front door) puts you back in the chair, once the three
+stories are played or skipped, with your green markers, your unlocked tier and your outro state. No welcome, no walk, no
 monologue, and deliberately no audio: there is no user gesture on a reload, so
 the first section you click is what turns the sound back on.
 
