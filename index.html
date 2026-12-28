@@ -34,6 +34,32 @@
 <meta name="twitter:description" content="Pull up a chair. An interactive 3D café where my resume sits on the table — read it, put it down, and I'll talk you through it out loud."/>
 <meta name="twitter:image" content="https://ndashiz.be/virtualcoffee/og.jpg?v=20260929"/>
 
+<link rel="preload" href="three.min.js" as="script"/>
+<script>
+/* ASKED FOR AT ONCE (fluidity, 2026-12-28). The room and the people used to be asked for once
+   three.js and the page's script had been read and half the scene built: half a second of an
+   idle line, two on a phone. Here they leave with the page. The scene takes the answers from
+   VC_EARLY (askFile); without WebGL nobody asks. three.js, above, goes first in the queue:
+   nothing starts without it.
+   VC_FILES is empty in the repo: tools/build/build.mjs fills it for the site. */
+window.VC_FILES={},window.VC_SIZE={};
+/* THE LIGHT PICTURE: a computer that shows what a phone shows. By choice (the help card,
+   ?leger, ?leger=non), kept in vc:light, or by itself when the last visit spent its time at
+   the bottom of the governor's ladder ("auto", see resKeep). */
+window.VC_LIGHT=(function(){
+  var q=/[?&]leger(=non)?\b/.exec(location.search),s=q?(q[1]?"no":"yes"):null;
+  try{if(s)localStorage.setItem("vc:light",s);else s=localStorage.getItem("vc:light");}catch(e){}
+  return s==="yes"||s==="auto"?s:"";
+})();
+window.VC_FILE=(function(){
+  var F=window.VC_FILES,phone=(window.VC_LIGHT||window.matchMedia&&matchMedia("(pointer: coarse)").matches)&&!/[?&]complet\b/.test(location.search);
+  return function(n){ return phone&&F[n+"@phone"]||F[n]||n; };
+})();
+window.VC_EARLY={};
+if(window.WebGLRenderingContext&&window.fetch&&!/[?&](text|corps=anciens)\b/.test(location.search))["cafe.obj.txt","people.bin","tetes.bin","coiffures.bin","vetements.bin","mains.bin","simon.bin"].forEach(function(n){
+  var p=fetch(VC_FILE(n),{priority:n==="cafe.obj.txt"?"auto":"low"});p.catch(function(){});VC_EARLY[n]=p;
+});
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="favicon.svg"/>
 
@@ -1320,7 +1346,8 @@
 <script>
 /* Shows the wake-up screen and decides when it leaves. The scene calls
    VCBoot.done() a few frames after the room is up; the screen then stays
-   until MIN (two turns of the diagram — shorter and it reads as a flash)
+   until MIN (a turn and a half of the diagram — shorter and it reads as a
+   flash; it was two while the load itself took four seconds, 2026-12-28)
    and fades. MAX is the way out if the room never arrives, VC.textOnly()
    kills it outright. Off under automation and ?fullres, like the
    resolution governor: a film frame or an og.jpg must not be a loader.
@@ -1357,7 +1384,7 @@
    animation, see the stylesheet. Reduced motion keeps it — it is the
    information, not the decoration. */
 window.VCBoot=(function(){
-  var el=document.getElementById('boot'),MIN=3200,GRACE=1200,MAX=12000,STEP=170,HOLD=550;
+  var el=document.getElementById('boot'),MIN=2400,GRACE=1200,MAX=12000,STEP=120,HOLD=400;
   var gone=false,asked=false,ready=false,rows={},state={},queue=[],busy=false;
   var W={gl:4,fonts:3,backend:3,room:18,people:12,scene:10},PART={room:.8,people:.7};   /* W sums to 100-TIME */
   var TIME=50,TIME_MS=window.matchMedia&&matchMedia('(pointer:coarse)').matches?14000:9000;
@@ -1459,7 +1486,7 @@ window.VCBoot=(function(){
     /* the scene calls done() from its frame loop — and a page whose frames
        are not running (a throttled or covered tab) would sit here until
        MAX. The room's own answer is the other way out. */
-    if(k==='room'&&api.done)setTimeout(api.done,1500);
+    if(k==='room'&&api.done)setTimeout(function(){if(!api.held||st==='err'||document.hidden)api.done();},1500);      /* held: the scene is at work, and will say so */
   }
   var api={done:null,kill:kill,set:set,part:part_};
   if(/[?&]boothold\b/.test(location.search)){
@@ -1493,7 +1520,8 @@ window.VCBoot=(function(){
     <!-- the third way in, for whoever has thirty seconds: the PDF used to
          exist only once you were in the chair -->
     <div class="hlinks"><a class="hmore hcv" id="hCv" href="#" download hidden></a>
-      <button class="hmore" id="howMore" type="button"></button></div>
+      <button class="hmore" id="howMore" type="button"></button>
+      <button class="hmore" id="howLight" type="button" hidden></button></div>
     <!-- The maker's credit (Simon, 2026-10-11). The mark is La Goffinerie's
          own three shapes, painted opaque in their logo order: the site
          blends them with multiply, which on this navy card would turn
@@ -1848,7 +1876,7 @@ window.VCBoot=(function(){
         <li>Brussels, Belgium</li>
       </ul>
       <p class="cvnote">This is the flat reading of the café. In the 3D version I talk you through all of this out loud, section by section — grab a coffee and come back.</p>
-      <p class="cvnote"><strong>Privacy.</strong> This page keeps a small audience log on my own server, and nothing else: when a visit started, roughly how long it lasted, whether you sat down or looked around first, which sections and which things on the walls were opened, whether you arrived from LinkedIn, GitHub, a search engine or straight here, and — if you followed a link I tagged for a particular post — that tag. Clicks are grouped into one visit by a random number this page invents when it loads: it stays in the tab's memory, is never written to your device, is gone the moment you close it, and is tied to nothing. No cookie, no third party, no analytics service, no access log, so no IP address is written down anywhere and nothing kept here can identify you. Per-visit lines are deleted after 30 days, daily totals after 90. Your sound and volume choices stay in your own browser and are never sent. If your browser sends Global Privacy Control or Do Not Track, none of that happens: the visit is counted once, and no grouping, language, referrer, timing or tag is sent at all.</p>
+      <p class="cvnote"><strong>Privacy.</strong> This page keeps a small audience log on my own server, and nothing else: when a visit started, roughly how long it lasted, whether you sat down or looked around first, which sections and which things on the walls were opened, whether you arrived from LinkedIn, GitHub, a search engine or straight here, and — if you followed a link I tagged for a particular post — that tag. It also notes, once per visit, how well the 3D room ran: how long it took to open, how smooth the picture was, whether it was the full or the lighter picture, and only whether you were on a phone or a computer and which of the three browser families drew it — that is how I find out it is slow for somebody. Clicks are grouped into one visit by a random number this page invents when it loads: it stays in the tab's memory, is never written to your device, is gone the moment you close it, and is tied to nothing. No cookie, no third party, no analytics service, no access log, so no IP address is written down anywhere and nothing kept here can identify you. Per-visit lines are deleted after 30 days, daily totals after 90. Your sound and volume choices stay in your own browser and are never sent; your choice of picture is kept there too. If your browser sends Global Privacy Control or Do Not Track, none of that happens: the visit is counted once, and no grouping, language, referrer, timing or tag is sent at all.</p>
     </div>
 
   </div>
@@ -2010,13 +2038,19 @@ window.VC = (function(){
    and comes back without an Allow-Origin, so a preflight can NEVER be
    made to work. A body was never an option; hence eight short params:
 
-     e  event      open · enter · section · read · cv · cvdl · linkedin · hb
+     e  event      open · enter · section · read · cv · cvdl · linkedin · hb · perf
      i  item       which section, which newspaper, the TV, the jukebox
      s  session    8 chars, random, per PAGE LOAD, kept in a variable
      d  seconds    cumulative visible time, on heartbeats
      l  language   r  referrer bucket
      c  campaign   the tag on a shared link, so a LinkedIn post is countable
      k  crew       1 = one of Simon's own devices, see CREW below
+   and on "perf", once per visit (fluidity, 2026-12-28), how the café ran:
+     o  opening    tenths of a second between the click and the room on screen
+     f  fluidity   pictures per second, over the first twenty seconds
+     g  gap        the longest stop in those twenty seconds, in milliseconds
+     q  quality    full · less · light: what the governor or the visitor had chosen
+     v  device     computer-blink, phone-webkit…: two families, three engines, no user agent
 
    `s` is a grouping key, not an identity. It is generated here, lives in
    a local variable, and is never written to the visitor's device: a
@@ -2061,7 +2095,8 @@ window.VCPing = (function(){
   /* The server validates all of these as well. The copies here are not a second line of
      defence, they are so that a typo in the scene never becomes a query string the
      backend has to think about. Both lists must match store.ts. */
-  var EVENTS = ['open','enter','section','read','cv','cvdl','linkedin','hb'];
+  var EVENTS = ['open','enter','section','read','cv','cvdl','linkedin','hb','perf'];
+  var QUALITIES = ['full','less','light'];
   var ITEMS  = ['experience','education','skills','certifications','languages',
                 'personal','ai','banking','howibuilt','outro',
                 'press-property','press-sport','press-business','press-housing',
@@ -2128,6 +2163,15 @@ window.VCPing = (function(){
       if (q === 'off'){ localStorage.removeItem(CREW_KEY); return false; }
       return localStorage.getItem(CREW_KEY) === '1';
     }catch(_){ return q === CREW_TOKEN; }
+  })();
+
+  var perfSent = false, LOCAL = (function(){
+    try { return location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname); } catch (_) { return true; }
+  })();
+  /* which of the three engines draws the page: they do not compile the café alike */
+  var ENGINE = (function(){
+    var u = '';try { u = navigator.userAgent || ''; } catch (_) {}
+    return /Firefox\//.test(u) ? 'gecko' : /Chrome\/|Chromium\//.test(u) ? 'blink' : /AppleWebKit\//.test(u) ? 'webkit' : 'other';
   })();
 
   /* Take the token back out of the address bar. A crew link that survives into a
@@ -2199,7 +2243,7 @@ window.VCPing = (function(){
     closedFns.splice(0).forEach(function(fn){ try { fn(); } catch (e) { console.error(e); } });
   }
 
-  function send(event, item, seconds){
+  function send(event, item, seconds, more){
     try {
       if (typeof fetch !== 'function') return;   /* pre-2017 browser: no ping, café stays open */
       if (EVENTS.indexOf(event) < 0) return;
@@ -2217,6 +2261,7 @@ window.VCPing = (function(){
         if (typeof seconds === 'number' && isFinite(seconds) && seconds >= 0) {
           qs += '&d=' + Math.floor(seconds);
         }
+        if (more) qs += more;
       }
 
       /* Two seconds, then we drop it. A café that hangs on its own
@@ -2353,6 +2398,15 @@ window.VCPing = (function(){
     /* Fire-and-forget. Deliberately ignores the reply: a visitor already
        seated is not thrown out because Simon flipped the sign. */
     tap: function(event, item, seconds){ send(event, item, seconds); },
+    /* How the café ran on this machine, once. Not from a copy served locally: a test
+       bench is not a visitor, and its figures would drown the real ones. */
+    perf: function(p){
+      if (LOCAL || perfSent || !p) return;
+      perfSent = true;
+      var n = function(k, v, max){ return typeof v === 'number' && isFinite(v) && v >= 0 ? '&' + k + '=' + Math.min(max, Math.round(v)) : ''; };
+      send('perf', null, undefined, n('o', p.open / 100, 1200) + n('f', p.fps, 240) + n('g', p.gap, 60000) +
+        (QUALITIES.indexOf(p.quality) >= 0 ? '&q=' + p.quality : '') + '&v=' + (p.phone ? 'phone' : 'computer') + '-' + ENGINE);
+    },
     /* Point the dwell clock at something, or at nothing.
        Flushes FIRST, so the seconds since the last heartbeat are credited to whatever was
        open before the switch — closing a newspaper after eight seconds has to record eight
@@ -2390,6 +2444,63 @@ if(typeof THREE==="undefined"){ VC.textOnly("three.js failed to load"); return; 
 
 /* the wake-up screen's status board (see VCBoot): one call per thing awaited */
 function bootSet(k,st,txt){ if(window.VCBoot&&window.VCBoot.set)window.VCBoot.set(k,st,txt); }
+/* A PICTURE IS UNPACKED BEFORE IT IS USED (fluidity, 2026-12-28). Handed straight to the graphics
+   card, a jpg or a webp is decompressed there and then, on this thread: 15 to 30 ms each in
+   WebKit, some forty of them. decode() does it beside the page, and only then is it given. */
+function unpacked(img,then){ if(img.decode)img.decode().then(function(){then(img);},function(){then(img);});else then(img); }
+{
+  const load=THREE.ImageLoader.prototype.load;
+  THREE.ImageLoader.prototype.load=function(url,ok,progress,fail){return load.call(this,url,ok&&function(img){unpacked(img,ok);},progress,fail);};
+}
+/* THE ARRIVAL, TIMED: when each step was reached, in ms since the page was asked for
+   (VC.perf.t, once each). Read by the visit's ping and by tools/perf. */
+VC.perf={t:{}};
+function mark(k){ if(VC.perf.t[k]===undefined)VC.perf.t[k]=Math.round(performance.now()); }
+mark("script");
+/* THE FILES (fluidity, 2026-12-28). In the repo a file is asked for by its name. Online, the
+   page is built (tools/build/build.mjs) and VC_FILES says what each has become: its name
+   with the hash of what is in it, so that a browser may keep it for ever, and the packed
+   or the phone's version where there is one. */
+const FILE=window.VC_FILE;
+/* rev: what stood after the name before, where there is no hash (a cache to get round) */
+function PIC(n,rev){ const u=FILE(n);return u===n?n+(rev||""):u; }
+/* the answer the head of the page has asked for already, or a new question; and the plain
+   file if this page is older than the site and its packet is gone */
+function askFile(n){
+  const u=FILE(n),e=window.VC_EARLY[n];delete window.VC_EARLY[n];
+  return (e||fetch(u)).then(r=>r.ok||u===n?r:fetch(n)).then(got200);
+}
+/* tools/build/pack.mjs backwards: the very bytes of the repo's file. In stretches of some
+   milliseconds, the page breathing in between; a file that is not packed comes out as it is. */
+async function unpack(buf){
+  if(new DataView(buf).getUint32(0,true)!==0x31464356)return buf;      /* "VCF1" */
+  const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));
+  const src=new Uint8Array(buf,8+hl),out=new Uint8Array(h.n);
+  let at=0,t0=performance.now();
+  for(const q of h.s){
+    const len=q[0],kind=q[1],s=q[2];
+    if(!kind)out.set(src.subarray(at,at+len),at);
+    else{
+      const n=len/kind,a=src.subarray(at,at+len),T=kind===1?Uint8Array:kind===2?Uint16Array:Uint32Array,r=new T(n);
+      let o=0;
+      for(let k=0;k<s;k++){
+        let p=0;
+        for(let i=k;i<n;i+=s,o++){
+          const z=kind===1?a[o]:kind===2?a[o]|a[o+n]<<8:(a[o]|a[o+n]<<8|a[o+2*n]<<16|a[o+3*n]<<24)>>>0;
+          r[i]=p=p+(z>>>1^-(z&1))|0;                    /* the array keeps what fits in it */
+        }
+      }
+      out.set(new Uint8Array(r.buffer),at);
+    }
+    at+=len;
+    if(performance.now()-t0>6){await new Promise(ok=>setTimeout(ok));t0=performance.now();}
+  }
+  return out.buffer;
+}
+function got200(r){ if(!r.ok)throw new Error("HTTP "+r.status);return r; }
+function fetchBin(n){ return askFile(n).then(r=>r.arrayBuffer()).then(unpack); }
+function fetchPic(n){ return new Promise((ok,no)=>{const i=new Image();i.onload=()=>unpacked(i,ok);i.onerror=()=>no(new Error(n));i.src=FILE(n);}); }
+
 /* A download that tells the wake-up screen's counter how far it is
    (VCBoot.part). `approx` is the file's size on disk, used when the
    response is compressed — Content-Length then counts the compressed
@@ -2418,6 +2529,16 @@ function bootBytes(r,k,approx){
 }
 VC.fontsReady.then(function(){ bootSet("fonts","ok"); });
 
+/* PAINTED BY THE PROCESSOR (fluidity, 2026-12-28). A browser paints a canvas on the graphics
+   card, and that takes programs too: the browser's own, compiled in the same queue as ours.
+   For a first-time visitor the first brush stroke waited behind sixty of the café's programs,
+   and the page with it, 1.8 s; then again, twice. Every canvas here ends as a texture, half of
+   them are read back pixel by pixel on the way: none has any business on the card.
+   "willReadFrequently" is how one says so. Set before the first canvas. */
+(function(){
+  const P=HTMLCanvasElement.prototype,get=P.getContext;
+  P.getContext=function(kind,o){return get.call(this,kind,kind==="2d"&&!o?{willReadFrequently:true}:o);};
+})();
 /* ---------------- A LIGHT THAT REACHES NOTHING COSTS NOTHING ----------------
    Simon, 2026-12-18: "virtualcoffee est hyper lent". The room holds twelve
    unshadowed point and spot lights, and r134 runs the full BRDF for every
@@ -2441,6 +2562,32 @@ VC.fontsReady.then(function(){ bootSet("fonts","ok"); });
   if(chunk&&chunk.indexOf(call)>=0)
     THREE.ShaderChunk.lights_fragment_begin=
       chunk.split(call).join("if ( directLight.visible ) { "+call+" }");
+})();
+/* THE LIGHTING OF A PIXEL, WRITTEN ONCE (fluidity, 2026-12-28). three writes the physical model
+   out in full for every lamp: fourteen times over in each program, for this room's eleven
+   points, two spots and the sun. Nothing is wrong with the picture; but a first-time visitor's
+   machine has to compile that, a hundred times, before the café can open: 20 s in Chrome,
+   measured with an empty shader cache (tools/perf/visite.mjs --froid), and all this machine's
+   earlier timings had a full one. Now: one loop over all the lamps, which only finds out what
+   each of them sends here, and one copy of the model after it. Same sums, in the same order.
+   The lamps with a shadow are still written out one by one, as three needs (a shadow map
+   cannot be picked by a variable), each behind its own number. */
+(function(){
+  const c=THREE.ShaderChunk,k="lights_fragment_begin",s=c[k],A="#pragma unroll_loop_start",Z="#pragma unroll_loop_end",RE="if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }";
+  const from=s.indexOf("#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )"),to=s.indexOf("#if ( NUM_RECT_AREA_LIGHTS > 0 )"),old=s.slice(from,to);
+  const body=kind=>{const i=old.indexOf("i < NUM_"+kind+"_LIGHTS"),a=old.indexOf("{",i)+1,z=old.lastIndexOf("}",old.indexOf(Z,i)),t=old.slice(a,z);return t.indexOf(RE)<0?null:t.replace(RE,"");};
+  const P=body("POINT"),S=body("SPOT"),D=body("DIR");
+  if(from<0||to<0||!P||!S||!D){console.warn("[vc] one loop of lights: chunk not found");return;}
+  const each=(kind,before,text)=>A+"\n\tfor ( int i = 0; i < NUM_"+kind+"_LIGHTS; i ++ ) {\n\t\tif ( L == "+before+" + UNROLLED_LOOP_INDEX ) {"+text+"}\n\t}\n\t"+Z+"\n";
+  c[k]=s.slice(0,from)+
+    "#if ( NUM_POINT_LIGHTS + NUM_SPOT_LIGHTS + NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )\n"+
+    "\t#if NUM_SPOT_LIGHTS > 0\n\tSpotLight spotLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0\n\tSpotLightShadow spotLightShadow;\n\t#endif\n\t#endif\n"+
+    "\t#if NUM_DIR_LIGHTS > 0\n\tDirectionalLight directionalLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n\tDirectionalLightShadow directionalLightShadow;\n\t#endif\n\t#endif\n"+
+    "\tfor ( int L = 0; L < NUM_POINT_LIGHTS + NUM_SPOT_LIGHTS + NUM_DIR_LIGHTS; L ++ ) {\n"+
+    "\t#if NUM_POINT_LIGHTS > 0\n\tif ( L < NUM_POINT_LIGHTS ) getPointLightInfo( pointLights[ L ], geometry, directLight );\n\t#endif\n"+      /* no point light casts a shadow here */
+    "\t#if NUM_SPOT_LIGHTS > 0\n\t"+each("SPOT","NUM_POINT_LIGHTS",S)+"\t#endif\n"+
+    "\t#if NUM_DIR_LIGHTS > 0\n\t"+each("DIR","NUM_POINT_LIGHTS + NUM_SPOT_LIGHTS",D)+"\t#endif\n"+
+    "\t"+RE+"\n\t}\n#endif\n"+s.slice(to);
 })();
 /* ...AND ONE THAT CANNOT REACH A SURFACE IS NOT ASKED (environment audit,
    lot 10, 2026-12-22). The street and the bay's reflection still walked
@@ -3150,11 +3297,12 @@ const CV_FILE="CV_Simon_Goffin_2026.pdf";
 /* The ping lives in a separate <script> on purpose (see its header). If that
    block never ran, the café simply goes uncounted and always open — it must
    not be able to throw in here. */
-const PING=window.VCPing||{tap(){},whenClosed(){},focus(){}};
+const PING=window.VCPing||{tap(){},whenClosed(){},focus(){},perf(){}};
 
 let lang=VC.lang, current=null, speaking=false, audioEl=null, queue=[], lastKey=null;
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH=matchMedia("(pointer: coarse)").matches;
+const LIGHT=window.VC_LIGHT||"",SMALL=TOUCH||!!LIGHT;      /* the light picture: see the head of the page */
 const GUEST_CUP_AT=[-.46,-.20];     /* the visitor's cup, on Simon's table: the model's parts and the china that replaced them */
 var paperLifted=false;      /* touch: sheet stays up until you tap away */
 var stagingReady=false;
@@ -3269,10 +3417,12 @@ const QUALITY=(function(){
      measuring it (the governor's effect steps, below), not guessed from
      the window. Touch and a missing depth texture still start on "low":
      the first is a handset, the second cannot run AO or DOF at all. */
-  const lite=TOUCH||!CAN_DEPTH_TEX;
+  const lite=SMALL||!CAN_DEPTH_TEX;
   const hw=TOUCH
     ?{pixelRatio:1.5,shadowSize:1024,shadowType:THREE.PCFShadowMap,
       shadowRadius:2,aniso:2}
+    :LIGHT?{pixelRatio:1.5,shadowSize:1024,shadowType:THREE.PCFShadowMap,
+      shadowRadius:2,aniso:4}
     :{pixelRatio:2,shadowSize:2048,shadowType:THREE.PCFSoftShadowMap,
       shadowRadius:3,aniso:maxAniso};
   return Object.assign({name:lite?"low":"high",fxMax:lite?0:2,
@@ -3298,6 +3448,22 @@ renderer.shadowMap.type=QUALITY.shadowType;
    the extension is missing. */
 const ANISO=Math.max(1,Math.min(maxAniso,QUALITY.aniso));
 
+/* WHAT HAS NOT MOVED IS NOT COMPUTED AGAIN (fluidity, 2026-12-28). three composes the matrix of
+   every object at every frame, and multiplies it down the tree: some fourteen hundred of them
+   here, of which a few hundred bones move. An object standing where it stood, at the same
+   size, under the same parent, keeps its matrix; as three only goes down a branch whose top
+   has changed, the walls, the chairs and the street cost ten comparisons each. Nothing to
+   declare static, so nothing to forget when something starts to move. */
+{
+  const P=THREE.Object3D.prototype,full=P.updateMatrix;
+  P.updateMatrix=function(){
+    const p=this.position,q=this.quaternion,s=this.scale;let k=this._was;
+    if(k===undefined)k=this._was=new Float64Array(10).fill(NaN);
+    else if(this._under===this.parent&&k[0]===p.x&&k[1]===p.y&&k[2]===p.z&&k[3]===q._x&&k[4]===q._y&&k[5]===q._z&&k[6]===q._w&&k[7]===s.x&&k[8]===s.y&&k[9]===s.z)return;
+    k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=q._x;k[4]=q._y;k[5]=q._z;k[6]=q._w;k[7]=s.x;k[8]=s.y;k[9]=s.z;this._under=this.parent;
+    full.call(this);
+  };
+}
 function makeRT(w,h,opts){
   return new THREE.WebGLRenderTarget(Math.max(1,w|0),Math.max(1,h|0),Object.assign({
     minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
@@ -3985,25 +4151,63 @@ const BLOOM_MIPS=6,BLOOM_GAIN=[1,.8,.75,.667,.5];
    and it gives a DPR-1 desktop, which has no resolution to give up and
    had no governor at all, two steps to fall back on. */
 const RES_K=[1,.92,.85,.78,.72,.66,.61,.56,.52];
+/* AND WHAT IS IN THE PICTURE (fluidity, 2026-12-28). The ladder used to be pixels first, all of
+   them, then the effects: a machine short of a third ran at half resolution with its ambient
+   occlusion on. Now, at .66, before another pixel goes: CONTENT 1, everybody past LOD_NEAR in
+   the light body, shadows and television half as often, whoever is far moved one frame in
+   two; then the occlusion. The other resolution steps come after, then the bokeh, and last
+   CONTENT 2: one passer-by on the pavement instead of three. */
+const LOD_NEAR=3.2;
+let CONTENT=0;
 const RES_SEED_PX=2.3e6;
 const RES={on:!/[?&]fullres\b/.test(location.search)&&!navigator.webdriver,
-  s:1,L:null,nRes:1,lv:0,floor:0,win:[],hold:4000,up:0,trial:0,fast:false,pin:false};
+  s:1,L:null,nRes:1,lv:0,floor:0,win:[],hold:4000,up:0,trial:0,fast:false,pin:false,same:0,kept:-1,px:0};
 /* the steps this screen has, and the one it starts on — before the first
    allocTargets(), so the seed costs no reallocation */
 (function(){
   fxApply(QUALITY.fxMax);
   if(!RES.on)return;
-  const lo=Math.min(1,1/renderer.getPixelRatio());
-  const L=RES_K.filter(k=>k>=lo-1e-6).map(k=>({s:k,fx:QUALITY.fxMax}));
-  RES.nRes=L.length;
-  for(let fx=QUALITY.fxMax-1;fx>=0;fx--)L.push({s:L[RES.nRes-1].s,fx:fx});
+  const lo=Math.min(1,(LIGHT?.7:1)/renderer.getPixelRatio());      /* the light picture may go under one pixel for one: an old office PC has only one to start with */
+  const M=QUALITY.fxMax,K=RES_K.filter(k=>k>=lo-1e-6),L=K.filter(k=>k>.655).map(k=>({s:k,fx:M,c:0}));
+  L.push({s:L[L.length-1].s,fx:M,c:1});
+  if(M>1)L.push({s:L[L.length-1].s,fx:1,c:1});
+  for(const k of K)if(k<=.655)L.push({s:k,fx:Math.min(M,1),c:1});
+  RES.nRes=L.length;                    /* down to here a drop may jump several steps, by the pixels it needs */
+  if(M>0)L.push({s:L[L.length-1].s,fx:0,c:1});
+  L.push({s:L[L.length-1].s,fx:0,c:2});
   if(L.length<2){RES.on=false;return;}
   RES.L=L;
   const size=renderer.getDrawingBufferSize(new THREE.Vector2()),px=size.x*size.y;
   let lv=0;
   while(lv<RES.nRes-1&&px*L[lv].s*L[lv].s>RES_SEED_PX)lv++;
-  if(lv){RES.lv=lv;RES.s=L[lv].s;RES.fast=true;}
+  /* or where the last visit ended, on the same canvas: it was measured, the seed is a guess */
+  const was=resKept();
+  if(was&&was.n===L.length&&Math.abs(was.px/px-1)<.15)lv=Math.max(0,Math.min(L.length-1,was.lv|0));
+  if(LIGHT)lv=Math.max(lv,RES.nRes-1);
+  if(LIGHT==="yes")RES.floor=RES.nRes-1;       /* asked for: it does not climb back */
+  RES.px=px;
+  if(lv){const e=L[lv];RES.lv=lv;RES.s=e.s;CONTENT=e.c;fxApply(e.fx);RES.fast=true;}
 })();
+function resKept(){
+  try{const v=JSON.parse(localStorage.getItem("vc:res")||"null");return v&&Date.now()-v.at<30*864e5?v:null;}catch(e){return null;}
+}
+/* the level held for eight windows is worth writing down. At the very bottom, and slow all the
+   same: the next visit takes the light picture by itself, unless it was refused; and leaves it
+   the day the machine no longer needs it */
+function resKeep(avg){
+  if(RES.kept===RES.lv||++RES.same<8)return;
+  RES.kept=RES.lv;
+  try{
+    localStorage.setItem("vc:res",JSON.stringify({lv:RES.lv,n:RES.L.length,px:RES.px,at:Date.now()}));
+    const l=localStorage.getItem("vc:light");
+    if(!l&&RES.lv===RES.L.length-1&&avg>1000/40)localStorage.setItem("vc:light","auto");
+    else if(l==="auto"&&LIGHT&&RES.lv<RES.nRes-4)localStorage.removeItem("vc:light");
+  }catch(e){}
+}
+function contentApply(c){
+  CONTENT=c;
+  for(const a of agents)if(a.rig.lod)a.rig.lod.levels[1].distance=c?LOD_NEAR:REAL_LOD_FAR;
+}
 /* The level is the governor's; what is on screen is the level seen through
    the pin (see resPin): full scale, and the bokeh back if it had been shed
    — the reading pose is the one shot built on it. */
@@ -4011,7 +4215,8 @@ function resApply(){
   const e=RES.L[RES.lv];
   RES.s=RES.pin?1:e.s;
   fxApply(RES.pin?Math.max(e.fx,1):e.fx);
-  RES.win.length=0;RES.up=0;RES.hold=400;
+  if(CONTENT!==e.c)contentApply(e.c);
+  RES.win.length=0;RES.up=0;RES.same=0;RES.hold=400;
   allocTargets();
 }
 function resSet(lv){RES.lv=lv;resApply();}
@@ -4037,7 +4242,7 @@ function resTick(ms){
   if(RES.hold>0){RES.hold-=ms;return;}
   const w=RES.win;w.push(Math.min(ms,100));if(w.length<48)return;
   let avg=0;for(let i=0;i<48;i++)avg+=w[i];avg/=48;w.length=0;
-  const onTrial=RES.trial>0;if(onTrial)RES.trial--;
+  const onTrial=RES.trial>0;if(onTrial)RES.trial--;else resKeep(avg);
   /* the step on trial: back to where it held, and never again. A trial is
      judged on the display's rate, not on the 45 fps floor: the step up from
      .61 to .72 on a 3420x2214 canvas took an M4 from 60 fps to 49 and, at
@@ -4213,15 +4418,16 @@ function normalFromCanvas(srcCanvas,strength,downscale){
   const out=document.createElement("canvas");out.width=w;out.height=h;
   const oc=out.getContext("2d");
   const img=oc.createImageData(w,h),o=img.data;
-  function L(x,y){
-    x=(x+w)%w;y=(y+h)%h;                 /* toric wrap: no seam */
-    const i=(y*w+x)*4;
-    return (s[i]*.299+s[i+1]*.587+s[i+2]*.114)/255;
-  }
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const tl=L(x-1,y-1),tm=L(x,y-1),tr=L(x+1,y-1);
-    const ml=L(x-1,y),mr=L(x+1,y);
-    const bl=L(x-1,y+1),bm=L(x,y+1),br=L(x+1,y+1);
+  /* the greys first, then eight looks at them a texel (it was eight sums) */
+  const g=new Float64Array(w*h);
+  for(let i=0,p=0;p<g.length;i+=4,p++)g[p]=(s[i]*.299+s[i+1]*.587+s[i+2]*.114)/255;
+  for(let y=0;y<h;y++){
+   const up=(y+h-1)%h*w,at=y*w,dn=(y+1)%h*w;           /* toric wrap: no seam */
+   for(let x=0;x<w;x++){
+    const xl=(x+w-1)%w,xr=(x+1)%w;
+    const tl=g[up+xl],tm=g[up+x],tr=g[up+xr];
+    const ml=g[at+xl],mr=g[at+xr];
+    const bl=g[dn+xl],bm=g[dn+x],br=g[dn+xr];
     const dx=((tr+2*mr+br)-(tl+2*ml+bl))*strength;
     const dy=((bl+2*bm+br)-(tl+2*tm+tr))*strength;
     const len=Math.sqrt(dx*dx+dy*dy+1);
@@ -4230,6 +4436,7 @@ function normalFromCanvas(srcCanvas,strength,downscale){
     o[i+1]=((-dy/len)*.5+.5)*255;
     o[i+2]=((1/len)*.5+.5)*255;
     o[i+3]=255;
+   }
   }
   oc.putImageData(img,0,0);
   const t=new THREE.CanvasTexture(out);
@@ -4574,7 +4781,7 @@ function tileTex(w,h,paint){
 /* a phone paints the big four at half size: the floor, the oak, the walnut
    and the stone are ~5 MB of VRAM each at 1024 with their mips, and a
    six-inch screen cannot resolve the difference */
-const TEX_HI=TOUCH?512:1024;
+const TEX_HI=SMALL?512:1024;
 /* WHAT HANGS ON THE WALLS, ON A PHONE (audit point 148, lot 10). The papers
    and the menu are canvases: a GPU texture format (KTX2) cannot touch them,
    and they were a third of the 158 MB. A phone's frame is under 600 pixels
@@ -4599,6 +4806,20 @@ const BRUSH_TEX=linTileTex(256,256,paintBrushed);
    counter and floor below, a bright band at eye level (the windows, the
    lime wall) broken by dark shapes (people, chairs), a warm ceiling above.
    A painted panorama for the steel alone; three PMREMs it on first use. */
+/* THE SCANS' SEATS ARE KEPT (fluidity, 2026-12-28). The scanned surfaces land a moment after the
+   room (applyScans) and bring a relief and a sheen to materials that had none: another program
+   for each, compiled in front of the visitor. A flat relief and an even sheen, one texel each,
+   sit there meanwhile: the same picture as without, and the program is the right one at once. */
+const SCANS_ON=!/[?&]noscan\b/.test(location.search),
+  SEAT=[[128,128,255,255],[255,255,255,255],[255,255,255,255]].map(function(c,i){
+    const t=new THREE.DataTexture(new Uint8Array(c),1,1,THREE.RGBAFormat);if(i===2)t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return t;});
+function scanSeat(m){
+  if(!SCANS_ON||!m)return;
+  if(!m.normalMap)m.normalMap=SEAT[0];
+  if(!m.roughnessMap)m.roughnessMap=SEAT[1];
+  if(!m.map)m.map=SEAT[2];
+  m.bumpMap=null;
+}
 const STEEL_ENV=(function(){
   const t=ctex(512,256,function(x,w,h){
     const g=x.createLinearGradient(0,0,0,h);
@@ -5315,7 +5536,7 @@ const LABEL_TEX_V="6";   /* v3 un-mirrored the palmares banner (the bake
    (which only extracts what the exporter baked): re-run of the pipeline
    will not bring the French back, but it will not repaint this either. */
 function labelTex(name){
-  const t=texLoader.load("tex/"+name+".png?v="+LABEL_TEX_V);
+  const t=texLoader.load(PIC("tex/"+name+".png","?v="+LABEL_TEX_V));
   t.flipY=false;
   t.encoding=THREE.sRGBEncoding;t.anisotropy=ANISO;
   return t;
@@ -5337,62 +5558,83 @@ function labelTex(name){
    at its full 1.35 MB. As text/plain it gzips 5:1 — 5.1 MB of model for
    under 1 MB on the wire. */
 const CAFE={meshes:new Map(),floor:null,backWall:null,bulbs:[],ready:false};
-/* Shared by the café and the NPC body parts: group an OBJ's triangles by
-   keyFor(objectName, usemtl). The preprocessors write v/vt/vn for textured
-   materials and v//vn for the rest — uv presence is read off the face. */
-function parseOBJGroups(text,keyFor,boxFor,turnFor){
-  const v=[],vt=[],vn=[],groups=new Map();
-  let key=null,name="",box=null,turn=null;
-  const lines=text.split("\n");
-  for(let li=0;li<lines.length;li++){
-    const L=lines[li];
+/* The model as numbers: v, vt, vn; objs, [name, material, triangles] in their order; and for
+   each corner fv and fn (from 0) and ft (from 1, 0 for none). From the text of the repo, or
+   from the file made of it for the site (VCR1, tools/build/pack.mjs: 1 MB on the wire was
+   a fifth of that, and nothing is left to read letter by letter). */
+function objModel(text){
+  const m={v:[],vt:[],vn:[],objs:[],fv:[],ft:[],fn:[]};
+  let o=null;
+  for(const L of text.split("\n")){
     if(L.length<3||L.charCodeAt(0)===35)continue;   /* # comment */
     const t=L.split(" ");
     switch(t[0]){
-      case "v": v.push(+t[1],+t[2],+t[3]);break;
-      case "vt":vt.push(+t[1],+t[2]);break;
-      case "vn":vn.push(+t[1],+t[2],+t[3]);break;
-      case "o": name=t[1];box=boxFor?boxFor(name):null;
-        turn=turnFor?turnFor(name):null;break;
-      /* keyFor may answer null: the object is dropped (its bounding box
-         can still be recorded through boxFor — the café rebuilds several
-         things exactly where the model put them) */
-      case "usemtl":
-        key=keyFor(name,t[1]);
-        if(key!==null&&!groups.has(key))groups.set(key,{mat:t[1],pos:[],nrm:[],uv:[]});
+      case "v": m.v.push(+t[1],+t[2],+t[3]);break;
+      case "vt":m.vt.push(+t[1],+t[2]);break;
+      case "vn":m.vn.push(+t[1],+t[2],+t[3]);break;
+      case "o": m.objs.push(o=[t[1],"",0]);break;
+      case "usemtl":o[1]=t[1];break;
+      case "f":o[2]++;
+        for(let i=1;i<=3;i++){const a=t[i].split("/");m.fv.push(+a[0]-1);m.ft.push(a[1]?+a[1]:0);m.fn.push(+a[2]-1);}
         break;
-      case "f":{
-        const g=key===null?null:groups.get(key);
-        for(let i=1;i<=3;i++){
-          const a=t[i].split("/");
-          let vi=(+a[0]-1)*3;
-          if(box)for(let c=0;c<3;c++){
-            const q=v[vi+c];
-            if(q<box.min[c])box.min[c]=q;
-            if(q>box.max[c])box.max[c]=q;
-          }
-          if(!g)continue;
-          /* turn: a half-turn about a vertical axis at (turn[0], turn[1]),
-             baked into the vertices so the object still merges by material */
-          if(typeof turn==="function")g.pos.push.apply(g.pos,turn(v[vi],v[vi+1],v[vi+2]));
-          else if(turn)g.pos.push(2*turn[0]-v[vi],v[vi+1],2*turn[1]-v[vi+2]);
-          else g.pos.push(v[vi],v[vi+1],v[vi+2]);
-          vi=(+a[2]-1)*3;
-          if(turn&&typeof turn!=="function")g.nrm.push(-vn[vi],vn[vi+1],-vn[vi+2]);
-          else g.nrm.push(vn[vi],vn[vi+1],vn[vi+2]);
-          if(a[1]){vi=(+a[1]-1)*2;g.uv.push(vt[vi],vt[vi+1]);}
-        }
-        break;}
     }
   }
+  return m;
+}
+function roomModel(buf){
+  if(new DataView(buf).getUint32(0,true)!==0x31524356)return objModel(new TextDecoder().decode(buf));
+  const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),T={i2:Int16Array,u2:Uint16Array,i4:Int32Array};
+  const get=k=>{const c=h.chunks[k];return new T[c.t](buf,8+hl+c.off,c.n);},real=(k,d)=>Float64Array.from(get(k),x=>x/d);
+  return {v:real("v",1e4),vt:real("vt",1e4),vn:real("vn",1e3),objs:h.objs,fv:get("fv"),ft:get("ft"),fn:get("fn")};
+}
+/* Shared by the café and the NPC body parts: group a model's triangles by
+   keyFor(objectName, material). The preprocessors write v/vt/vn for textured
+   materials and v//vn for the rest — uv presence is read off the face. */
+function groupOBJ(m,keyFor,boxFor,turnFor){
+  const v=m.v,vt=m.vt,vn=m.vn,groups=new Map(),keys=[];
+  /* keyFor may answer null: the object is dropped (its bounding box can still be recorded
+     through boxFor — the café rebuilds several things exactly where the model put them) */
+  let c0=0;
+  for(const o of m.objs){
+    const key=keyFor(o[0],o[1]);keys.push(key);
+    if(key!==null){
+      let g=groups.get(key);if(!g)groups.set(key,g={mat:o[1],n:0,nu:0,at:0,au:0});
+      g.n+=o[2]*3;for(let i=c0;i<c0+o[2]*3;i++)if(m.ft[i])g.nu++;
+    }
+    c0+=o[2]*3;
+  }
+  groups.forEach(g=>{g.pos=new Float32Array(g.n*3);g.nrm=new Float32Array(g.n*3);g.uv=new Float32Array(g.nu*2);});
+  c0=0;
+  m.objs.forEach((o,k)=>{
+    const g=keys[k]===null?null:groups.get(keys[k]),box=boxFor?boxFor(o[0]):null,turn=turnFor?turnFor(o[0]):null,c1=c0+o[2]*3;
+    for(let i=c0;i<c1;i++){
+      const a=m.fv[i]*3,x=v[a],y=v[a+1],z=v[a+2];
+      if(box)for(let c=0;c<3;c++){
+        const q=v[a+c];
+        if(q<box.min[c])box.min[c]=q;
+        if(q>box.max[c])box.max[c]=q;
+      }
+      if(!g)continue;
+      const p=g.at,b=m.fn[i]*3;g.at+=3;
+      /* turn: a half-turn about a vertical axis at (turn[0], turn[1]),
+         baked into the vertices so the object still merges by material */
+      if(typeof turn==="function")g.pos.set(turn(x,y,z),p);
+      else if(turn){g.pos[p]=2*turn[0]-x;g.pos[p+1]=y;g.pos[p+2]=2*turn[1]-z;}
+      else{g.pos[p]=x;g.pos[p+1]=y;g.pos[p+2]=z;}
+      const s=turn&&typeof turn!=="function"?-1:1;
+      g.nrm[p]=s*vn[b];g.nrm[p+1]=vn[b+1];g.nrm[p+2]=s*vn[b+2];
+      if(m.ft[i]){const u=(m.ft[i]-1)*2;g.uv[g.au++]=vt[u];g.uv[g.au++]=vt[u+1];}
+    }
+    c0=c1;
+  });
   return groups;
 }
 function groupGeometry(g){
   const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(g.pos),3));
-  geo.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(g.nrm),3));
+  geo.setAttribute("position",new THREE.BufferAttribute(g.pos,3));
+  geo.setAttribute("normal",new THREE.BufferAttribute(g.nrm,3));
   if(g.uv.length*3===g.pos.length*2)
-    geo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(g.uv),2));
+    geo.setAttribute("uv",new THREE.BufferAttribute(g.uv,2));
   return geo;
 }
 /* ---------------- THE SHOPFRONT DOOR SWINGS ----------------
@@ -6074,6 +6316,7 @@ function boxUV(geo,tile){
   };
   MATS.cuir.customProgramCacheKey=function(){return "wornLeather";};
   CAFE.mats=MATS;       /* the design pass builds its furniture from these */
+  ["chene_sol","platre","mur_avant_teinte","platre_vert","chene","travertin","olive_panneau","noyer_fonce","cuir"].forEach(function(k){scanSeat(MATS[k]);});
   /* Everything the glass separates us from. The shadow camera is a box
      around the room, so these cast into nothing at full price. */
   const OUTSIDE=new Set(["trottoir","bordure","bitume","bitume_rue","marquage",
@@ -6183,8 +6426,8 @@ function boxUV(geo,tile){
   function guestCup(x,y,z){return [x+GUEST_CUP_AT[0]-.1275,y,z+GUEST_CUP_AT[1]+.0865];}
   function counterBack(x,y,z){return [x,y,z<COUNTER_BACK_Z?z+COUNTER_SLIM:z];}
 
-  function parseCafe(text){
-    const groups=parseOBJGroups(text,function(name,mtl){
+  function parseCafe(model){
+    const groups=groupOBJ(model,function(name,mtl){
       if(HIDE.test(name))return null;
       return SPECIAL.has(name)?name:"m:"+matFor(name,mtl);
     },function(name){
@@ -6233,7 +6476,7 @@ function boxUV(geo,tile){
     });
     CAFE.bulbs.length=BAR_GLOBES.length;
     CAFE.boxes=REB;
-    CAFE.ready=true;
+    CAFE.ready=true;mark("room");
     bootSet("room","ok");
     buildDoorPivot();
     slimPosts();
@@ -6293,14 +6536,12 @@ function boxUV(geo,tile){
       });
     })();
   }
-  fetch("cafe.obj.txt").then(r=>{
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    return bootBytes(r,"room",5.1e6);
-  }).then(b=>parseCafe(new TextDecoder().decode(b))).catch(err=>{
+  askFile("cafe.obj.txt").then(r=>bootBytes(r,"room",window.VC_SIZE[FILE("cafe.obj.txt")]||5.1e6)).then(unpack).then(b=>parseCafe(roomModel(b))).catch(err=>{
     /* no model, no room — but the table, Simon and the sheet are all
        procedural, so the CV conversation itself still works. Give it a
        bare floor rather than a void and say so. */
     console.warn("[vc] cafe.obj.txt failed to load —",err);
+    CAFE.failed=true;
     bootSet("room","err","bare floor");
     if(window.VCBoot)window.VCBoot.done();   /* CAFE.ready will never come */
     const ft=floorTex.clone();ft.repeat.set(10,10);ft.needsUpdate=true;
@@ -7043,14 +7284,15 @@ const LIFE={};
    dark the last few degrees are drawn */
 function glassLook(mat,base,edge,rim){
   mat.onBeforeCompile=function(sh){
-    sh.fragmentShader=sh.fragmentShader.replace("#include <output_fragment>",
+    sh.uniforms.uGlass={value:new THREE.Vector3(base,edge,rim)};
+    sh.fragmentShader="uniform vec3 uGlass;\n"+sh.fragmentShader.replace("#include <output_fragment>",
       "float glG=1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.);\n"+
       "vec3 glS=reflectedLight.directSpecular+reflectedLight.indirectSpecular;\n"+
-      "float glA=clamp("+base.toFixed(3)+"+glG*glG*"+edge.toFixed(3)+"+dot(glS,vec3(.3,.5,.2))*1.3,0.,1.);\n"+
-      "outgoingLight*=1.-"+rim.toFixed(3)+"*smoothstep(.6,.95,glG);\n"+
+      "float glA=clamp(uGlass.x+glG*glG*uGlass.y+dot(glS,vec3(.3,.5,.2))*1.3,0.,1.);\n"+
+      "outgoingLight*=1.-uGlass.z*smoothstep(.6,.95,glG);\n"+
       "gl_FragColor=vec4(outgoingLight,glA);");
   };
-  mat.customProgramCacheKey=function(){return "glassLook|"+base+"|"+edge+"|"+rim;};
+  mat.customProgramCacheKey=function(){return "glassLook";};
   return mat;
 }
 function dressLife(mats){
@@ -8254,7 +8496,7 @@ function giPatch(mat,name){
    room's photograph (captureProbe): they were graded with it.
    WebGL 1 has no 3D textures: there the furniture keeps the photograph. */
 const SONDE={n:[14,5,12],lo:new THREE.Vector3(-3.15,.10,-4.62),hi:new THREE.Vector3(6.92,3.00,3.70),
-  max:4.21,maxN:0.67,mats:0,tex:null,texN:null,u:{uSonde:{value:null},uSondeK:{value:new THREE.Vector2(0,0)}}};
+  max:4.21,maxN:0.67,mats:0,on:new WeakSet(),tex:null,texN:null,u:{uSonde:{value:null},uSondeK:{value:new THREE.Vector2(0,0)}}};
 function sondeTex(img){
   const N=SONDE.n,w=N[0]*N[2],h=N[1]*6,c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d");x.drawImage(img,0,0);
@@ -8282,8 +8524,8 @@ const SONDE_GLSL=(function(){
 })();
 const glv3=function(q){return "vec3("+q.toArray().map(function(n){return n.toFixed(3);}).join(",")+")";};
 function sondePatch(mat){
-  if(mat.userData.sonde)return;
-  mat.userData.sonde=true;SONDE.mats++;
+  if(SONDE.on.has(mat))return;
+  SONDE.on.add(mat);SONDE.mats++;                      /* not in userData: a clone copies that, and not the shader */
   /* the old key is read NOW: by default it is the text of onBeforeCompile */
   const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey(),gain="#define SONDE_G "+(mat.userData.sondeGain||1).toFixed(2)+"\n";
   mat.onBeforeCompile=function(sh,r){
@@ -8300,11 +8542,12 @@ function sondeRoom(){
   if(!renderer||!renderer.capabilities.isWebGL2||/[?&](nogi|nosondes)\b/.test(location.search))return;
   const no=new Set(),bb=new THREE.Box3();
   GI.names.forEach(function(n){if(GI.recv[n])no.add(GI.recv[n].material);});
+  no.add(ceil.material);      /* baked too, and not said yet when this is asked early (splitForGI) */
   agents.map(function(a){return a.rig&&a.rig.root;}).concat([simon]).forEach(function(o){
     if(o)o.traverse(function(c){if(c.material)no.add(c.material);});});
   scene.traverse(function(o){
     const m=o.material;
-    if(!o.isMesh||o.isSkinnedMesh||o.userData.outside||!m||!m.isMeshStandardMaterial||m.transparent||no.has(m)||m.userData.sonde)return;
+    if(!o.isMesh||o.isSkinnedMesh||o.userData.outside||!m||!m.isMeshStandardMaterial||m.transparent||no.has(m)||SONDE.on.has(m))return;
     bb.setFromObject(o);
     if(bb.min.x>7.1||bb.max.x<-3.4||bb.min.z>4||bb.max.z<-4.95)return;
     sondePatch(m);
@@ -8327,9 +8570,9 @@ function giNight(){
   GI.night=1;
   let left=GI.names.length+1;
   const one=function(){if(--left===0)giNightOn();};
-  GI.names.forEach(function(n){new THREE.TextureLoader().load(GI.dir+"nuit/"+n+".jpg"+GI.rev,function(t){
+  GI.names.forEach(function(n){new THREE.TextureLoader().load(PIC(GI.dir+"nuit/"+n+".jpg",GI.rev),function(t){
     t.encoding=THREE.LinearEncoding;t.anisotropy=1;GI.texN[n]=t;one();});});
-  const im=new Image();im.onload=function(){SONDE.texN=sondeTex(im);one();};im.src=GI.dir+"nuit/sondes.png"+GI.rev;
+  const im=new Image();im.onload=function(){SONDE.texN=sondeTex(im);one();};im.src=PIC(GI.dir+"nuit/sondes.png",GI.rev);
 }
 function giNightOn(){
   if(GI.night!==1||Object.keys(GI.texN).length<GI.names.length||!SONDE.texN||!CAFE.ready)return;
@@ -8480,7 +8723,13 @@ function setupReflections(){
     boxProject(m);PROBE.mats.push(m);
     const sheen=new THREE.Mesh(glass.geometry,m);sheen.renderOrder=4;scene.add(sheen);PROBE.sheen=sheen;
   }
-  captureProbe();
+  /* the room as it will be drawn is launched first and photographed when its programs are
+     there: the photograph used to link forty of them one by one */
+  /* and the steel lets go of its painted panorama first: that one has to be blurred before
+     it can be read, and the blur waited behind the hundred programs just launched (.5 s) */
+  PROBE_BAR.mats.forEach(function(m){if(m.envMap===STEEL_ENV)m.envMap=scene.environment;});
+  PROBE.due=true;warmPrograms();
+  linked(roomLeft).then(function(){PROBE.due=false;captureProbe();mark("light");});      /* nobody is in the photograph: it does not wait for the people's */
 }
 /* ---------------- SCANNED MATERIALS (DA audit, phase 2) ----------------
    Every material in the room was painted in canvas and every relief was a
@@ -8501,9 +8750,9 @@ const SCAN={dir:"tex/scan/",img:{},n:0,done:false,failed:false,
     return a.concat([m+"_detail",m+"_nor",m+"_rough"]);},[])};
 if(!/[?&]noscan\b/.test(location.search))SCAN.files.forEach(function(f){
   const im=new Image();
-  im.onload=function(){SCAN.img[f]=im;if(++SCAN.n===SCAN.files.length)applyScans();};
+  im.onload=function(){unpacked(im,function(){SCAN.img[f]=im;if(++SCAN.n===SCAN.files.length)applyScans();});};
   im.onerror=function(){SCAN.failed=true;};        /* one missing: the room stays painted */
-  im.src=SCAN.dir+f+".jpg";
+  im.src=PIC(SCAN.dir+f+".jpg");
 });
 function scanCanvas(img,size,k,rot){
   const c=document.createElement("canvas");c.width=c.height=size;
@@ -8553,8 +8802,9 @@ function scanFine(img,size,gain){
 function applyScans(){
   if(SCAN.done||!CAFE.ready||SCAN.n<SCAN.files.length||SCAN.failed)return;
   SCAN.done=true;
-  const M=CAFE.mats,I=SCAN.img,HI=TOUCH?512:1024,LO=TOUCH?256:512;
-  const idle=window.requestIdleCallback||function(fn){setTimeout(fn,200);};
+  const M=CAFE.mats,I=SCAN.img,HI=SMALL?512:1024,LO=SMALL?256:512;
+  /* behind the wake-up screen one after the other; the visitor in, one between two frames (runChore) */
+  const idle=function(fn){if(document.getElementById("boot"))setTimeout(fn);else chore(fn);};
   const jobs=[
     function(){   /* oak: the painted staves' tones and joints, the scan's grain */
       const c=oakTex.userData.canvas;
@@ -8655,7 +8905,7 @@ function giApply(){
   }
 }
 if(!/[?&]nogi\b/.test(location.search))GI.names.forEach(function(n){
-  new THREE.TextureLoader().load(GI.dir+n+".jpg"+GI.rev,function(t){
+  new THREE.TextureLoader().load(PIC(GI.dir+n+".jpg",GI.rev),function(t){
     if(GI.night===2)return;
     if(TOUCH&&n==="floor"){       /* 1 500 texels across: a phone takes half */
       const c=document.createElement("canvas"),i=t.image;c.width=i.width>>1;c.height=i.height>>1;
@@ -8665,7 +8915,7 @@ if(!/[?&]nogi\b/.test(location.search))GI.names.forEach(function(n){
   },undefined,function(){/* not baked yet, or offline: the painted map stays */});
 });
 if(!/[?&]nogi\b/.test(location.search)){
-  const im=new Image();im.onload=function(){SONDE.tex=sondeTex(im);sondeOn();};im.src=GI.dir+"sondes.png"+GI.rev;
+  const im=new Image();im.onload=function(){SONDE.tex=sondeTex(im);sondeOn();};im.src=PIC(GI.dir+"sondes.png",GI.rev);
 }
 /* The left wall and the storefront piers are faces of the model's one
    merged limewash mesh (m:platre), which also carries every other plaster
@@ -8936,11 +9186,11 @@ function humanizeRig(rig){
    capsule cast, so the capsules ARE the look again. The whole pipeline
    above stays in place for a future, better-cut mesh — flip the flag. */
 const USE_PERSON_MESH=false;
-if(USE_PERSON_MESH)fetch("person.obj").then(r=>{
+if(USE_PERSON_MESH)fetch(FILE("person.obj")).then(r=>{
   if(!r.ok)throw new Error("HTTP "+r.status);
   return r.text();
 }).then(function(text){
-  parseOBJGroups(text,function(name){return name;}).forEach(function(g,k){
+  groupOBJ(objModel(text),function(name){return name;}).forEach(function(g,k){
     PERSON.parts.set(k,groupGeometry(g));
   });
   PERSON.ready=true;
@@ -8968,6 +9218,7 @@ if(USE_PERSON_MESH)fetch("person.obj").then(r=>{
    unchanged. Built by .work/characters/blender (pp_body, pp_rig, export).
    The capsules are still built first and only swapped out once the file
    has arrived: if it never does, nobody notices. */
+"people:begin";                  /* from here to people:end, also the sewing room's code (SEW): it may lean on nothing else but what SEW lends it */
 const USE_REAL_PEOPLE=true;
 const REAL_LOD_FAR=6;            /* metres from the camera to the lighter body */
 const REAL={ready:false,hdr:null,meshes:null,heads:null,hands:null,skins:null,bodyMask:null,bodyMask1:null};
@@ -9769,12 +10020,13 @@ function parseHair(buf){
     const bones=h.chunks[st+".bones"]?get(st+".bones"):null,share=bones&&get(st+".share"),hang=new Int32Array(hd.length).fill(-1);
     for(let i=0,k=0;i<hd.length;i++)if(hd[i]<255)hang[i]=4*k++;
     const keep=/long|bob|florence/.test(st)?2:3;
-    for(const lod of[0,1]){
+    /* h.light: a phone's file, the cards of the light body and no more (tools/build/pack.mjs) */
+    for(const lod of h.light?[1]:[0,1]){
       const pos=[],nrm=[],tan=[],uva=[],si=[],sw=[],idx=[];
       let r0=0;
       for(let c=0;c<nR.length;c++){
         const n=nR[c]&127,both=nR[c]&128,at=r0;r0+=n;
-        if(lod&&seed[c]&&(c%keep||seed[c]>200))continue;
+        if(lod&&!h.light&&seed[c]&&(c%keep||seed[c]>200))continue;
         const rows=[];
         for(let r=0;r<n;r+=lod?2:1)rows.push(r);
         if(rows[rows.length-1]!==n-1)rows.push(n-1);
@@ -10393,7 +10645,10 @@ function fitApron(pos,parts,si,sw,lod){
     vv+=cnt;
   }
 }
+/* the 27 cells round a point, the nearest first */
+const NEAR27=(()=>{const A=[];for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)for(let s=-1;s<=1;s++)A.push([p,q,s]);A.sort((u,v)=>Math.abs(u[0])+Math.abs(u[1])+Math.abs(u[2])-Math.abs(v[0])-Math.abs(v[1])-Math.abs(v[2]));return Int8Array.from(A.flat());})();
 function dressGeometry(rig,lod){
+  if(rig.sewn&&rig.sewn[lod]){const g=rig.sewn[lod];rig.sewn[lod]=null;return g;}      /* made ahead, off the page (SEW) */
   const out=fitOut(rig),bare=out.bottom?BARE[out.bottom]:BARE.none,o=rig.opts,GAR=REAL.hdr.garments,sfx=lod?"@1":"";
   /* one level of detail at a time: the "@1" parts are the decimated set */
   const M={};for(const n in REAL.meshes)if(n.endsWith(sfx)&&(lod||!n.includes("@")))M[n.slice(0,n.length-sfx.length)]=REAL.meshes[n];
@@ -10644,9 +10899,15 @@ function dressGeometry(rig,lod){
       const x=base0[i*3],y=base0[i*3+1],z=base0[i*3+2],ax=Math.abs(x);
       if(y>1.56){
         let d2=C*C;const a=Math.floor(x/C),b=Math.floor(y/C),d=Math.floor(z/C);
-        for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)for(let s=-1;s<=1;s++){
+        /* from the nearest cell out, and no further than changes the answer: a
+           cell further than the best hair so far is not opened, and under 6 mm
+           the shade is full whatever comes next. The same picture, a fifth of the time */
+        for(let o=0;o<27&&d2>3.6e-5;o++){
+          const p=NEAR27[o*3],q=NEAR27[o*3+1],s=NEAR27[o*3+2];
+          const gx=p<0?x-a*C:p>0?(a+1)*C-x:0,gy=q<0?y-b*C:q>0?(b+1)*C-y:0,gz=s<0?z-d*C:s>0?(d+1)*C-z:0;
+          if(gx*gx+gy*gy+gz*gz>=d2)continue;
           const L=H.get(key(a+p,b+q,d+s));if(!L)continue;
-          for(const j of L){const e=(pos[j*3]-x)**2+(pos[j*3+1]-y)**2+(pos[j*3+2]-z)**2;if(e<d2)d2=e;}
+          for(let i=0;i<L.length;i++){const j=L[i]*3,ex=pos[j]-x,ey=pos[j+1]-y,ez=pos[j+2]-z,e=ex*ex+ey*ey+ez*ez;if(e<d2)d2=e;}
         }
         const k=smooth01(C,.006,Math.sqrt(d2))*(locks?.5:1);
         if(k>0)tint(i,.66,.60,.58,k);
@@ -10861,7 +11122,8 @@ function dressGeometry(rig,lod){
   if(handsOf(rig))toeWeights(base,kin,si,sw,nv);
   g.setAttribute("skinIndex",new THREE.BufferAttribute(si,4));
   g.setAttribute("skinWeight",new THREE.BufferAttribute(sw,4,true));
-  g.setAttribute("color",new THREE.BufferAttribute(Uint16Array.from(col,v=>Math.min(65535,Math.round(v*257))),3,true));
+  const col16=new Uint16Array(col.length);for(let i=0;i<col16.length;i++)col16[i]=Math.min(65535,Math.round(col[i]*257));
+  g.setAttribute("color",new THREE.BufferAttribute(col16,3,true));
   g.setAttribute("kind",new THREE.BufferAttribute(kin,1));
   g.setAttribute("base",new THREE.BufferAttribute(base,3));
   g.setIndex(new THREE.BufferAttribute(idx,1));
@@ -11048,7 +11310,7 @@ function headRadius(th,y){
 const SKIN_MAP={young:0,freckles:1,old:2,african:3},SKIN_OF={standA:["old",.75],standB:["young",.9],standC:["freckles",1],barista:["young",1],florence:["young",1.1],
   worker:["young",1],drinker:["old",1.2],reader:["young",1],waiter:["african",.8],courier:["young",1.15]};
 function skinLayer(c,rig,skin,hd){
-  const [n,k]=SKIN_OF[hd.a],t=SKIN_MAP[n],I=REAL.skins,W=I.width/2,H=I.height/2,cv=document.createElement("canvas"),q=cv.getContext("2d");
+  const [n,k]=SKIN_OF[hd.a],t=SKIN_MAP[n],I=REAL.skins,W=I.width/2,H=I.height/2,cv=document.createElement("canvas"),q=cv.getContext("2d",{willReadFrequently:true});
   cv.width=Math.min(W,FACE_CW);cv.height=Math.min(H,FACE_CH);
   if((rig.id||"x").length%2){q.translate(cv.width,0);q.scale(-1,1);}        /* two who share a skin do not share a freckle */
   q.drawImage(I,(t%2)*W,(t>>1)*H,W,H,0,0,cv.width,cv.height);
@@ -11082,6 +11344,11 @@ function paintFace(rig){
   FACE_CW=rig.faceCv.width;FACE_CH=rig.faceCv.height;
   const c=rig.faceCv.getContext("2d");
   c.clearRect(0,0,FACE_CW,FACE_CH);
+  if(rig.sewn&&rig.sewn.face){                             /* painted ahead, off the page (SEW) */
+    c.drawImage(rig.sewn.face,0,0);if(rig.sewn.face.close)rig.sewn.face.close();rig.sewn.face=null;
+    (rig.uTone||(rig.uTone={value:new THREE.Vector4()})).value.fromArray(rig.sewn.tone);
+    rig.faceTex.needsUpdate=true;return;
+  }
   let seed=(rig.id||"x").split("").reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7)^(o.skin*7);
   const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
   const age=rig.id==="drinker"?1:rig.id==="standA"?.45:0;
@@ -11818,7 +12085,7 @@ function realShader(shader){
     shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
   float vcPx=0.,vcHs=1.,skLod=0.;vec2 skUv=vec2(0.);vec4 skP=vec4(1.,.5,.5,1.);
 #if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
-  vcPx=length(fwidth(vRest));
+  vcPx=length(fwidth(vRest))${LIGHT?"*1.7":""};      /* the light picture: the small detail goes sooner */
 #endif
   /* a top stops on its hem line (TOP_HEM): turned under and stitched */
 #if PART==0||(PART==2&&!defined(WEAR))
@@ -12686,6 +12953,36 @@ function streetExtras(a,k,age){
    too: rig.body.material.userData is still where a performer writes. The
    television, the flying man and the rider keep the single material: they
    rework it by hand. */
+/* THE ORDER OF THE TRIANGLES (fluidity, 2026-12-28). A graphics card remembers the last
+   sixteen or thirty-two points it has worked out, and works out again those it has
+   forgotten. Sorted by garment, then by part, a person asked for 1.9 points a triangle, 2.1
+   in the light body, where a mesh of this kind can do with 1.1; and a point here goes
+   through a skeleton, a face, a breath and a hem. Same triangles, same picture, another order
+   ("tipsify", Sander, Nehab and Barczak, 2007): go round one point until its triangles are
+   done, then to the neighbour the card still remembers. */
+function tidyIndex(I,from,count){
+  const K=16,nt=count/3;if(nt<8)return;
+  let nv=0;for(let i=from;i<from+count;i++)if(I[i]>nv)nv=I[i];nv++;
+  const live=new Int32Array(nv),at=new Int32Array(nv+1),when=new Int32Array(nv),src=I.slice(from,from+count),adj=new Int32Array(count),done=new Uint8Array(nt),dead=[];
+  for(let i=0;i<count;i++)live[src[i]]++;
+  for(let v=0;v<nv;v++)at[v+1]=at[v]+live[v];
+  const go=at.slice();for(let i=0;i<count;i++)adj[go[src[i]]++]=(i/3)|0;
+  let t=K+1,o=from,scan=0,f=src[0];
+  while(f>=0){
+    let best=-1,top=-1;const ring=dead.length;
+    for(let q=at[f];q<at[f+1];q++){
+      const T=adj[q];if(done[T])continue;done[T]=1;
+      for(let c=0;c<3;c++){const v=src[T*3+c];I[o++]=v;dead.push(v);live[v]--;if(t-when[v]>K)when[v]=t++;}
+    }
+    for(let i=ring;i<dead.length;i++){
+      const v=dead[i];if(live[v]<=0)continue;
+      const age=t-when[v],p=age+2*live[v]<=K?age:0;if(p>top){top=p;best=v;}
+    }
+    if(best<0)while(dead.length){const v=dead.pop();if(live[v]>0){best=v;break;}}
+    if(best<0)while(scan<nv){if(live[scan]>0){best=scan;break;}scan++;}
+    f=best;
+  }
+}
 const partOf=k=>k<.5||Math.abs(k-9)<.5?1:Math.abs(k-6)<.5||k>9.5?3:2;
 function partGroups(g){
   const I=g.index.array,K=g.attributes.kind.array,n=[0,0,0,0],F=new Uint8Array(I.length/3);
@@ -12696,7 +12993,7 @@ function partGroups(g){
   const O=new I.constructor(I.length),at=[0,0,n[1],n[1]+n[2]],go=at.slice();
   for(let f=0;f<F.length;f++){const p=F[f];O[go[p]++]=I[f*3];O[go[p]++]=I[f*3+1];O[go[p]++]=I[f*3+2];}
   g.setIndex(new THREE.BufferAttribute(O,1));g.clearGroups();
-  for(let p=1;p<4;p++)if(n[p])g.addGroup(at[p],n[p],p-1);
+  for(let p=1;p<4;p++)if(n[p]){tidyIndex(O,at[p],n[p]);g.addGroup(at[p],n[p],p-1);}
   return g;
 }
 function partSkins(m){
@@ -12709,6 +13006,168 @@ function partSkins(m){
    sphere puts +z (u .25, v .5): fibres, a darker limbal ring, the pupil.
    Wet (roughness .08) so the room's environment shows as a catchlight —
    the single thing that makes an eye read as alive from across a room. */
+"people:end";
+/* THE SEWING ROOM (fluidity, 2026-12-28). Dressing one person is 10 to 60 ms of
+   arithmetic a level on a fast laptop, painting the face 20 more; the whole cast at
+   load, then somebody new every few seconds in the street and at the door. On the
+   page's own thread that was 1.8 s of the load, and a freeze of .1 to .4 s each time
+   an extra changed clothes: eight a minute, measured. It is all done in a worker now.
+   The worker runs THIS FILE'S OWN CODE, the text between people:begin and people:end:
+   nothing is written twice, and test/couture.test.js sews the cast on both sides and
+   compares every byte. What that text borrows from the rest of the page is lent below,
+   in LEND; a new loan makes the test fail by name.
+   dressGeometry() and paintFace() did not change for whoever calls them: they take what
+   was sewn ahead for this person (rig.sewn) if there is any, and work on the spot
+   otherwise. So a browser without workers, or a worker that dies, is the page as it was.
+   The dice stay on this side: fitOut() and traitsFor() are asked before the parcel
+   leaves, the worker draws nothing. ?couture=non turns it off. */
+const SEW={w:null,pool:[],n:0,wait:new Map()};      /* two of them while the room fills, on a machine that has the cores; one after */
+function seamstress(){
+  let skins=null,line=Promise.resolve();
+  const pack=(g,moved)=>{
+    const A={},own=a=>{if(a.byteLength!==a.buffer.byteLength)a=a.slice();moved.add(a.buffer);return a;};
+    for(const k in g.attributes){const a=g.attributes[k];A[k]=[own(a.array),a.itemSize,a.normalized];}
+    return {A:A,I:own(g.index.array),G:g.groups,U:g.userData,S:[g.boundingSphere.center.toArray(),g.boundingSphere.radius]};
+  };
+  const jobs={
+    /* the same files, read the same way, in the same order as the page does */
+    async files(m){
+      parsePeople(m.people);
+      if(m.skins)try{REAL.skins=await fetch(m.skins).then(r=>r.blob()).then(b=>createImageBitmap(b));}catch(e){}
+      if(m.heads)try{parseHeads(m.heads);}catch(e){REAL.heads=null;}
+      if(m.hair)try{parseHair(m.hair);}catch(e){REAL.locks=null;}
+      if(m.wear)try{parseWardrobe(m.wear,null);}catch(e){REAL.wear=null;}
+      if(m.hands&&REAL.heads)try{parseHands(m.hands,null);}catch(e){REAL.hands=null;}
+      REAL.ready=true;
+    },
+    rack(m){parseRack(m.buf);},
+    sew(m){
+      const rig=m.rig,moved=new Set(),o={n:m.n,geo:{}};
+      for(const l of m.lods)o.geo[l]=pack(dressGeometry(rig,l),moved);
+      if(m.simon){                                        /* his own body, over the trousers and the shoes just cut */
+        const old=o.geo[0],g={attributes:{},index:{array:old.I}};for(const k in old.A)g.attributes[k]={array:old.A[k][0]};
+        const p=parseSimon(m.simon);moved.clear();o.own=pack(simonGeometry(p,g),moved);o.geo={};
+      }
+      o.eyeAt=rig.eyeAt||null;
+      if(m.face){
+        paintFace(rig);o.tone=rig.uTone.value.toArray();
+        o.face=rig.faceCv.transferToImageBitmap();moved.add(o.face);
+      }
+      self.postMessage(o,[...moved]);
+    }
+  };
+  self.onmessage=e=>{const m=e.data;line=line.then(()=>jobs[m.t](m)).catch(x=>self.postMessage({n:m.n||0,err:m.t+": "+(x&&x.stack||x)}));};
+}
+function sewStart(got){
+  if(!window.Worker||/[?&]couture=non\b/.test(location.search))return;
+  try{
+    const S=vcScene.toString(),a=S.indexOf('"people:'+'begin";'),b=S.indexOf('"people:'+'end";',a);
+    if(a<0||b<a)throw new Error("no people in the page's text");
+    const LEND="const TOUCH="+TOUCH+",DEG="+DEG+",QUALITY={name:"+JSON.stringify(QUALITY.name)+"},agents=[],guest={},SONDE={},"+
+      "renderer={capabilities:{isWebGL2:"+renderer.capabilities.isWebGL2+",getMaxAnisotropy:()=>1}},"+
+      "document={createElement:()=>new OffscreenCanvas(1,1)},location={search:"+JSON.stringify(location.search)+"};\n"+
+      [clampN,rng,parseSimon,simonGeometry,seamstress].map(String).join("\n");
+    const url=URL.createObjectURL(new Blob(["self.window=self;importScripts("+JSON.stringify(new URL(FILE("three.min.js"),location.href).href)+");\n(function(){\n"+
+      LEND+"\n"+S.slice(a,b)+"\nseamstress();\n})();"],{type:"text/javascript"}));
+    for(let i=TOUCH||(navigator.hardwareConcurrency||4)<6?1:0;i<2;i++){
+      const w=new Worker(url);w.due=0;SEW.pool.push(w);
+      w.onmessage=e=>{
+        const m=e.data,k=SEW.wait.get(m.n);
+        if(m.err){console.warn("[vc] sewing room —",m.err);if(!k){sewStop();return;}}
+        if(k){w.due--;SEW.wait.delete(m.n);k(m.err?null:m);}
+      };
+      w.onerror=e=>{console.warn("[vc] sewing room closed —",e.message);e.preventDefault&&e.preventDefault();sewStop();};
+    }
+    SEW.w=SEW.pool[0];
+    sewAll({t:"files",people:got[0],hair:got[1],heads:got[2],wear:got[4]&&got[4][0],hands:got[5]&&got[5][0],
+      skins:got[3]?new URL(FILE("peaux.jpg"),location.href).href:null});
+  }catch(e){console.warn("[vc] no sewing room, on the spot then:",e);SEW.w=null;}
+}
+function sewAll(m){for(const w of SEW.pool)w.postMessage(m);}
+/* the room is full: one is enough for the street, and the other's memory is given back */
+function sewOne(){while(SEW.pool.length>1&&!SEW.pool[1].due)SEW.pool.pop().terminate();}
+/* whoever was waiting is dressed on the spot */
+function sewStop(){for(const w of SEW.pool)w.terminate();SEW.pool.length=0;SEW.w=null;for(const k of SEW.wait.values())k(null);SEW.wait.clear();}
+function sewn(q){
+  const g=new THREE.BufferGeometry();
+  for(const k in q.A)g.setAttribute(k,new THREE.BufferAttribute(q.A[k][0],q.A[k][1],q.A[k][2]));
+  g.setIndex(new THREE.BufferAttribute(q.I,1));g.groups=q.G;g.userData=q.U;
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3().fromArray(q.S[0]),q.S[1]);
+  return g;
+}
+/* the levels of detail a person is worn at: see realizeRig */
+const sewLods=rig=>REAL.meshes["body@1"]?(TOUCH||window.VC_LIGHT)&&rig.id!=="simon"||/^passer/.test(rig.id)?[1]:[1,0]:[0];
+/* resolves when what this person wears is ready to be put on (rig.sewn), or cannot
+   be made ahead: either way the caller goes on, the difference is who works */
+function sewAhead(rig,simon){
+  if(!SEW.w)return Promise.resolve(false);
+  fitOut(rig);const T=traitsFor(rig),n=++SEW.n,own=!!simon;
+  rig.sewId=n;
+  return new Promise(ok=>{
+    const late=setTimeout(()=>{if(SEW.wait.has(n)){console.warn("[vc] the sewing room does not answer");sewStop();}},20000);
+    SEW.wait.set(n,m=>{
+      clearTimeout(late);
+      if(!m||rig.sewId!==n)return ok(false);
+      const s=rig.sewn={0:null,1:null,face:m.face||null,tone:m.tone,own:m.own?sewn(m.own):null};
+      for(const l in m.geo)s[l]=sewn(m.geo[l]);
+      if(m.eyeAt)rig.eyeAt=m.eyeAt;
+      ok(true);
+    });
+    const spec={id:rig.id,opts:rig.opts,outfit:rig.outfit,traits:T,look:rig.look,age:rig.age,wear:own||rig.wear,suit:rig.suit,split:rig.split,torso0:rig.torso0};
+    const w=SEW.pool.reduce((a,b)=>b.due<a.due?b:a);
+    try{w.postMessage({t:"sew",n:n,rig:spec,lods:own?[0]:sewLods(rig),face:!own&&typeof OffscreenCanvas==="function",simon:simon||null});w.due++;}
+    catch(e){console.warn("[vc] sewing room —",e);SEW.wait.delete(n);clearTimeout(late);ok(false);}
+  });
+}
+/* ONE THING A FRAME. What is ready to be put on is put on by the loop, one job at a
+   time, never two in the same picture, and not on a frame that is already late; while
+   the visitor walks or somebody speaks a job waits, two seconds at most: whoever it is
+   for is out of sight. */
+const CHORES=[];
+function chore(fn){CHORES.push({fn:fn,t:performance.now()});}
+function runChore(ms){
+  if(!WINGS)wings();
+  if(!CHORES.length)return;
+  const old=performance.now()-CHORES[0].t;
+  if(old<2000&&(ms>24||speaking||guestKeys.size||guest.moveTo))return;
+  const j=CHORES.shift();
+  try{j.fn();}catch(e){console.warn("[vc] chore —",e);}
+}
+/* a long job written as a generator: a chore for each stretch between two yields. A yield
+   that hands over a promise waits for it: somebody being sewn, programs being compiled */
+function inSteps(gen){
+  return new Promise(ok=>{
+    const next=()=>chore(()=>{
+      let r;try{r=gen.next();}catch(e){ok(false);throw e;}
+      if(r.done)ok(true);else if(r.value&&r.value.then)r.value.then(next,next);else next();
+    });
+    next();
+  });
+}
+/* WHAT NOBODY SEES YET COMES AFTER (fluidity, 2026-12-28): the news studio (.43 s with its
+   two people), the man who flies (.34 s) and the motorcyclist (.1 s) were built between the
+   room and the first picture. They are built in the wings now, once the wake-up screen has
+   left, a stretch at a time; the television shows its painted feed until then, as it always
+   did while it waited. */
+let WINGS=0;
+/* KEPT FOR THE NEXT VISIT (fluidity, 2026-12-28): a service worker (tools/build/sw.js) holds
+   the files that carry their hash. Set up once everybody is in and the street is dressed, so
+   it takes nothing from the arrival. Only on the built site; ?sw=non removes it. */
+function keepFiles(){
+  const S=navigator.serviceWorker,u=window.VC_FILES["sw.js"];
+  if(!S||!S.register)return;
+  if(!u||/[?&]sw=non\b/.test(location.search)){if(S.controller)S.getRegistrations().then(L=>{for(const r of L)r.unregister();}).catch(()=>{});return;}
+  const abs=v=>new URL(v,location.href).href;
+  S.register(u).then(()=>S.ready).then(r=>{
+    const have=performance.getEntriesByType("resource").map(e=>e.name);
+    if(r.active)r.active.postMessage({keep:Object.values(window.VC_FILES).map(abs),have:have});
+  }).catch(e=>console.warn("[vc] nothing kept for the next visit —",e));
+}
+function wings(){
+  if(WINGS||!REAL.ready||bootWait||launchT||document.getElementById("boot"))return;
+  WINGS=1;
+  inSteps(tvBuild()).then(()=>RM||inSteps(buildHero())).then(()=>RM||inSteps(chaseRider())).then(()=>{WINGS=2;sewOne();setTimeout(keepFiles,4000);});
+}
 const IRIS_CACHE=new Map();
 function irisMaterial(hex){
   if(IRIS_CACHE.has(hex))return IRIS_CACHE.get(hex);
@@ -12991,13 +13450,20 @@ function applyRest(rig){
   }
   rig.legLen=P.hipR[1]-P.ankleR[1];
 }
+/* what they wear next is made in the sewing room and put on when it is ready:
+   rig.busy says they are between two outfits, and nobody walks in like that */
 function redress(rig){
   if(!rig.real)return;
-  const old=rig.body.geometry;
+  const turn=rig.turn=(rig.turn||0)+1;
+  rig.sewn=null;applyRest(rig);rig.busy=true;
+  sewAhead(rig).then(()=>{if(rig.turn===turn)chore(()=>{if(rig.turn!==turn)return;rig.busy=false;changeClothes(rig);});});
+}
+function changeClothes(rig){
+  const old=rig.body.geometry,ready=rig.sewn&&rig.sewn[1];
   /* A CHANGE OF CLOTHES IN TWO FRAMES (lot 10). Both levels at once were a
      tenth of a second, and somebody changes every few seconds in the street:
      the light body now, worn by both levels, the full one a moment later. */
-  if(rig.bodyLo&&rig.look&&!RM){
+  if(rig.bodyLo&&rig.look&&!RM&&!ready){
     const o2=rig.bodyLo.geometry,lo=rig.bodyLo.geometry=dressGeometry(rig,1),turn=rig.turn=(rig.turn||0)+1;
     rig.body.geometry=lo;if(old!==o2)old.dispose();o2.dispose();
     setTimeout(()=>{if(rig.turn!==turn)return;rig.body.geometry=dressGeometry(rig,0);applyRest(rig);},90);
@@ -13298,7 +13764,7 @@ function realizeRig(rig){
      not here: 45 k triangles fewer a frame bought under 0.1 ms (count
      0.19 ms per 100 k). CLAUDE.md, "Where the people's cost really is",
      has the rest before anyone asks for a LOD3. */
-  const hasLo=!!REAL.meshes["body@1"],onlyLo=hasLo&&(TOUCH&&rig.id!=="simon"||/^passer/.test(rig.id));      /* nor a passer-by: a window away at the least */
+  const hasLo=!!REAL.meshes["body@1"],onlyLo=hasLo&&sewLods(rig).length<2;      /* on a phone (Simon excepted), and a passer-by anywhere: a window away at the least */
   const one=realMaterial(rig),mat=rig.split?partSkins(one):one,I4=new THREE.Matrix4();
   rig.bodyLod=onlyLo?1:0;
   const body=new THREE.SkinnedMesh(dressGeometry(rig,rig.bodyLod),mat);
@@ -13307,7 +13773,7 @@ function realizeRig(rig){
     const far=new THREE.SkinnedMesh(dressGeometry(rig,1),mat);
     far.castShadow=far.receiveShadow=true;
     const lod=new THREE.LOD();
-    lod.addLevel(body,0);lod.addLevel(far,REAL_LOD_FAR);
+    lod.addLevel(body,0);lod.addLevel(far,CONTENT?LOD_NEAR:REAL_LOD_FAR);
     rig.root.add(lod);
     /* identity bind: the vertices are already in root space, and attached
        mode re-inverts the mesh's own world matrix every frame */
@@ -13327,51 +13793,56 @@ function realizeRig(rig){
 /* the rack is in: whoever wears something of it changes, out of sight first */
 function rackIn(){for(const a of agents)if(a.rig.real){const o=a.rig.outfit;if(o&&(KIN[o.top]||KIN[o.outer]||KIN[o.bottom]))redress(a.rig);}}
 /* the locks come with the people; without them everybody keeps the shells */
-const HAIR_FILE=USE_REAL_PEOPLE&&!/[?&]cheveux=anciens\b/.test(location.search)?fetch("coiffures.bin").then(r=>{
-  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
-}).catch(e=>{console.warn("[vc] coiffures.bin failed — the old hair it is:",e);return null;}):Promise.resolve(null);
+const HAIR_FILE=USE_REAL_PEOPLE&&!/[?&]cheveux=anciens\b/.test(location.search)?fetchBin("coiffures.bin")
+  .catch(e=>{console.warn("[vc] coiffures.bin failed — the old hair it is:",e);return null;}):Promise.resolve(null);
 /* and so do the heads: without them, the one head of people.bin and its shells */
-const HEAD_FILE=USE_REAL_PEOPLE&&!/[?&]tetes=anciennes\b/.test(location.search)?fetch("tetes.bin").then(r=>{
-  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
-}).catch(e=>{console.warn("[vc] tetes.bin failed — one head for all:",e);return null;}):Promise.resolve(null);
+const HEAD_FILE=USE_REAL_PEOPLE&&!/[?&]tetes=anciennes\b/.test(location.search)?fetchBin("tetes.bin")
+  .catch(e=>{console.warn("[vc] tetes.bin failed — one head for all:",e);return null;}):Promise.resolve(null);
 /* and the clothes: without them, everybody wears those of people.bin */
 const OLD_CLOTHES=/[?&](vetements=anciens|tetes=anciennes)\b/.test(location.search);
-const WEAR_FILE=USE_REAL_PEOPLE&&!OLD_CLOTHES?Promise.all([fetch("vetements.bin").then(r=>{
-  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
-}),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("no folds"));i.src=QUALITY.name==="low"?"plis-1k.webp":"plis.webp";})])
-.catch(e=>{console.warn("[vc] vetements.bin failed — the old clothes it is:",e);return null;}):Promise.resolve(null);
+const WEAR_FILE=USE_REAL_PEOPLE&&!OLD_CLOTHES?Promise.all([fetchBin("vetements.bin"),fetchPic(QUALITY.name==="low"?"plis-1k.webp":"plis.webp")])
+  .catch(e=>{console.warn("[vc] vetements.bin failed — the old clothes it is:",e);return null;}):Promise.resolve(null);
 /* and the hands: without them, those of people.bin */
-const HAND_FILE=USE_REAL_PEOPLE&&!/[?&](mains|tetes)=anciennes\b/.test(location.search)?Promise.all([fetch("mains.bin").then(r=>{
-  if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();
-}),new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("no skin for them"));i.src="mains.jpg";})])
-.catch(e=>{console.warn("[vc] mains.bin failed — the old hands it is:",e);return null;}):Promise.resolve(null);
-const SKIN_FILE=new Promise(ok=>{
-  if(!USE_REAL_PEOPLE||/[?&]tetes=anciennes\b/.test(location.search))return ok(null);
-  const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{console.warn("[vc] peaux.jpg failed — painted lips");ok(null);};i.src="peaux.jpg";
-});
-if(USE_REAL_PEOPLE)fetch("people.bin").then(r=>{
-  if(!r.ok)throw new Error("HTTP "+r.status);
-  return bootBytes(r,"people",1.2e6);
-}).then(b=>Promise.all([b,HAIR_FILE,HEAD_FILE,SKIN_FILE,WEAR_FILE,HAND_FILE])).then(function(got){
-  parsePeople(got[0]);
+const HAND_FILE=USE_REAL_PEOPLE&&!/[?&](mains|tetes)=anciennes\b/.test(location.search)?Promise.all([fetchBin("mains.bin"),fetchPic("mains.jpg")])
+  .catch(e=>{console.warn("[vc] mains.bin failed — the old hands it is:",e);return null;}):Promise.resolve(null);
+const SKIN_FILE=USE_REAL_PEOPLE&&!/[?&]tetes=anciennes\b/.test(location.search)?fetchPic("peaux.jpg")
+  .catch(()=>{console.warn("[vc] peaux.jpg failed — painted lips");return null;}):Promise.resolve(null);
+if(USE_REAL_PEOPLE)askFile("people.bin").then(r=>bootBytes(r,"people",window.VC_SIZE[FILE("people.bin")]||1.2e6)).then(unpack)
+.then(b=>Promise.all([b,HAIR_FILE,HEAD_FILE,SKIN_FILE,WEAR_FILE,HAND_FILE])).then(async function(got){
+  sewStart(got);                       /* first: parsing writes into these files, and the worker wants them as they came */
+  const breath=()=>new Promise(ok=>setTimeout(ok));      /* a file, then whatever else the page has to do */
+  await breath();parsePeople(got[0]);await breath();
   if(got[3])REAL.skins=got[3];
   if(got[2])try{parseHeads(got[2]);}catch(e){REAL.heads=null;console.warn("[vc] tetes.bin unread:",e);}
+  await breath();
   if(got[1])try{parseHair(got[1]);}catch(e){REAL.locks=null;console.warn("[vc] coiffures.bin unread:",e);}
+  await breath();
   if(got[4])try{parseWardrobe(got[4][0],got[4][1]);}catch(e){REAL.wear=null;console.warn("[vc] vetements.bin unread:",e);}
   if(got[5]&&REAL.heads)try{parseHands(got[5][0],got[5][1]);}catch(e){REAL.hands=null;console.warn("[vc] mains.bin unread:",e);}
-  REAL.ready=true;
-  /* IN TURNS (characters audit, lot 10): Simon, then the regulars, and the room
-     opens; the street and the walk-ons, whom nobody sees yet, one at a time after. */
-  const wake=a=>{realizeRig(a.rig);if(a.rootY<-.2)a.rootY+=seatPelvisY(a.rig)-.56;};      /* on a chair (stools ride at -.01) */
-  const later=agents.filter(a=>!a.rig.root.visible&&/^(passer|visitor|sitter|guest)$/.test(a.kind));
-  realizeSimon();
-  for(const a of agents)if(!later.includes(a))wake(a);
-  bootSet("people","ok");
-  REAL.street=new Promise(ok=>{const next=()=>{const a=later.shift();if(!a)return ok();if(!a.rig.real)wake(a);setTimeout(next,40);};setTimeout(next,40);});
-  if(REAL.wear)REAL.rack=REAL.street.then(()=>fetch("tenues.bin")).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();}).then(b=>{parseRack(b);rackIn();})
+  REAL.ready=true;mark("files");
+  /* IN TURNS (characters audit, lot 10): Simon, the visitor, then the regulars, and the
+     room opens; the street and the walk-ons, whom nobody sees yet, after. Each is sewn
+     off the page first (SEW), so the turns are the worker's and the room is built
+     meanwhile. Until they are dressed the regulars are not shown at all. */
+  const wake=a=>{
+    if(!a.rig.real){realizeRig(a.rig);if(a.rootY<-.2)a.rootY+=seatPelvisY(a.rig)-.56;}      /* on a chair (stools ride at -.01) */
+    if(a.unseen){a.unseen=false;a.rig.root.visible=true;}
+    if(VEILED&&bootWait)warmPrograms(a.rig.root);
+  };
+  const later=agents.filter(a=>!a.rig.root.visible&&/^(passer|visitor|sitter)$/.test(a.kind)),first=agents.filter(a=>a!==guest&&!later.includes(a));
+  for(const a of first)if(a.rig.root.visible){a.unseen=true;a.rig.root.visible=false;}
+  if(!guest.rig.root.visible)dressGuest();                 /* before the body, not over it: dressed once */
+  const S={id:"simon",opts:Object.assign({},SIMON_LOOK)},turn=a=>sewAhead(a.rig).then(()=>wake(a));
+  const seated=sewAhead(S).then(()=>realizeSimon(S)),own=seated.then(()=>{if(VEILED){warmPrograms(simonRig.root);warmShadows(simonRig);}return simonOwnBody();}).then(()=>{if(VEILED)warmPrograms(simonRig.root);}),you=turn(guest),cast=first.map(turn);
+  Promise.all([seated,you]).then(()=>{REAL.first=true;mark("simon");});
+  const all=Promise.all([own,you,...cast]).then(()=>{REAL.first=REAL.all=true;mark("people");bootSet("people","ok");});
+  REAL.street=all.then(()=>SEW.w?Promise.all(later.map(turn)):new Promise(ok=>{const next=()=>{const a=later.shift();if(!a)return ok();wake(a);setTimeout(next,40);};setTimeout(next,40);}));
+  if(REAL.wear)REAL.rack=REAL.street.then(()=>fetchBin("tenues.bin")).then(b=>{sewAll({t:"rack",buf:b});parseRack(b);rackIn();})
     .catch(e=>{console.warn("[vc] tenues.bin failed — the same four clothes for everybody:",e);});
 }).catch(function(err){
   console.warn("[vc] people.bin failed — capsule people it is:",err);
+  REAL.first=true;for(const a of agents)if(a.unseen){a.unseen=false;a.rig.root.visible=true;}
+  REAL.first=REAL.all=true;
   bootSet("people","warn","capsules");
 });
 
@@ -13799,6 +14270,7 @@ scene.add(sky);
 const ceilTex=tileTex(TOUCH?256:512,TOUCH?256:512,function(x,w,h){paintPlaster(x,w,h,WALL_LOOK.lime,4303,{brush:.022,cloud:.008,grain:.014});});
 ceilTex.repeat.set(10.47/2.6,8.82/2.6);
 const ceilMat=new THREE.MeshStandardMaterial({map:ceilTex,color:0xf4efe7,roughness:.95,envMapIntensity:.6});
+scanSeat(ceilMat);
 const ceilGeo=new THREE.PlaneGeometry(10.47,8.82);
 ceilGeo.rotateX(Math.PI/2);ceilGeo.translate(1.855,3.42,-.47);
 const ceil=new THREE.Mesh(ceilGeo,ceilMat);
@@ -13808,6 +14280,7 @@ ceil.receiveShadow=true;scene.add(ceil);
    (applyLightMaps) — an additive quad on a dark wall reads as fog, a light
    map multiplies by the olive and reads as light on plaster. */
 const coveMat=new THREE.MeshStandardMaterial({map:limeTex,color:0xf4efe7,roughness:.95,envMapIntensity:.6});
+scanSeat(coveMat);
 const cove=new THREE.Group();
 {
   /* its own material: on the ceiling's it carried the ceiling's light map
@@ -15767,6 +16240,35 @@ const carShadowTex=ctex(256,128,function(x,w,h){
   /* the street is outside: nothing here may stop the camera */
   scene.traverse(function(o){if(o.isMesh&&o.material&&STREET.mats.indexOf(o.material)>=0)o.userData.outside=true;});
   shadows.userData.outside=true;
+  /* TWO STREETS, TWO DRAWS (fluidity, 2026-12-28). The street is merged by material, both sides
+     of the café in one mesh: 270 000 triangles sent at every frame, half of them behind the
+     visitor's back. Cut at the middle of the room, the side out of frame is not sent. And both
+     go after the room (renderOrder): where a wall or the counter hides them, a graphics card
+     that draws in the order it is given does not paint them for nothing; the leaves, full of
+     holes, after the rest. */
+  scene.children.slice().forEach(function(o){
+    if(!o.isMesh||STREET.mats.indexOf(o.material)<0||o.material.transparent)return;
+    o.renderOrder=o.material.alphaTest?2:1;
+    const g=o.geometry,P=g.attributes.position,n=P.count/3;
+    if(g.index||g.groups.length||n<4000||n!==(n|0))return;
+    const west=[],east=[];
+    for(let i=0;i<n;i++)(P.getX(i*3)+P.getX(i*3+1)+P.getX(i*3+2)<6?west:east).push(i);
+    if(west.length<n*.1||east.length<n*.1)return;
+    for(const k in g.attributes){
+      const a=g.attributes[k],w=a.itemSize*3,src=a.array,out=new src.constructor(src.length);let at=0;
+      for(const L of[west,east])for(const i of L){for(let c=0;c<w;c++)out[at+c]=src[i*w+c];at+=w;}
+      a.array=out;
+    }
+    const half=new THREE.BufferGeometry();
+    for(const k in g.attributes)half.setAttribute(k,g.attributes[k]);
+    [[g,0,west.length*3],[half,west.length*3,east.length*3]].forEach(function(h){
+      const b=new THREE.Box3(),v=new THREE.Vector3();
+      for(let i=h[1];i<h[1]+h[2];i++)b.expandByPoint(v.fromBufferAttribute(P,i));
+      h[0].setDrawRange(h[1],h[2]);h[0].boundingBox=b;h[0].boundingSphere=b.getBoundingSphere(new THREE.Sphere());
+    });
+    const m=new THREE.Mesh(half,o.material);
+    m.name=o.name;m.userData=o.userData;m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;scene.add(m);
+  });
   const ground=[slabMat,tarMat,paintMat].concat(["trottoir","bordure","bitume","bitume_rue","marquage"].map(function(k){return CAFE.mats&&CAFE.mats[k];}));
   scene.traverse(function(o){if(o.isMesh&&ground.indexOf(o.material)>=0)o.userData.noCast=true;});
 })();
@@ -16525,14 +17027,15 @@ function heroSuit(g){
   }
   g.attributes.color.needsUpdate=g.attributes.kind.needsUpdate=true;
 }
-function buildHero(){
+function* buildHero(){
   if(HERO.rig||!REAL.ready)return;
-  const rig=buildPerson({shirt:0x1f4c9c,pants:0x1f4c9c,skin:0xdcae92,hair:0x0e0b0a});
+  const rig=buildPerson({shirt:0x1f4c9c,pants:0x1f4c9c,skin:0xdcae92,hair:0x0e0b0a});scene.remove(rig.root);
   rig.id="hero";
   rig.outfit={top:null,outer:null,bottom:null,shoes:"shoes",hair:"short",beard:.05,
     shoe:[0xa31f1c,0x4a0d0c],gloves:false,apronC:0,goatee:false,skin:0xdcae92,hairC:0x0e0b0a};
   rig.traits={fem:0,heavy:-.1,up:1.03,face:{nose:1.03}};
   if(REAL.heads){rig.traits.head={a:"standC",b:"waiter",w:.35};rig.suit=true;}      /* a face of his own (lot 10); his suit stays drawn on the body */
+  yield sewAhead(rig);
   realizeRig(rig);
   if(!rig.real)return;
   heroSuit(rig.body.geometry);if(rig.bodyLo)heroSuit(rig.bodyLo.geometry);
@@ -16587,9 +17090,10 @@ function buildHero(){
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.9),new THREE.MeshBasicMaterial({map:carShadowTex,
     transparent:true,depthWrite:false,color:0x000000,opacity:.3}));
   sh.rotation.x=-Math.PI/2;sh.renderOrder=1;scene.add(sh);sh.visible=false;
-  HERO.rig=rig;HERO.pivot=pivot;HERO.cape=cape;HERO.shadow=sh;HERO.head=rig.J.head;
   rig.root.traverse(function(o){o.userData.outside=true;});
-  warmPrograms();   /* his body and his cape link now, not as he flies in */
+  warmPrograms(skyHero);   /* his body and his cape link now, not as he flies in */
+  yield linked();
+  HERO.rig=rig;HERO.pivot=pivot;HERO.cape=cape;HERO.shadow=sh;HERO.head=rig.J.head;
 }
 /* the two poses, and the blend between them (0 = flying, 1 = hovering) */
 function heroPose(k,t){
@@ -16649,7 +17153,6 @@ function heroFly(dt){
 }
 function updateSkyTraffic(dt){
   if(RM)return;                            /* reduced motion: nothing flies */
-  if(!HERO.rig&&REAL.ready)buildHero();
   if(SKY.obj){
     SKY.t+=dt;
     if(SKY.obj===skyHero){heroFly(dt);return;}
@@ -17028,13 +17531,14 @@ function chaseShadow(w,d,o){
    exists), in a black leather jacket, jeans, boots and gloves, a white
    full-face helmet. Posed once, in the bike's frame, at the start of the
    wheelie's range: sat back, arms long to the bars, knees in to the tank. */
-function chaseRider(){
+function* chaseRider(){
   if(CHASE.rider||!REAL.ready||!CHASE.pitch)return;
   const rig=buildPerson({shirt:lin(0x3a3b3f),pants:lin(0x34425c),skin:0xc8977a,hair:0x16110e});
-  rig.id="rider";
+  rig.id="rider";scene.remove(rig.root);
   rig.outfit={top:"sweater",outer:"blazer",outerC:lin(0x232428),bottom:"trousers",shoes:"shoes",hair:"buzz",beard:0,
     shoe:[0x161618,0x0e0e0f],gloves:true,apronC:0,goatee:false,skin:0xc8977a,hairC:0x16110e};
   rig.traits={fem:0,heavy:0,up:1,face:{}};
+  yield sewAhead(rig);
   realizeRig(rig);
   if(!rig.real){scene.remove(rig.root);CHASE.rider=false;return;}
   /* the jacket is leather: the blazer's kind (7, woven wool, lapels) goes
@@ -17095,12 +17599,12 @@ function chaseRider(){
   const helm=new THREE.Mesh(chaseHelmetGeo(),CHASE.bikeMat);
   helm.userData.outside=true;helm.userData.noProbe=true;
   J.head.add(helm);
-  CHASE.rider=rig;CHASE.helmet=helm;
   CHASE.headX=J.head.rotation.x;CHASE.neckX=J.neck.rotation.x;
   /* compile now, not on the first pass: a 100-300 ms link in the middle of
      the conversation is worse than one more at load (against the scene
      pass's own target — see warmPrograms) */
-  warmPrograms();
+  warmPrograms();yield linked();
+  CHASE.rider=rig;CHASE.helmet=helm;
 }
 /* the wheelie: 30° give or take five, the front coming down once to kiss
    the road and going back up — never on the stretch the chair sees. Slow,
@@ -17178,7 +17682,6 @@ function chaseEnd(){
 function updateChase(dt){
   const C=CHASE;
   if(RM||!C.bike)return;
-  if(!C.rider&&C.rider!==false&&REAL.ready)chaseRider();
   if(!C.on){
     /* the clock: 25-40 s after the visitor first sits (a reload seats him
        at once), or ~50 s after he walks in if he looks around instead;
@@ -17770,12 +18273,21 @@ function drawTV(t){
   });
 }
 
+const _tvF=new THREE.Frustum(),_tvM=new THREE.Matrix4();
+function tvSeen(){
+  if(!TV.screens){
+    TV.screens=[];
+    scene.traverse(function(o){if(o.isMesh&&TV.screenMats&&TV.screenMats.indexOf(o.material)>=0)TV.screens.push(o);});
+  }
+  _tvF.setFromProjectionMatrix(_tvM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  return !TV.screens.length||TV.screens.some(o=>_tvF.intersectsObject(o));
+}
 function updateTV(dt){
-  if(!TVS.ready&&REAL.ready)tvBuild();   /* the studio, once people.bin is in */
   tvGlow(dt,clock.elapsedTime);
   if(RM)return;                     /* reduced motion: a still frame */
   TV.acc+=dt;
-  if(TV.acc<(QUALITY.mobile?1/8:1/15))return;   /* 15 Hz is plenty for a 1 m screen */
+  if(TV.acc<(QUALITY.mobile||CONTENT?1/8:1/15))return;   /* 15 Hz is plenty for a 1 m screen */
+  if(!tvSeen()){TV.acc=Math.min(TV.acc,.2);return;}      /* nobody films what no camera has in frame */
   const step=TV.acc;TV.acc=0;
   if(TVS.ready){tvRender(clock.elapsedTime,step);return;}
   drawTV(clock.elapsedTime);
@@ -17965,10 +18477,11 @@ function tvOverlay(x,w,h,st,t){
   x.restore();
 }
 /* ---- a person for the studio: the café's pipeline, dressed by hand ---- */
-function tvPerson(id,o,out,tr){
-  const rig=buildPerson(o);rig.id=id;rig.outfit=out;rig.traits=tr;
+function* tvPerson(id,o,out,tr){
+  const rig=buildPerson(o);scene.remove(rig.root);rig.id=id;rig.outfit=out;rig.traits=tr;
   /* a face of their own (lot 10): two of the room's heads mixed, like a passer-by's, with the clothes that go with it */
   if(REAL.heads&&tr.mix)tr.head={a:tr.mix[0],b:tr.mix[1],w:tr.mix[2]};
+  yield sewAhead(rig);
   realizeRig(rig);
   if(!rig.real)return null;
   const m=rig.body.material;
@@ -18023,7 +18536,7 @@ function tvBlink(rig,b,dt){
   let k=0;if(b[1]>0){b[1]-=dt*8;k=Math.sin(Math.max(0,b[1])*Math.PI);}
   return k;
 }
-function tvBuild(){
+function* tvBuild(){
   if(TVS.ready||!REAL.ready)return;
   /* ---------- the studio ---------- */
   const S=new THREE.Scene();S.background=new THREE.Color(0x061018);
@@ -18068,7 +18581,8 @@ function tvBuild(){
   const notes=new THREE.Mesh(new THREE.BoxGeometry(.21,.004,.297),new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.8}));
   notes.position.set(-.08,1.133,.42);notes.rotation.y=.15;S.add(notes);
   /* the presenter */
-  const a=tvPerson("anchor",{shirt:0xece8e0,pants:0x1c1d22,skin:0xd29d7a,hair:0x2a1a12,eye:0x6b5230,fem:true},
+  yield;
+  const a=yield* tvPerson("anchor",{shirt:0xece8e0,pants:0x1c1d22,skin:0xd29d7a,hair:0x2a1a12,eye:0x6b5230,fem:true},
     {top:"shirt",outer:"blazer",outerC:0x1c0306,bottom:"trousers",shoes:"shoes",hair:"bun",beard:0,
      shoe:[0x18181b,0x0f0f11],gloves:false,apronC:0,goatee:false,skin:0xd29d7a,hairC:0x2a1a12},
     {fem:1,heavy:-.2,up:.93,age:34,mix:["reader","barista",.42],face:{nose:.96,lips:1.06}});
@@ -18089,6 +18603,7 @@ function tvBuild(){
   TVS.ov=new THREE.Scene();
   const oq=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:TVS.ovTex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
   TVS.ov.add(oq);TVS.ovCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  yield;
   /* ---------- the stories that are pictures ---------- */
   const I=new THREE.Scene();I.background=new THREE.Color(0x0a0f16);I.environment=S.environment;
   I.add(new THREE.HemisphereLight(0xdfe8f2,0x2a2622,.5));
@@ -18146,7 +18661,8 @@ function tvBuild(){
       const flag=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.05),new THREE.MeshStandardMaterial({color:srgbL(parseInt(fc.slice(1),16)),roughness:.5}));
       flag.position.set(x0,y0+.01,.3);flag.rotation.x=-1.25;g.add(flag);
     });
-    const c=tvPerson("ceo",{shirt:0xf3f1ec,pants:0x1c1f26,skin:0xdcae92,hair:0x5a544e,eye:0x4a2f1c},
+    yield;
+    const c=yield* tvPerson("ceo",{shirt:0xf3f1ec,pants:0x1c1f26,skin:0xdcae92,hair:0x5a544e,eye:0x4a2f1c},
       {top:"shirt",outer:"blazer",outerC:lin(0x262b35),bottom:"trousers",shoes:"shoes",hair:"short",beard:.2,
        shoe:[0x18181b,0x0f0f11],gloves:false,apronC:0,goatee:false,skin:0xdcae92,hairC:0x5a544e},
       {fem:0,heavy:.25,up:1.02,age:56,wide:.2,belly:.2,mix:["standA","worker",.4],face:{nose:1.05}});
@@ -18162,6 +18678,7 @@ function tvBuild(){
     const cc=new THREE.PerspectiveCamera(24,16/9,.1,40);cc.position.set(.32,1.5,2.45);cc.lookAt(.02,1.49,0);
     TVS.illCams.ceo=cc;TVS.sets.ceo=g;
   }
+  yield;
   /* 2. the EU: flags stirring in front of a glass facade */
   {
     const g=new THREE.Group();g.position.x=50;I.add(g);
@@ -18210,6 +18727,7 @@ function tvBuild(){
     const cc=new THREE.PerspectiveCamera(40,16/9,.1,60);cc.position.set(50-2.2,1.7,4.2);cc.lookAt(50+.3,3.1,-1.4);
     TVS.illCams.eu=cc;TVS.sets.eu=g;
   }
+  yield;
   /* 3. tonight's programme: a trading floor, after hours */
   {
     const g=new THREE.Group();g.position.x=100;I.add(g);
@@ -18256,22 +18774,38 @@ function tvBuild(){
   I.fog=new THREE.FogExp2(0x0a0f16,.045);
   TVS.ill=I;
   TVS.rt=tvRT(TV_W,TV_H);TVS.illRT=tvRT(512,288);
+  yield;
+  /* the programs of it all, launched here and waited for elsewhere. A set at a time, alone
+     in its scene: compile() reads the lights of the whole scene, and a program for lights
+     it is never drawn under is one too many */
+  {
+    const sets=Object.keys(TVS.sets),launch=function(rt,sc,cam){
+      const tm=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+      renderer.setRenderTarget(rt);renderer.compile(sc,cam);renderer.setRenderTarget(null);renderer.toneMapping=tm;
+    };
+    launch(TVS.rt,S,TVS.cam);launch(TVS.rt,TVS.ov,TVS.ovCam);yield linked();
+    for(const k of sets){for(const j of sets)I.remove(TVS.sets[j]);I.add(TVS.sets[k]);launch(TVS.illRT,I,TVS.illCams[k]);yield linked();}
+    for(const j of sets)I.add(TVS.sets[j]);
+  }
+  yield linked();
   TVS.ready=true;
   /* both sets switch to the studio feed */
   TV.screenMats.forEach(function(m){m.map=TVS.rt.texture;m.needsUpdate=true;});
   tvRender(clock.elapsedTime,0);
+  yield;
   /* every story's set is drawn once now: each used to link its programs
      the first time the bulletin reached it — the EU's flags, the trading
      floor, then the chief executive (seven programs at once: a frame of
      70 ms on an M4, 220 with the machine busy, some thirty seconds into
      the visit) */
-  const tm0=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.setRenderTarget(TVS.illRT);
   for(const k in TVS.sets){
+    const tm0=renderer.toneMapping;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.setRenderTarget(TVS.illRT);
     for(const j in TVS.sets)TVS.sets[j].visible=j===k;
     renderer.render(TVS.ill,TVS.illCams[k]);
+    renderer.setRenderTarget(null);renderer.toneMapping=tm0;
+    yield;
   }
-  renderer.setRenderTarget(null);renderer.toneMapping=tm0;
 }
 function tvRender(t,dt){
   const st=tvStory(t);
@@ -18563,6 +19097,21 @@ function peopleTouch(){
   }
   if(simonBody&&simon.visible){touchFeet(simonRig,0);touchHands(simonRig);boardLight(simonBody);}
   touchMesh.instanceMatrix.needsUpdate=touchMesh.userData.k.needsUpdate=true;
+}
+/* A PERSON'S SHADOW IS THE LIGHT BODY'S (fluidity, 2026-12-28). The room's two shadow maps drew
+   everybody a second and a third time, in the body of the picture: a third of those triangles
+   gives the same shape on a floor. three has made its list of what the picture draws by then,
+   so the two bodies can change places for the length of the maps. Simon keeps his own. */
+{
+  const full=renderer.shadowMap.render,out=[];
+  renderer.shadowMap.render=function(lights,s,c){
+    if(s===scene&&(this.needsUpdate||this.autoUpdate))for(const a of agents){
+      const r=a.rig;
+      if(r.lod&&r.body.visible&&r.root.visible){r.body.visible=false;r.bodyLo.visible=true;out.push(r);}
+    }
+    try{full.call(this,lights,s,c);}
+    finally{for(const r of out){r.body.visible=true;r.bodyLo.visible=false;}out.length=0;}
+  };
 }
 /* THEIR SHADOW IN THE STREET (characters audit, lot 10). The street's shadow map is
    drawn once, so whoever walks threw nothing: the sun fell on the pavement
@@ -19866,12 +20415,20 @@ for(let i=0;i<3;i++){
   p.pTimer=3+i*7+Math.random()*5;
   PASSERS.push(p);
 }
+/* a walk-on is somebody else at each entrance, and changes in the wings: out of
+   sight, as soon as he has left, so that he is ready when his turn comes */
+function dressExtra(a){
+  a.dressed=true;reskin(a);
+  if(a.kind==="passer")a.speed=(.9+Math.random()*.25)*((WALKS[a.walk]||WALKS.calm).pace||1);
+}
 function tickPasser(a,dtT){
   if(RM){if(a.active){a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.walkTarget=null;}return;}
   if(!a.active){
     a.pTimer-=dtT;
     if(a.pTimer>0)return;
-    if(!a.dressed){a.dressed=true;reskin(a);a.speed=(.9+Math.random()*.25)*((WALKS[a.walk]||WALKS.calm).pace||1);}
+    if(CONTENT>1&&a!==PASSERS[0]){a.pTimer=4;return;}   /* the governor's last step: one of them walks */
+    if(!a.dressed)dressExtra(a);
+    if(a.rig.busy){a.pTimer=.25;return;}                /* still between two outfits (SEW) */
     /* one at a time behind the glass while the visitor is at the table: he waits
        round the corner while somebody else would be at the window with him */
     if(atTable()&&PASSERS.some(p=>p.active&&Math.abs(-p.pos.z*(p.goal[1]>0?1:-1)/p.speed-26/a.speed)<10)){a.pTimer=2;return;}
@@ -19889,6 +20446,7 @@ function tickPasser(a,dtT){
   if(Math.hypot(a.goal[0]-a.pos.x,a.goal[1]-a.pos.z)<.5){
     a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.walkTarget=null;
     a.pTimer=(cafeClosed?20:5)+Math.random()*16;
+    dressExtra(a);                                      /* the next one gets ready the moment this one is gone */
     return;
   }
   a.walkTarget=[a.goal[0],a.goal[1]];
@@ -20555,8 +21113,9 @@ function tickSitter(a,dtT){
       if(!doorClear(SIT_LANE[0])){a.stT=3;return;}
       const s=freeSeat(a);
       if(!s){a.stT=10;return;}
-      a.seat=s;a.lane=1;a.active=true;a.rootY=0;
-      reskin(a);
+      if(!a.dressed)dressExtra(a);
+      if(a.rig.busy){a.stT=.25;return;}                 /* still between two outfits (SEW) */
+      a.seat=s;a.lane=1;a.active=true;a.rootY=0;a.dressed=false;
       a.pos.set(SIT_LANE[0][0],0,SIT_LANE[0][1]);
       a.yaw=Math.atan2(SIT_LANE[1][0]-SIT_LANE[0][0],SIT_LANE[1][1]-SIT_LANE[0][1]);
       a.rig.root.visible=true;a.blob.visible=true;
@@ -20599,7 +21158,7 @@ function tickSitter(a,dtT){
       if(a.lane<0||!a.seat){
         a.active=false;a.walkTarget=null;
         a.rig.root.visible=false;a.blob.visible=false;
-        a.seat=null;a.st="away";a.stT=35+Math.random()*45;openDoor();
+        a.seat=null;a.st="away";a.stT=35+Math.random()*45;openDoor();dressExtra(a);
         return;
       }
       const t=a.lane>a.seat.lane?a.seat.via:SIT_LANE[a.lane];
@@ -22041,8 +22600,9 @@ function tickVisitor(a,dtT){
     a.vTimer-=dtT;
     if(a.vTimer<=0){
       if(!doorClear(VISIT_PATH[0])){a.vTimer=3;return;}
-      a.active=true;
-      reskin(a);
+      if(!a.dressed)dressExtra(a);
+      if(a.rig.busy){a.vTimer=.25;return;}              /* still between two outfits (SEW) */
+      a.active=true;a.dressed=false;
       a.rig.root.visible=true;a.blob.visible=true;
       a.vLeg=0;a.vDir=1;a.vPauseT=0;
       if(!onAir())barista.waveT=4;     /* seen from behind the counter, and greeted */
@@ -22066,6 +22626,7 @@ function tickVisitor(a,dtT){
     a.active=false;a.rig.root.visible=false;a.blob.visible=false;
     a.vTimer=25+Math.random()*35;
     openDoor();                    /* and out he goes, same leaf */
+    dressExtra(a);
     return;
   }
   const dx=wp[0]-a.pos.x,dz=wp[1]-a.pos.z;
@@ -22077,6 +22638,7 @@ function tickVisitor(a,dtT){
       a.active=false;a.rig.root.visible=false;a.blob.visible=false;
       a.vTimer=25+Math.random()*35;
       openDoor();                  /* and out he goes, same leaf */
+      dressExtra(a);
     }
     return;
   }
@@ -23793,11 +24355,14 @@ function cullLids(a){
   if(!a.rig.ownLids)for(let i=0;i<a.rig.eyes.length;i++)a.rig.eyes[i].lid.visible=near;
   if(a.rig.sock)a.rig.sock.visible=near;
 }
-function animateAgents(dt){
+function animateAgents(dt0){
   for(let i=0;i<agents.length;i++){
     const a=agents[i];
     if(!a.rig.root.visible)continue;
     if(((shadowTick+i)&7)===0)cullLids(a);
+    let dt=dt0;
+    if(CONTENT&&a.near===false&&!a.snap&&a!==guest&&(shadowTick+i)&1){a.late=(a.late||0)+dt;continue;}      /* across the room, on a machine that is short: half the frames, the same speed */
+    if(a.late){dt+=a.late;a.late=0;}
     a.clock+=dt*a.rateMul;
     const ac=a.clock;
     clearPose(a.buf);
@@ -23834,7 +24399,7 @@ function animateAgents(dt){
     if(a.snap)a.snap--;                /* put somewhere, in a pose, at a cut: nothing eases (PARTY) */
     a.blob.position.set(a.pos.x,(a.groundY||0)+.006,a.pos.z);
   }
-  separateAgents(dt);
+  separateAgents(dt0);
 }
 /* ---- NOBODY WALKS THROUGH ANYBODY ----
    Until now the only collision in the room was the guest against the
@@ -24913,6 +25478,16 @@ function jbShutdown(){
 }
 
 /* --- per-frame: gains, level, lights, chrome --- */
+/* the disco's lamps, dark until a song: the number of lights is part of every program in the
+   room, so they are here before the first one is launched (they came with the first frame,
+   and everything compiled before it was compiled again) */
+function jbGels(){
+  if(JB.gels)return;
+  const lamp=function(x,y,z,reach){const l=new THREE.PointLight(0xffffff,0,reach,2);l.position.set(x,y,z);scene.add(l);return l;};
+  JB.gels=BAR_GLOBES.map(function(gx){return lamp(gx,2.0,-3.477,5.5);});
+  JB.sconceGels=[2.437,4.132,5.827].map(function(x){return lamp(x,2.55,3.3,3.6);});
+  JB.gelW=0;
+}
 function jbFrame(dt){
   const N=JB.nodes;
   jbBeat(dt);
@@ -25005,13 +25580,7 @@ function jbFrame(dt){
      pressing play never flicks the room like a light switch. The lamps'
      glow sprites take the same colour, so the fixtures themselves read as
      gelled, not just the walls under them. */
-  if(!JB.gels){
-    JB.gels=BAR_GLOBES.map(function(gx){
-      const l=new THREE.PointLight(0xffffff,0,5.5,2);
-      l.position.set(gx,2.0,-3.477);scene.add(l);return l;
-    });
-    JB.gelW=0;
-  }
+  jbGels();
   JB.gelW=PARTY.film&&PARTY.dancing?1:damp(JB.gelW,on?1:0,.10,dt);
   for(let gi=0;gi<JB.gels.length;gi++){
     const l=JB.gels[gi];
@@ -25036,12 +25605,6 @@ function jbFrame(dt){
      SPECIAL clones), and three wall lights wash the frames and the cabinet
      at the old sconce stations. Same wheel, a half-turn out of phase with
      the pendants; everything restores through the same gelW damp. */
-  if(!JB.sconceGels){
-    JB.sconceGels=[2.437,4.132,5.827].map(function(x){
-      const l=new THREE.PointLight(0xffffff,0,3.6,2);
-      l.position.set(x,2.55,3.3);scene.add(l);return l;
-    });
-  }
   for(let gi=0;gi<3;gi++){
     const l=JB.sconceGels[gi];
     l.color.setHSL(((RM?0:t*.16)+gi/3+.5)%1,1,.55);
@@ -25471,12 +26034,14 @@ function solveArm(rig,S,wristAt,tipAt,palmDown,upd){
   wr.remove(tip);wr.remove(palm);
   return Math.sqrt(e);
 }
-function realizeSimon(){
+const SIMON_LOOK={shirt:0xbdbab3,pants:0x2b2e37,skin:0xdcb08d,hair:0x1c1512,eye:0x4a3322};
+function realizeSimon(cut){
   if(simonRig||!REAL.ready)return;
   /* the shirt is white cotton, .73 of the light, not .93: nothing in a room
      is that white, and its folds had no room left to show (lot 1) */
-  simonRig=buildPerson({shirt:0xbdbab3,pants:0x2b2e37,skin:0xdcb08d,hair:0x1c1512,eye:0x4a3322});
+  simonRig=buildPerson(cut?cut.opts:Object.assign({},SIMON_LOOK));
   simonRig.id="simon";simonRig.kind="simon";
+  if(cut)for(const k of["outfit","traits","age","sewn","eyeAt"])if(cut[k]!==undefined)simonRig[k]=cut[k];
   scene.remove(simonRig.root);
   simon.add(simonRig.root);
   /* pelvis at .56 on his .503 seat, like a seated guest; the simon group
@@ -25499,7 +26064,6 @@ function realizeSimon(){
   simonMouth=simonMouthMesh(J,simonRig.restJ.head);
   simon.updateMatrixWorld(true);
   const v=new THREE.Vector3();simonRig.eyes[0].eg.getWorldPosition(v);SIMON_EYE_Y=v.y;
-  simonOwnBody();
 }
 /* ================= SIMON'S OWN BODY (characters audit, lot 4) =================
    The cast shares one body (people.bin); Simon, seen at arm's length on every
@@ -25637,16 +26201,22 @@ const SIMON_FINGERS={
   L:[[.10,.12,.15],[.16,.28,.18],[.20,.34,.20],[.24,.36,.22],[.28,.36,.24]],
   R:[[.92,.28,.17],[-.13,.56,.34],[.10,.56,.34],[.11,.42,.25],[-.08,.16,.10]]
 };
-function adoptSimon(p,tex){
-  const rig=simonRig,J=rig.J,h=p.h,P=h.joints,B=h.bones;
-  /* from the wardrobe he takes the trousers and the shoes; coat, shirt, face and hair are his */
-  if(REAL.wear){rig.wear=true;const o=rig.body.geometry;rig.body.geometry=dressGeometry(rig,0);o.dispose();}
-  const mat=realMaterial(rig),F=h.eye;
+function simonSkins(p,tex){
+  const rig=simonRig,F=p.h.eye,was=rig.wear;
+  if(REAL.wear)rig.wear=true;                          /* he is not dressed yet, and the skin has to know he will be: it is what gives his trousers their folds */
+  const mat=realMaterial(rig);rig.wear=was;
   mat.defines=Object.assign({},mat.defines,{SIMON2:""},REAL.hands?{HANDS:""}:{});
   mat.map=tex[0];mat.normalMap=tex[1];
-  const uLid=mat.userData.uLid={value:new THREE.Vector4()};mat.userData.uEye={value:new THREE.Vector3(F.x,F.y,F.z)};
+  mat.userData.uLid={value:new THREE.Vector4()};mat.userData.uEye={value:new THREE.Vector3(F.x,F.y,F.z)};
   mat.userData.uHead.value.set(0,1.665,.002,1);
-  const g=simonGeometry(p,rig.body.geometry);
+  return partSkins(mat);
+}
+function adoptSimon(p,skins){
+  const rig=simonRig,J=rig.J,h=p.h,P=h.joints,B=h.bones,F=h.eye,uLid=skins.userData.uLid;
+  /* from the wardrobe he takes the trousers and the shoes; coat, shirt, face and hair are his */
+  const cut=rig.sewn&&rig.sewn.own;rig.sewn=null;
+  if(REAL.wear){rig.wear=true;if(!cut){const o=rig.body.geometry;rig.body.geometry=dressGeometry(rig,0);o.dispose();}}
+  const g=cut||simonGeometry(p,rig.body.geometry);
   /* the joints where this body has them */
   J.pelvis.position.fromArray(P.pelvis);
   for(const n in REAL_PARENT){const a=P[n],b=P[REAL_PARENT[n]];J[n].position.set(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
@@ -25673,7 +26243,7 @@ function adoptSimon(p,tex){
   }
   const bones=B.map(n=>n==="elbowL"?X.foreL:n==="elbowR"?X.foreR:X[n]||J[n]);
   const skel=new THREE.Skeleton(bones,B.map(n=>new THREE.Matrix4().makeTranslation(-P[n][0],-P[n][1],-P[n][2])));
-  const body=new THREE.SkinnedMesh(partGroups(g),partSkins(mat));body.castShadow=body.receiveShadow=true;
+  const body=new THREE.SkinnedMesh(partGroups(g),skins);body.castShadow=body.receiveShadow=true;
   if(rig.lod)rig.root.remove(rig.lod);else rig.root.remove(rig.body);
   rig.body.geometry.dispose();if(rig.bodyLo)rig.bodyLo.geometry.dispose();
   rig.root.add(body);body.bind(skel,new THREE.Matrix4());if(rig.wear)body.onBeforeRender=()=>bendCloth(rig);
@@ -25716,13 +26286,25 @@ function adoptSimon(p,tex){
   rig.eyes[0].eg.getWorldPosition(v1);SIMON_EYE_Y=v1.y;
 }
 let simonFrames=null;
-function simonOwnBody(){
-  if(simonOwn||/[?&]simon=ancien\b/.test(location.search))return;
-  const sfx=TOUCH?"-1k.webp":".webp",L=new THREE.TextureLoader(),pic=(u,c)=>new Promise((ok,no)=>L.load(u,t=>{
+/* asked for with the others, not once he sits (fluidity, 2026-12-28): he used to change bodies
+   in front of the visitor, on a slow line, and three big programs were compiled on that frame */
+const SIMON_FILE=!USE_REAL_PEOPLE||/[?&]simon=ancien\b/.test(location.search)?null:(()=>{
+  const sfx=TOUCH?"-1k.webp":".webp",L=new THREE.TextureLoader(),pic=(u,c)=>new Promise((ok,no)=>L.load(FILE(u),t=>{
     if(c)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(TOUCH?2:8,renderer.capabilities.getMaxAnisotropy());ok(t);},undefined,()=>no(new Error(u))));
-  Promise.all([fetch("simon.bin").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer();}),pic("simon-peau"+sfx,true),pic("simon-relief"+sfx)])
-    .then(a=>adoptSimon(parseSimon(a[0]),[a[1],a[2]]))
-    .catch(e=>console.warn("[vc] simon.bin failed, he keeps the shared body:",e));
+  const all=Promise.all([fetchBin("simon.bin"),pic("simon-peau"+sfx,true),pic("simon-relief"+sfx)]);
+  all.catch(()=>{});return all;
+})();
+function simonOwnBody(){
+  if(simonOwn||!SIMON_FILE)return Promise.resolve();
+  return SIMON_FILE.then(async a=>{
+    await sewAhead(simonRig,a[0]);
+    const p=parseSimon(a[0]),skins=simonSkins(p,[a[1],a[2]]);
+    if(!bootWait){                         /* late: he keeps the shared body until this one can be drawn */
+      const m=new THREE.SkinnedMesh(simonRig.body.geometry,skins);m.skeleton=simonRig.body.skeleton;m.visible=false;
+      m.castShadow=m.receiveShadow=true;warmPrograms(m);await linked();
+    }
+    adoptSimon(p,skins);
+  }).catch(e=>console.warn("[vc] simon.bin failed, he keeps the shared body:",e));
 }
 /* Round tortoiseshell frames, on the real eyes: rings 43 mm across set
    ~15 mm in front of the cornea and a hair below the pupils (glasses ride
@@ -26403,7 +26985,7 @@ const tex=new THREE.CanvasTexture(cnv);tex.anisotropy=ANISO;tex.encoding=THREE.s
    below stands in and nobody is any the wiser. */
 const cvPhoto=new Image();let cvPhotoOK=false;
 cvPhoto.onload=function(){cvPhotoOK=true;drawResume();};
-cvPhoto.src="photo.jpg";
+cvPhoto.src=PIC("photo.jpg");
 const CV={
   name:["GOFFIN","SIMON"],
   role:"PRODUCT MANAGER · DIGITAL ONBOARDING & CRM · BUSINESS & IT",
@@ -28695,6 +29277,7 @@ const HOWTO={
             "🔎 A gold dot marks what opens: my jobs, my diplomas, the frames, the TV. Walk up to one, or press “Show me around”",
             "🔊 A written conversation, AI voices — turn your sound on",
             "📄 In a hurry? “Resume”, at the bottom of the screen, opens it at any moment, PDF included"],
+           light:"Is it slow? Lighter picture",full:"Back to the full picture",
            go:"Take me to the chair",
            back:"Back to the café"},
      closed:{title:"The café is closed\u00A0🌙",
@@ -28744,6 +29327,7 @@ function renderHowto(mode){
     go.parentNode.classList.toggle("solo",RM);
     more.textContent=H.more;more.hidden=false;
   }
+  {const b=document.getElementById("howLight");b.hidden=mode!=="help"||TOUCH;b.textContent=LIGHT?H.help.full:H.help.light;}
   /* the credit sits on the front door (welcome, closed), not in the manual */
   document.getElementById("hCredit").hidden=mode==="help";
   el.querySelector("h2").textContent=title;
@@ -29406,6 +29990,11 @@ document.getElementById("altBtn").addEventListener("click",()=>{
 });
 document.getElementById("hCv").addEventListener("click",()=>PING.tap("cvdl"));
 document.getElementById("howMore").addEventListener("click",openHelp);
+/* the light picture is chosen at load (files, textures, bodies): the page comes back in it */
+document.getElementById("howLight").addEventListener("click",()=>{
+  try{localStorage.setItem("vc:light",LIGHT?"no":"yes");localStorage.removeItem("vc:res");}catch(e){}
+  location.reload();
+});
 {
   const helpBtn=document.getElementById("helpBtn");
   if(helpBtn){
@@ -30835,6 +31424,55 @@ stagingReady=true;applyStaging();
 /* the wake-up screen leaves a few frames after the room is up — the first
    of them carries the room's shader compiles, and is the freeze it hides */
 let bootWait=1;
+/* Simon and the visitor are what it cannot open without (REAL.first). The regulars, Simon's
+   own body, the bake and the reflections it waits for a little: none of it should change under
+   the visitor's eyes a second later. Not for ever, on a slow line or a slow phone: 2.5 s after
+   the rest, and whoever is not dressed yet comes in while the visitor reads. */
+let roomT=0;
+function roomIn(){
+  if(!roomT)roomT=performance.now();
+  return performance.now()-roomT>2500||(PROBE.taken>0||!!GI_OFF)&&(!USE_REAL_PEOPLE||!!REAL.all);
+}
+const GI_OFF=/[?&]nogi\b/.test(location.search);
+/* LAUNCH THEM ALL, THEN WAIT (fluidity, 2026-12-28). A frame drawn with a program that is
+   not compiled yet waits for it, and each used to be waited for in turn. Now warmPrograms()
+   launches every program of the room at once (three.min.js is patched for it, see
+   tools/three/patch.mjs) and nothing is drawn behind the wake-up screen until the compiler
+   has answered for all of them: they compile side by side, off this thread, which goes on
+   building the room. Eight seconds at most: past that, drawing waits as it always did. */
+const PAR=renderer.getContext().getExtension("KHR_parallel_shader_compile"),LINKED=new WeakSet();
+function programsLeft(list){
+  if(!PAR)return 0;
+  const gl=renderer.getContext();let n=0;
+  for(const p of list||renderer.info.programs)if(!LINKED.has(p)){if(gl.getProgramParameter(p.program,PAR.COMPLETION_STATUS_KHR))LINKED.add(p);else n++;}
+  return list?n:n+QUEUE.q.length;
+}
+/* resolves when those of this moment are done, eight seconds at most: what others launch
+   meanwhile is for them to wait for. what: a function that says which, asked each time */
+function linked(what){
+  const t0=performance.now(),line=QUEUE.q.slice(),mine=renderer.info.programs.slice();
+  const left=what||(()=>line.some(o=>QUEUE.q.includes(o))||programsLeft(mine.concat(...line.map(programsOf))));
+  return new Promise(function(ok){(function look(){if(!left()||performance.now()-t0>8000){askPrograms();ok();}else setTimeout(look,12);})();});
+}
+function programsOf(o){
+  const L=[];for(const m of[].concat(o.material||[])){const P=renderer.properties.get(m).programs;if(P)L.push(...P.values());}
+  return L;
+}
+/* the programs of the room alone, without its people */
+function roomLeft(){return QUEUE.q.some(o=>!o.isSkinnedMesh)||programsLeft(roomPrograms())>0;}
+function roomPrograms(){
+  const S=new Set();
+  scene.traverse(function(o){
+    if(o.isMesh&&!o.isSkinnedMesh)for(const p of programsOf(o))S.add(p);
+  });
+  return [...S];
+}
+/* What three asks of a program at its first use (did it link, what are its uniforms), asked of
+   all of them now, while nothing is being drawn. In WebKit each question waits for every draw
+   sent before it: put between two draws, they made the page wait for the whole picture. */
+function askPrograms(){for(const p of renderer.info.programs)if(LINKED.has(p)){p.getUniforms();p.getAttributes();}}
+let launchT=0;                         /* when they were launched, while they are waited for */
+const VEILED=!!(window.VCBoot&&window.VCBoot.done&&document.getElementById("boot"));      /* a wake-up screen is up: nobody sees what is not drawn */
 /* WARM-UP (budget pass, 2026-12-18). three keys a program on the render
    target bound when it is asked for (its output encoding), and
    renderer.compile() asks with whatever is bound at the call: called bare,
@@ -30851,38 +31489,185 @@ let bootWait=1;
    builds a third, the double-sided one, which nothing draws. So those
    materials are compiled as the two sides they are drawn as (the police
    car's beacon beams linked on the frame the chase began: 98 ms). */
-function warmPrograms(){
+/* the full-screen passes, into the kind of target each draws to */
+function warmPasses(){
+  if(!RT_HDR)return;
+  const rt=renderer.getRenderTarget(),was=fsQuad.material;
+  for(const m of[presentMat,brightMat,downMat,upMat,compMat].concat(QUALITY.dof?dofMat:[],RT_AO?[aoZMat,aoMat,aoBlurMat]:[],QUALITY.fxaa?fxaaMat:[])){
+    fsQuad.material=m;renderer.setRenderTarget(m===presentMat?null:RT_HDR);
+    try{renderer.compile(fsScene,fsCam);}catch(e){}
+  }
+  fsQuad.material=was;renderer.setRenderTarget(rt);
+}
+/* what the shadow maps are drawn with: three keeps that material to itself, so this is its
+   twin (same depth packing, back faces, no fog and no environment), and three finds its
+   program already there. rig: the same for a body with bones */
+function warmShadows(rig){
+  if(!RT_HDR)return;
+  const rt=renderer.getRenderTarget(),fog=scene.fog,env=scene.environment,m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.BackSide}),
+    o=rig?new THREE.SkinnedMesh(rig.body.geometry,m):new THREE.Mesh(fsQuad.geometry,m);
+  if(rig)o.skeleton=rig.body.skeleton;
+  scene.fog=scene.environment=null;renderer.setRenderTarget(RT_HDR);
+  try{renderer.compile(scene,camera,o);}catch(e){}
+  scene.fog=fog;scene.environment=env;renderer.setRenderTarget(rt);
+}
+/* A QUEUE, NOT A CROWD. A computer compiles three programs at a time, whatever it is handed; and
+   the browser needs some of its own, to paint the page. Behind sixty of the café's launched
+   together, the first line of text of the wake-up screen waited 2 s, and everything after it.
+   So, behind that screen: six on their way at most, one mesh for each kind of program, and only
+   what is in sight. What is hidden is launched in the wings, once the visitor is in. */
+const QUEUE={q:[],seen:new Set(),max:6};      /* 4, 6, 9 and 14 open as fast; past that the page freezes again */
+function warmPrograms(part){           /* part: only what hangs from it, under the room's lights */
+  if(!RT_HDR)return;
+  if(!PAR||!VEILED||!(bootWait||launchT)){warmNow(part);return;}
+  (function go(o){
+    if(!o.visible)return;
+    if(o.material&&o.geometry){
+      const k=[].concat(o.material).map(m=>m.id+"."+m.version).join()+(o.isInstancedMesh?"i":"")+(o.isInstancedMesh&&o.instanceColor?"c":"")+(o.isSkinnedMesh?"s":"");
+      if(!QUEUE.seen.has(k)){QUEUE.seen.add(k);QUEUE.q.push(o);}
+    }
+    for(const c of o.children)go(c);
+  })(part||scene);
+  warmLine();
+}
+function warmLine(){
+  let n=QUEUE.q.length?programsLeft(renderer.info.programs):0;
+  while(QUEUE.q.length&&n<QUEUE.max){
+    const o=QUEUE.q.shift(),was=renderer.info.programs.length;
+    warmNow({traverse(f){f(o);}});n+=renderer.info.programs.length-was;
+  }
+}
+function warmNow(part){
   if(!RT_HDR)return;
   const rt=renderer.getRenderTarget(),two=[];
-  scene.traverse(function(o){
+  (part||scene).traverse(function(o){
     const m=o.material;
     if(m&&!Array.isArray(m)&&m.transparent&&m.side===THREE.DoubleSide&&two.indexOf(m)<0)two.push(m);
   });
   renderer.setRenderTarget(RT_HDR);
   try{
     for(const m of two)m.side=THREE.BackSide;
-    renderer.compile(scene,camera);
+    renderer.compile(scene,camera,part);
     if(two.length){
       for(const m of two)m.side=THREE.FrontSide;
-      renderer.compile(scene,camera);
+      renderer.compile(scene,camera,part);
     }
   }catch(e){}
   for(const m of two)m.side=THREE.DoubleSide;
   renderer.setRenderTarget(rt);
 }
+/* DRAWN ONCE BEFORE THEY ARE SEEN (fluidity, 2026-12-28). Linking a program is half of the
+   work: the graphics card makes the other half, the program for THIS target and THIS kind of
+   mesh, the first time something is drawn with it, one at a time, 50 ms each. For somebody
+   who has never been here that was three and a half seconds in the first picture, after three
+   seconds of waiting for the links with an idle card. So both go together: as soon as a program
+   is linked, one mesh that wears it is drawn into a target of 4 by 4 pixels, of the same
+   formats as the picture's, behind the wake-up screen. A layer of their own picks the meshes:
+   nothing is hidden, shown or moved. */
+const WARM={rt:null,cam:null,done:new Set(),pass:new Set(),L:31};
+function warmKey(o,m){
+  const p=renderer.properties.get(m).currentProgram;
+  if(!p)return null;
+  if(!LINKED.has(p)){if(!renderer.getContext().getProgramParameter(p.program,PAR.COMPLETION_STATUS_KHR))return null;LINKED.add(p);}
+  const A=o.geometry.attributes;let k=p.id+"|"+m.blending+m.side+(m.transparent?1:0)+(m.depthWrite?1:0)+(m.colorWrite?1:0);
+  for(const n in A){const a=A[n];k+=n+(a.itemSize||0)+((a.array||a.data&&a.data.array||n).constructor.name)+(a.normalized?1:0);}
+  return k;
+}
+function warmDraw(max){
+  if(!WARM.rt){
+    WARM.rt=makeRT(4,4,{depthBuffer:true});
+    if(RT_HDR.depthTexture){WARM.rt.depthTexture=new THREE.DepthTexture(4,4);WARM.rt.depthTexture.type=RT_HDR.depthTexture.type;WARM.rt.depthTexture.minFilter=WARM.rt.depthTexture.magFilter=THREE.NearestFilter;}
+    WARM.cam=new THREE.PerspectiveCamera(50,1,.1,100);WARM.cam.layers.set(WARM.L);
+  }
+  const B=[],lit=[],keys=[];
+  (function go(o){
+    if(!o.visible)return;
+    if(o.isLight){lit.push(o);return;}
+    if(o.material&&o.geometry&&keys.length<max){
+      let fresh=false,ready=true;
+      for(const m of[].concat(o.material)){const k=warmKey(o,m);if(!k)ready=false;else if(!WARM.done.has(k)){fresh=true;keys.push(k);WARM.done.add(k);}}
+      if(fresh&&ready)B.push([o,o.frustumCulled]);
+      else if(fresh)for(const m of[].concat(o.material))WARM.done.delete(warmKey(o,m));      /* a person in three programs: when the three are there */
+    }
+    for(const c of o.children)go(c);
+  })(scene);
+  if(!B.length)return 0;
+  askPrograms();
+  const sm=renderer.shadowMap,need=sm.needsUpdate,rt=renderer.getRenderTarget();
+  for(const b of B){b[0].layers.enable(WARM.L);b[0].frustumCulled=false;}
+  for(const l of lit)l.layers.enable(WARM.L);
+  sm.needsUpdate=false;renderer.setRenderTarget(WARM.rt);
+  try{renderer.render(scene,WARM.cam);}catch(e){console.warn("[vc] warm-up —",e);}
+  for(const b of B){b[0].layers.disable(WARM.L);b[0].frustumCulled=b[1];}
+  for(const l of lit)l.layers.disable(WARM.L);
+  sm.needsUpdate=need;renderer.setRenderTarget(rt);
+  return B.length;
+}
+/* and the passes of the picture, each into its own target: the next picture overwrites it */
+function warmBlits(){
+  const T=[[brightMat,MIPS[0]],[downMat,MIPS[1]],[upMat,MIPS[0]],[compMat,RT_LDR],[QUALITY.dof&&dofMat,RT_DOF],[RT_AO&&aoZMat,RT_AOZ],[RT_AO&&aoMat,RT_AO],[RT_AO&&aoBlurMat,RT_AO2],[QUALITY.fxaa&&fxaaMat,RT_LDR2]];
+  for(const [m,t] of T){
+    if(!m||!t||WARM.pass.has(m))continue;
+    const p=renderer.properties.get(m).currentProgram;
+    if(!p||!LINKED.has(p)&&!renderer.getContext().getProgramParameter(p.program,PAR.COMPLETION_STATUS_KHR))continue;
+    WARM.pass.add(m);blit(m,t,m===upMat);return 1;
+  }
+  return 0;
+}
+function warmUp(){
+  if(!PAR||!RT_HDR||!(bootWait||launchT))return;
+  let n=0;try{warmLine();n=warmBlits()||warmDraw(4);}catch(e){console.warn("[vc] warm-up —",e);return;}
+  setTimeout(warmUp,n?4:16);
+}
+/* HOW IT RAN HERE (fluidity, 2026-12-28): the first twenty seconds drawn after the opening,
+   sent once with the visit (VCPing.perf), kept in VC.perf for the tools. A page opened in a tab
+   nobody looks at draws nothing: its opening time would be the visitor's, not the café's. */
+const FLUID={n:0,ms:0,gap:0,skip:true,hid:document.visibilityState==="hidden",done:false};
+document.addEventListener("visibilitychange",function(){
+  FLUID.skip=true;if(document.visibilityState!=="hidden")return;
+  if(VC.perf.t.open===undefined)FLUID.hid=true;else if(FLUID.ms>3000)fluidSay();
+});
+function fluidSay(){
+  if(FLUID.done)return;FLUID.done=true;
+  const p=VC.perf;p.fps=+(FLUID.n*1000/FLUID.ms).toFixed(1);p.gap=Math.round(FLUID.gap);
+  PING.perf({open:FLUID.hid?undefined:p.t.open,fps:p.fps,gap:p.gap,quality:LIGHT?"light":CONTENT?"less":"full",phone:TOUCH});
+}
+function fluid(ms){
+  if(FLUID.done||VC.perf.t.open===undefined)return;
+  if(FLUID.skip){FLUID.skip=false;return;}             /* the picture after a pause counts the pause */
+  FLUID.n++;FLUID.ms+=ms;if(ms>FLUID.gap)FLUID.gap=ms;
+  if(FLUID.ms>20000)fluidSay();
+}
+/* THIRTY A SECOND WHEN NOTHING MOVES (fluidity, 2026-12-28): the resume held up to read, or a
+   card open over the blurred room, and no hand on the mouse, the keys or the glass for half a
+   second. The machine cools, a battery lasts, and the governor finds it fresh afterwards. */
+let handT=0,restOdd=false,owed=0;
+addEventListener("resize",function(){restOdd=true;});      /* the canvas has just been emptied: the next picture is not one to skip */
+for(const k of["pointermove","pointerdown","wheel","keydown","touchmove"])addEventListener(k,function(){handT=performance.now();},{passive:true,capture:true});
+const howtoEl=document.getElementById("howto");
+function atRest(){
+  if(bootWait||launchT||STORY.on||performance.now()-handT<500)return false;
+  return readK>.999&&!speaking||cvPanelOpen()||!howtoEl.classList.contains("hide");
+}
 function animate(){
   requestAnimationFrame(animate);
-  const raw=clock.getDelta(),dt=Math.min(raw,.05);
+  const rest=atRest();
+  if(rest&&(restOdd=!restOdd)){owed+=clock.getDelta();return;}
+  const raw=clock.getDelta()+owed,dt=Math.min(raw,.05);owed=0;
   /* a story on pause: the picture stays, and the clock does not move under it.
      A resize has emptied the canvas: that one is drawn again */
-  if(STORY.frozen()&&!STORY.redraw){clock.elapsedTime-=raw;return;}
+  if(STORY.frozen()&&!STORY.redraw){clock.elapsedTime-=raw;FLUID.skip=true;return;}
   const t=clock.elapsedTime;
-  resTick(raw*1000);
-  if(bootWait&&CAFE.ready&&++bootWait>4){
-    bootWait=0;warmPrograms();
+  if(!rest){resTick(raw*1000);fluid(raw*1000);}else FLUID.skip=true;
+  runChore(rest?0:raw*1000);
+  if(bootWait&&CAFE.ready&&(REAL.first||!USE_REAL_PEOPLE)&&roomIn()&&++bootWait>4){
+    bootWait=0;
     if(STORY.due())STORY.open(true);      /* set up behind the wake-up screen, played when it leaves */
     else if(backToTable)backToTable();
-    if(window.VCBoot)window.VCBoot.done();
+    if(VEILED)launchT=performance.now();
+    mark("launch");
+    warmPrograms();
+    if(!VEILED&&window.VCBoot)window.VCBoot.done();
   }
   if(STORY.on){STORY.drawn();if(!STORY.frozen())STORY.tick(raw);}
 
@@ -31054,7 +31839,14 @@ function animate(){
      a phone made per frame. needsUpdate is consumed by the first render
      that has shadow-casting lights, which is this one (the TV studio and
      the post passes have none). */
-  if((shadowTick++%SHADOW_EVERY)===0)renderer.shadowMap.needsUpdate=true;
+  const veil=VEILED&&(bootWait||launchT)&&document.getElementById("boot");      /* it leaves by itself in the end, ready or not */
+  if(veil&&bootWait&&!CAFE.failed)return;                /* the room is not there: nothing to draw, nobody to see it */
+  if(launchT){
+    if(veil&&programsLeft()&&performance.now()-Math.abs(launchT)<8000)return;
+    if(launchT>0){warmPrograms();launchT=-launchT;if(veil&&programsLeft())return;}      /* what the last frames have made since (the shade of a hand) */
+    askPrograms();launchT=0;mark("linked");requestAnimationFrame(()=>{mark("open");window.VCBoot.done();});      /* once this one is on the glass */
+  }
+  if((shadowTick++%(CONTENT?SHADOW_EVERY*2:SHADOW_EVERY))===0)renderer.shadowMap.needsUpdate=true;
   renderer.setRenderTarget(RT_HDR);
   renderer.clear();
   renderer.render(scene,camera);
@@ -31114,6 +31906,13 @@ function animate(){
   blit(presentMat,null);
   renderer.setRenderTarget(null);
 }
+jbGels();
+/* the furniture takes the room's measured light now, before anything is compiled, and not when the
+   bake lands: the light itself waits (uSondeK is nought), but a first-time visitor's machine
+   compiled forty programs without it, then the same forty with it, .14 s each */
+sondeRoom();
+if(VEILED){window.VCBoot.held=true;warmPasses();warmShadows();warmPrograms();warmUp();}      /* the street, the counter, the passes: compiled while the files are on their way */
+mark("built");
 animate();
 }
 /* THE SCENE WAITS FOR THE WAKE-UP SCREEN'S FIRST PAINT (2026-12-21). Called

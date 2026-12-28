@@ -41,7 +41,7 @@ check('Simon is not in it, nor whoever has a face made by hand', () => {
   assert(!Q.h.who.simon, 'somebody gave Simon one of these heads');
   assert.strictEqual(box.headFor({ id: 'simon', opts: {}, outfit: { skin: 0xdcae92 } }), null);
   assert(!/headFor\((?!rig\))/.test(html), 'headFor is called for somebody else than the rig being dressed');
-  const tv = cut('function tvPerson(', '\n}'); assert(!/headFor/.test(tv), 'the television draws a head from the café');
+  const tv = cut('function* tvPerson(', '\n}'); assert(!/headFor/.test(tv), 'the television draws a head from the café');
 });
 check('a regular wears their own, a passer-by two of the same sex, and the dark skins the dark-skinned faces', () => {
   for (const k of WHO) assert.strictEqual(box.headFor({ id: k, opts: {}, outfit: { skin: 0xdcae92 } }).a, k === 'barista' ? 'florence' : k);

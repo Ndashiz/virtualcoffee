@@ -1,0 +1,39 @@
+# The site, tested, built and put online at every push to main (fluidity, 2026-12-28).
+# Needs the repository's Pages source to be "GitHub Actions" (Settings, Pages).
+# A test that fails, or a page that has grown past its budget, stops here: the site
+# stays as it was.
+name: site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests
+        run: for t in test/*.test.js; do echo "== $t"; node "$t" || exit 1; done
+      - name: Build
+        run: node --expose-internals tools/build/build.mjs dist
+      - name: Budget
+        run: node tools/perf/poids.mjs dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: online
+        uses: actions/deploy-pages@v4

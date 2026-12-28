@@ -2138,9 +2138,18 @@ sur téléphone (les trottoirs lointains y perdent leurs voitures).
 ## 7. Déploiement
 
 ```
-git push  →  GitHub Pages  →  ndashiz.be/virtualcoffee/
-             (~1-2 min de build, puis ~10 min de cache Cloudflare)
+git push  →  tests, construction, budget  →  GitHub Pages  →  ndashiz.be/virtualcoffee/
+             (.github/workflows/pages.yml, ~2 min, puis ~10 min de cache Cloudflare)
 ```
+
+Un test rouge ou une page trop lourde arrête la publication : le site reste comme il était.
+La source de Pages doit être « GitHub Actions » dans les réglages du dépôt.
+
+**Vitesse (28 décembre 2026).** Un ordinateur qui a déjà vu le café garde les programmes
+compilés, et ment sur le temps d'arrivée. Une première visite prenait 20 s dans Chrome et 24 s
+dans WebKit ; elle en prend 7 et 8. Un retour passe de 5,7 à 3,4 s et de 7,8 à 4,6 s.
+`node tools/perf/visite.mjs --tout` le mesure sur les deux moteurs, première visite comprise, et
+échoue si c'est plus lent que les limites notées dans le fichier.
 
 Pas de serveur à redémarrer. Le VPS ne répond qu'à une question (ouvert ou
 fermé ?) ; le CV lui-même ne dépend jamais d'une machine personnelle.

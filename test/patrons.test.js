@@ -83,7 +83,10 @@ check('no colour of clothes changed', () => {
 check('Simon keeps his coat and shirt; the old one, everything', () => {
   assert(/mine=n=>!!\(WD&&WD\.g\[n\]&&\(rig\.id!=="simon"\|\|n===out\.bottom\|\|n===out\.shoes\)\)/.test(html), 'he was given somebody else\'s shirt');
   const i = html.indexOf('function adoptSimon('), j = html.indexOf('function simonOwnBody(');
-  assert(i > 0 && html.slice(i, j).includes('rig.wear=true') && html.split('rig.wear=true').length === 2, 'the new trousers must come with his own body and nowhere else');
+  assert(i > 0 && html.slice(i, j).includes('rig.wear=true'), 'the new trousers must come with his own body');
+  /* and nowhere else, but for the instant his skin is made, which has to know (fluidity, 2026-12-28) */
+  const k = html.indexOf('function simonSkins('), skins = html.slice(k, i);
+  assert(k > 0 && k < i && /rig\.wear=true;[\s\S]*realMaterial\(rig\);rig\.wear=was;/.test(skins) && html.split('rig.wear=true').length === 3, 'the trousers are said to be there before they are');
   assert(/simon=ancien/.test(html) && fs.existsSync(path.join(ROOT, 'people/simon/coiffure.npz')), 'the old Simon is gone');
   assert(/#ifdef SIMON2\n#define WORN 5\.5/.test(html), 'his coat is shaded like a cut garment');
 });

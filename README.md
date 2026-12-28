@@ -120,11 +120,37 @@ GitHub Pages serves the café; the VPS answers one question about it.
 named `virtualcoffee` is what produces the URL. Renaming the repo moves the site.
 
 ```
-git push  →  GitHub Pages  →  ndashiz.be/virtualcoffee/
-                              └── ~1–2 min build, then Cloudflare cache (~10 min)
+git push  →  tests, build, budget  →  GitHub Pages  →  ndashiz.be/virtualcoffee/
+             (.github/workflows/pages.yml, ~2 min)     └── then Cloudflare cache (~10 min)
 ```
 
 That is the whole deployment. There is no server to restart and nothing to copy.
+The repository's Pages source must be **GitHub Actions** (Settings → Pages). If it
+is ever set back to "Deploy from a branch", the site still works: the repo itself
+is a complete café, only slower to arrive.
+
+### Fast (2026-12-28)
+
+The repo is what one works on; `tools/build/` makes what goes online from it: the
+page without its comments, the room and the people packed, half-size surfaces for
+a phone, every file under a name that changes with it and is kept a year.
+
+| screen gone, on an Apple M4 | before | after |
+|---|---|---|
+| first visit, Chrome | 20.2 s | 7.1 s |
+| first visit, WebKit (Safari, DuckDuckGo) | 24.4 s | 8.1 s |
+| coming back, Chrome | 5.7 s | 3.4 s |
+| coming back, WebKit | 7.8 s | 4.6 s |
+
+```bash
+node --expose-internals tools/build/build.mjs   # dist/, as it will be online
+node tools/perf/poids.mjs                       # what it weighs, against a budget
+node tools/perf/visite.mjs --tout               # how long it takes, both engines, first visit and return
+node tools/perf/couture.mjs                     # dressed in the worker = dressed on the page
+```
+
+The first two run at every push and can stop it. The last two need a graphics
+card, so they are run by hand; `visite.mjs` fails when slower than its limits.
 
 ### Why the CV is not on the VPS
 
@@ -543,7 +569,7 @@ hand-picked angles left them 12 cm low and pointing into the room. And the wall 
 the visitor's own time, second hand included, instead of being stamped once at
 load and drifting for the rest of the visit.
 
-No build step, no bundler, no dependencies to install. Open `index.html` or:
+No bundler, no dependencies to install, and nothing to build to work on it. Open `index.html` or:
 
 ```bash
 npx serve -l 4321 .
@@ -1386,8 +1412,10 @@ grant, so the route strips it explicitly. There is a test asserting the header i
 
 A small audience log on Simon's own server, and nothing else: when a visit
 started, roughly how long it lasted, which sections and which things on the walls
-were opened, the referrer bucketed into one of five words, and a campaign tag if
-the link carried one. No cookie, no third party, no analytics product, and
+were opened, the referrer bucketed into one of five words, a campaign tag if
+the link carried one, and once per visit how the room ran: seconds to open,
+pictures per second, longest stop, full or lighter picture, phone or computer and
+one of three browser engines (never a user agent). No cookie, no third party, no analytics product, and
 `access_log off` on the `location /api/vc/` block in
 `jarvis/deploy/nginx-jarvis-root.conf` — with no HTTP logger in the Jarvis backend
 either, so **no IP address is written down anywhere**. nginx is also told not to

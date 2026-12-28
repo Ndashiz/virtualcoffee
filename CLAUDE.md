@@ -6,13 +6,16 @@ this file is the "don't get burned" list.
 
 ## What this is
 
-Simon's interactive 3D resume. **Vanilla JS, no build step, no bundler, no
-package.json.** Everything — markup, CSS, the VC shell, the whole scene — lives
+Simon's interactive 3D resume. **Vanilla JS, no bundler, no package.json, and
+nothing to build to work on it**: open the repo from any static server. What
+goes online is made from it by `tools/build/` (see "Fast"). Everything — markup, CSS, the VC shell, the whole scene — lives
 in one `index.html` of ~10 000 lines. three.js **r134**, vendored. Don't
 introduce a framework, a bundler, or a dependency without being asked.
 
-- **Prod** : <https://ndashiz.be/virtualcoffee/> — `git push` IS the deploy
-  (GitHub Pages, ~1-2 min). There is no server to restart.
+- **Prod** : <https://ndashiz.be/virtualcoffee/> — a `git push` to `main` IS the
+  deploy: `.github/workflows/pages.yml` runs the tests, builds, weighs, and puts
+  it online (~2 min). A red test or a page over its budget stops there, and the
+  site stays as it was. There is no server to restart.
 - The LazyPO Cloudflare Worker does **not** apply here: its route is
   `ndashiz.be/pro/*`, so this page gets no CSP and no auth gate.
 
@@ -196,6 +199,50 @@ just before `animate();`, then read positions and world transforms directly.
 Note the software renderer runs at ~5 fps and `dt` is clamped to `.05`, so
 **scene time advances at roughly 0.28× wall time** — never time anything with
 `clock.elapsedTime` against a wall-clock loop.
+
+## Fast — what bites (fluidity, 2026-12-28)
+
+- **A computer that has seen the café once lies about how long it takes.**
+  Compiled programs stay in the system for weeks, across profiles and private
+  windows. Everything timed here for months said 4 to 6 s; a first visitor, and
+  everybody after a push that touches a shader, waited 20 s in Chrome and 24 in
+  WebKit. `node tools/perf/visite.mjs --froid` shows a first visit without
+  deleting anything; `--tout` before any push that touches the scene, the
+  loading or a shader (four minutes, the machine doing nothing else). It fails
+  when slower than its limits. The workflow cannot: no graphics card there.
+- **Simon's browser is WebKit.** Chrome compiles beside the page, WebKit in it.
+- **Programs are launched through one queue** (`warmPrograms`, `QUEUE`, six at a
+  time) while the wake-up screen is up, then drawn once into a 4 px target
+  (`warmUp`): linking is half of the work, the first draw the other half, one at
+  a time. Sixty together starved the browser itself, which could not paint a line
+  of text for 2 s. What is not in sight is launched in the wings, after.
+- **Never make a material before what it reads is set.** Simon's skin was made
+  one line before `rig.wear`, and his trousers lost their folds: no error, no
+  test, seen only by comparing the reference views. Compare them
+  (`tools/vues/`), by eye, after any change of order.
+- **The lighting is written once per program** ("THE LIGHTING OF A PIXEL,
+  WRITTEN ONCE"), not fourteen times as three does it. A new light needs nothing; a point light that
+  casts a shadow would (none does).
+- **A canvas is painted by the processor** (`willReadFrequently`, set for all of
+  them): on the card, the first brush stroke waits for the queue of programs.
+- **People are sewn in a worker** (`SEW`, `sewAhead`), from the text between
+  `people:begin` and `people:end`. Code in there may only use what the page lends
+  it (`LEND`); `test/couture.test.js` names what is missing.
+- **At rest the page draws one frame in two** (`atRest`): a card open, the CV held
+  up. A tool that calls `animate()` once and reads the canvas gets a black
+  picture half of the time. A test that leaves the welcome card open measures a
+  café at rest. And `requestAnimationFrame` counts 60 either way: count what is
+  drawn.
+- **To cost one thing in a frame, alternate with and without, A B B A, with a
+  control that changes nothing.** A first version of that measurement gave 6 ms
+  to "nothing", and every figure taken with it was wrong.
+- **`navigator.webdriver` skips the wake-up screen, the stories and the
+  governor.** A harness hides it, or it is not timing what a visitor gets.
+- The published files are renamed with a hash and kept a year by `sw.js`; the old
+  names stay online beside them. `FILE(name)` (`VC_FILE` before the
+  scene) gives the address: never write a
+  file's name straight into a `fetch`.
+- Each visit says once how it ran (`VCPing.perf`): Jarvis shows it.
 
 ## Geometry gotchas
 
@@ -391,7 +438,12 @@ mechanics that bite:
   upscales into the canvas. The scale follows the mean frame interval (capped at 100 ms a
   sample) over 48-frame windows: under 45 fps it drops, holding the
   display's rate it climbs one step on trial, a failed step is never
-  retried. Three traps: **never resize the canvas to save pixels**
+  retried. Since 2026-12-28 the ladder also sheds **content** (`CONTENT`:
+  lighter bodies nearer, shadows and the television half as often, far people
+  every other frame, then the AO, last one passer) before the picture turns to
+  mush, and remembers its step for the next visit (`vc:res`). `?leger`, or the
+  button of the help card, asks for the light picture for good (`vc:light`);
+  `?leger=non` refuses it. Three traps: **never resize the canvas to save pixels**
   (`setPixelRatio` froze the page 0.6–1.1 s each time; reallocating targets
   is free); **a new full-screen pass must work in `vUv`** at the target's
   own size, never `gl_FragCoord`/canvas size (dither aside); and **any

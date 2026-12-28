@@ -286,5 +286,20 @@ console.log('\n— the vocabulary —');
   ]);
 }
 
+console.log('\n— how the café ran, once per visit —');
+{
+  const good = { open: 7049, fps: 58.4, gap: 612.3, quality: 'full', phone: false };
+  const t = run(); t.ping.perf(good); t.ping.perf(good);
+  check('one line, closed values, and only once', t.sent.slice(1).map(mask), ['e=perf&s=<sid>&l=en&r=direct&o=70&f=58&g=612&q=full&v=computer-other']);
+  const u = run(); u.ping.perf({ open: undefined, fps: 1e9, gap: NaN, quality: '<b>', phone: true });
+  check('junk is dropped or bounded', u.sent.slice(1).map(mask), ['e=perf&s=<sid>&l=en&r=direct&f=240&v=phone-other']);
+  const d = run({ dnt: true }); d.ping.perf(good);
+  check('Do Not Track: nothing', d.sent.length, 1);
+  const l = run({ hostname: '127.0.0.1' }); l.ping.perf(good);
+  check('a test bench on localhost: nothing', l.sent.length, 1);
+  const k = run({ storage: { 'vc:crew': '1' } }); k.ping.perf(good);
+  check('one of his own devices says so', /^e=perf&k=1&/.test(k.sent[1]), true);
+}
+
 console.log(failures ? `\n${failures} FAILING\n` : '\nall green\n');
 process.exit(failures ? 1 : 0);

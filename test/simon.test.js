@@ -92,6 +92,11 @@ check('light enough: under 8 MB on a computer, 3 MB on a phone', () => {
   assert(pc < 8e6 && tel < 3e6); return (pc / 1e6).toFixed(2) + ' MB, ' + (tel / 1e6).toFixed(2) + ' MB';
 });
 check('if the file does not come he keeps the shared body, and ?simon=ancien shows it', () => {
-  const i = html.indexOf('function simonOwnBody()'), s = html.slice(i, html.indexOf('\n}', i)); assert(/simon=ancien/.test(s) && /\.catch\(/.test(s));
+  const cut = (h) => { const i = html.indexOf(h); return html.slice(i, html.indexOf('\n}', i)); };
+  assert(/simon=ancien/.test(cut('const SIMON_FILE=')), 'the switch'); assert(/!SIMON_FILE\)return/.test(cut('function simonOwnBody()')) && /\.catch\(/.test(cut('function simonOwnBody()')), 'the fallback');
+});
+check('his skin knows he is dressed before it is made: that is what folds his trousers', () => {
+  const i = html.indexOf('function simonSkins('), t = html.slice(i, html.indexOf('\n}', i)), d = t.indexOf('rig.wear=true'), m = t.indexOf('realMaterial(rig)');
+  assert(d > 0 && m > d, 'realMaterial() reads rig.wear: without it the program has no folds (lost once, 2026-12-28)');
 });
 console.log(failed ? '\n' + failed + ' FAILED' : '\nall green'); process.exit(failed ? 1 : 0);

@@ -125,7 +125,7 @@ check('tenues.bin: seven garments, light, after the room; without it, clothes al
   const b = fs.readFileSync(path.join(root, 'tenues.bin')); assert.strictEqual(b.readUInt32LE(0), 0x31564356); const h = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString());
   const g = Object.keys(h.garments).sort(); assert.deepStrictEqual(g, ['coat', 'dress', 'hoodie', 'over', 'polo', 'shorts', 'wide']); assert(b.length < 2.1e6, 'too heavy: ' + b.length);
   for (const k of g) { assert(KIN[k], k + ' borrows nobody\'s folds'); assert(h.garments[k].tris[0] < 11000 && h.garments[k].tris[1] < 4600, k + ': ' + h.garments[k].tris); }
-  const boot = html.indexOf('bootSet("people","ok")'), ask = html.indexOf('fetch("tenues.bin")'); assert(boot > 0 && ask > boot, 'the room waits for the rack'); assert(/tenues\.bin failed/.test(html));
+  const boot = html.indexOf('bootSet("people","ok")'), ask = html.indexOf('fetchBin("tenues.bin")'); assert(boot > 0 && ask > boot, 'the room waits for the rack'); assert(/tenues\.bin failed/.test(html));
   assert(!/tenues\.(webp|jpg|png)/.test(html), 'a picture for the rack: the phone has no room for it');
   return (b.length / 1024 | 0) + ' KB';
 });

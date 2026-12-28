@@ -129,7 +129,7 @@ check('each foot has a heel and a ball, and lifting it takes them away', () => {
 
 // ---- 5, 6. what the page writes ----------------------------------------------------------------
 check('colours are worked out in full and stored in 16 bits, the flying suit too', () => {
-  assert(/const col=new Float32Array\(nv\*3\)/.test(html) && /setAttribute\("color",new THREE\.BufferAttribute\(Uint16Array\.from\(col,/.test(html), 'dressGeometry is back to bytes');
+  assert(/const col=new Float32Array\(nv\*3\)/.test(html) && /const col16=new Uint16Array\(col\.length\)/.test(html) && /setAttribute\("color",new THREE\.BufferAttribute\(col16,3,true\)\)/.test(html), 'dressGeometry is back to bytes');
   assert(/c\.r\*65535\|0,c\.g\*65535\|0,c\.b\*65535\|0/.test(fn('heroSuit')), "heroSuit writes bytes into 16-bit colours: a black suit");
   const dg = html.slice(html.indexOf('\nfunction dressGeometry('), html.indexOf('\nfunction skinMarks('));
   assert(!/col\[[^\]]+\]=[^;]*\|0;/.test(dg), 'a colour is still rounded down on its way');
