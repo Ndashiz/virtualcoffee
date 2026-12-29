@@ -58,3 +58,11 @@ is over 2.2 times green and blue: what a per-channel clip leaves), `white`
 is clipping again.
 
 Not a pixel diff: gazes, poses and shoe colours still vary from run to run.
+
+`vehicules.json` is the list of the cars' and vans' own views, from the visitor's
+places and up close. Do it before and after anything that touches a vehicle, its
+paint or the street's light, and look at three of them in WebKit too:
+
+```
+CAMS="$(cat tools/vues/vehicules.json)" node tools/vues/vues.mjs /tmp/x day
+```

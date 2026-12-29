@@ -244,6 +244,31 @@ Note the software renderer runs at ~5 fps and `dt` is clamped to `.05`, so
   file's name straight into a `fetch`.
 - Each visit says once how it ran (`VCPing.perf`): Jarvis shows it.
 
+## Vehicles: what they mirror, what they stand on (2026-12-29)
+
+- **The street is photographed for the cars** (`REF`, `refTick`, "THE STREET,
+  PHOTOGRAPHED"): two cubes, 1024 px a face (512 on a phone), east from the empty
+  bay, west from the middle of the road; one face a frame, a second after the
+  opening, and again at closing. A material reads them with `ref:1` in its
+  `streetMat` options. Taken any earlier, it makes a first visitor wait for the
+  street's programs. `?noref` leaves it out.
+- **`ref:1` splits a program off** from the ones that share its text, and a program
+  more is waited for by a first visitor. Only what shines has it (paint, glass, rims,
+  lamps, vans, chrome); the plates and the black plastic do not.
+- **It is cleaned bit by bit before use.** One NaN, on the edge of a bar behind the
+  shopfront and in WebKit only, went down the mips and came out as black blocks
+  over a car. Chrome showed nothing: look at the cars in WebKit before a push.
+- **A street material is multiplied by `uGain`**, and so is the photograph:
+  `stRef` divides by it once.
+- **The parked cars have shadow maps of their own** (`uShF`, two windows on one
+  sheet), read before the street's. A car parked outside those two windows falls
+  back on the coarse one.
+- **A plate is one number a vehicle** (`PLATES.n`): `placeCar` returns its slot, the
+  van's back uses the same.
+- **`carGroundTex` is worked out from the plan** of each type (`groundPlan`): a new
+  type needs its line there. Its material has `fog:false`, or the shadow turns into
+  a pale halo at night.
+
 ## Geometry gotchas
 
 - **`ExtrudeGeometry` with a `Path` hole is not safe here.** Punching the TV
