@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const hash = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 8), read = (n) => fs.readFileSync(path.join(ROOT, n));
 const gz = (b) => zlib.gzipSync(b, { level: 6 }).length, kb = (n) => Math.round(n / 1024) + ' KB';
 /* the repo's own files, not whatever lies about; and not what only serves to make them */
-const NOT = /^(\.github|\.claude|\.gitignore|test|tools|people)(\/|$)|\.(py|md)$/;
+const NOT = /^(\.github|\.claude|\.gitignore|test|tools|people|vehicules)(\/|$)|\.(py|md)$/;
 const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard']).toString().split('\0').filter((f) => f && !NOT.test(f) && fs.existsSync(path.join(ROOT, f)));
 if (fs.existsSync(OUT) && !fs.existsSync(path.join(OUT, 'sw.js'))) throw new Error(OUT + ' is not a build of this site: not emptying it');
 fs.rmSync(OUT, { recursive: true, force: true });

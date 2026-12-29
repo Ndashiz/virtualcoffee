@@ -1585,3 +1585,19 @@ mesh not in the repo — see `people/README.md`).
   that way, and keep both in step when the room changes.
 - `prefers-reduced-motion` (`const RM`) is respected seriously: under it nobody
   walks. Any new movement needs an RM branch that still leaves the scene alive.
+
+### The vehicles, drawn (vehicles audit, lots 2 to 10, 2026-12-29)
+
+- `vehicules.bin` holds five cars, the BravoReno panel van, the ICE CUBE truck, wheels, seats,
+  people and objects. Rebuild: `cd vehicules && blender -b -P vehicules.py` (5 min). Fictional
+  makes only. `matieres.json` is the palette; it travels in the file's header.
+- `vehicles()` (index.html, "THE VEHICLES, DRAWN") runs first in the wings, builds everything
+  out of sight, then swaps in one go: old cars disposed, shadows baked again, reflections retaken.
+  The lofted cars stay until then, and for good if the file fails.
+- NO NEW PROGRAM: all of it uses the chase's (`chaseMat("chase")`): `aF` = metal, rough, glow,
+  coat; `aG` = hub x, hub y, shade x 255, kind. Glass is the same material blended (`vehGlass`).
+- The truck's door hinges are the courier's (`VAN_*`): never move them without replaying his round.
+- A model's name must stay 25 mm clear of the lamps: the generator searches the place and stops if
+  there is none.
+- Two panels at exactly the same place flicker by blocks of 32 pixels in WebKit: look for them there.
+- `updateTraffic`: a silent car every 40 to 90 s, never with the chase. `VEH.next=0` calls one.

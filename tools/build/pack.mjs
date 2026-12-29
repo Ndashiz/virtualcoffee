@@ -111,6 +111,12 @@ function strip(buf, edit) {
   return Buffer.concat([top, Buffer.from(j), out.subarray(r.base)]);
 }
 export function light(name, buf) {
+  /* a phone draws the lighter version of whatever has one */
+  if (name === 'vehicules.bin') return strip(buf, (h, B) => {
+    const has = new Set(h.pieces.map((p) => p.n)), out = (n) => has.has(n + '~');
+    for (const k in B) if (out(k.slice(0, k.lastIndexOf(':')))) delete B[k];
+    h.pieces = h.pieces.filter((p) => !out(p.n)); for (const m in h.models) if (h.models[m + '~']) delete h.models[m];
+  });
   if (name === 'people.bin') return strip(buf, (h, B) => {
     for (const m in h.meshes) if (!m.endsWith('@1') && !HIS.people.includes(m)) { delete h.meshes[m]; for (const k in B) if (k.startsWith(m + '.')) delete B[k]; }
   });

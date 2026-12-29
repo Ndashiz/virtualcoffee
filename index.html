@@ -5786,6 +5786,7 @@ const VAN_XI=11.410,VAN_XO=11.495,        /* the doors' inner and outer face */
         flanks — NOT 110: the BravoReno van is parked 2.542 m over, and at
         110° the +z leaf's tip sweeps 2 cm into its bonnet */
 const VAN_LOGO=[11.406,1.424,1.987,1.145,3.004];   /* x, y0, y1, z0, z1 */
+const OLD_CARS=[];   /* what THE VEHICLES, DRAWN takes the place of */
 const VAN={a:null,b:null,k:0,kb:0,want:0,bay:null,deckBags:[]};
 /* One leaf, built entirely in its own hinge frame so opening is one
    rotation and nothing else in the van moves. */
@@ -5916,7 +5917,7 @@ function buildIceVan(){
   /* the BravoReno van's doors never open: the same hardware, bolted on */
   {const off=2.542;
    for(const e of[[VAN_Z0+off,VAN_ZM+off],[VAN_Z1+off,VAN_ZM+off]]){
-     const g=new THREE.Group();g.position.set(VAN_XI,0,e[0]);vanDoorKit(g,e[1]-e[0]);scene.add(g);}}
+     const g=new THREE.Group();g.position.set(VAN_XI,0,e[0]);vanDoorKit(g,e[1]-e[0]);scene.add(g);g.children.forEach(function(o){OLD_CARS.push(o);});}}
   VAN.a=vanLeaf(src.material,dec.material,VAN_Z0,VAN_ZM,0,.5);
   VAN.b=vanLeaf(src.material,dec.material,VAN_Z1,VAN_ZM,.5,1);
   /* the tail lamps are screwed to the DOORS on this body, and the model has
@@ -6009,6 +6010,7 @@ function buildIceVan(){
     b.rotation.y=(z>1?-.3:.25);
     bay.add(b);VAN.deckBags.push(b);
   }
+  OLD_CARS.push(shell,deck,strip);
   scene.add(bay);
   VAN.bay=bay;
   vanApply();
@@ -13157,7 +13159,7 @@ function keepFiles(){
 function wings(){
   if(WINGS||!REAL.ready||bootWait||launchT||document.getElementById("boot"))return;
   WINGS=1;
-  inSteps(tvBuild()).then(()=>RM||inSteps(buildHero())).then(()=>RM||inSteps(chaseRider())).then(()=>{WINGS=2;sewOne();setTimeout(keepFiles,4000);});
+  inSteps(vehicles()).then(()=>inSteps(tvBuild())).then(()=>RM||inSteps(buildHero())).then(()=>RM||inSteps(chaseRider())).then(()=>{WINGS=2;sewOne();setTimeout(keepFiles,4000);});
 }
 const IRIS_CACHE=new Map();
 function irisMaterial(hex){
@@ -14592,13 +14594,13 @@ function bakeStreetShadow(){
       r[0].value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(c2.projectionMatrix).multiply(inv);
       r[1].value.set(.03/(c2.right-c2.left),.03/(c2.top-c2.bottom),.03/(c2.far-c2.near),1);
     });
-    STREET.shF.value=fine.texture;
+    if(STREET.fineRT)STREET.fineRT.dispose();STREET.fineRT=fine;STREET.shF.value=fine.texture;
   }
   renderer.setRenderTarget(keep);renderer.setClearColor(cc,ca);renderer.autoClear=au;
   bx.geometry.dispose();mats.forEach(function(m){m.dispose();});
   STREET.shM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(cam.projectionMatrix).multiply(inv);
   STREET.shS.value.set(.08/(b.max.x-b.min.x),.05/(b.max.y-b.min.y),.1/(cam.far-cam.near),1);
-  STREET.shT.value=rt.texture;
+  if(STREET.shRT)STREET.shRT.dispose();STREET.shRT=rt;STREET.shT.value=rt.texture;
 }
 /* the street's shader additions, on any three material: world position,
    the sun, the haze. Split out so a material with its own onBeforeCompile
@@ -14655,7 +14657,7 @@ function streetInject(s,x,m){
         /* "this is the street", for the bloom (brightMat); a see-through
            material needs its alpha for itself (OPAQUE is no help: in r134 it
            speaks of the texture format) */
-        (m&&m.transparent?"":"\ngl_FragColor.a="+STREET_A.toFixed(2)+";")+
+        (m&&m.transparent&&!m.userData.veil?"":"\ngl_FragColor.a="+STREET_A.toFixed(2)+";")+
         /* the sun on a chrome or an edge glares: that one is let through to the bloom */
         (x.ref?"\n{vec3 gs=reflectedLight.directSpecular;\n#ifdef USE_CLEARCOAT\ngs+=clearcoatSpecular;\n#endif\ngl_FragColor.a=mix("+STREET_A.toFixed(2)+",1.,(1.-uNight)*smoothstep(2.,6.,max(gs.r,gs.g)));}":""));
     if(x.frag)s.fragmentShader=x.frag(s.fragmentShader);
@@ -16036,6 +16038,7 @@ const carShadowTex=ctex(256,128,function(x,w,h){
     /* east, along the far kerb */
     ["hatch",32.2,-15.5,-Math.PI/2,4],["sedan",32.2,-9.8,-Math.PI/2,7],["suv",32.2,4.5,-Math.PI/2,1],
     ["hatch",32.2,10.4,-Math.PI/2,9]];
+  STREET.bays=C;
   C.forEach(function(c,i){
     /* on a phone the far kerbs go without: 60 % of the street's triangles
        are cars, and those are the ones seen smallest */
@@ -16100,7 +16103,7 @@ const carShadowTex=ctex(256,128,function(x,w,h){
     CAR_PART_BAGS.plate.add(pg,mtx(11.291,.445,zm));pg.dispose();
     groundShade(mtx(14.5,0,zm),3,.072);
   });
-  if(CAFE.mats.van_blanc){const vw=new THREE.Mesh(VW.geo(),CAFE.mats.van_blanc);vw.userData.outside=true;scene.add(vw);}
+  if(CAFE.mats.van_blanc){const vw=new THREE.Mesh(VW.geo(),CAFE.mats.van_blanc);vw.userData.outside=true;scene.add(vw);OLD_CARS.push(vw);}
 
   /* LAMPS and BOLLARDS */
   const LAMP=new GBag();
@@ -16385,9 +16388,9 @@ const carShadowTex=ctex(256,128,function(x,w,h){
   [[B.paint,paint],[B.glass,glass],[B.trim,trim],[B.lower,lower],[B.tyre,tyre],[B.rim,rim],
    [B.lamp,lampM],[B.tail,tailM],[B.plate,plateM]].forEach(function(p){
     if(!p[0].p.length)return;
-    const mesh=new THREE.Mesh(p[0].geo(),p[1]);mesh.name="street:car";scene.add(mesh);
+    const mesh=new THREE.Mesh(p[0].geo(),p[1]);mesh.name="street:car";scene.add(mesh);OLD_CARS.push(mesh);
   });
-  const shadows=new THREE.Mesh(B.shadow.geo(),shadowM);shadows.renderOrder=1;scene.add(shadows);
+  const shadows=new THREE.Mesh(B.shadow.geo(),shadowM);shadows.renderOrder=1;scene.add(shadows);OLD_CARS.push(shadows);STREET.plateM=plateM;
   STREET.carLamps=[lampM,tailM];
 
   /* SIGNS — one canvas, eight shopfronts' worth */
@@ -16447,7 +16450,7 @@ const carShadowTex=ctex(256,128,function(x,w,h){
       h[0].setDrawRange(h[1],h[2]);h[0].boundingBox=b;h[0].boundingSphere=b.getBoundingSphere(new THREE.Sphere());
     });
     const m=new THREE.Mesh(half,o.material);
-    m.name=o.name;m.userData=o.userData;m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;scene.add(m);
+    m.name=o.name;m.userData=o.userData;m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;scene.add(m);if(OLD_CARS.indexOf(o)>=0)OLD_CARS.push(m);
   });
   const ground=[slabMat,tarMat,paintMat].concat(["trottoir","bordure","bitume","bitume_rue","marquage"].map(function(k){return CAFE.mats&&CAFE.mats[k];}));
   scene.traverse(function(o){if(o.isMesh&&ground.indexOf(o.material)>=0)o.userData.noCast=true;});
@@ -17416,7 +17419,7 @@ const CHASE_SLOW={far:[-23.7,-10.7,4.2],near:[-18.2,-7.0,3.6]};
    ground under the rear axle — the point a wheelie turns about */
 const MOTO={WB:1.40,RR:.315,RF:.30,seat:[.62,.835],peg:[.43,.37,.165],grip:[1.0,1.075,.335]};
 /* one material per vehicle: metal, roughness, glow and clear coat ride in
-   aF; aG is (hub x, hub y, -, kind): kind 1 and 2 spin about their hub with
+   aF; aG is (hub x, hub y, shade x 255, kind): kind 1 and 2 spin about their hub with
    uSpin.x / .y, 3 and 4 are the two beacon domes, 5 head lamps and 6 tail
    lamps (uLamp). Kinds are rounded before comparing.
    A dome is lit from inside by its turning reflector: the side the beam
@@ -17431,10 +17434,10 @@ function chaseMat(key,map){
     uDomeA:{value:new THREE.Vector4()},uDomeB:{value:new THREE.Vector4()}};
   const SPIN="float ck=floor(aG.w+.5);float ca=ck<1.5?uSpin.x:uSpin.y;float cc=cos(ca),cs=sin(ca);bool cw=ck>.5&&ck<2.5;";
   streetMat(m,key,{ref:1,uniforms:U,
-    vHead:"attribute vec4 aF,aG;uniform vec2 uSpin;varying vec4 vCF;varying float vCK;varying vec3 vCO;",
+    vHead:"attribute vec4 aF,aG;uniform vec2 uSpin;varying vec4 vCF;varying float vCK,vCS;varying vec3 vCO;",
     vPre:"{"+SPIN+"if(cw){vec2 d=transformed.xy-aG.xy;transformed.xy=aG.xy+vec2(cc*d.x-cs*d.y,cs*d.x+cc*d.y);}}",
-    vPost:"vCF=aF;vCK=aG.w;vCO=position;",
-    fHead:"uniform vec2 uStrobe,uLamp;uniform vec4 uDomeA,uDomeB;varying vec4 vCF;varying float vCK;varying vec3 vCO;",
+    vPost:"vCF=aF;vCK=aG.w;vCS=aG.z/255.;vCO=position;",
+    fHead:"uniform vec2 uStrobe,uLamp;uniform vec4 uDomeA,uDomeB;varying vec4 vCF;varying float vCK,vCS;varying vec3 vCO;",
     frag:function(f){return f
       .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor=vCF.x;roughnessFactor=vCF.y;")
       .replace("material.clearcoat = clearcoat;","material.clearcoat = clearcoat*vCF.w;")
@@ -17443,8 +17446,17 @@ function chaseMat(key,map){
         "if(k>2.5&&k<4.5){vec4 D=k<3.5?uDomeA:uDomeB;vec2 dd=vCO.xz-D.xz;float dl=length(dd);"+
         "float lb=dl>1e-4?max(dot(dd/dl,vec2(cos(D.w),-sin(D.w))),0.):0.;"+
         "e=.1+1.2*pow(lb,3.)+2.4*(k<3.5?uStrobe.x:uStrobe.y);}"+
-        "else e=abs(k-5.)<.5?uLamp.x:abs(k-6.)<.5?uLamp.y:0.;"+
-        "totalEmissiveRadiance+=vColor*vCF.z*e;}");}});
+        "else e=abs(k-5.)<.5?uLamp.x:abs(k-6.)<.5?uLamp.y:abs(k-7.)<.5?uStrobe.x:abs(k-8.)<.5?3.:0.;"+
+        "totalEmissiveRadiance+=vColor*vCF.z*e;}"+
+        /* metallic paint, up close: flakes, a tint that turns cooler and darker where the panel
+           turns away, and a lacquer that is not quite flat. Gone past six metres, before it can shimmer. */
+        "if(vCF.w>.35&&vCF.x>.25){float qd=1.-smoothstep(1.5,6.,length(vViewPosition)),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);"+
+        "vec3 q=fract(floor(vCO*650.)*.1031);q+=dot(q,q.yzx+33.33);"+
+        "diffuseColor.rgb*=mix(vec3(.74,.80,.92),vec3(1.06),nv)*(1.+.22*qd*(fract((q.x+q.y)*q.z)-.5));\n"+
+        "#ifdef USE_CLEARCOAT\nclearcoatNormal=normalize(clearcoatNormal+.0028*qd*sin(vCO.yzx*610.+2.*sin(vCO.zxy*430.)));\n#endif\n}")
+      /* how much of the sky a point sees: worked out in Blender, vertex by vertex. And rubber
+         does not mirror the houses, however flat one looks at it */
+      .replace("#include <aomap_fragment>","{float ao=1.-vCS;reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*mix(1.,.22,smoothstep(.7,.85,vCF.y));\n#ifdef USE_CLEARCOAT\nclearcoatSpecular*=mix(1.,ao,.8);\n#endif\n}");}});
   /* the spinning parts' normals turn with them */
   const sb=m.onBeforeCompile;
   m.onBeforeCompile=function(s){sb(s);s.vertexShader=s.vertexShader.replace("#include <beginnormal_vertex>",
@@ -17611,6 +17623,37 @@ function drawLivery(x,w,h){
     });
   }
 }
+/* the same livery on the drawn estate (vehicles audit, lot 8): its doors are cut in the metal,
+   so no line is painted; the chequer keeps to the flanks and stands clear of the handles */
+function drawPolice(tex){
+  const c=document.createElement("canvas"),w=c.width=VEH_LIGHT?1024:2048,h=c.height=w/2,x=c.getContext("2d"),L=VEH.h.info["break"].L;
+  x.fillStyle="#f6f6f2";x.fillRect(0,0,w,h);
+  for(const top of[false,true]){
+    const Y=function(y){return top?h*.3*y:h*(1-.3*y);},X=function(v){return (v/L+.5)*w;},sq=.155;
+    for(let r=0;r<2;r++){
+      const a=Y(.44+r*.145),b=Y(.585+r*.145);
+      for(let k=0,v=-2.16;v<2.05;v+=sq,k++){x.fillStyle=((k+r)%2)?"#dff000":"#1b3c94";x.fillRect(X(v),Math.min(a,b),X(v+sq)-X(v)+.7,Math.abs(b-a)+.7);}
+    }
+    x.fillStyle="#173a8f";x.textAlign="center";x.textBaseline="middle";x.font="700 "+Math.round(h*.3*.125)+"px 'Space Grotesk',sans-serif";
+    [["POLICE",.56],["POLITIE",-.50]].forEach(function(t){x.save();x.translate(X(t[1]),Y(.795));if(top)x.rotate(Math.PI);x.fillText(t[0],0,0);x.restore();});
+  }
+  tex.image=c;tex.userData.canvas=c;tex.needsUpdate=true;
+}
+function chaseBar(bx,by,B){
+  /* THE GYROPHARES (Simon: "on doit voir le gyrophare tourner"): a black
+     crossbar over the B pillars on two feet, and on each end a blue dome —
+     a squat cylinder under a half-sphere — with its reflector turning
+     inside (kinds 3 and 4; the light is in the shader, see chaseMat). */
+  const own=!B;B=B||new GBag();const dz=.36,dy=by+.12,P={bar:cP(0x15161a,.3,.4,0,.5),blue:cP(0x1238c8,.1,.12,16,1)};
+  cPut(B,new THREE.BoxGeometry(.11,.035,1.0),mtx(bx,by+.045,0),P.bar);
+  for(const s of[-1,1]){
+    cPut(B,new THREE.BoxGeometry(.05,.03,.05),mtx(bx,by+.015,s*.42),P.bar);
+    cPut(B,new THREE.CylinderGeometry(.1,.1,.02,20),mtx(bx,by+.07,s*dz),P.bar);
+    cPut(B,new THREE.CylinderGeometry(.084,.088,.07,20,1,true),mtx(bx,by+.115,s*dz),P.blue,s>0?3:4);
+    cPut(B,new THREE.SphereGeometry(.084,20,8,0,Math.PI*2,0,Math.PI/2),mtx(bx,by+.15,s*dz),P.blue,s>0?3:4);
+  }
+  return {geo:own?B.geo():null,domes:[new THREE.Vector3(bx,dy,dz),new THREE.Vector3(bx,dy,-dz)],bar:new THREE.Vector3(bx,dy,0)};
+}
 function chaseCarGeo(){
   const G=carGeos("estate"),T=G.wheel.T,L=T.L,W2=T.W/2,B=new GBag();
   const P={white:cP(0xf3f3ef,0,.2,0,1),glass:cP(0x0b0e12,0,.04,0,1),trim:cP(0x111214,0,.5),lower:cP(0x1b1c1e,0,.7),
@@ -17641,19 +17684,8 @@ function chaseCarGeo(){
   });
   {const hl=new THREE.SphereGeometry(1,12,8),q=carSec(T,T.glass[3]-.035);
    for(const s of[-1,1])cPut(B,hl.clone(),mtx((T.glass[3]-.035)*L-L/2,T.belt+.105,s*(q.wb+.115),0,-s*.12,0,.062,.072,.105),P.white);hl.dispose();}
-  /* THE GYROPHARES (Simon: "on doit voir le gyrophare tourner"): a black
-     crossbar over the B pillars on two feet, and on each end a blue dome —
-     a squat cylinder under a half-sphere — with its reflector turning
-     inside (kinds 3 and 4; the light is in the shader, see chaseMat). */
-  const bx=.02,by=carSpline(T.top,bx/L+.5),dz=.36,dy=by+.12;
-  cPut(B,new THREE.BoxGeometry(.11,.035,1.0),mtx(bx,by+.045,0),P.bar);
-  for(const s of[-1,1]){
-    cPut(B,new THREE.BoxGeometry(.05,.03,.05),mtx(bx,by+.015,s*.42),P.bar);
-    cPut(B,new THREE.CylinderGeometry(.1,.1,.02,20),mtx(bx,by+.07,s*dz),P.bar);
-    cPut(B,new THREE.CylinderGeometry(.084,.088,.07,20,1,true),mtx(bx,by+.115,s*dz),P.blue,s>0?3:4);
-    cPut(B,new THREE.SphereGeometry(.084,20,8,0,Math.PI*2,0,Math.PI/2),mtx(bx,by+.15,s*dz),P.blue,s>0?3:4);
-  }
-  return {geo:B.geo(),domes:[new THREE.Vector3(bx,dy,dz),new THREE.Vector3(bx,dy,-dz)],bar:new THREE.Vector3(bx,dy,0)};
+  const Q=chaseBar(.02,carSpline(T.top,.02/L+.5),B);
+  return {geo:B.geo(),domes:Q.domes,bar:Q.bar};
 }
 /* The beam: what tells the eye "it turns". Two crossed quads, 3.5 m long,
    opening ±6.5°, bright at the dome and gone at the tip, soft at the edges;
@@ -17694,7 +17726,7 @@ function chaseShadow(w,d,o){
   const bg=chaseBikeGeo(),bmesh=new THREE.Mesh(bg.geo,bm);pitch.add(bmesh);
   const shB=chaseShadow(2.1,.75,.62);bike.add(shB);
   const livery=ctex(1024,512,drawLivery);
-  VC.fontsReady.then(function(){drawLivery(livery.userData.canvas.getContext("2d"),1024,512);livery.needsUpdate=true;});
+  VC.fontsReady.then(function(){if(CHASE.body)drawPolice(livery);else{drawLivery(livery.userData.canvas.getContext("2d"),1024,512);livery.needsUpdate=true;}});
   const cm=chaseMat("chase",livery);
   const car=new THREE.Group(),cg=chaseCarGeo(),cmesh=new THREE.Mesh(cg.geo,cm);car.add(cmesh);
   const T=CAR_TYPES.estate,shC=chaseShadow(T.L+.5,T.W+.45,.82);car.add(shC);
@@ -17705,7 +17737,7 @@ function chaseShadow(w,d,o){
     g.traverse(function(o){o.userData.outside=true;o.userData.noProbe=true;});
   });
   Object.assign(CHASE,{bike:bike,pitch:pitch,car:car,bikeU:bm.userData.U,carU:cm.userData.U,
-    shB:shB,shC:shC,bar:cg.bar,domes:cg.domes,beams:beams,bikeMat:bm});
+    shB:shB,shC:shC,bar:cg.bar,domes:cg.domes,beams:beams,bikeMat:bm,carMat:cm});
 })();
 /* the rider: a real body (people.bin is async — no pass runs before he
    exists), in a black leather jacket, jeans, boots and gloves, a white
@@ -17876,6 +17908,7 @@ function updateChase(dt){
     if(!C.armed||!C.rider)return;
     C.next-=dt;
     if(C.next>0)return;
+    if(VEH.run){C.next=1;return;}              /* a car is going by */
     if(SKY.obj===skyHero){C.next=4;return;}    /* one act at a time */
     if(onAir()&&!C.debug){C.next=.4;return;}   /* and never over a line: it takes the first silence */
     chaseStart();
@@ -17901,8 +17934,11 @@ function updateChase(dt){
   /* the car */
   C.car.visible=sC>=0;
   C.car.position.set(C.xC,0,C.z0+d*Math.max(0,sC));
-  C.carU.uSpin.value.x=(-Math.max(0,sC)/CAR_TYPES.estate.wr)%TAU;
-  C.carU.uLamp.value.set(1,.35+.65*night);
+  C.carU.uSpin.value.x=(-Math.max(0,sC)/(C.wr||CAR_TYPES.estate.wr))%TAU;
+  if(C.body){C.cast(C.dir);   /* the drawn one leans on its springs: nose down when it brakes, its lamps lit */
+    const a=sC>0&&dt>0?(qC[1]-(C.vWas===undefined?qC[1]:C.vWas))/(dt*C.rate):0;C.vWas=qC[1];C.acc=damp(C.acc||0,Math.max(-5,Math.min(5,a)),.25,dt);
+    C.body.rotation.z=C.acc*.0028;C.carU.uLamp.value.set(6+3*night,(C.acc<-1?7:1.2)+1.5*night);
+  }else C.carU.uLamp.value.set(1,.35+.65*night);
   if(sC<0){STREET.beacon.value.w=0;return;}
   /* THE GYROPHARES: two reflectors at 2.5 turns a second, half a turn
      apart, so between them a beam leaves the car every fifth of a second.
@@ -17929,6 +17965,306 @@ function updateChase(dt){
   const b=C.bar,bdx=Math.cos(C.rot),bdz=-Math.sin(C.rot);
   STREET.beacon.value.set(C.car.position.x+b.x*cy+b.z*sy,b.y,C.car.position.z-b.x*sy+b.z*cy,night>.5?5:2.8);
   STREET.beam.value.set(bdx*cy+bdz*sy,-bdx*sy+bdz*cy,16,.015);
+}
+
+/* ---------------- THE VEHICLES, DRAWN ----------------
+   (vehicles audit, lots 2 to 10, 2026-12-29: "aussi réaliste qu'un GTA 6", and the vans'
+   shape first.) The cars above are lofted here from a silhouette; the ones the visitor
+   ends up looking at are made in Blender by vehicules/ — panels with their gaps, lamps with
+   what is in them, a cabin behind the glass — and come in one file, vehicules.bin, once the
+   café is open. Until then, and if it never comes, the lofted ones stand there.
+   What it costs: two meshes a stretch of road (what is solid, what is seen through), on the
+   chase's own material, so no program is made for them; the glass is that same material
+   laid over what is behind it (see vehGlass). A phone gets the lighter half of the file. */
+const VEH={h:null,buf:null,on:false,park:null,glass:null,plate:null,run:null,next:55,blink:80,cars:[]};
+const VEH_LIGHT=QUALITY.mobile||QUALITY.name==="low";
+const VEH_OFF=/[?&]vehicules=anciens\b/.test(location.search);
+/* who stands where: buildStreet's own bays, in its order, sightlines and all */
+const VEH_WHO=["citadine","suv","electrique","berline","electrique","suv","citadine","break",
+  "citadine","berline","suv","electrique","break","citadine","berline","citadine","break","suv","citadine"];
+const VEH_CLOTH=[0x3a3b40,0x17181a,0x5b3c28,0xa99c86,0x3a3b40],VEH_RIMS=[null,[0x55585c,.9,.32],[0x101113,.3,.22],null];
+const VEH_MORE={   /* what sets one apart: how dirty, wheels left turned, who and what is in it */
+  0:{dirt:.35,in:[["enfant","banquette",.02,.03,.36],["disque","tableau",0,0,0]]},
+  1:{dirt:.9,turn:-.34,in:[["veste","siege",.20,.10,0]]},
+  2:{dirt:.12,in:[["borne","sol",0,0,0]]},
+  4:{dirt:.3},5:{dirt:.55,blink:true,in:[["sac","siege",.16,.06,0],["carton","banquette",.10,.06,-.3]]},
+  3:{in:[["disque","tableau",0,0,0]]},6:{dirt:.7,turn:.3},
+  8:{dirt:.15,paint:10,share:true},9:{dirt:.2,paint:0,in:[["taxi","toit",0,0,0],["conducteur","volant",0,0,0]]},12:{dirt:.8}};
+function vehParse(buf){
+  const n=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))),T={u1:Uint8Array,i1:Int8Array,u2:Uint16Array};
+  h.by={};h.pieces.forEach(function(p){const g=function(k){const c=h.chunks[p.n+":"+k];return c?new T[c.t](buf,8+n+c.off,c.n):null;};
+    h.by[p.n]=p;p.p=g("p");p.nr=g("n");p.ao=g("a");p.ix=g("i");p.uvs=g("t");});
+  VEH.h=h;return h;
+}
+/* the model, or its lighter version where that is all there is */
+function vehModel(n,near){const M=VEH.h.models;return near&&M[n]&&VEH.h.by[n]?M[n]:M[n+"~"]||M[n];}
+const _vm=new THREE.Matrix4(),_vq=new THREE.Quaternion(),_ve=new THREE.Euler();
+/* where a piece goes: [piece, x, y, z, turn, mirrored] in the car's space */
+function vehPut(q,turn){
+  return new THREE.Matrix4().compose(new THREE.Vector3(q[1],q[2],q[3]),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,(q[4]||0)+(turn||0),0)),new THREE.Vector3(1,1,q[5]?-1:1));
+}
+/* Several vehicles in two meshes. L: [{q: a model's line, m: the car's own matrix or null,
+   c: {paint, dirt, blink, turn, livery}}]. spin: it drives, its wheels keep their hubs.
+   take(stuff): only those. Generator: it stops between two pieces, the page is running. */
+function* vehBuild(L,o){
+  o=o||{};
+  const S=VEH.h.stuff,out=[{v:0,i:0},{v:0,i:0}],jobs=[];
+  const pick=function(k){const e=S[k];if(!e||/^logo/.test(k))return -1;return typeof e[5]==="string"?1:0;};
+  for(const l of L){const P=VEH.h.by[l.q[0]];if(!P)continue;
+    for(const p of P.parts){const w=pick(p[0]);if(w<0)continue;jobs.push([l,P,p,w]);out[w].v+=p[4];out[w].i+=p[2];}}
+  for(const g of out){const n=g.v;g.p=new Float32Array(n*3);g.n=new Int8Array(n*4);g.c=new Float32Array(n*3);g.f=new Uint8Array(n*4);
+    g.g=o.spin?new Float32Array(n*4):new Uint8Array(n*4);g.u=o.uv?new Float32Array(n*2):null;g.x=new Uint32Array(g.i);g.v=0;g.i=0;}
+  const mud=srgbL(0x8a7f70),M=new THREE.Matrix4(),NM=new THREE.Matrix3(),a=new THREE.Vector3();let t0=performance.now();
+  for(const j of jobs){
+    const l=j[0],P=j[1],q=j[2],g=out[j[3]],c=l.c||{},e=S[q[0]],wheel=/^roue/.test(P.n),own=vehPut(l.q,wheel&&l.q[1]>0?c.turn:0);
+    const inside=/^(siege|banquette|volant|conducteur|agent)/.test(P.n)?.62:1,flip=!!l.q[5];
+    if(c.sit&&!wheel)own.premultiply(c.sit);      /* how it sits on its springs; the wheels stay on the road */
+    if(l.m)M.multiplyMatrices(l.m,own);else M.copy(own);NM.getNormalMatrix(M);
+    const paint=q[0]==="paint"&&c.paint||q[0]==="jante"&&c.rims||c.cloth&&/^(siege|banquette)/.test(P.n)&&q[0]==="tissu"&&[c.cloth,0,.85],
+      col=paint?srgbL(paint[0]):srgbL(parseInt(e[0].slice(1),16)),me=paint?paint[1]:e[1],ro=paint?paint[2]:e[2];
+    let kind=typeof e[5]==="string"?0:e[5];if(kind===7&&!c.blink)kind=0;
+    const turns=o.spin&&wheel&&q[0]!=="frein";
+    const d=(c.dirt||0)*(j[3]||inside<1||/^(garniture|ciel|tapis|ecran|tissu)$/.test(q[0])?0:1),lo=P.lo,sx=(P.hi[0]-lo[0])/65535,sy=(P.hi[1]-lo[1])/65535,sz=(P.hi[2]-lo[2])/65535;
+    const oe=own.elements,b=g.v;
+    for(let k=0;k<q[4];k++){
+      const s=q[3]+k,x=lo[0]+P.p[s*3]*sx,y=lo[1]+P.p[s*3+1]*sy,z=lo[2]+P.p[s*3+2]*sz,t=g.v++;
+      a.set(x,y,z).applyMatrix4(M);g.p[t*3]=a.x;g.p[t*3+1]=a.y;g.p[t*3+2]=a.z;
+      const cy=y+oe[13],cx=oe[0]*x+oe[8]*z+oe[12];
+      a.set(P.nr[s*3],P.nr[s*3+1],P.nr[s*3+2]).applyMatrix3(NM).normalize();
+      const up=a.y;g.n[t*4]=a.x*127;g.n[t*4+1]=a.y*127;g.n[t*4+2]=a.z*127;
+      /* the road's film: thickest low down and behind the wheels, a dust on what looks up */
+      let w=0;
+      if(d>0){const nz=.5+.25*Math.sin(cx*7.3+z*3.1)+.25*Math.sin(cx*17.1-cy*9.7+z*5.3),h=Math.min(1,Math.max(0,(.92-cy)/.75));
+        w=Math.min(.72,d*(h*h*(.35+.75*nz)+(up>.6?.10*nz:.03)));}
+      g.c[t*3]=col.r+(mud.r*.55-col.r)*w;g.c[t*3+1]=col.g+(mud.g*.55-col.g)*w;g.c[t*3+2]=col.b+(mud.b*.55-col.b)*w;
+      g.f[t*4]=255*me*(1-w);g.f[t*4+1]=255*(ro+(.85-ro)*w);g.f[t*4+2]=255*(typeof e[5]==="string"?0:e[3]);g.f[t*4+3]=255*e[4]*(1-w);
+      if(turns){g.g[t*4]=l.q[1];g.g[t*4+1]=l.q[2];g.g[t*4+3]=1;}else g.g[t*4+3]=kind;
+      g.g[t*4+2]=255*(1-(P.ao[s]/255)*inside);
+      if(g.u&&q[0]==="paint"){const yy=Math.min(1.5,Math.max(0,cy))/1.5;g.u[t*2]=cx/VEH.h.info["break"].L+.5;g.u[t*2+1]=z>=0?.45*yy:1-.45*yy;}
+    }
+    for(let k=0;k<q[2];k+=3){const s=q[1]+k,A=P.ix[s]-q[3]+b,B=P.ix[s+1]-q[3]+b,C=P.ix[s+2]-q[3]+b;g.x[g.i++]=A;g.x[g.i++]=flip?C:B;g.x[g.i++]=flip?B:C;}
+    if(performance.now()-t0>5){yield;t0=performance.now();}
+  }
+  return out.map(function(g){
+    if(!g.v)return null;
+    const G=new THREE.BufferGeometry();
+    G.setAttribute("position",new THREE.BufferAttribute(g.p,3));G.setAttribute("normal",new THREE.BufferAttribute(g.n,4,true));G.setAttribute("color",new THREE.BufferAttribute(g.c,3));
+    G.setAttribute("aF",new THREE.BufferAttribute(g.f,4,true));G.setAttribute("aG",new THREE.BufferAttribute(g.g,4));
+    if(g.u)G.setAttribute("uv",new THREE.BufferAttribute(g.u,2));
+    G.setIndex(new THREE.BufferAttribute(g.x,1));G.computeBoundingSphere();return G;
+  });
+}
+/* GLASS, WITH THE SAME PROGRAM. The material leaves its alpha at STREET_A (.25: "this is the
+   street"). Laid over what is there, times one minus that: a pane that keeps a quarter of the
+   light and adds its reflection. What a windscreen does. */
+function vehGlass(m){
+  m.userData.veil=true;m.transparent=true;m.depthWrite=false;m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;
+  m.blendSrc=THREE.OneFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor;m.blendSrcAlpha=THREE.OneFactor;m.blendDstAlpha=THREE.ZeroFactor;return m;
+}
+function vehMat(){const m=chaseMat("chase");m.userData.U.uLamp.value.set(0,0);if(STREET.night.value>.5)m.envMapIntensity=.08;return m;}
+function vehMeshes(G,parent,M,no){
+  const A=G.map(function(g,i){
+    if(!g)return null;
+    const o=new THREE.Mesh(g,M[i]);o.name="street:vehicle";o.userData.outside=true;o.renderOrder=i?-1:1;if(i)o.userData.noCast=true;
+    if(no)o.userData.noProbe=true;parent.add(o);return o;});
+  return A;
+}
+/* a sheet of vinyl laid on the metal: a grid dropped on the paint from the side (d: 1 or -1) or,
+   d = 0, from above. cx, cy its middle; w, h its size. It reads the right way round. */
+function vehWrap(n,d,cx,cy,w,h){
+  const P=VEH.h.by[(vehModel(n,!VEH_LIGHT)[0]||[])[0]],q=P&&P.parts.find(function(p){return p[0]==="paint";});if(!q)return null;
+  const C=[],s=[0,1,2].map(function(k){return (P.hi[k]-P.lo[k])/65535;}),at=function(i,k){return P.lo[k]+P.p[i*3+k]*s[k];},X=d?1:2,Z=d?2:1,sg=d||1;
+  for(let k=0;k<q[2];k+=3){
+    const t=[P.ix[q[1]+k],P.ix[q[1]+k+1],P.ix[q[1]+k+2]].map(function(i){return [at(i,0),at(i,X),at(i,Z)*sg,P.nr[i*3+Z]*sg/127];});
+    if(t[0][3]+t[1][3]+t[2][3]<.6)continue;
+    const a=t.map(function(v){return v[0];}),b=t.map(function(v){return v[1];});
+    if(Math.max.apply(0,a)<cx-w/2||Math.min.apply(0,a)>cx+w/2||Math.max.apply(0,b)<cy-h/2||Math.min.apply(0,b)>cy+h/2)continue;C.push(t);}
+  const nx=28,ny=9,g=new THREE.PlaneGeometry(w,h,nx,ny),A=g.attributes.position;let last=null;
+  for(let i=0;i<A.count;i++){
+    const x=cx+A.getX(i)*(d?d:1),y=cy+A.getY(i)*(d?1:-1);let z=-9;
+    for(const t of C){const e=t[0],f=t[1],c=t[2],D=(f[1]-c[1])*(e[0]-c[0])+(c[0]-f[0])*(e[1]-c[1]);if(Math.abs(D)<1e-9)continue;
+      const u=((f[1]-c[1])*(x-c[0])+(c[0]-f[0])*(y-c[1]))/D,v=((c[1]-e[1])*(x-c[0])+(e[0]-c[0])*(y-c[1]))/D;if(u<-.001||v<-.001||u+v>1.001)continue;z=Math.max(z,u*e[2]+v*f[2]+(1-u-v)*c[2]);}
+    if(z<-8)z=last===null?-9:last;last=z;            /* over a gap: as its neighbour */
+    if(d)A.setXYZ(i,x,y,(z+.004)*d);else A.setXYZ(i,x,z+.004,y);}
+  if(last===null||last<-8)return null;
+  g.computeVertexNormals();return g;
+}
+/* the shade under each, worked out from its own plan (see THE CAR ON THE GROUND) */
+function vehGround(P){
+  const w=256,h=128,cl=function(v){return Math.min(1,Math.max(0,v));};
+  const rows=Math.ceil(P.length/2),t=ctex(w*2,h*rows,function(x){
+    P.forEach(function(G,k){
+      const im=x.createImageData(w,h),D=im.data,X=G.L/2+GROUND_PAD,Z=G.W/2+GROUND_PAD,r=.32;
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+        const px=((i+.5)/w*2-1)*X,pz=((j+.5)/h*2-1)*Z,ax=Math.abs(px)-G.L/2+r,az=Math.abs(pz)-G.W/2+r;
+        const d=Math.hypot(Math.max(ax,0),Math.max(az,0))+Math.min(Math.max(ax,az),0)-r;
+        let o=d>0?.5*(1-d/Math.hypot(d,G.h)):1-.5*(1+d/Math.hypot(d,G.s));
+        if(d>0)o*=1-cl(d/GROUND_PAD)*cl(d/GROUND_PAD);
+        for(const q of G.w){const e=Math.hypot(Math.max(0,Math.abs(px-q[0])-G.t[0]/2),Math.max(0,Math.abs(Math.abs(pz)-q[1])-G.t[1]/2));
+          o=1-(1-o)*(1-.96*(1-e/Math.hypot(e,.07)));}
+        D[(j*w+i)*4+3]=255*cl(o*.97);
+      }
+      x.putImageData(im,(k%2)*w,Math.floor(k/2)*h);
+    });});
+  t.generateMipmaps=true;return t;
+}
+/* Under one that moves: the same shade, and the shadow the sun throws of it. The street's own
+   shadows are baked with what stands still; these are its triangles laid on the tarmac along
+   the sun, drawn once for each way it can go. */
+function vehCast(n,o){
+  const I=VEH.h.info[n],D=STREET.sunDir.value,w=512,h=512,W=9.6,H=9.6,flat=function(t,x,z,op){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(x,z),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:0x000000,opacity:op,fog:false}));
+    m.rotation.x=-Math.PI/2;m.position.y=.034;m.renderOrder=2;m.userData.outside=m.userData.noProbe=m.userData.noCast=true;o.add(m);return m;};
+  const G={L:I.L-.12,W:I.W-.08,s:I.sill+.02,h:.8,w:[[I.ax[1],I.W/2-.012-I.tw/2],[I.ax[0],I.W/2-.012-I.tw/2]],t:[.2,I.tw]},base=vehGround([G,G]);
+  base.repeat.set(.5,1);flat(base,G.L+GROUND_PAD*2,G.W+GROUND_PAD*2,1);
+  const v=new THREE.Vector3(),way=[1,-1].map(function(d){
+    const lx=D.z*d/D.y,lz=-D.x*d/D.y,t=ctex(w,h,function(x){       /* the sun, seen from the car */
+      x.fillStyle="#000";
+      for(const q of vehModel(n,false)){
+        const P=VEH.h.by[q[0]],m=vehPut(q),sx=(P.hi[0]-P.lo[0])/65535,sy=(P.hi[1]-P.lo[1])/65535,sz=(P.hi[2]-P.lo[2])/65535,X=[],Z=[];
+        for(let k=0;k<P.p.length;k+=3){v.set(P.lo[0]+P.p[k]*sx,P.lo[1]+P.p[k+1]*sy,P.lo[2]+P.p[k+2]*sz).applyMatrix4(m);
+          X.push(((v.x-v.y*lx)/W+.5)*w);Z.push(((v.z-v.y*lz)/H+.5)*h);}
+        x.beginPath();
+        for(let k=0;k<P.ix.length;k+=3){let a=P.ix[k],b=P.ix[k+1],c=P.ix[k+2];
+          if((X[b]-X[a])*(Z[c]-Z[a])-(X[c]-X[a])*(Z[b]-Z[a])<0){const e=b;b=c;c=e;}
+          x.moveTo(X[a],Z[a]);x.lineTo(X[b],Z[b]);x.lineTo(X[c],Z[c]);}
+        x.fill();
+      }});
+    return flat(t,W,H,.52);});
+  return function(d){way[0].visible=d>0;way[1].visible=d<0;way[0].material.opacity=way[1].material.opacity=.52*(1-Math.min(1,STREET.night.value*1.4));};
+}
+const VEH_AT={camion:[14.5,.06,2.0745],fourgon:[14.5,.06,4.7365]};      /* the courier's own doors; and 12 cm more air for two pairs of mirrors */
+function* vehicles(){
+  if(VEH_OFF||!STREET.bays||!CHASE.car&&!RM)return;
+  let buf=null;yield fetchBin("vehicules.bin").then(function(b){buf=b;}).catch(function(e){console.warn("[vc] vehicules.bin failed — the lofted cars stay:",e);});
+  if(!buf)return;
+  try{vehParse(buf);}catch(e){console.warn("[vc] vehicules.bin unread:",e);return;}
+  yield;
+  const H=VEH.h,day=Math.floor(Date.now()/864e5),solid=VEH.park=vehMat(),glass=VEH.glass=vehGlass(vehMat()),groups={},ground=[],gk={},GB=new GBag(),PB=new GBag(),ink={};
+  const M=new THREE.Matrix4(),cars=[],shared=[];
+  const face=function(m,x,y,front,slot){const g=new THREE.PlaneGeometry(.52,.115);plateUV(g.attributes.uv,slot);PB.add(g,m.clone().multiply(mtx(x+(front?.005:-.005),y,0,0,front?Math.PI/2:-Math.PI/2,0)));g.dispose();};
+  const shade=function(m,n){
+    if(gk[n]===undefined){gk[n]=ground.length;const I=H.info[n],big=I.L>5;
+      ground.push(n==="camion"?{L:6.3,W:2.2,s:.42,h:1.5,w:[[I.ax[1],.86],[I.ax[0],.9]],t:[.26,.34]}:{L:I.L-.12,W:I.W-.08,s:I.sill+.02,h:big?1.5:.8,w:[[I.ax[1],I.W/2-.012-I.tw/2],[I.ax[0],I.W/2-.012-I.tw/2]],t:[.2,I.tw]});}
+    cars.push([m,gk[n]]);
+  };
+  const add=function(n,m,near,c,zone){
+    const I=H.info[n],G=groups[zone]||(groups[zone]=[]);
+    for(const q of vehModel(n,near))G.push({q:q,m:m,c:c});
+    for(const t of c.in||[]){
+      const at=t[1]==="siege"?I.siege:t[1]==="volant"?[I.siege[0],I.siege[1],-I.siege[2]]:t[1]==="banquette"?I.banquette:t[1]==="tableau"?[I.volant[0]+.36,I.belt+.03,-.30]:t[1]==="toit"?[-.15,I.belt+.505,0]:[0,0,0];
+      G.push({q:[t[0],at[0]+t[2],at[1]+t[3],at[2]+t[4],0,0],m:m,c:c});}
+    shade(m,n);if(c.share)shared.push([n,m]);
+    const s=PLATES.n++%(PLATES.cols*PLATES.rows);
+    if(I.plate)face(m,I.plate[0],I.plate[1],true,s);
+    if(n==="camion")face(m,-3.195,.281,false,s);else if(n==="fourgon")face(m,-3.111,.481,false,s);else if(I.rplate)face(m,I.rplate[0],I.rplate[1],false,s);
+  };
+  STREET.bays.forEach(function(b,i){
+    const x=b[1],z=b[2];if(QUALITY.mobile&&(x>24.67||Math.abs(z)>16))return;
+    const R=rng(i*7+3),o=VEH_MORE[i]||{},y=x>9.8&&x<24.67?.06:x>24.67?.04:0,far=Math.hypot(Math.max(-3.3-x,0,x-7.1),Math.max(-4.9-z,0,z-3.9));
+    const m=new THREE.Matrix4().makeRotationY(b[3]+(R()-.5)*.045);m.setPosition(x+(R()-.5)*.10,y,z+(R()-.5)*.14);
+    const sit=new THREE.Matrix4().makeRotationZ((R()-.5)*.006);sit.setPosition(0,-R()*.010,0);
+    add(VEH_WHO[i],m,!VEH_LIGHT&&far<9,Object.assign({sit:sit,cloth:VEH_CLOTH[Math.floor(R()*5)],rims:VEH_RIMS[Math.floor(R()*4)],paint:CAR_PAINTS[o.paint!==undefined?o.paint:(b[4]+day)%10],dirt:.25+R()*.45},o),x>24?"far":x>6?"park":x>-12?"near":"across");
+  });
+  const white=CAR_PAINTS[10],van=function(n,c){const p=VEH_AT[n];M.makeTranslation(p[0],p[1],p[2]);add(n,M.clone(),!VEH_LIGHT,Object.assign({paint:white},c),"park");return M.clone();};
+  const mt=van("camion",{dirt:.5}),mf=van("fourgon",{dirt:.75,in:[["gilet","sol",1.98,1.36,.45]]});
+  /* the names: on the pictures the doors and flanks have always had */
+  const inkOf=function(k){const a=CAFE.meshes.get(k==="logo_glace"?"m:lettrage_ice_cube":"m:lettrage_bravoreno");return a&&a.material;};
+  const names=function(n,m,parent){
+    const P=H.by[n];if(!P||!P.uvs)return;
+    P.parts.forEach(function(q){
+      if(!/^logo/.test(q[0])||!inkOf(q[0]))return;
+      const g=new THREE.BufferGeometry(),p=new Float32Array(q[4]*3),nr=new Float32Array(q[4]*3),u=new Float32Array(q[4]*2),ix=[];
+      for(let k=0;k<q[4];k++){const s=q[3]+k;for(let e=0;e<3;e++){p[k*3+e]=P.lo[e]+P.p[s*3+e]/65535*(P.hi[e]-P.lo[e]);nr[k*3+e]=P.nr[s*3+e]/127;}u[k*2]=P.uvs[s*2]/65535;u[k*2+1]=P.uvs[s*2+1]/65535;}
+      for(let k=0;k<q[2];k++)ix.push(P.ix[q[1]+k]-q[3]);
+      g.setAttribute("position",new THREE.BufferAttribute(p,3));g.setAttribute("normal",new THREE.BufferAttribute(nr,3));g.setAttribute("uv",new THREE.BufferAttribute(u,2));g.setIndex(ix);if(m)g.applyMatrix4(m);g.computeBoundingSphere();
+      const o=new THREE.Mesh(g,inkOf(q[0]));o.userData.outside=true;o.userData.noCast=true;o.name="street:vehicle";(parent||fresh).add(o);
+    });
+  };
+  const fresh=new THREE.Group();fresh.visible=false;scene.add(fresh);
+  names(H.by.camion&&!VEH_LIGHT?"camion":"camion~",mt);names(H.by.fourgon&&!VEH_LIGHT?"fourgon":"fourgon~",mf);
+  for(const z in groups)vehMeshes(yield* vehBuild(groups[z]),fresh,[solid,glass]);
+  yield;
+  const plates=new THREE.Mesh(PB.geo(),STREET.plateM);plates.userData.outside=true;plates.userData.noCast=true;fresh.add(plates);
+  {const rows=Math.ceil(ground.length/2);
+   cars.forEach(function(c){const G=ground[c[1]],g=new THREE.PlaneGeometry(G.L+GROUND_PAD*2,G.W+GROUND_PAD*2);g.rotateX(-Math.PI/2);g.translate(0,.012,0);
+     const U=g.attributes.uv;for(let i=0;i<4;i++)U.setXY(i,(c[1]%2+U.getX(i))/2,1-(Math.floor(c[1]/2)+1-U.getY(i))/rows);GB.add(g,c[0]);g.dispose();});
+   const sm=new THREE.Mesh(GB.geo(),new THREE.MeshBasicMaterial({map:vehGround(ground),transparent:true,depthWrite:false,color:0x000000,fog:false}));sm.renderOrder=1;fresh.add(sm);}
+  /* a shared car, in the colours of nobody; and what years of parking leave on the tarmac */
+  if(shared.length){
+    const t=ctex(512,160,function(x,w,h){
+      x.fillStyle="#f4f5f5";x.fillRect(0,0,w,h);x.fillStyle="#0f8a7e";x.beginPath();x.moveTo(60,0);x.lineTo(w,0);x.lineTo(w-60,h);x.lineTo(0,h);x.fill();
+      x.fillStyle="#fff";x.textAlign="center";x.font="700 74px 'Space Grotesk',sans-serif";x.fillText("voisine",w/2,84);x.font="500 27px 'Space Grotesk',sans-serif";x.fillText("l'auto du quartier",w/2,126);}),
+      wm=STREET.plateM.clone();wm.map=t;wm.transparent=false;wm.alphaTest=0;
+    streetMat(wm,"plate");
+    for(const q of shared)for(const d of[1,-1]){const g=vehWrap(q[0],d,-.12,.60,1.25,.39);if(g){g.applyMatrix4(q[1]);const o=new THREE.Mesh(g,wm);o.userData.outside=o.userData.noCast=true;o.name="street:vehicle";fresh.add(o);}yield;}
+  }
+  {const t=ctex(256,256,function(x,w){const R=rng(91);
+     for(let i=0;i<26;i++){const a=R()*6.28,d=Math.pow(R(),1.6)*w*.30,r=w*(.05+.16*R()),X=w/2+Math.cos(a)*d*1.1,Y=w/2+Math.sin(a)*d*.8,g=x.createRadialGradient(X,Y,0,X,Y,r);
+       g.addColorStop(0,"rgba(0,0,0,.16)");g.addColorStop(.6,"rgba(0,0,0,.11)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2);}}),B=new GBag();
+   [[12.3,.0735,-7.95,.75,.3],[16.6,.0735,9.0,.55,1.4],[-8.5,.0135,1.2,.7,.8],[-18.3,.0135,-2.3,.6,2]].forEach(function(p){const g=new THREE.PlaneGeometry(p[3],p[3]*.8);g.rotateX(-Math.PI/2);B.add(g,mtx(p[0],p[1],p[2],0,p[4],0));g.dispose();});
+   const o=new THREE.Mesh(B.geo(),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:0x000000,fog:false}));o.renderOrder=1;o.userData.outside=o.userData.noCast=true;fresh.add(o);}
+  yield;
+  /* the ice truck's doors and what is behind them: the courier's hinges, not one figure moved */
+  const leaves=[],sfx=VEH_LIGHT?"~":"";let bay=null;
+  if(VAN.a){
+    for(const n of["porte_g","porte_d"]){const g=new THREE.Group();g.visible=false;g.position.y=.06;vehMeshes(yield* vehBuild([{q:[n+sfx,0,0,0,0,0],c:{dirt:.35}}]),g,[solid,glass]);names(n+sfx,null,g);leaves.push(g);}
+    bay=new THREE.Group();bay.visible=false;bay.position.set(VEH_AT.camion[0],VEH_AT.camion[1],VEH_AT.camion[2]);vehMeshes(yield* vehBuild([{q:["baie",0,0,0,0,0],c:{}}]),bay,[solid,glass]);
+  }
+  const drive=yield* vehMoving();
+  fresh.visible=true;warmPrograms(fresh);yield linked();
+  /* and in one go: the old ones out, these in, their shadows, then the street's photograph */
+  for(const o of OLD_CARS){o.visible=false;if(o.geometry)o.geometry.dispose();}
+  for(const k of["caisse.0","bandeau_bas.0","m:van_blanc","m:feu_rouge","m:lettrage_ice_cube","m:van_jaune","m:lettrage_bravoreno"]){const o=CAFE.meshes.get(k);if(o)o.visible=false;}
+  if(VAN.a){[VAN.a,VAN.b].forEach(function(l,i){l.children.forEach(function(o){o.visible=false;});l.add(leaves[i]);leaves[i].visible=true;});scene.remove(bay);VAN.bay.add(bay);bay.visible=true;}
+  if(drive)drive();
+  VEH.group=fresh;VEH.on=true;STREET.shT.value=null;bakeStreetShadow();refAsk();REF.wait=8;mark("vehicles");
+}
+/* what drives: the police estate, and two cars that go by */
+function* vehMoving(){
+  const H=VEH.h,C=CHASE;if(RM||!C.car)return null;
+  const I=H.info["break"],near=!VEH_LIGHT,L=vehModel("break",near).map(function(q){return {q:q,c:{paint:[0xf3f3ef,0,.2],dirt:.12}};});
+  for(const t of[["agent",-1],["agent2",1]])L.push({q:[t[0],I.siege[0],I.siege[1],I.siege[2]*t[1],0,0],c:{}});
+  const G=yield* vehBuild(L,{spin:true,uv:true}),g=new THREE.Group();g.visible=false;
+  const cm=C.carMat;
+  vehMeshes(G,g,[cm,vehGlass(vehMat())],true);
+  const bar=chaseBar(-.12,1.452),bm=new THREE.Mesh(bar.geo,cm);bm.userData.outside=bm.userData.noProbe=true;g.add(bm);
+  const ground=new THREE.Group(),cast=vehCast("break",ground);yield;
+  {const t=ctex(256,128,function(x,w,h){x.fillStyle="#f3f3ef";x.fillRect(0,0,w,h);x.fillStyle="#173a8f";x.textAlign="center";x.textBaseline="middle";x.font="700 104px 'Space Grotesk',sans-serif";x.fillText("417",w/2,h/2+6);}),
+    wm=STREET.plateM.clone(),r=vehWrap("break",0,-1.0,0,.9,.45);wm.map=t;streetMat(wm,"plate");
+   if(r){const o=new THREE.Mesh(r,wm);o.userData.outside=o.userData.noProbe=true;g.add(o);}}      /* the car's number, for the helicopter */
+  const PB=new GBag();[[I.plate,1],[I.rplate,-1]].forEach(function(p){const q=new THREE.PlaneGeometry(.52,.115);plateUV(q.attributes.uv,30);PB.add(q,mtx(p[0][0]+p[1]*.005,p[0][1],0,0,p[1]*Math.PI/2,0));q.dispose();});
+  const pm=new THREE.Mesh(PB.geo(),STREET.plateM);pm.userData.outside=pm.userData.noProbe=true;g.add(pm);
+  yield;
+  for(const n of[["berline",CAR_PAINTS[7]],["citadine",CAR_PAINTS[5]]]){
+    const J=H.info[n[0]],W=vehModel(n[0],near).map(function(q){return {q:q,c:{paint:n[1],dirt:.4}};});
+    W.push({q:["conducteur",J.siege[0],J.siege[1],-J.siege[2],0,0],c:{}});
+    const m=vehMat(),v=vehGlass(vehMat()),o=new THREE.Group(),A=yield* vehBuild(W,{spin:true});
+    vehMeshes(A,o,[m,v],true);const cast=vehCast(n[0],o);yield;o.visible=false;o.traverse(function(e){e.userData.outside=e.userData.noProbe=true;});scene.add(o);
+    VEH.cars.push({o:o,U:m.userData.U,R:J.R-.007,cast:cast});
+  }
+  return function(){
+    drawPolice(cm.map);
+    C.car.children.slice().forEach(function(o){if(o.isMesh&&C.beams.indexOf(o)<0)o.visible=false;});
+    g.visible=true;C.car.add(g);C.car.add(ground);C.cast=cast;C.body=g;C.wr=I.R-.007;C.bar=bar.bar;C.domes=bar.domes;C.beams.forEach(function(b,i){b.position.copy(bar.domes[i]);});
+  };
+}
+/* A CAR GOES BY, now and then, at 30 km/h and without a sound. Never with the chase, nor
+   just before it, nor before the visitor is one. */
+function updateTraffic(dt){
+  const T=VEH,C=CHASE;if(!T.on||RM)return;
+  /* somebody, somewhere, locks a car: two winks, once a visit */
+  if(T.blink>-2&&!STORY.on){T.blink-=dt;const b=-T.blink;T.park.userData.U.uStrobe.value.x=b>0&&(b<.32||b>.62&&b<.94)?9:0;}
+  if(!T.run){
+    if(STORY.on||!T.cars.length)return;
+    T.next-=dt;if(T.next>0||C.on||C.armed&&C.next<32||SKY.obj===skyHero)return;
+    const k=(T.n=(T.n||0)+1)%T.cars.length,d=Math.random()<.5?1:-1;
+    T.run={c:T.cars[k],d:d,s:0,v:jit(8.2,.08)};T.run.c.o.rotation.set(0,d>0?-Math.PI/2:Math.PI/2,0);T.run.c.o.visible=true;T.run.c.cast(d);
+    T.run.c.U.uLamp.value.set(5+3*STREET.night.value,.6+2*STREET.night.value);
+  }
+  const r=T.run;r.s+=r.v*dt;
+  if(r.s>190){r.c.o.visible=false;T.run=null;T.next=40+Math.random()*50;return;}
+  r.c.o.position.set(r.d>0?-15.45:-11.75,0,-95*r.d+r.d*r.s);r.c.U.uSpin.value.x=(-r.s/r.c.R)%(Math.PI*2);
 }
 
 /* ---------------- THE TELEVISION ----------------
@@ -31835,6 +32171,7 @@ function animate(){
     updateLife(dt);
     updateSkyTraffic(dt);
     updateDoor(dt);
+    updateTraffic(dt);
     updateVan(dt);
     updateTV(dt);
     updateReadHint(dt);

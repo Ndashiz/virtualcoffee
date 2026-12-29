@@ -190,6 +190,10 @@ tex/*.png           13 baked label maps — trophy cabinet, diplomas, van (~376 
 DIRECTION_ARTISTIQUE_2026.md  The 2026 design brief, space by space (French)
 people.bin          The cast's bodies, clothes and hair — one skinned mesh per person,
                     two levels of detail (~1.1 MB, built by people/)
+vehicules.bin       The street's cars and vans (4.7 MB, 2 MB on the wire, 0.4 MB on a
+                    phone), built by vehicules/ and asked for once the café is open;
+                    without it the cars lofted in index.html stay (?vehicules=anciens)
+vehicules/          The Blender generator that draws them (see CLAUDE.md)
 people/             The offline Blender pipeline that writes people.bin
 coiffures.bin       Everybody's hair but Simon's, as locks, with the brows and the long
                     beard (665 KB), built by people/coiffures/; without it the shells

@@ -8,7 +8,9 @@
    Timings are not checked there: that machine has no graphics card. See visite.mjs. */
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath } from 'url';
 const OUT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../../dist'));
-const KB = { page: 450, three: 170, 'room and people': 3650, 'room and people, phone': 2200, pictures: 2900, 'pictures, phone': 1800 };
+const KB = { page: 450, three: 170, 'room and people': 3650, 'room and people, phone': 2200, pictures: 2900, 'pictures, phone': 1800,
+  /* the street's cars and vans, asked for once the café is open: nobody waits for them (2026-12-29) */
+  vehicles: 2600, 'vehicles, phone': 900 };
 
 const s = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'), m = /window\.VC_FILES=(\{.*?\}),window\.VC_SIZE=/.exec(s);
 if (!m) { console.log('no VC_FILES in ' + OUT + '/index.html: is it a build?'); process.exit(1); }
@@ -19,10 +21,11 @@ const phone = (n) => MAP[n + '@phone'] || MAP[n.replace(/\.webp$/, '-1k.webp')] 
 /* not the phone's versions (counted by phone()), nor the light of the closed café, asked for when it closes */
 const own = Object.keys(MAP).filter((n) => !/@phone$|-1k\.webp$|^sw\.js$|\/tel\/|^gi\/nuit\//.test(n));
 const sum = (re, f) => own.filter((n) => re.test(n)).reduce((t, n) => t + wire(f(n)), 0);
-const bins = /\.bin$|\.obj\.txt$/, pics = /\.(jpg|png|webp)$/, is = {
+const bins = /^(?!vehicules\.).*(\.bin|\.obj\.txt)$/, cars = /^vehicules\.bin$/, pics = /\.(jpg|png|webp)$/, is = {
   page: gz(Buffer.from(s)), three: wire(MAP['three.min.js']),
   'room and people': sum(bins, (n) => MAP[n]), 'room and people, phone': sum(bins, phone),
-  pictures: sum(pics, (n) => MAP[n]), 'pictures, phone': sum(pics, phone) };
+  pictures: sum(pics, (n) => MAP[n]), 'pictures, phone': sum(pics, phone),
+  vehicles: sum(cars, (n) => MAP[n]), 'vehicles, phone': sum(cars, phone) };
 let over = 0;
 for (const k in KB) { const v = Math.round(is[k] / 1024), bad = v > KB[k]; if (bad) over++; console.log((bad ? '  OVER ' : '  ok   ') + k.padEnd(24) + String(v).padStart(6) + ' KB   budget ' + KB[k]); }
 if (over) console.log('\n' + over + ' over budget: nothing goes online. Lighten it, or raise the line in tools/perf/poids.mjs and say why.');
