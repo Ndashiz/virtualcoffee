@@ -54,6 +54,7 @@ for(const id of WHO){
       root.visible=ov;root.updateMatrix();root.updateWorldMatrix(true,true);
       return r;
     };
+    if(typeof restOdd!=='undefined')restOdd=true;      /* at rest the page draws one picture in two: never the one skipped */
     try{animate();}finally{R.render=orig;}
     const src=R.domElement,cw=Math.min(src.width,Math.round(src.height*ar)),c=document.createElement("canvas");
     c.height=900;c.width=Math.round(900*ar);

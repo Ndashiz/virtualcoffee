@@ -5690,61 +5690,15 @@ function updateDoor(dt){
   DOOR.pivot.rotation.y=DOOR.k*DOOR_SWING;
 }
 
-/* ---------------- THE ICE CUBE MARK ----------------
-   One decal, three supports — the delivery brief is explicit about it,
-   and it is right: the firm's name is painted once and reused, never
-   redrawn per surface.
-
-   The van already has its own, a PNG off the export (lettrage_ice_cube),
-   and that one stays. This is the same mark redrawn for the two surfaces
-   the model never had: the courier's shirt and the bags. Deliberately
-   BLUNT — two colours, no strapline, no fine type. At four metres
-   through two panes of glass, which is the only distance it is ever
-   read from, anything finer is a grey smear.
-
-   The canvas is the shirt's full wrap, flat field with the mark in a
-   band; the bags take the SAME texture through the mark's own
-   sub-rectangle. One canvas, one upload, two very different UVs. */
-const ICE_BLUE="#2f6f9e",ICE_PALE="#eaf5fb";
-const ICE_MARK=[.38,.62,.42,.76];    /* u0,u1,v0,v1 of the mark in the field */
-function drawIceMark(x,w,h){
-  x.fillStyle=ICE_BLUE;x.fillRect(0,0,w,h);
-  /* canvas y grows downward and v does not: the band's top edge is v1 */
-  const y0=(1-ICE_MARK[3])*h,y1=(1-ICE_MARK[2])*h;
-  const mh=y1-y0;
-  function mark(cx){
-    /* the cube: a flat iso box, the one glyph that survives being
-       twenty pixels wide */
-    const s=mh*.30,cy=y0+mh*.26;
-    x.fillStyle=ICE_PALE;
-    x.beginPath();
-    x.moveTo(cx,cy-s*.55);x.lineTo(cx+s*.62,cy-s*.20);x.lineTo(cx+s*.62,cy+s*.48);
-    x.lineTo(cx,cy+s*.84);x.lineTo(cx-s*.62,cy+s*.48);x.lineTo(cx-s*.62,cy-s*.20);
-    x.closePath();x.fill();
-    x.strokeStyle=ICE_BLUE;x.lineWidth=Math.max(2,s*.10);
-    x.beginPath();
-    x.moveTo(cx,cy-s*.55);x.lineTo(cx,cy+s*.84);
-    x.moveTo(cx-s*.62,cy-s*.20);x.lineTo(cx+s*.62,cy-s*.20);
-    x.stroke();
-    x.fillStyle=ICE_PALE;x.textAlign="center";x.textBaseline="middle";
-    x.font='700 '+Math.round(mh*.30)+'px "Space Grotesk", sans-serif';
-    x.fillText("ICE",cx,y0+mh*.70);
-    x.fillText("CUBE",cx,y0+mh*.92);
-  }
-  /* twice: once mid-canvas — the bags crop this one, and on the torso
-     cylinder u=.5 is the chest — and once astride the u=0 seam, which
-     the same cylinder puts between the shoulder blades (the brief's
-     "dos optionnel"). The seam copy needs wrap to heal. */
-  mark((ICE_MARK[0]+ICE_MARK[1])/2*w);
-  mark(0);mark(w);
-}
-const iceMarkTex=ctex(1024,512,drawIceMark);
-iceMarkTex.wrapS=THREE.RepeatWrapping;
-const iceMarkCopies=[iceMarkTex];   /* repaint queue for the webfont pass */
-VC.fontsReady.then(function(){
-  drawIceMark(iceMarkTex.userData.canvas.getContext("2d"),1024,512);
-  iceMarkCopies.forEach(function(t){t.needsUpdate=true;});
-});
+/* ---------------- THE CUBE ----------------
+   The firm's own logo, the file Simon gave (2026-12-29): a block of ice, CUBE
+   across its two faces. One picture for everything that travels, the courier's
+   tee (front and back, printed in the cloth: PAT.print) and his bags. The van
+   keeps its lettering, a PNG off the export (lettrage_ice_cube).
+   512 px, 480 of them logo: the rim is transparent, so past its edge there is
+   nothing to repeat. Until that day the mark was drawn here, 12 cm wide on him. */
+const cubeTex=texLoader.load(PIC("tex/logo_cube.webp","?v=1"));
+cubeTex.encoding=THREE.sRGBEncoding;cubeTex.anisotropy=ANISO;
 /* A SACK, not a box. One BoxGeometry pushed out of square ONCE here and
    never touched again — the brief asks for a rigid pre-deformed mesh and
    bans simulation, and at this distance that is also the only honest
@@ -5764,14 +5718,7 @@ const GEO_ICEBAG=(function(){
   g.computeVertexNormals();
   return g;
 })();
-/* the mark on the two wide faces, cut out of the shared canvas by UV */
-const GEO_ICEBAG_MARK=(function(){
-  const g=new THREE.PlaneGeometry(.18,.128);
-  const uv=g.attributes.uv,M=ICE_MARK;
-  for(let i=0;i<uv.count;i++)
-    uv.setXY(i,M[0]+uv.getX(i)*(M[1]-M[0]),M[2]+uv.getY(i)*(M[3]-M[2]));
-  return g;
-})();
+const GEO_ICEBAG_MARK=new THREE.PlaneGeometry(.205,.205);      /* the logo on the two wide faces */
 let iceBagMat=null,iceMarkMat=null;
 /* pale plastic, so the bag reads OFF the shirt rather than into it —
    the light thing in his hands against the dark thing carrying it is
@@ -5782,7 +5729,7 @@ function iceBagMats(){
       metalness:0,envMapIntensity:.9});
     /* lit, not unlit: an emissive-bright print on a shaded bag reads as
        a sticker floating a centimetre off it */
-    iceMarkMat=new THREE.MeshStandardMaterial({map:iceMarkTex,roughness:.55,
+    iceMarkMat=new THREE.MeshStandardMaterial({map:cubeTex,color:0xd9d9d9,alphaTest:.5,roughness:.55,
       envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2,
       polygonOffsetUnits:-2});
   }
@@ -9243,19 +9190,23 @@ const REAL_SHOES=[[0x4a3424,0x1d1712],[0x27272b,0x141416],[0x6b4a32,0x2a2018],[0
 /* [model, upper, sole, laces] (characters audit, lot 7) */
 const REAL_PAIRS={standA:["derby",0x6b4a32,0x2a2018,0x3a281b],standB:["boot",0x4a3424,0x1d1712],standC:["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],
   barista:["sneaker",0x7d8a86,0xe6e1d6,0xefece4],worker:["derby",0x7a5638,0x2a2018,0x4a3424],drinker:["loafer",0x5e3f2b,0x241b14],
-  reader:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],waiter:["derby",0x2c2c30,0x17171a,0x1d1d20],courier:["boot",0x6a4a30,0x1d1712],
+  reader:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],waiter:["derby",0x2c2c30,0x17171a,0x1d1d20],courier:["sneaker",0xb9a98f,0xe6e1d6,0xefece4],
   simon:["derby",0x6b4a32,0x2a2018,0x3a281b]};
 const REAL_PAIR_POOL=[["sneaker",0xc9c4b8,0xe6e1d6,0xefece4],["sneaker",0x55606e,0xe0dbd0,0xe9e6df],["derby",0x6b4a32,0x2a2018,0x3a281b],["boot",0x5a4130,0x1d1712],["loafer",0x5e3f2b,0x241b14],["derby",0x3a2c24,0x1d1712,0x241b14]];
 /* the regulars' cut where it is not the plain one (lot 10): their colours are the ones Simon approved */
-const REAL_CUT={standC:{top:"tee",topC:0xb9b3a6,outer:"over",outerC:0x9a7a22},courier:{pat:["work",3,0xb9b8ac]}};
+const REAL_CUT={standC:{top:"tee",topC:0xb9b3a6,outer:"over",outerC:0x9a7a22},
+  /* THE ICE MAN (Simon, 2026-12-29, from a photo and a video he gave): tee and
+     shorts, winter or not, the cap back to front, a beard along the jaw and hardly a
+     moustache. The firm's mark is right across his chest and his back. */
+  courier:{bottom:"shorts",beardCut:"jaw",pat:["print",1]}};
 const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"florence",worker:"short",
-  drinker:"bob",reader:"long",waiter:"fade",courier:"buzz",simon:"curly"};
+  drinker:"bob",reader:"long",waiter:"fade",courier:"short",simon:"curly"};
 /* finger curl at rest, radians over the whole finger, one number or [L, R]
    (dressGeometry): a hand that lives round a cup is closed on it. REAL_FAN:
    how much of the base mesh's spread the four fingers give back. */
 const REAL_CURL={simon:[.55,1.6],drinker:[.75,1.7],worker:[1.0,.8]},REAL_FAN=.42;
 /* stubble, 0..1, on the faces that have it (1 = a trimmed beard) */
-const REAL_BEARD={standA:1,worker:.35,courier:.55,waiter:.2,simon:.08};
+const REAL_BEARD={standA:1,worker:.35,courier:.96,waiter:.2,simon:.08};
 /* Skin and hair, as the colours they should LOOK (the cast sheet, PLAN.md
    section C): the café hands raw hex to the GPU and shows it lighter, which
    was right for capsule cloth and wrong for skin — every face came out
@@ -9268,7 +9219,7 @@ const REAL_BEARD={standA:1,worker:.35,courier:.55,waiter:.2,simon:.08};
    grey, a brown one as beige clay. */
 const REAL_SKIN={simon:0xcba384,standA:0xb48260,standB:0x6e4630,standC:0xd8b499,
   barista:0xcfa588,worker:0x9d6a48,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
-  courier:0xd3ad8f};
+  courier:0xd2a588};
 const REAL_SKIN_POOL=[0xdfc1a7,0xd3ac8a,0xc59572,0xb27d5c,0x9a6645,0x6f462e,0x4f3121];
 /* what grows on which skin (lot 1): hair and eyes used to be drawn on their
    own, and one walk-on in five came in with ash-blond hair and blue eyes on
@@ -9281,10 +9232,10 @@ const REAL_SKIN_EYE=[[0x2f5d8a,0x3f6b45,0x6b5230,0x4a2f1c],[0x6b5230,0x3f6b45,0x
    a navy written 1f2a44 shows as a soft blue. Do not linearise them. */
 const REAL_HAIRC={simon:0x221a15,standA:0x6a645e,standB:0x16110e,standC:0x8a6a4e,
   barista:0x84664a,worker:0x0e0b09,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
-  courier:0x3a2c20};
+  courier:0x553c2b};
 /* hair that is lighter where it is older: the colour it has got to at the
    chest, and brows that kept the one it grows in (dressGeometry, paintFace) */
-const REAL_HAIR_TIP={barista:0xc49c6c},REAL_BROWC={barista:0x6b4f3a};
+const REAL_HAIR_TIP={barista:0xc49c6c},REAL_BROWC={barista:0x6b4f3a,courier:0x8c694d};
 const REAL_HAIR_POOL=[0x120e0c,0x2a1d15,0x4a3524,0x6b4e36,0x8a6a4e,0x6a645e];
 /* faces differ in more than colour: nose width and lip fullness, mild */
 const REAL_FACE={standB:{nose:1.14,lips:1.12},waiter:{nose:1.12,lips:1.1},worker:{nose:1.06,lips:1.04},
@@ -9315,7 +9266,7 @@ const REAL_MOOD={
   worker:{furrow:.55,press:.35,browL:-.2,browR:-.2},                        /* in a spreadsheet */
   reader:{cornerL:.15,cornerR:.15,press:.15,browL:.15,browR:.15},           /* in a book */
   drinker:{cornerL:.45,cornerR:.45,cheek:.5,lowerUp:.25,browL:.3,browR:.3}, /* content */
-  courier:{furrow:.25,press:.3,browL:-.1,browR:-.1}};                       /* late */
+  courier:{cornerL:.80,cornerR:.74,cheek:.65,wide:.45,browL:.2,browR:.15}};  /* glad to be here */
 const MOOD_POOL=[
   {cornerL:.15,cornerR:.15,browL:.1,browR:.1},
   {cornerL:.4,cornerR:.4,cheek:.3},
@@ -9646,7 +9597,7 @@ function parseHeads(buf){
 /* which head: a regular's own, or two mixed. hq is drawn with the outfit, so a
    passer-by who comes back in another coat comes back as somebody else */
 const HEAD_OF={barista:"florence"};            /* a regular whose head goes by her own name */
-const HEAD_MIX={w:["barista","reader","standB","drinker"],m:["standC","worker","courier","waiter","standA"]};
+const HEAD_MIX={w:["barista","reader","standB","drinker"],m:["standC","worker","waiter","standA"]};      /* the ice man is somebody: nobody in the street wears his face */
 function headFor(rig){
   const Q=REAL.heads;if(!Q)return null;
   const own=HEAD_OF[rig.id]||rig.id;
@@ -10299,7 +10250,7 @@ function outfitFor(rig){
       hair:REAL_HAIR[rig.id]||HAIRS[(Math.random()*HAIRS.length)|0],
       beard:fem?0:(rig.id in REAL_BEARD?REAL_BEARD[rig.id]:(Math.random()<.5?Math.random()*.5:0)),
       shoe:REAL_SHOES[rig.id==="waiter"?1:(Math.random()*REAL_SHOES.length)|0],
-      gloves:rig.id==="courier",
+      gloves:false,
       /* Simon (photo.jpg): a navy blazer over the white shirt, moustache and goatee */
       outer:rig.id==="simon"?"blazer":null,outerC:0x1f2a44,
       /* the bistro apron, now cloth that hangs from the waist */
@@ -10332,10 +10283,12 @@ function outfitFor(rig){
 /* Four more dials (characters audit, lot 10): `wide` the shoulders (-1 to 1),
    `belly` on its own (0 to 1: thin legs and a paunch exist), `limb` how thick
    arms and legs are for the build, and `age` in years. Age stoops the back,
-   brings the head forward and shortens gestures and steps (ageLayer, WALKS). */
+   brings the head forward and shortens gestures and steps (ageLayer, WALKS).
+   `broad` (0 to 1) is a big frame, not a fat one: the trunk, the neck and the limbs all
+   thicker about their own axis, the arms carried out with the shoulders. The ice man's. */
 const REAL_TRAITS={standA:{heavy:.35,wide:.25,belly:.35,age:52},standB:{heavy:0,wide:-.1,age:34},standC:{heavy:-.25,up:1.04,limb:-.35,age:27},
   barista:{heavy:-.3,wide:.1,age:29},worker:{heavy:.05,belly:.15,wide:-.15,age:38},drinker:{heavy:.5,limb:-.4,age:64},reader:{heavy:.1,limb:-.2,age:31},
-  waiter:{heavy:-.45,wide:.2,age:24},courier:{heavy:.65,wide:.45,limb:.25,age:43},simon:{heavy:.05}};
+  waiter:{heavy:-.45,wide:.2,age:24},courier:{heavy:.30,wide:.70,limb:.45,broad:1,up:1.03,age:29},simon:{heavy:.05}};
 /* four ages in the street, not one: a third under thirty, one in seven over sixty */
 const AGES=[[19,29,.34],[30,44,.32],[45,59,.20],[60,76,.14]];
 function rollAge(){let q=Math.random(),k=0;while(k<3&&q>AGES[k][2])q-=AGES[k++][2];return Math.round(AGES[k][0]+(AGES[k][1]-AGES[k][0])*Math.random());}
@@ -10346,7 +10299,7 @@ function rollBody(rig){
 function traitsFor(rig){
   if(!rig.traits){
     const t=REAL_TRAITS[rig.id]||rollBody(rig);
-    rig.traits={fem:rig.opts.fem?1:0,heavy:t.heavy,up:(t.up||1)*(rig.opts.fem?.92:1),wide:t.wide||0,belly:t.belly||0,limb:t.limb||0,age:t.age||35,face:REAL_FACE[rig.id],head:headFor(rig)};
+    rig.traits={fem:rig.opts.fem?1:0,heavy:t.heavy,up:(t.up||1)*(rig.opts.fem?.92:1),wide:t.wide||0,belly:t.belly||0,limb:t.limb||0,broad:t.broad||0,age:t.age||35,face:REAL_FACE[rig.id],head:headFor(rig)};
   }
   return rig.traits;
 }
@@ -10372,21 +10325,21 @@ const FOOT_IN=[.77,.885],FOOT_TOP=[.066,.125];
    field is draped for garments (a shirt falls FROM a bust or a belly). */
 function morphPoint(p,w,cloth,T,J,joint){
   let x=p[0],y=p[1],z=p[2];
-  const f=T.fem,h=T.heavy,l=T.limb||0,b=T.wide||0,sx=x<0?-1:1;
+  const f=T.fem,h=T.heavy,l=T.limb||0,b=T.wide||0,g=T.broad||0,sx=x<0?-1:1;
   const arm=w.arm+w.hand,torso=Math.max(0,1-arm-w.leg-w.foot-w.head);
   /* limbs thicken or thin round their own axis */
   if(arm>0){
     const ax=sx*J.shoulderR[0],az=J.shoulderR[2];
-    const k=1+(h*.12+l*.07-f*.07-ARM_SLIM)*w.arm*(y>J.wristR[1]?1:0);
+    const k=1+(h*.12+l*.07+g*(cloth?.14:.09)-f*.07-ARM_SLIM)*w.arm*(y>J.wristR[1]?1:0);
     x=ax+(x-ax)*k;z=az+(z-az)*k;
   }
   if(w.leg>0){
     const lx=sx*J.hipR[0],lz=.01;
-    const k=1+(h*(y>J.kneeR[1]?.11:.06)+l*(y>J.kneeR[1]?.05:.04)+f*.03*smooth01(.6,.85,y))*w.leg;
+    const k=1+(h*(y>J.kneeR[1]?.11:.06)+l*(y>J.kneeR[1]?.05:.04)+g*.07+f*.03*smooth01(.6,.85,y))*w.leg;
     x=lx+(x-lx)*k;z=lz+(z-lz)*k;
   }
   if(w.hand>0){
-    const c=J.wristR,k=1-.09*f*w.hand;
+    const c=J.wristR,k=1+(.05*g-.09*f)*w.hand;
     x=sx*c[0]+(x-sx*c[0])*k;y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k;
   }
   if(w.foot>0){
@@ -10394,7 +10347,7 @@ function morphPoint(p,w,cloth,T,J,joint){
     x=sx*c[0]+(x-sx*c[0])*k*(1-(1-FOOT_IN[0])*low);y=c[1]+(y-c[1])*k;z=c[2]+(z-c[2])*k*(1-(1-FOOT_IN[1])*low);
   }
   /* shoulders come in, and the arms with them */
-  x-=sx*(.024*f+SHOULDER_IN-.012*b)*Math.min(1,arm);
+  x-=sx*(.024*f+SHOULDER_IN-.012*b-.021*g)*Math.min(1,arm);
   if(torso>0||w.leg>0){
     const tw=torso+w.leg*smooth01(.72,.9,y);
     x*=1-(.12*f+.055-.038*b)*smooth01(1.20,1.40,y)*torso;
@@ -10403,6 +10356,10 @@ function morphPoint(p,w,cloth,T,J,joint){
     x*=1+.075*f*bumpR(y-.90,.17)*tw;
     x*=1+.04*h*torso*smooth01(.8,.95,y)*(1-smooth01(1.3,1.45,y));
     z=.02+(z-.02)*(1+.03*h*torso*smooth01(.85,1.0,y)*(1-smooth01(1.3,1.45,y)));
+    if(g>0){
+      const k=g*smooth01(.80,1.0,y)*(1-smooth01(1.42,1.54,y))*tw,up=smooth01(1.0,1.30,y);
+      x*=1+k*(.095+.020*up);z=.02+(z-.02)*(1+k*(.10+.03*up));
+    }
     /* the belly, forward; on cloth it hangs from its widest point */
     if(z>-.02&&!joint){
       const dy=cloth&&y<1.02?(y-1.02)*.45:y-1.02;
@@ -10422,7 +10379,7 @@ function morphPoint(p,w,cloth,T,J,joint){
   }
   /* neck and throat */
   if(y>1.44&&y<1.62){
-    const k=1-(.12*f-.10*h)*bumpR(y-1.53,.075)*(1-arm);
+    const k=1-(.12*f-.10*h-.15*g)*bumpR(y-1.53,.075)*(1-arm);
     x*=k;z=.035+(z-.035)*k;
     if(!joint)z-=.006*f*bumpR(Math.hypot(x,y-1.525,z-.068),.026);
   }
@@ -10647,6 +10604,11 @@ function fitApron(pos,parts,si,sw,lod){
 }
 /* the 27 cells round a point, the nearest first */
 const NEAR27=(()=>{const A=[];for(let p=-1;p<=1;p++)for(let q=-1;q<=1;q++)for(let s=-1;s<=1;s++)A.push([p,q,s]);A.sort((u,v)=>Math.abs(u[0])+Math.abs(u[1])+Math.abs(u[2])-Math.abs(v[0])-Math.abs(v[1])-Math.abs(v[2]));return Int8Array.from(A.flat());})();
+/* a beard that keeps to the jaw: how high it stands over its lower edge, by the angle
+   from the chin (0) to the ear (1.5). The paint (paintFace) and the locks read it. */
+const JAW_A=[0,.30,.60,1.0,1.18,1.52],JAW_H=[.013,.016,.027,.042,.13,.16];
+function jawOver(a,y){let i=1;while(i<JAW_A.length-1&&a>JAW_A[i])i++;return y-(1.529+a*.034)-(JAW_H[i-1]+(JAW_H[i]-JAW_H[i-1])*Math.min(1,(a-JAW_A[i-1])/(JAW_A[i]-JAW_A[i-1])));}
+function jawBeard(m){const P=m.pos,ok=v=>jawOver(Math.abs(Math.atan2(P[v*3],P[v*3+2])),P[v*3+1])<.003;return m.idx.filter((v,i,A)=>{const f=i-i%3;return ok(A[f])&&ok(A[f+1])&&ok(A[f+2]);});}
 function dressGeometry(rig,lod){
   if(rig.sewn&&rig.sewn[lod]){const g=rig.sewn[lod];rig.sewn[lod]=null;return g;}      /* made ahead, off the page (SEW) */
   const out=fitOut(rig),bare=out.bottom?BARE[out.bottom]:BARE.none,o=rig.opts,GAR=REAL.hdr.garments,sfx=lod?"@1":"";
@@ -10694,14 +10656,14 @@ function dressGeometry(rig,lod){
   const hm=REAL.locks&&REAL.locks[out.hair+sfx]||M["hair_"+out.hair],locks=!!hm.locks;
   parts.push({m:hm,F:hm.idx,kind:"hair"});
   /* a relief on the brows, and on a full beard; near only, and never on Simon */
-  if(locks&&!lod&&rig.id!=="simon")for(const n of[o.fem&&!out.browC?"brow_f":"brow_m",out.beard>=.9?"beard":null])if(REAL.locks[n])parts.push({m:REAL.locks[n],F:REAL.locks[n].idx,kind:"hair",face:true});
+  if(locks&&!lod&&rig.id!=="simon")for(const n of[o.fem&&!out.browC?"brow_f":"brow_m",out.beard>=.9?"beard":null])if(REAL.locks[n])parts.push({m:REAL.locks[n],F:n==="beard"&&out.beardCut?jawBeard(REAL.locks[n]):REAL.locks[n].idx,kind:"hair",face:true});
   if(HN){                                          /* six centimetres of it go up the sleeve: a bent wrist opens the cuff */
     parts.push({m:HN,F:HN.idx,kind:"hand"});
   }
   /* what hangs on them: placed for real once the face and the hands are theirs */
   if(out.extra&&out.extra.length&&hd){
     const hat=out.extra.map(e=>Array.isArray(e)?e[0]:e).find(n=>HATS[n]);
-    if(hat)for(const p of parts)if(p.kind==="hair"&&!p.face){const Y=HATS[hat],Q=p.m.pos;p.F=p.F.filter((v,i,A)=>{const f=i-i%3;return [0,1,2].some(k=>{const q=A[f+k]*3;return Q[q+1]<Y(Q[q+2])+.004;});});}
+    if(hat)for(const p of parts)if(p.kind==="hair"&&!p.face){const Y=HATS[hat],Q=p.m.pos;p.F=p.F.filter((v,i,A)=>{const f=i-i%3;return [0,1,2].some(k=>{const q=A[f+k]*3;return Q[q+1]<Y(Q[q+2],Q[q],Q[q+1])+.004;});});}
     const cat=k=>{const n=parts.reduce((a,p)=>a+p.m[k].length,0),o=k==="pos"?new Float32Array(n):new Uint8Array(n);let v=0;for(const p of parts){o.set(p.m[k],v);v+=p.m[k].length;}return o;};
     const m=adorn(rig,out,lod,cat("pos"),cat("si"),cat("sw"),parts);if(m.idx.length)parts.push({m:m,F:m.idx,kind:"extra"});
   }
@@ -10715,9 +10677,7 @@ function dressGeometry(rig,lod){
   const col=new Float32Array(nv*3),kin=new Uint8Array(nv),idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const c=new THREE.Color();
   const rgb=h=>{c.setHex(h);return [c.r*255,c.g*255,c.b*255];};
-  /* the courier's tee IS the brand's field: the mark canvas is decoded as
-     sRGB, the palette is not, so his blue is linearised to show the same */
-  const topHex=rig.id==="courier"?new THREE.Color(o.shirt).convertSRGBToLinear().getHex():out.topC||o.shirt;
+  const topHex=out.topC||o.shirt;
   const SKIN=rgb(lin(out.skin)),TOP=rgb(topHex),BOT=rgb(o.pants),UP=rgb(lin(SHOE[0])),
     SOLE=rgb(lin(SHOE[1])),GLOVE=rgb(0x2a2d33),HAIR=rgb(lin(out.hairC)),BROW=rgb(lin(out.browC||out.hairC)),TIP=out.tipC?rgb(lin(out.tipC)):null,
     LACE=rgb(lin(SHOE[2]||SHOE[1])),OUTER=rgb(out.outerC||0x1f2a44),APRON=rgb(out.apronC||0x1d232a);
@@ -10747,7 +10707,7 @@ function dressGeometry(rig,lod){
     else for(let i=0;i<cnt;i++){
       let C=p.kind==="body"?SKIN:m.hand?(out.gloves?GLOVE:SKIN):p.kind==="hair"?(p.face?BROW:HAIR):p.kind==="apron"||p.kind==="band"?APRON:p.kind===out.outer?OUTER:p.kind===out.bottom?BOT:
         p.kind===out.shoes?(m.part&&m.part[i]?SOLE:UP):TOP;
-      /* the courier's gloves: every vertex the wrist bone leads */
+      /* gloves: every vertex the wrist bone leads */
       if(C===SKIN&&out.gloves){const b=m.si[i*4];if(b===WL||b===WR)C=GLOVE;}
       const q=(v0+i)*3;col[q]=C[0];col[q+1]=C[1];col[q+2]=C[2];
       /* darker where it grows, lighter where the sun has had it: down the length, and not two locks at the same height */
@@ -11504,7 +11464,13 @@ function paintFace(rig){
       if(lens>.002)k*=smooth01(-.0015,.0035,Math.abs(y-1.5745)-lens);
       /* thinner on the cheek than on the chin, and bare beside the lower lip */
       k*=1-.38*Math.exp(-(((a-.17)/.075)**2+((y-1.5585)/.0075)**2));
-      return k*(1-.22*cheek*smooth01(1.575,1.60,y)*(1-burn));
+      k*=1-.22*cheek*smooth01(1.575,1.60,y)*(1-burn);
+      if(out.beardCut==="jaw"){
+        /* thick on the edge of the jaw, up to the ear; the chin's front and the lip hardly */
+        const lip=y>1.578&&a<.34;
+        k*=(lip?.45:.16)+(lip?.55:.84)*smooth01(.010,-.004,jawOver(a,y)+n*.002);
+      }
+      return k;
     };
     const gw=172,gh=80,gt=1.55,gy0=1.52,gyh=.16,gc=document.createElement("canvas");
     gc.width=gw;gc.height=gh;
@@ -12048,7 +12014,7 @@ const bodyAmbient=sonde=>`
   }
 `;
 function realShader(shader){
-  shader.uniforms.faceMap={value:this.userData.faceTex};shader.uniforms.uTone=this.userData.uTone;
+  shader.uniforms.faceMap={value:this.userData.printTex&&this.defines&&this.defines.PART===2?this.userData.printTex:this.userData.faceTex};shader.uniforms.uTone=this.userData.uTone;
   shader.uniforms.uFaceA=this.userData.uFaceA;shader.uniforms.uFaceB=this.userData.uFaceB;shader.uniforms.uFaceC=this.userData.uFaceC;if(this.userData.uFaceD){shader.uniforms.uFaceD=this.userData.uFaceD;shader.uniforms.uFaceE=this.userData.uFaceE;shader.uniforms.uNeck=this.userData.uNeck;}
   shader.uniforms.uBay=this.userData.uBay;
   shader.uniforms.uBreath=this.userData.uBreath;
@@ -12093,6 +12059,12 @@ function realShader(shader){
 #endif
 #ifdef WEAR
   vec2 wN=vec2(0.);float wSub=0.,wSt=0.;
+#if PART==2
+  vec4 ink=vec4(0.);      /* read here, where every pixel does or none: its mip level is sound */
+  if(uPat.x>5.5){vec2 iq=vec2((vRest.z>0.?vRest.x:-vRest.x)/${PRINT_AT[0].toFixed(3)}+.5,(vRest.y-(vRest.z>0.?${PRINT_AT[2].toFixed(3)}:${PRINT_AT[3].toFixed(3)}))/${PRINT_AT[1].toFixed(3)}+.5);ink=texture2D(faceMap,iq)*step(max(abs(iq.x-.5),abs(iq.y-.5)),.5);}      /* nothing past its edge: where front meets back, down the sleeve, the smallest mip drew a grey line */
+#else
+  const vec4 ink=vec4(0.);
+#endif
   if(vKind>.5&&vKind<WORN){
     wSub=floor(vSkK.w*.5);
     if(wSub>31.5)wSub-=32.;
@@ -12120,10 +12092,8 @@ function realShader(shader){
       }else if(uPat.x<4.5){                                 /* a fine stripe down the shirt */
         float ps=abs(fract(pu/.0115)-.5)*.0115;
         diffuseColor.rgb=mix(diffuseColor.rgb,uPatC,mix(1.-smoothstep(.0007-pw*.5,.0007+pw,ps),.16,smoothstep(.0028,.006,vcPx))*.75);
-      }else if(uPat.x>5.5){                                 /* work trousers: a grey band that shines back, above the ankle, and a knee patch */
-        float pb=(1.-smoothstep(.0165-pw,.0165+pw,abs(vRest.y-.315)));
-        diffuseColor.rgb=mix(diffuseColor.rgb,uPatC*(1.+.25*vnoise(vRest*900.)*(1.-smoothstep(.001,.003,vcPx))),pb);
-        diffuseColor.rgb*=1.-.16*smoothstep(.0,.03,vRest.z)*(1.-smoothstep(.085-pw,.085+pw,abs(vRest.y-.515)))*(1.-pb);
+      }else if(uPat.x>5.5){                                 /* printed: the ink takes the shade of the folds it lies in */
+        diffuseColor.rgb=mix(diffuseColor.rgb,ink.rgb*.85*clamp(diffuseColor.r/max(vColor.r,.02),.4,1.1),ink.a);
       }else{                                                /* a coat's herringbone */
         float ps=fract((abs(fract(pu/.026)-.5)*.026+vRest.y)/.0052);
         diffuseColor.rgb*=1.+((smoothstep(.2,.4,ps)-smoothstep(.7,.9,ps)-.5)*.17+(vnoise(vRest*vec3(620.,900.,620.))-.5)*.16)*(1.-smoothstep(.0012,.0030,vcPx));
@@ -12697,7 +12667,7 @@ function handLook(rig,m){
 function realMaterial(rig){
   if(!rig.faceTex)paintFace(rig);
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,envMapIntensity:.35});
-  m.userData.faceTex=rig.faceTex;m.userData.uTone=rig.uTone;
+  m.userData.faceTex=rig.faceTex;m.userData.uTone=rig.uTone;m.userData.printTex=WORN_PRINT[rig.id]||null;
   /* THE FACE RIG's dials (FACE DIRECTION): one set per person, on the
      material so a performer writes them and the compiled program reads
      them — jaw/round/wide/press, corners L R + brows L R, furrow/cheek/
@@ -12730,7 +12700,11 @@ function realMaterial(rig){
    uniforms, no picture and no program more: outfit.pat = [type, kind], where
    the kind is the one of the garment (1 tee, 2 knit, 3 trousers and skirt, 7
    coat, 8 shirt), and its second colour. */
-const PAT={sailor:1,check:2,mark:3,fine:4,tweed:5,work:6};
+const PAT={sailor:1,check:2,mark:3,fine:4,tweed:5,print:6};
+/* a print is a picture with nothing round it: across the chest, and again between the
+   shoulders. It takes the place of the face in the cloth's own program, where no face
+   is ever read: no program more, no decal over the folds. */
+const WORN_PRINT={},PRINT_AT=[.276,.276,1.262,1.278];      /* wide, high, and the middle of it in front and behind (m, rest pose) */
 function patternOn(rig,m){
   const u=m.userData,o=fitOut(rig);if(!u.uPat)return;
   const p=o.pat,on=!!p;
@@ -12743,10 +12717,13 @@ function patternOn(rig,m){
    with its hair, a shoulder with its coat), so adorn() runs twice: once on the
    shared shapes, for the count, once on the face and body as they came out.
    Same topology both times: nothing here may branch on a measure.
-   An item is a name or [name, colour]. sub 9 is metal, 10 glass, 11 canvas. */
+   An item is a name or [name, colour, the item's other colours]. sub 9 is metal, 10 glass, 11 canvas. */
 const REAL_EXTRA={standA:["watch","ring"],standB:["hoops","bracelet"],standC:["bracelet"],barista:["discs","rollneck","watch"],
-  worker:["glasses","watch"],drinker:[["glasses",0x5a2a22],"ring"],reader:["studs","ring"],waiter:["watch"],courier:["cargo"]};
-const HATS={cap:(z)=>1.700+z*.10,beanie:(z)=>1.668+z*.30};       /* over this line hair is under it */
+  worker:["glasses","watch"],drinker:[["glasses",0x5a2a22],"ring"],reader:["studs","ring"],waiter:["watch"],courier:[["snapback",0x4c4a34],["watch",0x121214,0x2a2a2e,0x0c0c0e],"socks"]};
+const HATS={cap:(z)=>1.700+z*.10,beanie:(z)=>1.668+z*.30,       /* over this line hair is under it */
+  /* back to front it sits lower behind; what shows in the gap over the strap stays */
+  snapback:(z,x,y)=>z>.03&&Math.abs(x)<SNAP.half*.080&&y>1.686+z*.24+SNAP.strap+.006&&y<1.686+z*.24+SNAP.strap+SNAP.high*.62?9:1.686+z*.24};
+const SNAP={half:.40,strap:.017,high:.038};      /* the gap of a cap worn back to front: half its width (radians), the strap under it, its height (m) */
 function adorn(rig,out,lod,P,SI,SW,parts){
   const X={pos:[],idx:[],si:[],sw:[],kin:[],col:[],sub:[],extra:true},J=REAL.hdr.joints,BN=REAL.hdr.bones,R={},T=rig.opts.fem?1:0;
   {let v=0;for(const p of parts){const c=p.m.pos.length/3,k=p.kind==="hair"&&p.face?"brow":p.kind;(R[k]=R[k]||[]).push([v,v+c]);v+=c;}}
@@ -12785,9 +12762,9 @@ function adorn(rig,out,lod,P,SI,SW,parts){
       const b=i/n*Math.PI*2;let p=[pw(Math.cos(a),e)*pw(Math.cos(b),e)*h[0],pw(Math.sin(a),e)*h[1],pw(Math.cos(a),e)*pw(Math.sin(b),e)*h[2]];if(M)p=M(p);return [c[0]+p[0],c[1]+p[1],c[2]+p[2]];}));}
     sheet(G,Object.assign({closed:true},o));
   };
-  const wrist=(s,y0)=>{                          /* the arm there: its middle, and how thick all round */
-    const e=BN.indexOf("elbow"+(s<0?"L":"R")),w=BN.indexOf("wrist"+(s<0?"L":"R")),L=[];let x0=0,z0=0;
-    each(skin,(i,x,y,z)=>{if(x*s<.1||Math.abs(y-y0)>.010)return;let a=0;for(let k=0;k<4;k++)if(SI[i*4+k]===e||SI[i*4+k]===w)a+=SW[i*4+k];if(a>127){L.push([x,z]);x0+=x;z0+=z;}});
+  const wrist=(s,y0,up="elbow",dn="wrist",x1=.1,dy=.010)=>{      /* the arm there, or the leg: its middle, and how thick all round */
+    const e=BN.indexOf(up+(s<0?"L":"R")),w=BN.indexOf(dn+(s<0?"L":"R")),L=[];let x0=0,z0=0;
+    each(skin,(i,x,y,z)=>{if(x*s<x1||Math.abs(y-y0)>dy)return;let a=0;for(let k=0;k<4;k++)if(SI[i*4+k]===e||SI[i*4+k]===w)a+=SW[i*4+k];if(a>127){L.push([x,z]);x0+=x;z0+=z;}});
     x0/=L.length||1;z0/=L.length||1;const n=24,r=new Float32Array(n);
     for(const [x,z] of L){const k=Math.floor((Math.atan2(z-z0,x-x0)/Math.PI*.5+.5)*n)%n;r[k]=Math.max(r[k],Math.hypot(x-x0,z-z0));}
     const mx=Math.max(.02,...r);for(let q=0;q<3;q++)for(let k=0;k<n;k++){const a=r[(k+n-1)%n],b=r[(k+1)%n];if(!r[k])r[k]=(a+b)/((a?1:0)+(b?1:0)||1)||0;}
@@ -12803,12 +12780,26 @@ function adorn(rig,out,lod,P,SI,SW,parts){
   const flank=(K,x0,y0,s)=>{let b=0;each(K,(i,x,y,z)=>{if(Math.abs(y-y0)<.02&&x*s>b&&Math.abs(z-x0)<.05){let a=0;for(let k=0;k<4;k++)if(/^(shoulder|elbow|wrist|f\d)/.test(BN[SI[i*4+k]]||"f1"))a+=SW[i*4+k];if(a<60)b=x*s;}});return b;};
   const high=(K,x0,z0,d)=>{let b=-9;each(K,(i,x,y,z)=>{if(Math.abs(x-x0)<.022&&Math.abs(z-z0)<.022)b=Math.max(b,y);});return b<0?1.45:b+d;};
   const deep=(K,x0,y0,s,d)=>{let b=-9;for(let q=1;q<4&&b<-8;q++)each(K,(i,x,y,z)=>{if(z*s>-.02&&Math.abs(x-x0)<.024*q&&Math.abs(y-y0)<.020*q)b=Math.max(b,z*s);});return (b<-8?.1:b+d)*s;};   /* that side of the trunk only: a coarse back has no vertex in a small window, and the front would answer for it */
+  /* the head under a hat, hairless: how far the skin is from HAT_C, by azimuth (nA round, 0 behind) and elevation (0 level to nE the crown) */
+  const HAT_C=[0,1.690,-.004],skull=(nA,nE)=>{
+      const c0=HAT_C,Rm=[];
+      for(let j=0;j<=nE;j++)Rm.push(new Float32Array(nA));
+      const SK=["body"];each(SK,(i,x,y,z)=>{if(y<1.62)return;const d=[x-c0[0],y-c0[1],z-c0[2]],r=Math.hypot(...d),e=Math.asin(d[1]/r)/(Math.PI/2),a=(Math.atan2(d[0],d[2])/Math.PI*.5+.5)*nA;if(e<-.13)return;const j=Math.max(0,Math.min(nE,Math.round(e*nE))),k=Math.round(a)%nA;Rm[j][k]=Math.max(Rm[j][k],r);});
+      for(let q=0;q<4;q++)for(let j=0;j<=nE;j++)for(let k=0;k<nA;k++)if(!Rm[j][k]){let a=0,n=0;for(const [u,v] of[[j-1,k],[j+1,k],[j,k-1],[j,k+1]]){const g=Rm[u]&&Rm[u][(v+nA)%nA];if(g){a+=g;n++;}}if(n)Rm[j][k]=a/n;}
+      for(let q=0;q<3;q++)for(let j=0;j<=nE;j++){const o=Rm[j].slice();for(let k=0;k<nA;k++)Rm[j][k]=Math.max(o[k],(o[k]*2+o[(k+1)%nA]+o[(k+nA-1)%nA])/4);}
+      return Rm;
+  };
   const DO={
-    watch:(c=0x2b1a10)=>{
+    watch:(c=0x2b1a10,rim=0xb8b4ac,dial=0xe9e4d8)=>{
       const y=long?WY+.004:WY+.030,[W,w]=band(-1,y,.0085,.0022,{c:c}),r=W.r(Math.PI)+.0035,G=[],n=lod?10:20;
       for(const [a,b] of[[.0165,-.002],[.0172,.003],[.0150,.0058],[.0142,.0050],[0,.0050]])G.push(Array.from({length:n},(_,i)=>{const q=i/n*Math.PI*2;return [W.x-r-b,y+Math.sin(q)*a,W.z+Math.cos(q)*a];}));
-      sheet(G.slice(0,4),{closed:true,w:w,c:0xb8b4ac,sub:9,face:[-1,0,0]});sheet(G.slice(3),{closed:true,w:w,c:0xe9e4d8,sub:10,face:[-1,0,0]});
+      sheet(G.slice(0,4),{closed:true,w:w,c:rim,sub:9,face:[-1,0,0]});sheet(G.slice(3),{closed:true,w:w,c:dial,sub:10,face:[-1,0,0]});
     },
+    /* the top of a pair of socks, ribbed: under it the sock is painted on the skin, and its edge was as wide as a triangle */
+    socks:(c=0xd9d4c8)=>{for(const s of[-1,1]){
+      const n=lod?16:64,K=new Map(),w=p=>{const k=Math.round(p[1]*90)+"_"+Math.round(p[2]*60)+"_"+Math.round(p[0]*60);let v=K.get(k);if(!v)K.set(k,v=like(near(["body"],p[0],p[1],p[2])));return v;};
+      sheet([[.108,.0010],[.122,.0022],[.140,.0026],[.158,.0026],[.170,.0030],[.173,.0018],[.170,0]].map(([y,t])=>{const W=wrist(s,y,"knee","ankle",.02,.016);return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI,r=(W.r(a)*2+W.r(a+.3)+W.r(a-.3))/4+t+(lod?0:(i%2?-1:1)*.0005);return [W.x+Math.cos(a)*r,y,W.z+Math.sin(a)*r];});}),{closed:true,k:2,c:c,w:w});
+    }},
     bracelet:(c=0xb08a48)=>band(1,long?WY+.002:WY+.026,.0022,.0018,{c:c,sub:9}),
     ring:(c=0xc79a4e)=>{
       if(!REAL.hands)return;const Q=REAL.hands.rig(T).J[3],W=J.wristR,a=V(-W[0]-Q[0][0],W[1]+Q[0][1],W[2]+Q[0][2]),b=V(-W[0]-Q[1][0],W[1]+Q[1][1],W[2]+Q[1][2]),t=V().subVectors(b,a),l=t.length();t.normalize();
@@ -12852,11 +12843,7 @@ function adorn(rig,out,lod,P,SI,SW,parts){
       tube([[-(ex-.0215),ey+.0045,ez],[-.004,ey+.0075,ez+.0018],[.004,ey+.0075,ez+.0018],[ex-.0215,ey+.0045,ez]],.0013,5,{c:c,sub:10,w:w});
     },
     cap:(c=0x2f4a58,soft)=>{
-      const line=HATS[soft?"beanie":"cap"],nA=lod?18:36,nE=lod?5:10,c0=[0,1.690,-.004],Rm=[],w=on("head");
-      for(let j=0;j<=nE;j++)Rm.push(new Float32Array(nA));
-      const SK=["body"];each(SK,(i,x,y,z)=>{if(y<1.62)return;const d=[x-c0[0],y-c0[1],z-c0[2]],r=Math.hypot(...d),e=Math.asin(d[1]/r)/(Math.PI/2),a=(Math.atan2(d[0],d[2])/Math.PI*.5+.5)*nA;if(e<-.13)return;const j=Math.max(0,Math.min(nE,Math.round(e*nE))),k=Math.round(a)%nA;Rm[j][k]=Math.max(Rm[j][k],r);});
-      for(let q=0;q<4;q++)for(let j=0;j<=nE;j++)for(let k=0;k<nA;k++)if(!Rm[j][k]){let a=0,n=0;for(const [u,v] of[[j-1,k],[j+1,k],[j,k-1],[j,k+1]]){const g=Rm[u]&&Rm[u][(v+nA)%nA];if(g){a+=g;n++;}}if(n)Rm[j][k]=a/n;}
-      for(let q=0;q<3;q++)for(let j=0;j<=nE;j++){const o=Rm[j].slice();for(let k=0;k<nA;k++)Rm[j][k]=Math.max(o[k],(o[k]*2+o[(k+1)%nA]+o[(k+nA-1)%nA])/4);}
+      const line=HATS[soft?"beanie":"cap"],nA=lod?18:36,nE=lod?5:10,c0=HAT_C,Rm=skull(nA,nE),w=on("head");
       const at=(j,k,g)=>{const a=(k/nA-.5)*2*Math.PI,e=j/nE*Math.PI/2,r=(Rm[j][k]||.1)+g;return [c0[0]+Math.sin(a)*Math.cos(e)*r,c0[1]+Math.sin(e)*r,c0[2]+Math.cos(a)*Math.cos(e)*r];};
       /* the edge first, on its slanted line, then up over the skull */
       const rim=(g,dy)=>Array.from({length:nA},(_,k)=>{const p=at(0,k,g);return [p[0],line(p[2])+dy,p[2]];}),G=[];
@@ -12869,6 +12856,30 @@ function adorn(rig,out,lod,P,SI,SW,parts){
       }else{}
     },
     beanie:(c=0x7a4a3a)=>DO.cap(c,true),
+    /* the same cap back to front: the strap and the gap over it on the forehead, the peak down the nape */
+    snapback:(c=0x4c4a34)=>{
+      const nA=36,nE=10,Rm=skull(nA,nE),line=z=>HATS.snapback(z,9,0),w=on("head"),o={k:1,c:c,raw:1,w:w},c0=HAT_C,TOP=Math.PI/2;
+      const R=(a,e)=>{const u=(((a/(2*Math.PI)+.5)*nA)%nA+nA)%nA,v=Math.max(0,Math.min(nE-.001,e/TOP*nE)),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,q=(m,n)=>Rm[m][n%nA]||.1;return (q(j,i)*(1-f)+q(j,i+1)*f)*(1-g)+(q(j+1,i)*(1-f)+q(j+1,i+1)*f)*g;};
+      /* a point of the cap g over the skin, by elevation (under the level of HAT_C it falls straight), and by height over the rim */
+      const over=(a,e,g)=>{const r=R(a,Math.max(0,e))+g,c=e<0?1:Math.cos(e);return [Math.sin(a)*c*r,c0[1]+(e<0?Math.tan(e):Math.sin(e))*r,c0[2]+Math.cos(a)*c*r];};
+      const rise=(a,g,up)=>{let l=-.9,h=1.3;for(let k=0;k<22;k++){const e=(l+h)/2,p=over(a,e,g);if(p[1]<line(p[2])+up)l=e;else h=e;}return l;},low=(a,g,up)=>over(a,rise(a,g,up),g);
+      const A0=SNAP.half,n1=lod?7:19,n2=lod?13:35,A=[];
+      for(let i=0;i<n1;i++)A.push(A0*Math.sin((i/(n1-1)-.5)*Math.PI));
+      for(let i=1;i<n2;i++)A.push(A0+(2*Math.PI-2*A0)*i/n2);
+      const up0=A.map((a,i)=>i<n1?SNAP.strap-.002+SNAP.high*Math.sqrt(Math.max(0,1-(a/A0)**2)):0),nR=lod?6:12,G=[];
+      const full=(a,t)=>.0085+.0075*Math.sin(Math.min(1,t*1.25)*Math.PI*.8)+.004*t*(1-t)*4*Math.max(0,-Math.cos(a));      /* the stiff front panels are behind now */
+      G.push(A.map((a,i)=>low(a,.0045,up0[i]+.001)),A.map((a,i)=>low(a,.0082,up0[i])));
+      const E0=A.map((a,i)=>rise(a,.0085,up0[i]));
+      for(let j=1;j<=nR;j++)G.push(A.map((a,i)=>over(a,E0[i]+(TOP-E0[i])*j/nR,full(a,j/nR))));
+      sheet(G,Object.assign({closed:true},o));
+      const T=G[G.length-1][0];lump([T[0],T[1]+.0008,T[2]],[.0068,.0030,.0068],1,Object.assign({m:5,n:10},o));
+      /* the strap, a little proud of the cap it is sewn on */
+      const nS=lod?7:17,S=[[.0040,-.001],[.0098,-.0008],[.0102,SNAP.strap*.5],[.0098,SNAP.strap],[.0040,SNAP.strap]].map(([g,u])=>Array.from({length:nS},(_,i)=>low((i/(nS-1)*2-1)*(A0+.13),g,u)));
+      sheet(S,Object.assign({face:[0,0,1]},o));
+      /* the peak: out from the nape and down */
+      const nP=lod?7:15,mk=t=>Array.from({length:nP},(_,i)=>{const u=i/(nP-1)*2-1,p=low(Math.PI+u*.95,.0075,.003),d=.070*Math.pow(Math.max(0,1-u*u),.62)*t;return [p[0]+Math.sin(Math.PI+u*.95)*d*.30,p[1]-.012*u*u*t-.58*d-.10*d*t,p[2]-d*.86];}),K=[0,.3,.65,1].map(mk);
+      sheet(K,Object.assign({face:[0,1,-.6]},o));sheet(K.map(r=>r.map(p=>[p[0],p[1]-.0024,p[2]+.0008])),Object.assign({face:[0,-1,.6]},o));
+    },
     phone:(c=0x16181c)=>{const W=J.wristR,w=on("wristR");lump([W[0]-.040,W[1]-.112,W[2]+.012],[.0042,.074,.036],.22,{c:c,sub:10,w:w,m:7,n:16});},
     shopping:(c=0x9a7d5a)=>{                       /* a paper bag, from the closed hand down */
       const W=J.wristR,w=on("wristR"),x=W[0]-.028,y=W[1]-.095,z=W[2]+.004;
@@ -12899,28 +12910,8 @@ const f=y=>{const x=s*(.090+.034*smooth01(1.36,1.14,y));return [x,y,deep(top,x,y
         for(let i=0;i<G.length-1;i++)sheet([G[i],G[i+1]],{c:c,sub:11,w:w,face:[L[i][0]*.6,i<4?.12:0,L[i][2]]});
       }
     },
-    cargo:()=>{                                     /* two pockets on the thigh, in the cloth of the trousers */
-const c=rig.opts.pants,nA=32,Y=[.600,.660,.720,.790];
-      for(const s of[-1,1]){
-        /* the leg there, as radii round its own middle: a flat pocket stood off the curve of the thigh */
-        const R0=Y.map(y0=>{
-          const L=[];let mx=9,Mx=0;each([out.bottom],(i,x,y,z)=>{if(x*s>.004&&Math.abs(y-y0)<.022){L.push([x*s,z]);mx=Math.min(mx,x*s);Mx=Math.max(Mx,x*s);}});
-          const cx=L.length?(mx+Mx)/2:.09,cz=L.length?L.reduce((a,p)=>a+p[1],0)/L.length:0,r=new Float32Array(nA);
-          for(const [x,z] of L){const k=((Math.round(Math.atan2(z-cz,x-cx)/(2*Math.PI)*nA)%nA)+nA)%nA;r[k]=Math.max(r[k],Math.hypot(x-cx,z-cz));}
-          for(let q=0;q<4;q++)for(let k=0;k<nA;k++)if(!r[k]){const a=r[(k+nA-1)%nA],b=r[(k+1)%nA];r[k]=a&&b?(a+b)/2:a||b;}
-          return {x:cx,z:cz,r:r.map((v,k)=>Math.max(v,(r[(k+nA-1)%nA]+r[(k+1)%nA])/2)||.08)};});
-        const at=(y,a,d)=>{
-          let j=0;while(j<Y.length-2&&y>Y[j+1])j++;const t=Math.min(1,Math.max(0,(y-Y[j])/(Y[j+1]-Y[j]))),A=R0[j],B=R0[j+1],q=((a/(2*Math.PI)*nA)%nA+nA)%nA,k=Math.floor(q),f=q-k,
-            g=M=>M.r[k%nA]*(1-f)+M.r[(k+1)%nA]*f,r=g(A)*(1-t)+g(B)*t+d;
-          return [s*(A.x*(1-t)+B.x*t+Math.cos(a)*r),y,A.z*(1-t)+B.z*t+Math.sin(a)*r];};
-        const patch=(y0,y1,a0,a1,h)=>{                       /* a patch of cloth with its edges down */
-          const m=lod?4:8,n=lod?6:14,e=(u,w)=>smooth01(0,w,u)*smooth01(0,w,1-u);
-          sheet(Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>at(y0+(y1-y0)*j/m,a0+(a1-a0)*i/n,-.004+(h+.004)*e(j/m,.16)*e(i/n,.12)))),{k:3,sub:2,raw:1,c:c,w:p=>like(near([out.bottom],...p)),face:[s,0,0]});};
-        patch(.612,.760,-.62,.86,.011);patch(.738,.786,-.70,.94,.017);
-      }
-    }
   };
-  for(const e of out.extra){const [n,c]=Array.isArray(e)?e:[e];if(DO[n]&&!(lod&&/^(ring|studs|hoops|bracelet)$/.test(n)))DO[n](c);}
+  for(const e of out.extra){const [n,...c]=Array.isArray(e)?e:[e];if(DO[n]&&!(lod&&/^(ring|studs|hoops|bracelet)$/.test(n)))DO[n](...c);}
   return X;
 }
 const pickOf=A=>A[(Math.random()*A.length)|0];
@@ -13637,37 +13628,6 @@ function realProps(rig){
   });
   if(rig.id==="courier"){
     courierBags.forEach(b=>{b.position.y=rig.fing?-.292:-.33;});      /* a closed hand is shorter than an open one */
-    /* the ICE CUBE mark, back on his chest: it rode the capsule torso's own
-       UVs; on the real tee it is a patch of the same canvas, bent to the
-       chest (r .49, measured) and laid 1.5 mm proud of the cloth. The
-       field around the mark is the tee's own blue, so the patch has no edge. */
-    /* the band plus the lettering that runs below it: .24 x .48 of the
-       canvas, square in pixels, so a 12 cm square on him */
-    const g=new THREE.CylinderGeometry(.49,.49,.12,8,1,true,-.1225,.245);
-    const uv=g.attributes.uv,V0=ICE_MARK[3]-.48;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,ICE_MARK[0]+uv.getX(i)*(ICE_MARK[1]-ICE_MARK[0]),
-      V0+uv.getY(i)*.48);
-    /* only the mark itself: the pale glyph and letters cut out of the
-       canvas, the field left to the tee — a textured field never quite
-       matches vertex-coloured cloth, and a darker square is a sticker */
-    const cut=document.createElement("canvas"),src=iceMarkTex.userData.canvas;
-    cut.width=src.width;cut.height=src.height;
-    const cutTex=new THREE.CanvasTexture(cut);cutTex.encoding=THREE.sRGBEncoding;
-    const derive=()=>{
-      const x=cut.getContext("2d");x.clearRect(0,0,cut.width,cut.height);x.drawImage(src,0,0);
-      const d=x.getImageData(0,0,cut.width,cut.height),q=d.data;
-      for(let i=0;i<q.length;i+=4){
-        const a=Math.max(0,Math.min(1,((q[i]+q[i+1]+q[i+2])/3-120)/90));
-        q[i]=234;q[i+1]=245;q[i+2]=251;q[i+3]=a*255;
-      }
-      x.putImageData(d,0,0);cutTex.needsUpdate=true;
-    };
-    derive();VC.fontsReady.then(derive);   /* the canvas repaints once the webfont lands */
-    const dec=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:cutTex,alphaTest:.45,roughness:.86,
-      envMapIntensity:.35,polygonOffset:true,polygonOffsetFactor:-2}));
-    /* above the belly a heavier build pushes forward (heavy .65) */
-    dec.position.set(0,.095,.1176-.49);
-    J.chest.add(dec);
   }
 }
 const _grip=new THREE.Vector3();
@@ -13838,7 +13798,7 @@ if(USE_REAL_PEOPLE)askFile("people.bin").then(r=>bootBytes(r,"people",window.VC_
   const all=Promise.all([own,you,...cast]).then(()=>{REAL.first=REAL.all=true;mark("people");bootSet("people","ok");});
   REAL.street=all.then(()=>SEW.w?Promise.all(later.map(turn)):new Promise(ok=>{const next=()=>{const a=later.shift();if(!a)return ok();wake(a);setTimeout(next,40);};setTimeout(next,40);}));
   if(REAL.wear)REAL.rack=REAL.street.then(()=>fetchBin("tenues.bin")).then(b=>{sewAll({t:"rack",buf:b});parseRack(b);rackIn();})
-    .catch(e=>{console.warn("[vc] tenues.bin failed — the same four clothes for everybody:",e);});
+    .catch(e=>{console.warn("[vc] tenues.bin failed — the same four clothes for everybody:",e);}).then(()=>{REAL.racked=true;});
 }).catch(function(err){
   console.warn("[vc] people.bin failed — capsule people it is:",err);
   REAL.first=true;for(const a of agents)if(a.unseen){a.unseen=false;a.rig.root.visible=true;}
@@ -20014,8 +19974,7 @@ const breathAt=p=>.5+.5*Math.sin(p-.3*Math.sin(p));
 function breathLayer(a,buf,ac){
   const b=Math.sin(ac*1.55+a.seed);
   addPose(buf,{chest:{x:b*.012},spine:{x:b*.006}},1);
-  /* the courier's mark is a patch 1.5 mm off his chest: he holds still */
-  if(a.rig.real){if(a.kind!=="courier"&&!RM)a.rig.body.material.userData.uBreath.value=breathAt(ac*1.55+a.seed);}
+  if(a.rig.real){if(!RM)a.rig.body.material.userData.uBreath.value=breathAt(ac*1.55+a.seed);}
   else a.rig.torso.scale.set(1+b*.014,1+b*.006,1+b*.014);
 }
 
@@ -21220,9 +21179,10 @@ function reskin(a,as){             /* as: the gender, for somebody who comes bac
    can reach) and "waits in the cab" between rounds — a driver who stays
    with his van, and a phase A with nobody in the field and the flank
    clean, as specified. */
-const COURIER_SHIRT=0x2f6f9e;             /* == the mark's field: seamless */
+const COURIER_SHIRT=0x8c2f12;             /* the rust of his photo */
+WORN_PRINT.courier=cubeTex;
 const courier=makeAgent("courier","courier",
-  {shirt:COURIER_SHIRT,pants:0x3a4048,skin:0xdcae86,hair:0x2c2018,eye:0x6b5230});
+  {shirt:COURIER_SHIRT,pants:0x101116,skin:0xdcae86,hair:0x553c2b,eye:0x6b6846});
 courier.rig.root.visible=false;courier.blob.visible=false;
 courier.rig.root.scale.setScalar(1.03);   /* a grown man among the extras */
 courier.speed=1.20;
@@ -21230,21 +21190,6 @@ courier.active=true;                      /* walkLayer's gate; he steers by path
 courier.st="cab";courier.stT=jit(9,.35);  /* first round soon after entering */
 courier.pathI=0;courier.path=null;courier.carry=false;courier.faceYaw=null;
 courier.groundY=.064;
-/* The shirt is the third support of the mark. The torso cylinder's u=0
-   seam sits at the FRONT, so the canvas band (u .38-.62) would land on
-   his back — an offset of .5 walks it round to the chest. Wrap must be
-   repeat or the offset clamps into a smear. */
-{
-  courier.rig.torso.material=new THREE.MeshStandardMaterial({map:iceMarkTex,
-    roughness:.9,envMapIntensity:.25});
-  /* gloves, suggested and not detailed, exactly as briefed: every mesh
-     hanging off the wrists — palm, fingers, thumb, wrist bone — goes
-     work-grey in one traverse */
-  const glove=stdMat(0x2a2d33,.85,0,.3);
-  [courier.rig.J.wristL,courier.rig.J.wristR].forEach(function(w){
-    w.traverse(function(m){if(m.isMesh)m.material=glove;});
-  });
-}
 /* his two bags, parented to the wrists from birth and shown only from
    the frame the grab closes — the brief's "constraint at the moment of
    préhension", done the cheap way round */
@@ -21252,6 +21197,7 @@ const courierBags=[];
 for(const s of["wristL","wristR"]){
   const b=makeIceBag();
   b.position.set(0,-.27,.02);
+  b.rotation.y=Math.PI/2;b.scale.z=.78;      /* flat against the leg, as anybody carries one: across, thirty centimetres of it went through his thighs */
   b.visible=false;
   courier.rig.J[s].add(b);
   courierBags.push(b);
@@ -21390,6 +21336,7 @@ function tickCourier(a,dtT){
   switch(a.st){
     case "cab":                 /* phase A — the flank clean, the logo's window */
       if(closing)break;         /* the room is emptying: no round starts into it */
+      if(a.rig.real&&(a.rig.busy||REAL.rack&&!REAL.racked))break;      /* his shorts come with the second wardrobe: he does not change in front of people */
       if(a.stT<=0&&!onAir()){   /* nor into the middle of a line */
         VAN.deckBags.forEach(function(b){b.visible=true;});   /* restocked off-camera */
         ICE_FLOOR.forEach(function(b){b.visible=false;});     /* and yesterday's pair shelved */
@@ -21416,9 +21363,9 @@ function tickCourier(a,dtT){
       }
       break;
     case "carryIn":
-      /* head down, eyes on the ground two steps ahead — the loaded gaze
-         the brief writes out, refreshed cheap at tick rate */
-      a.gazeLock={pos:[a.pos.x+Math.sin(a.yaw)*1.6,.15,a.pos.z+Math.cos(a.yaw)*1.6]};
+      /* he looks where he is going, five steps ahead and a little down,
+         refreshed cheap at tick rate (two steps ahead was 45° of bow) */
+      a.gazeLock={pos:[a.pos.x+Math.sin(a.yaw)*4,.85,a.pos.z+Math.cos(a.yaw)*4]};
       /* the leaf swings while he is anywhere near the plane — same
          spring, same door the stroller uses */
       if(Math.abs(a.pos.x-ICE_DOOR_X)<.95){
@@ -21510,12 +21457,14 @@ function tickCourier(a,dtT){
       break;
   }
 }
-/* Per-frame layer: ground, facing, and the two gaits. Runs between the
-   walk cycle and the breath so it can OVERWRITE the arms wholesale —
-   the loaded walk is not the idle walk with extras on top, it is a
-   different walk, and the contrast between the two carries the whole
-   illusion (the brief's own table: leaned back vs upright, rigid vs
-   swinging, short and heavy vs long with bounce). */
+/* Per-frame layer: ground, facing, and the two gaits (WALKS.porter, WALKS.eased).
+   Runs between the walk cycle and the breath. THE LOADED WALK WAS WRONG (Simon,
+   2026-12-29: « revois sa démarche »): written for the capsules, it leaned the trunk
+   BACK, as if the load hung in front of him, and pinned the arms to it, so he came in
+   belly first, his hands behind his hips, his chin on his chest. Ten kilos a hand hang
+   from the shoulders, on either side: the trunk leans a little INTO the walk, the arms
+   are two plumb lines, the feet land further apart and sooner, the knees stay bent, and
+   the shoulders hardly turn, because what hangs from them does not want to. */
 function courierLayer(a,buf,dt){
   if(a.kind!=="courier")return;
   a.groundY=a.rootY=courierGround(a.pos.x);
@@ -21527,38 +21476,23 @@ function courierLayer(a,buf,dt){
   /* while a gesture owns the arms (the drop, the shoulder through the
      leaf) the carry overwrite stands aside — he is standing then, so
      there is no swing to kill anyway */
-  if(a.carry&&!a.shots.length){
-    /* Short heavy strides — through the SWING, not through a stride
-       length set beside it. The old pair (stepLen .40, amplitude
-       untouched at .5) was the same lie as the default one and the worst
-       case in the room: legs spreading .667 while the body advanced .40,
-       38% of every step spent sliding. Squeezing swingK squeezes the
-       stride with it, because walkLayer computes one from the other. */
-    a.swingK=.85;
-    const w=a.walkK,ph=Math.sin(a.walkPhase*2)*.022;
-    /* counter-flexion: ten kilos a side hang in front of the heels, so
-       the trunk pays for them behind */
-    addPose(buf,{spine:{x:-.055},chest:{x:-.075},pelvis:{x:.04,z:Math.sin(a.walkPhase)*.05*w},
-      head:{x:.10}},1);
-    /* arms: straight down, pinned to the body, dead to the stride — this
-       is an overwrite, not a blend, killing the swing walkLayer just
-       wrote */
-    buf.shoulderL.x=.06+ph;buf.shoulderL.y=0;buf.shoulderL.z=.055;
-    buf.shoulderR.x=.06+ph;buf.shoulderR.y=0;buf.shoulderR.z=-.055;
-    buf.elbowL.x=-.03;buf.elbowL.y=0;buf.elbowL.z=0;
-    buf.elbowR.x=-.03;buf.elbowR.y=0;buf.elbowR.z=0;
-    buf.wristL.x=-.12;buf.wristL.z=ph*.8;
-    buf.wristR.x=-.12;buf.wristR.z=-ph*.8;
-  }else{
-    a.swingK=1;                     /* unloaded: the full stride back */
-    /* unloaded: the walk cycle's own opposition swing, amplified a
-       touch, chest open, chin up */
-    if(a.st==="walkOut"){
-      const s=Math.sin(a.walkPhase)*a.walkK;
-      addPose(buf,{shoulderL:{x:-s*.16},shoulderR:{x:s*.16},
-        chest:{x:.03},head:{x:-.04}},1);
+  a.walk=a.carry?"porter":"eased";
+  if(a.carry){
+    const w=a.walkK,p=a.walkPhase,sn=Math.sin(p),door=a.shots.length&&a.st==="carryIn",free=a.shots.length&&!door?0:1;      /* the leaf is taken with the shoulder: the arms hang on */
+    if(free){
+      if(!door){buf.chest.y*=.35;buf.spine.y*=.5;buf.chest.z*=.5;}
+      addPose(buf,{neck:{x:-.02},head:{x:-.02}},1);
+      /* plumb: whatever the trunk does, the arm takes it back; and a hand's breadth out, for the bag to pass the thigh */
+      const lean=buf.pelvis.x+buf.spine.x+buf.chest.x;
+      buf.shoulderL.x=-lean-sn*.050*w;buf.shoulderL.y=0;buf.shoulderL.z=-.115-(buf.pelvis.z+buf.spine.z+buf.chest.z);
+      buf.shoulderR.x=-lean+sn*.050*w;buf.shoulderR.y=0;buf.shoulderR.z=.115-(buf.pelvis.z+buf.spine.z+buf.chest.z);
+      buf.elbowL.x=-.05;buf.elbowL.y=0;buf.elbowL.z=0;buf.elbowR.x=-.05;buf.elbowR.y=0;buf.elbowR.z=0;
     }
-  }
+    /* the bags hang: upright in the room, and a little late on the hands that swing them */
+    const up=buf.pelvis.x+buf.spine.x+buf.chest.x,late=Math.sin(p-1.2)*.075*w;
+    buf.wristL.x=-(up+buf.shoulderL.x+buf.elbowL.x)-late;buf.wristR.x=-(up+buf.shoulderR.x+buf.elbowR.x)+late;
+    if(free){buf.wristL.z=.10;buf.wristR.z=-.10;}
+  }else if(a.st==="walkOut"||a.st==="toCab")addPose(buf,{chest:{x:-.012},head:{x:-.03}},1);      /* nothing in his hands: the chest opens, the chin comes up */
 }
 window.__ice=function(skip){
   if(skip&&courier.st==="cab")courier.stT=Math.min(courier.stT,.2);
@@ -24086,12 +24020,14 @@ const STAND_L={home:[-HANG_FOOT[0],0,HANG_FOOT[2],HANG_FOOT[3]],free:[-FREE_FOOT
 const GAIT={off:.62,step:.74,ahead:.56,side:.050,bob:.015,low:.013,twist:.65,apart:.088,squat:.058};
 /* FOUR WAYS OF WALKING (characters audit, lot 10), and the plain one. `pace` and
    `step` against the plain ones, `arm` how much they swing, `lean` of the trunk,
-   `elbow` how bent, `side` how far apart the feet, `load` the side a bag pulls on. */
+   `elbow` how bent, `side` how far apart the feet, `load` the side a bag pulls on,
+   `low` how much the knees keep bent. The last two are the ice man's, full and empty. */
 const WALKS={calm:{},
   pressed:{pace:1.32,step:1.10,arm:1.25,lean:.050,elbow:-.24},
   stroll:{pace:.74,step:.86,arm:.72,lean:-.022,elbow:.08,side:1.12},
   aged:{pace:.62,step:.70,arm:.55,lean:.055,elbow:-.22,side:1.4},
-  loaded:{pace:.88,step:.92,arm:.85,lean:.020,side:1.1,load:1}};
+  loaded:{pace:.88,step:.92,arm:.85,lean:.020,side:1.1,load:1},
+  porter:{step:.86,arm:0,lean:.034,side:1.26,low:1.7},eased:{step:1.02,arm:.92,lean:.012,elbow:-.05,side:1.10}};
 const turnOf=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
 const gaitPhase=(a,S)=>a.walkPhase/(Math.PI*2)+(S==="R"?-.25:.25);      /* whole at each heel strike */
 function gaitFree(a){return !a.sit&&!a.hop&&!(a.rootY<0&&a.kind!=="courier")&&!a.jbDance&&!(a.kind!=="guest"&&(a.jbW||0)>.05);}      /* the visitor walks out of a dance in one step */
@@ -24245,7 +24181,7 @@ function gaitStep(a,buf,ac,dt,v,hx,hz,going,dist){
     need=Math.max(need,top-f.ay-Math.sqrt(Math.max(.02,reach*reach-od*od)));
     const h=standSpot(a,S);G.worst=Math.max(G.worst,Math.hypot(f.x-(a.pos.x+cy*h[0]+sy*h[1]),f.z-(a.pos.z-sy*h[0]+cy*h[1])));
   }
-  const psi=2*gaitPhase(a,"R"),curve=moving?(GAIT.low+GAIT.bob*Math.cos(2*Math.PI*(psi-.12)))*s*go:0;
+  const psi=2*gaitPhase(a,"R"),curve=moving?(GAIT.low*(way.low||1)+GAIT.bob*Math.cos(2*Math.PI*(psi-.12)))*s*go:0;
   G.drop=Math.max(damp(G.drop,Math.max(0,curve,need),.35,dt),need);
   G.still=!moving&&!going&&!err?G.still+dt:0;
   if(G.still>.10&&(STANCE_OF[a.id]||STANCE_OF[a.kind])&&a.stK>.01){feetFromGait(a);return;}

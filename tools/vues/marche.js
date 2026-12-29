@@ -17,6 +17,7 @@ for(const [id,A,B] of LIST){const a=agents.find(x=>x.id===id);
  for(let i=0;i<75;i++)animateAgents(DT);
  const p0=a.walkPhase;let k=0;const N=8;
  const shot=(name,az,d,h,ty,fov)=>{const y=a.yaw+az*Math.PI/180;window.__cam=[[a.pos.x+Math.sin(y)*d,h,a.pos.z+Math.cos(y)*d],[a.pos.x,ty,a.pos.z],fov];
+  if(typeof restOdd!=='undefined')restOdd=true;      /* at rest the page draws one picture in two: never the one skipped */
   animate();
   const src=R.domElement,cw=Math.round(src.height*.56),c=document.createElement('canvas');c.height=620;c.width=Math.round(620*.56);c.getContext('2d').drawImage(src,(src.width-cw)/2,0,cw,src.height,0,0,c.width,c.height);window.__dump.push({name:name+'.jpg',b64:c.toDataURL('image/jpeg',.9).split(',')[1]});};
  for(let i=0;i<2000&&k<N;i++){animateAgents(DT);if(a.walkPhase-p0>=k*Math.PI*2/N){shot(id+'-c'+k,90,2.5,.95,.90,44);k++;}}

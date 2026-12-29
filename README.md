@@ -302,15 +302,18 @@ lottery), the stroller yields the doorway while the courier holds it, and
 the delivered pair stays on the floor until the next round restocks it
 off-camera. The walk back out is the tell that sells the whole act: hands
 free, arms swinging in opposition, longer stride, +18% pace, chin up —
-against the loaded walk in, leaned back, arms pinned dead straight, short
-heavy steps, eyes on the floor. Half a second's pause at the van, both
+against the loaded walk in (redone on 2026-12-29): the trunk a little into
+the walk, the arms two plumb lines from the shoulders, the bags upright and
+flat against the legs, feet further apart, knees kept bent, shorter steps,
+eyes four metres ahead. He is in a rust tee and dark shorts, a cap back to
+front, broad in the shoulders, a beard along the jaw. Half a second's pause at the van, both
 leaves shoved shut, back around the nose to the cab. Behind the doors the
 scene builds the cargo bay the model never had (the closed box's own rear
 face is stripped at load): dark walls, a pale alu deck, a part-worked
 pallet, and one 6500 K strip across the head of the opening — the only cold
 light in a warm scene, which is what reads as refrigeration. One mark,
-three supports: the same canvas letters his shirt (chest and back,
-straddling the torso cylinder's UV seam) and the bags, while the van keeps
+three supports: the firm's own logo (`tex/logo_cube.webp`) is printed in his tee, chest and back,
+28 cm wide, and on the bags, while the van keeps
 its baked PNG.
 
 Around the delivery, the outside grew up (2026-08-23, Simon directing from

@@ -476,12 +476,13 @@ const beards = html.match(/const beardAt=\(th,y\)=>\{[\s\S]*?\n    \};/g);
 assert(beards && beards.length === 2, 'paintFace should hold two beardAt, everybody\'s and Simon\'s');
 const fade = num(/BEARD_FADE=(\.\d+);/, 'BEARD_FADE');
 const wob = /const wob=[^\n]*\n\s*const lerp=[^\n]*/.exec(html); assert(wob, 'the wander of the beard\'s line is gone');
+const jaw = /const JAW_A=[^\n]*\nfunction jawOver\([^\n]*\n/.exec(html); assert(jaw, 'the ice man\'s jaw line is gone');
 const paintBox = { REAL: { meshes: { body: { pos: FILE_POS() } } }, Math, Float32Array };
 function FILE_POS() { return mesh('body').pos; }
 vm.createContext(paintBox);
-vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};\n' + html.slice(h0, h1) + '\nconst BEARD_FADE=' + fade +
-  ';\nthis.headRadius=headRadius;{const ph=.7;' + wob[0] + beards[0] + 'this.beardAt=beardAt;}{' + beards[1] + 'this.beardSimon=beardAt;}', paintBox);
-const { headRadius, beardAt, beardSimon } = paintBox;
+vm.runInContext('const smooth01=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};\n' + html.slice(h0, h1) + jaw[0] + '\nconst BEARD_FADE=' + fade +
+  ';\nthis.headRadius=headRadius;{const ph=.7,out={};' + wob[0] + beards[0] + 'this.beardAt=beardAt;}{const ph=.7,out={beardCut:"jaw"};' + wob[0] + beards[0] + 'this.beardJaw=beardAt;}{' + beards[1] + 'this.beardSimon=beardAt;}', paintBox);
+const { headRadius, beardAt, beardSimon, beardJaw } = paintBox;
 check('control — the head is not a 10 cm cylinder: the jaw\'s angle and the chin differ by more than 3 cm', () => {
   const chin = headRadius(0, 1.55), jaw = headRadius(1.25, 1.585);
   assert(chin > 0.11 && jaw < 0.09, 'chin ' + (chin * 1000).toFixed(0) + ' mm, jaw angle ' + (jaw * 1000).toFixed(0) + ' mm: a fixed radius would do, or the grid is wrong');
@@ -498,6 +499,13 @@ check('everybody\'s beard thins over a centimetre or more on the cheek, along a 
   assert(beardAt(1.3, 1.65) > 0.4 && beardAt(-1.3, 1.65) > 0.4, 'the beard does not reach the sideburn');
   assert.strictEqual(beardAt(0.8, 1.66), 0, 'beard on the cheekbone'); assert.strictEqual(beardAt(1.6, 1.58), 0, 'beard behind the ear');
   assert.strictEqual(beardAt(0, 1.5745), 0, 'beard between the lips'); assert(beardAt(0, 1.594) > 0.6 && beardAt(0, 1.548) > 0.7, 'no moustache, or no beard on the chin');
+});
+check('the ice man\'s beard keeps to the jaw, up to the ear, and is never more than everybody\'s', () => {
+  const most = (th) => { let k = 0; for (let y = 1.55; y < 1.60; y += .002) k = Math.max(k, beardJaw(th, y)); return k; };
+  assert(most(0.75) > 0.6 && most(-0.75) > 0.6, 'nothing on the edge of the jaw: ' + most(0.75).toFixed(2));
+  assert(beardJaw(1.3, 1.63) > 0.3, 'it does not reach the ear'); assert(beardJaw(0.55, 1.59) < 0.3 * beardAt(0.55, 1.585), 'a full beard on the cheek');
+  assert(beardJaw(0, 1.594) < 0.6 * beardAt(0, 1.594), 'as much moustache as the others');
+  for (let th = -1.5; th < 1.5; th += 0.05) for (let y = 1.53; y < 1.68; y += 0.004) assert(beardJaw(th, y) <= beardAt(th, y) + 1e-9);
 });
 check('Simon\'s old beard: whole on the cheek, gone above it, and its edge is soft', () => {
   assert(beardSimon(0.8, 1.57) > 0.99 && beardSimon(-0.8, 1.57) > 0.99, 'no beard in the middle of the cheek');

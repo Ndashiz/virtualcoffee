@@ -1292,8 +1292,18 @@ mesh not in the repo — see `people/README.md`).
   A new skin needs its two lists. The lightest skin stays under .58 of
   luminance or the window burns the face out.
 - **Everybody breathes** (`breathAt`, `uBreath`, in the vertex shader, on
-  the chest's `faceW.xy`), but not under reduced motion, and not the
-  courier: his chest patch is a separate mesh and would sink in.
+  the chest's `faceW.xy`), but not under reduced motion.
+- **The ice man is somebody Simon knows** (2026-12-29, from a photo and a video
+  that are NOT in the repository: keep it so). His face is `courier` in
+  `tetes.json`; the cap back to front is `snapback` in `adorn()`, the beard along
+  the jaw `beardCut:"jaw"`, his big frame the `broad` dial of `morphPoint`. The
+  mark is PRINTED in the tee (`PAT.print`, `WORN_PRINT`, `PRINT_AT`): it takes the
+  sampler of the face, which cloth never reads, so no program and no sampler more.
+  Past its edge it must stay zero, or the smallest mip draws a line where front
+  meets back. His shorts come with `tenues.bin`: no round before `REAL.racked`.
+- **Ten kilos a hand hang plumb** (`courierLayer`, `WALKS.porter`): the arms take
+  back whatever the trunk does, the wrists keep the bags upright (5° at worst over a
+  round, 49 before). Never lean him back again: that is a load carried in front.
 - **The reader holds her book** (`READ_ARMS`, solved once by IK for
   `BOOK_AT`/`BOOK_TILT`): move the book and solve again. The page turns with
   the shot in `tickReader`.

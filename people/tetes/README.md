@@ -28,4 +28,8 @@ from a portrait that is not in the repository. `barista`, the face she had befor
 kept for the passers-by, who are mixed from the cast: nobody else wears Florence's.
 Her hair is `florence()` in `../coiffures/coiffures.py`.
 
+`courier` is the ice man's since 2026-12-29, modelled from a photo and a video that are not
+in the repository either; he is out of the passers-by's mix (`HEAD_MIX`). Past
+`head-square` .5 with `head-scale-horiz-incr` .45 his lids go into the eyeball.
+
 `node test/tetes.test.js` checks the file and what the page makes of it.

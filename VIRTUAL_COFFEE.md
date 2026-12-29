@@ -723,15 +723,18 @@ des regards), le passant cède la porte tant que la tournée l'occupe, et la
 paire livrée reste au sol jusqu'au réassort du cycle suivant, hors champ.
 Le retour est ce qui rend le personnage crédible : mains vides, bras
 ballants en opposition, foulée ample, +18 % d'allure, menton levé — contre
-l'aller chargé, buste en contre-flexion, bras rigides collés au corps, pas
-courts et lourds, regard au sol. Une demi-seconde d'arrêt au van, il
+l'aller chargé (refait le 29 décembre 2026) : buste un peu vers l'avant, bras
+à l'aplomb des épaules, sacs droits et à plat contre les jambes, pieds plus
+écartés, genoux souples, pas plus courts, regard à quatre mètres. Il est en
+t-shirt rouille et short sombre, casquette à l'envers, large d'épaules, la
+barbe le long de la mâchoire. Une demi-seconde d'arrêt au van, il
 repousse les deux battants, puis regagne la cabine par le nez. Derrière les
 portes, la scène construit la soute que la carte n'a jamais eue (la face
 arrière de la caisse fermée est retirée au chargement) : parois sombres,
 plancher alu clair, palette entamée, et une réglette 6500 K au linteau — la
 seule lumière froide d'une scène chaude, et c'est elle qui dit « frigo ».
-Une marque, trois supports : le même canvas floque son t-shirt (poitrine et
-dos, à cheval sur la couture UV du cylindre du torse) et les sacs ; le van
+Une marque, trois supports : le logo CUBE de Simon (`tex/logo_cube.webp`) est imprimé dans son t-shirt, poitrine et
+dos, sur 28 cm, et sur les sacs ; le van
 garde son PNG cuit.
 
 Autour de la tournée, le dehors a grandi (2026-08-23, Simon aux manettes

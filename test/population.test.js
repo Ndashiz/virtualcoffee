@@ -107,9 +107,10 @@ check('hair, skin and years go together', () => {
 check('light clothes, as Simon keeps them', () => {
   for (const o of OUTFITS) for (const c of o.shirt.concat(o.outerC || [])) assert(lum(c) >= 38, o.n + ' is darker than the cast: 0x' + c.toString(16));
 });
-check('five ways of walking', () => {
-  const W = run('WALKS'); assert.deepStrictEqual(Object.keys(W), ['calm', 'pressed', 'stroll', 'aged', 'loaded']);
+check('seven ways of walking, two of them the ice man\'s', () => {
+  const W = run('WALKS'); assert.deepStrictEqual(Object.keys(W), ['calm', 'pressed', 'stroll', 'aged', 'loaded', 'porter', 'eased']);
   assert(W.pressed.pace > 1.2 && W.stroll.pace < .85 && W.aged.step < .8 && W.loaded.load); assert(Object.keys(W.calm).length === 0, 'the plain walk is the one lot 9 measured');
+  assert(W.porter.arm === 0 && W.porter.low > 1 && W.porter.lean > 0 && W.porter.side > W.eased.side, 'ten kilos a hand, and he walks as if there were none');
   for (const k in W) assert(Math.abs(W[k].lean || 0) < .08 && (W[k].side || 1) < 1.5, k + ' would fall over');
 });
 check('nothing carried that adorn() cannot lay on somebody, one hat of a kind', () => {
