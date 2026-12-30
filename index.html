@@ -2246,6 +2246,8 @@ window.VCPing = (function(){
   function send(event, item, seconds, more){
     try {
       if (typeof fetch !== 'function') return;   /* pre-2017 browser: no ping, café stays open */
+      /* New Year's Eve on the television (reveillon.js): eight hours of nobody. Not a visit, and not closed either */
+      if (/[?&]reveillon\b/.test(location.search)) { if (event === 'open') bootRow('ok', 'OK'); return; }
       if (EVENTS.indexOf(event) < 0) return;
       var isLoad = event === 'open';
       if (PRIVATE && !isLoad) return;            /* GPC: exactly one request, and only for the switch */
@@ -32420,7 +32422,18 @@ animate();
    No screen (automation, ?fullres, no WebGL, text only): no wait. */
 (function(){
   var ran=false;
-  function run(){ if(ran)return; ran=true; vcScene(); }
+  /* NEW YEAR'S EVE (one-off, 31 December 2026): only with ?reveillon in the address, the scene
+     is started with reveillon.js added inside it, where its characters, its cameras and its
+     clock can reach everything. Nobody else asks for the file. To take the evening out: these
+     lines, and reveillon.js. See the head of that file. */
+  function eve(){
+    fetch("reveillon.js").then(function(r){ if(!r.ok)throw r.status; return r.text(); }).then(function(js){
+      var end='mark("built");',own=String(vcScene);
+      if(own.split(end).length!==2)throw "no single place for it";
+      return (0,eval)("("+own.replace(end,function(){ return end+"\n"+js+"\n"; })+")");
+    }).catch(function(e){ console.error("[vc] reveillon.js left out:",e); return vcScene; }).then(function(f){ f(); });
+  }
+  function run(){ if(ran)return; ran=true; if(/[?&]reveillon\b/.test(location.search))eve(); else vcScene(); }
   if(!document.getElementById("boot")||typeof requestAnimationFrame!=="function"){ run(); return; }
   requestAnimationFrame(function(){ requestAnimationFrame(run); });
   setTimeout(run,500);

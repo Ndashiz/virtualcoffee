@@ -1574,6 +1574,15 @@ mesh not in the repo — see `people/README.md`).
   it plays when the card opens and not under the wake-up screen. No
   movement of this kind outside `prefers-reduced-motion:no-preference`.
 
+## New Year's Eve (one-off, `?reveillon`, 2026-12-30)
+
+`reveillon.js` turns the café into a television picture for 31 December 2026: Charles and Léa at the card
+table, Santa, a countdown, midnight. Nobody else downloads it. `eve()`, in the launcher at the end of
+`index.html`, puts its text inside `vcScene()` at `mark("built");`, so **that string must stay unique in the
+scene** (`test/reveillon.test.js`). Rehearse with `?reveillon=23:58:30`. It pings nothing: not a visit.
+It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `test/reveillon.test.js`,
+`eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, and this section.
+
 ## Conventions
 
 - **Commits** — conventional style with a scope, then an em-dash clause, in
