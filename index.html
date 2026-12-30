@@ -32426,9 +32426,10 @@ animate();
   /* NEW YEAR'S EVE (one-off, 31 December 2026): only with ?reveillon in the address, the scene
      is started with reveillon.js added inside it, where its characters, its cameras and its
      clock can reach everything. Nobody else asks for the file. To take the evening out: these
-     lines, and reveillon.js. See the head of that file. */
+     lines, and reveillon.js. See the head of that file. The file has no hash and Cloudflare keeps
+     it four hours: the number changes every ten minutes, so a correction is on the television at once. */
   function eve(){
-    fetch("reveillon.js?v=2").then(function(r){ if(!r.ok)throw r.status; return r.text(); }).then(function(js){
+    fetch("reveillon.js?v="+Math.floor(Date.now()/6e5)).then(function(r){ if(!r.ok)throw r.status; return r.text(); }).then(function(js){
       var end='mark("built");',own=String(vcScene);
       if(own.split(end).length!==2)throw "no single place for it";
       return (0,eval)("("+own.replace(end,function(){ return end+"\n"+js+"\n"; })+")");

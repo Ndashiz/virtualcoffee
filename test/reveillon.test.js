@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert"),fs=require("fs"),path=require("path");
 const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),file=path.join(root,"reveillon.js");
 test("the file is asked for only with ?reveillon in the address",{skip:!fs.existsSync(file)},()=>{
-  assert.equal((html.match(/fetch\("reveillon\.js(\?v=\d+)?"\)/g)||[]).length,1,"one fetch, in the launcher");
+  assert.equal(html.split("fetch(\"reveillon.js?v=\"").length-1,1,"one fetch, in the launcher");
   assert.match(html,/if\(\/\[\?&\]reveillon\\b\/\.test\(location\.search\)\)eve\(\); else vcScene\(\);/);
 });
 test("there is one place in the scene to put it, and the two make a function",{skip:!fs.existsSync(file)},()=>{

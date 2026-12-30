@@ -1580,7 +1580,8 @@ mesh not in the repo — see `people/README.md`).
 table, Santa, a countdown, midnight. Nobody else downloads it. `eve()`, in the launcher at the end of
 `index.html`, puts its text inside `vcScene()` at `mark("built");`, so **that string must stay unique in the
 scene** (`test/reveillon.test.js`). Rehearse with `?reveillon=23:58:30`. It pings nothing: not a visit.
-It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
+Santa's visit lasts 180 s from sky to sky (`VISIT`; `OUTIN` = what it takes to leave from each place), his sleigh
+parks in the one empty bay (`BAYX`), and at 23:50:00 he lands for good. It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
 `eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, `charles()` and `coil()` in `coiffures.py`,
 and this section.
 
