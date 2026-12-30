@@ -336,6 +336,25 @@ def beard():
     a = lambda P: np.abs(np.arctan2(P[:, 0], P[:, 2])); top = lambda P: np.interp(a(P), [0, .3, .55, 1.0, 1.2], [1.560, 1.562, 1.580, 1.598, 1.625]); m = lambda P: (P[:, 1] < top(P) - .004) & (P[:, 1] > 1.532 + .03 * a(P)) & (a(P) < 1.28) & (P[:, 2] > .005)
     R = roots(.0033, m, 60000); fl = lambda P, N: np.array([[0, -1., .25]]) + P * [[2.5, 0, 0]]
     return cards("beard", grow(R, fl, lambda P, s: .0004 + .35 * s, length=rng.uniform(.0045, .0095, len(R)), steps=4, lift=.45, jitter=.45, stiff=.8, near=BODY), .0014, 3, .9, tip=.35, root=.7, sparse=True, mn=.002, roll=.5)
+# ---- longlea: New Year's Eve only (../reveillon), from a photo. Swept back off the forehead from a line a little to her
+# right, behind both ears (one sees what hangs from them), then down the back, past the shoulder blades
+def longlea():
+    global SW, ST
+    ST = mesh("sweater")[1]; k = (SV[ST][:, :, 1].min(1) > 1.04) & (np.abs(SV[ST][:, :, 0]).max(1) < .24); ST = ST[k]; SW = Near(np.vstack([V0, SV]), np.vstack([BT, ST + len(B)]))      # her hair goes lower than anybody's
+    global HL_EL; HL_EL = [27.5, 28, 27.5, 21.5, 11] + HL_EL[5:]; px = -.016; base = from_part(px, .55); out = []                 # her forehead is not as high as the others'
+    def fl(P, N):
+        sd = np.where(P[:, 0] - px * sm(-.06, 0, P[:, 2]) < 0, -1., 1.)[:, None]; T = np.c_[sd * .070, np.full(len(P), 1.650), np.full(len(P), -.046)]; k = (sm(-.030, .020, P[:, 2]) * sm(1.765, 1.725, P[:, 1]))[:, None]
+        return tang(base(P, N) * (1 - k) + unit(tang(T - P, N)) * k, N)
+    W = lambda P, s: .05 + .85 * sm(.02, .10, s) * sm(-.018, -.046, P[:, 2])                                        # it does not fall before it is behind the ear
+    Hh = lambda b, r: (lambda P, s: b * sm(0, .03, s) + .0015 * sm(1.70, 1.745, P[:, 1]) * sm(.01, .04, s) + r * sm(1.66, 1.56, P[:, 1]) + .0060 * sm(1.54, 1.49, P[:, 1]) + .0014)
+    cut = lambda y, j: (lambda P: (P[:, 1] < y + 1.7 * j * np.sin(np.arange(len(P)) * 2.4) ) | (np.abs(P[:, 0]) > .118)); gr = dict(ds=.0125, steps=56, weight=W, stiff=.60, near=SW, comb_=1); bk = lambda R: over_shoulders(R, 0., 62, 1.62); ok = lambda e: (lambda P: above(e)(P) & noear(P))
+    R = roots(.0112, ok(1)); out += cards("under", grow(R, fl, Hh(.0018, .003), end=cut(1.235, .012), cling=.45, fall=bk(R), jitter=.03, **gr), .021, 13, .42, tip=.7, both=True, wave=.002)
+    R = roots(.0098, ok(1.5)); out += cards("mid", grow(R, fl, Hh(.0034, .006), end=cut(1.215, .016), cling=.40, fall=bk(R), jitter=.04, lift=.05, **gr), .0165, 15, .72, tip=.5, both=True, wave=.0045)
+    R = roots(.0092, lambda P: ok(4)(P) & (polar(P)[1] > 4)); out += cards("top", grow(R, fl, Hh(.0050, .009), end=cut(1.200, .020), cling=.36, fall=bk(R), jitter=.05, lift=.08, **gr), .0100, 16, 1., tip=.35, both=True, wave=.0070)
+    R = roots(.022, lambda P: ok(8)(P) & (polar(P)[1] > 15)); out += cards("loose", grow(R, fl, Hh(.0070, .013), end=cut(1.21, .03), cling=.25, fall=bk(R), jitter=.12, lift=.15, **gr), .0040, 14, 1., tip=.3, both=True, wave=.010, sparse=True)
+    # the temple, down to the ear: short hair drawn back over it, or the scalp shows grey there
+    R = roots(.0042, lambda P: above(.8)(P) & (np.abs(polar(P)[0]) > 56) & (np.abs(polar(P)[0]) < 100) & ~EAR(P) & (P[:, 1] > 1.640) & (P[:, 1] < 1.712), 90000); out += cards("temple", grow(R, fl, lambda P, s: .0014 + .05 * s, length=rng.uniform(.022, .040, len(R)), steps=8, lift=.05, jitter=.08, stiff=.5, cling=.6), .0080, 5, .85, tip=.35, root=.75, shade=.85)
+    return comb(out + parting(px, fl, gap=.0036, half=.016) + edge(fl, lambda P, s: .0012 + .022 * s, amax=84) + fuzz(flow=fl, amax=180))
 # ---- buzz: no lock at all, the cut is on the scalp (index.html paints and grains it)
 STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pony, bun=bun, brow_f=lambda: brow(True), brow_m=lambda: brow(False), beard=beard, florence=florence)
 
@@ -355,7 +374,7 @@ def scalp():
 hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
-only = os.environ.get("ONLY"); STY.update(dict(charles=charles) if only else {}); names = [s for s in STY if not only or s in only.split(",")]
+only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea) if only else {}); names = [s for s in STY if not only or s in only.split(",")]
 for nm in names:
     rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()
     if not cs: hdr["styles"][nm] = dict(cards=0, rows=0, tris=0); log(nm, "no lock"); continue

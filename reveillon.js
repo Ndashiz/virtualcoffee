@@ -9,7 +9,7 @@
    HOW TO RUN IT     .../virtualcoffee/?reveillon
    REHEARSE          ?reveillon=23:58:30      the evening as if it were that time
    KEYS              C next camera · S Santa now · M music · F full screen
-   HOW TO REMOVE IT  delete this file and charles.bin, and `eve()` in the launcher at the very
+   HOW TO REMOVE IT  delete this file, charles.bin and lea.bin, and `eve()` in the launcher at the very
                      end of index.html. Nothing else knows about it. It also
                      stops by itself: from 2 January 2027, noon, ?reveillon
                      opens the ordinary café (a rehearsal still runs).
@@ -234,14 +234,14 @@ const NYE=(function(){
      the Comets' logo (his word, the photo has another), and those green and yellow cards. His head and his hair are in
      charles.bin (people/reveillon/), which only this evening asks for; without it he keeps
      a face mixed from the café's own and short hair. */
-  REAL_TRAITS.charles={heavy:.02,wide:.12,limb:-.12,age:30};REAL_TRAITS.lea={heavy:-.15,wide:0,age:30,fem:1};REAL_TRAITS.santa={heavy:.95,belly:1,wide:.35,age:68};
-  Object.assign(REAL_SKIN,{charles:0xd4a88b,lea:0xd9b698,santa:0xdfc1a7});
-  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x6f5b48,lea:0x5e2c17,santa:0xd8d4cc});
+  REAL_TRAITS.charles={heavy:.02,wide:.12,limb:-.12,age:30};REAL_TRAITS.lea={heavy:.34,wide:0,age:28,fem:1};REAL_TRAITS.santa={heavy:.95,belly:1,wide:.35,age:68};
+  Object.assign(REAL_SKIN,{charles:0xd4a88b,lea:0xcb9a7b,santa:0xdfc1a7});
+  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x6f5b48,lea:0x82654c,santa:0xd8d4cc});
   Object.assign(REAL_BEARD,{charles:.6,santa:0});REAL_BROWC.charles=0x94785b;SKIN_OF.charles=["young",1];
   REAL_MOOD.charles={furrow:.30,press:.10,browL:-.15,browR:-.05,cornerL:-.05,cornerR:.05};      /* he is thinking about his next card */
-  Object.assign(REAL_PAIRS,{charles:["sneaker",0x55606e,0xe0dbd0,0xe9e6df],lea:["loafer",0x1d1a1c,0x17171a],santa:["boot",0x17171a,0x0f0f11]});
-  Object.assign(REAL_EXTRA,{charles:[],lea:["watch","hoops","bracelet"],santa:[]});
-  Object.assign(REAL_CUT,{charles:{top:"tee",topC:0x6b6f6e,bottom:"trousers",pat:["print",1,0]},lea:{top:"sweater",bottom:"trousers"},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
+  Object.assign(REAL_PAIRS,{charles:["sneaker",0x55606e,0xe0dbd0,0xe9e6df],lea:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],santa:["boot",0x17171a,0x0f0f11]});
+  Object.assign(REAL_EXTRA,{charles:[],lea:["studs","bracelet"],santa:[]});
+  Object.assign(REAL_CUT,{charles:{top:"tee",topC:0x6b6f6e,bottom:"trousers",pat:["print",1,0]},lea:{top:"tee",bottom:"trousers",pat:["fine",1,0x7f8b9c]},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
   /* the logo on his chest (Simon gave the picture, 307 px wide): drawn again, in that picture's own
      pixels, so that it stays sharp in a close-up. Then WORN: laid on flat and full it was a sticker. The
      ink is thin and washed, the jersey's wales come through it, it has cracked where a chest bends and
@@ -302,9 +302,76 @@ const NYE=(function(){
     charles.rig.outfit=null;charles.rig.traits=null;
   }).catch(e=>console.warn("[vc] charles.bin left out:",e)));
   const sew0=sewAhead;sewAhead=(rig,simon)=>rig.id==="charles"?loadCharles().then(()=>false):sew0(rig,simon);
+  /* LEA IS SOMEBODY (Simon, 2026-12-30, from a photo he gave): long brown hair swept behind
+     her ears and down her back, brown eyes, full dark brows, a sun-tanned skin, two beauty
+     marks on her left cheek, berry lips and a wide smile; a grey-blue crinkled top, and three
+     metal flowers hanging from each ear. Her head and her hair are in lea.bin
+     (people/reveillon/), which only this evening asks for; without it she keeps a face mixed
+     from the café's own and the café's long hair. */
+  REAL_HAIR_TIP.lea=0xb48a5e;REAL_BROWC.lea=0x4a3324;SKIN_OF.lea=["young",1];
+  REAL_MOOD.lea={cornerL:.50,cornerR:.46,cheek:.5,wide:.15,browL:.05,browR:.1};
+  FACE.EXPR.own_lea=REAL_MOOD.lea;FACE.EXPR.leaSmile={cornerL:.66,cornerR:.64,cheek:.9,wide:.5,upperUp:1.3,jaw:.10,squint:.2,browL:.15,browR:.2,eyeL:.3,eyeR:.3,dimpleL:.3,dimpleR:.3};
+  {
+    const free0=hairFree;hairFree=(st,...q)=>free0(st==="longlea"?"long":st,...q);
+    let herFile=null;
+    const loadLea=()=>herFile||(herFile=fetchBin("lea.bin").then(buf=>{
+      const Q=REAL.heads,L=REAL.locks,S=REAL.scalp;if(!Q||!L)return;
+      const n=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))),T={i2:Int16Array,u1:Uint8Array},D={};
+      for(const k of["d.lea","lid.lea","ao.lea"]){const c=h.chunks[k];D[k]=new T[c.t](buf,8+n+c.off,c.n);}
+      if(D["d.lea"].length!==Q.mov.length*3||D["lid.lea"].length!==Q.lidv.length*2||D["ao.lea"].length!==Q.n)throw new Error("not made for this tetes.bin");
+      try{parseHair(buf);Object.assign(L,REAL.locks);}finally{REAL.locks=L;REAL.scalp=S;}
+      Object.assign(Q,D);Q.h.who.lea=h.who;
+      FACES.lea={a:"lea",b:"lea",w:0};REAL_HAIR.lea="longlea";
+      lea.rig.outfit=null;lea.rig.traits=null;
+    }).catch(e=>console.warn("[vc] lea.bin left out:",e)));
+    const sewL=sewAhead;sewAhead=(rig,simon)=>rig.id==="lea"?loadLea().then(()=>false):sewL(rig,simon);
+
+    /* her make-up and her two beauty marks, over what every face gets */
+    const paint0=paintFace;paintFace=rig=>{
+      paint0(rig);if(rig.id!=="lea"||!rig.faceCv)return;
+      const c=rig.faceCv.getContext("2d"),px=FACE_CH/FACE_YH,at=(x,y,z)=>faceUV(x,y,z);
+      const spot=(x,y,z,r,col,a)=>{const p=at(x,y,z),g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],r*px);g.addColorStop(0,"rgba("+col+","+a+")");g.addColorStop(.55,"rgba("+col+","+a*.8+")");g.addColorStop(1,"rgba("+col+",0)");c.fillStyle=g;c.beginPath();c.arc(p[0],p[1],r*px,0,7);c.fill();};
+      for(const s of[-1,1]){spot(s*.054,1.612,.078,.028,"190,72,60",.07);spot(s*.040,1.622,.094,.016,"200,72,64",.08);}
+      /* full brows, nearly straight: the hairs every face gets are laid on a denser ground */
+      for(const s of[-1,1])for(let k=0;k<=26;k++){const t=.03+.94*k/26,x=s*(.0115+.0440*t),y=1.6612+.0050*Math.exp(-(((t-.62)/.36)**2))-.0036*t;spot(x,y,zBrow(x),.0048*(1-.55*t)*(.75+.25*smooth01(0,.15,t)),"46,29,18",.44);}
+      /* the lips: what is redder than the skin round it, taken toward berry */
+      const p0=at(-.040,1.602,.118),p1=at(.040,1.548,.118),x0=p0[0]|0,y0=p0[1]|0,w=Math.ceil(p1[0]-x0),h=Math.ceil(p1[1]-y0),im=c.getImageData(x0,y0,w,h),D=im.data,sk=outfitFor(rig).skin,base=(sk>>16&255)/Math.max(1,sk>>8&255);
+      for(let i=0;i<D.length;i+=4){
+        const k=smooth01(1.10,1.34,D[i]/Math.max(1,D[i+1])/base)*.42;if(!k)continue;
+        const l=(D[i]*.3+D[i+1]*.59+D[i+2]*.11)/128;D[i]+=(158*l-D[i])*k;D[i+1]+=(74*l-D[i+1])*k;D[i+2]+=(84*l-D[i+2])*k;}
+      c.putImageData(im,x0,y0);
+      spot(.0800,1.5790,.0560,.0016,"58,32,24",.88);spot(.0815,1.6010,.0520,.0012,"72,42,32",.75);
+      rig.faceTex.needsUpdate=true;
+    };
+
+    /* three flowers one under the other, and a small ring at the top of the left ear. The studs
+       she is given say where her lobes are: the flowers take their place */
+    const adorn0=adorn;adorn=(rig,out,lod,P,...q)=>{
+      const X=adorn0(rig,out,lod,P,...q);if(rig.id!=="lea")return X;
+      const HB=REAL.hdr.bones.indexOf("head"),C=new THREE.Color(),lobe=s=>{const m=[0,0,0];let n=0;for(let i=0;i<X.pos.length;i+=3)if(X.pos[i]*s>.05&&X.pos[i+1]>1.56){for(let k=0;k<3;k++)m[k]+=X.pos[i+k];n++;}return m.map(v=>v/(n||1));};
+      const put=(G,hex,out0)=>{               /* rows of points, each a ring; outward from out0 */
+        C.setHex(lin(hex));const v0=X.pos.length/3,n=G[0].length;let s=0;const F=[];
+        for(const r of G)for(const p of r){X.pos.push(...p);X.si.push(HB,0,0,0);X.sw.push(255,0,0,0);X.kin.push(4);X.sub.push(9);X.col.push(C.r*255,C.g*255,C.b*255);}
+        for(let j=0;j<G.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,d=a+n,e=b+n,A=G[j][i],B=G[j][(i+1)%n],E=G[j+1][i],u=B.map((v,k)=>v-A[k]),v=E.map((v,k)=>v-A[k]),o=out0(A,j);
+          s+=(u[1]*v[2]-u[2]*v[1])*o[0]+(u[2]*v[0]-u[0]*v[2])*o[1]+(u[0]*v[1]-u[1]*v[0])*o[2];F.push([a,b,d],[b,e,d]);}
+        for(const t of F)X.idx.push(v0+t[0],v0+t[s>0?1:2],v0+t[s>0?2:1]);
+      };
+      for(const s of[-1,1]){
+        const L=lobe(s),A=s*.95,nx=[Math.sin(A),0,Math.cos(A)],ux=[Math.cos(A),0,-Math.sin(A)],n=lod?20:50;
+        [[-.0035,.0072,0xe6c9a0,.2],[-.0165,.0080,0xeecb94,.75],[-.0305,.0086,0xf7c068,.45]].forEach(([dy,R,hex,ph])=>{
+          const c=[L[0]+s*.0032,L[1]+dy,L[2]+.0010],pt=(r,z,a)=>{const x=Math.cos(a)*r,y=Math.sin(a)*r;return [c[0]+ux[0]*x+nx[0]*z,c[1]+y,c[2]+ux[2]*x+nx[2]*z];};
+          const petal=a=>.50+.50*Math.pow(Math.abs(Math.cos((a+ph)*2.5)),.55),ring=(f,z,b)=>Array.from({length:n},(_,i)=>{const a=i/n*6.28319,q=petal(a);return pt(R*f*(f>.3?q:1),z+(b||0)*q*f*f,a);});
+          put([ring(0,.0030),ring(.16,.0027),ring(.26,.0010),ring(.45,.0009,.002),ring(.75,.0010,.0024),ring(1,.0012,.0030),ring(1,.0004,.0030),ring(.6,-.0004,.0016),ring(0,-.0008)],hex,(p,j)=>j<5?nx:nx.map(v=>-v));
+        });
+      }
+      let t=[.074,1.655,.004],b=0;for(let i=0;i<P.length;i+=3)if(P[i+1]>1.648&&P[i+1]<1.660&&Math.abs(P[i+2])<.03&&P[i]>b&&P[i]<.1){b=P[i];t=[P[i],P[i+1],P[i+2]];}
+      const m=lod?8:14;put(Array.from({length:m+1},(_,j)=>{const a=j/m*6.28319,cx=t[0]-.0012+Math.cos(a)*.0036,cz=t[2]+Math.sin(a)*.0036;return Array.from({length:5},(_,i)=>{const q=i/5*6.28319,r=.0007*Math.cos(q);return [cx+Math.cos(a)*r,t[1]+.0007*Math.sin(q),cz+Math.sin(a)*r];});}),0xcfc6b4,(p)=>[p[0]-t[0]+.0012,0,p[2]-t[2]]);
+      return X;
+    };
+  }
   const cast=(id,kind,o)=>{const a=makeAgent(id,kind,o);a.scripted=true;a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.nh={L:null,R:null};a.st="nye";a.speed=1;a.rateMul=1;return a;};
   const charles=cast("charles","sitter",{shirt:0x6b6f6e,pants:0x1c2a44,skin:0xe8b58c,hair:0x5a4030,eye:0x5c6b58});
-  const lea=cast("lea","sitter",{shirt:0x0b3b30,pants:0x1b1b22,skin:0xe8c09c,hair:0x7a3a1c,eye:0x3f6b45,fem:true});
+  const lea=cast("lea","sitter",{shirt:0x98a3b3,pants:0x1b1b22,skin:0xe8c09c,hair:0x3d291d,eye:0x3a2314,fem:true});
   const santa=cast("santa","nye",{shirt:0x7d0a12,pants:0x7d0a12,skin:0xe8c09c,hair:0xd8d4cc,eye:0x2f5d8a});
   santa.speed=.86;santa.walk="aged";
   STANCE_OF.charles=STANCE_OF.lea=STANCE_OF.worker=STANCE_OF.drinker=STANCE_OF.santa=[0,2];
@@ -464,7 +531,7 @@ const NYE=(function(){
     for(const p of P){let s=0;while(!walkLeg(a,p)){s+=yield;a.groundY=a.rootY=floorAt(a.pos.x);if(Math.abs(a.pos.x-7)<1.1)openDoor();if(s>22){a.pos.x=p[0];a.pos.z=p[1];break;}}}
     a.active=false;a.walkTarget=null;};
   const face=function*(a,x,z){const y=Math.atan2(x-a.pos.x,z-a.pos.z);for(let s=0;s<2.5&&Math.abs(turnOf(y,a.yaw))>.04;){const d=yield;s+=d;a.yaw+=clampN(turnOf(y,a.yaw),1.9*d);}};
-  const react=(a,m,s)=>{const f=castFace(a);if(f)f.react(m,s||2);};
+  const react=(a,m,s)=>{const f=castFace(a);if(f)f.react(a===lea&&m==="enthusiastic"?"leaSmile":m,s||2);};      /* she smiles with all her teeth */
   const headOf=a=>({obj:a.rig.J.head}),at=(x,y,z)=>({pos:[x,y,z]});
 
   /* THE GAME. A trick: one card each, then the winner draws them to their side */

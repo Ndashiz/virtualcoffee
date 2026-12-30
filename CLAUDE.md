@@ -1590,6 +1590,12 @@ hair. Rebuild: `python3 -I people/reveillon/charles.py` (Blender in the path, 30
 `tetes.bin` is rebuilt**: his points follow that file's list, and the page refuses him if the count differs.
 `PLUS` (tetes.py) and `ONLY`/`OUT_BIN` (both) are what keep him out of everybody's files.
 
+Léa is modelled on a photo Simon gave (never in the repo). Her head and her hair are in `lea.bin`, asked for by
+`reveillon.js` alone (`loadLea`); her lips, brows, beauty marks and flower earrings are drawn there too. Rebuild:
+`python3 -I people/reveillon/lea.py` (80 s), and again whenever `tetes.bin` is rebuilt. Simon wants her slightly
+round: `heavy` in `REAL_TRAITS.lea`, `head-fat-incr` and `cheek-volume-incr` in `lea.json`. To remove her with the
+evening: `lea.bin`, `people/reveillon/`, `longlea()` in `coiffures.py`, `hd.a==="lea"` in `index.html`.
+
 ## Conventions
 
 - **Commits** — conventional style with a scope, then an em-dash clause, in

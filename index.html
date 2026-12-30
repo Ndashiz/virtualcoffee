@@ -10729,7 +10729,7 @@ function dressGeometry(rig,lod){
         if(k===3){kin[v0+i]=10;for(let e=0;e<3;e++)col[q+e]=BROW[e]*.25+[5,3.5,3][e];}
         else if(k>3){                                        /* teeth in their gums, a tongue: darker the further in */
           const B=REAL.heads.base,j=(i-at)*3,a=(.12+.88*smooth01(.078,.104,B[j+2])*smooth01(.027,.014,Math.abs(B[j])))*255,g=k===6?1:k===4?smooth01(1.5775,1.5835,B[j+1]):smooth01(1.5655,1.5605,B[j+1]);
-          kin[v0+i]=9;for(let e=0;e<3;e++)col[q+e]=a*(k<6&&hd.a==="florence"?1.6:1)*([.60,.54,.44][e]*(1-g)+(k===6?[.34,.11,.10]:[.40,.15,.14])[e]*g);
+          kin[v0+i]=9;for(let e=0;e<3;e++)col[q+e]=a*(k<6&&(hd.a==="florence"||hd.a==="lea")?hd.a==="lea"?2.3:1.6:1)*([.60,.54,.44][e]*(1-g)+(k===6?[.34,.11,.10]:[.40,.15,.14])[e]*g);
         }
         else if(k){const w=k===1?[.30,.14,.13]:REAL.heads.base[(i-at)*3+1]<1.6445?[.96,.70,.66]:[.55,.34,.31];for(let e=0;e<3;e++)col[q+e]*=w[e];}
       }
@@ -32428,7 +32428,7 @@ animate();
      clock can reach everything. Nobody else asks for the file. To take the evening out: these
      lines, and reveillon.js. See the head of that file. */
   function eve(){
-    fetch("reveillon.js").then(function(r){ if(!r.ok)throw r.status; return r.text(); }).then(function(js){
+    fetch("reveillon.js?v=2").then(function(r){ if(!r.ok)throw r.status; return r.text(); }).then(function(js){
       var end='mark("built");',own=String(vcScene);
       if(own.split(end).length!==2)throw "no single place for it";
       return (0,eval)("("+own.replace(end,function(){ return end+"\n"+js+"\n"; })+")");
