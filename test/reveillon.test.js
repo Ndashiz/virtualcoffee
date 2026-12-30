@@ -13,3 +13,10 @@ test("there is one place in the scene to put it, and the two make a function",{s
   assert.doesNotThrow(()=>new Function("return ("+scene.replace(end,()=>end+"\n"+js+"\n").trim()+")"));
   assert.doesNotMatch(js.replace(/\/\*[\s\S]*?\*\//g,""),/new THREE\.(Point|Spot|Directional|Hemisphere|RectArea)Light/,"no light is added: every material would be compiled again");
 });
+test("Charles is asked for by the evening alone, and fits the heads of the site",{skip:!fs.existsSync(path.join(root,"charles.bin"))},()=>{
+  assert.ok(!html.includes("charles.bin"),"not in the page everybody opens");
+  assert.equal(fs.readFileSync(file,"utf8").split('fetchBin("charles.bin")').length,2);
+  const head=n=>{const b=fs.readFileSync(path.join(root,n));return JSON.parse(b.subarray(8,8+b.readUInt32LE(4)).toString());},T=head("tetes.bin"),C=head("charles.bin");
+  assert.equal(C.chunks["d.charles"].n,T.chunks.mov.n*3);assert.equal(C.chunks["lid.charles"].n,T.chunks.lidv.n*2);assert.equal(C.chunks["ao.charles"].n,T.n);
+  assert.ok(!("charles" in T.who)&&!("charles" in head("coiffures.bin").styles),"and not in their files");
+});

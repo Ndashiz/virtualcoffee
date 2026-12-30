@@ -9,7 +9,7 @@
    HOW TO RUN IT     .../virtualcoffee/?reveillon
    REHEARSE          ?reveillon=23:58:30      the evening as if it were that time
    KEYS              C next camera · S Santa now · M music · F full screen
-   HOW TO REMOVE IT  delete this file, and `eve()` in the launcher at the very
+   HOW TO REMOVE IT  delete this file and charles.bin, and `eve()` in the launcher at the very
                      end of index.html. Nothing else knows about it. It also
                      stops by itself: from 2 January 2027, noon, ?reveillon
                      opens the ordinary café (a rehearsal still runs).
@@ -207,7 +207,10 @@ const NYE=(function(){
 
   /* CARDS. One sheet for the backs, one for a few faces */
   const TABLE=[3.07,1.81],TOP=.8035,CW=.062,CH=.088;
-  const backTex=canvasTex(128,180,(x,w,h)=>{x.fillStyle="#f4efe4";x.fillRect(0,0,w,h);x.fillStyle="#8d1a28";x.fillRect(8,8,w-16,h-16);x.strokeStyle="#e9c98a";x.lineWidth=2;for(let i=-h;i<w;i+=14){x.beginPath();x.moveTo(i,8);x.lineTo(i+h,h-8);x.moveTo(i+h,8);x.lineTo(i,h-8);x.save();x.beginPath();x.restore();x.stroke();}x.fillStyle="#f4efe4";x.fillRect(0,0,w,8);x.fillRect(0,h-8,w,8);x.fillRect(0,0,8,h);x.fillRect(w-8,0,8,h);});
+  const backTex=canvasTex(128,180,(x,w,h)=>{/* the pack on the photo: green, a yellow band across, and its two points */
+    x.fillStyle="#f6f3ea";x.fillRect(0,0,w,h);x.save();x.beginPath();x.rect(9,9,w-18,h-18);x.clip();x.fillStyle="#0c5a38";x.fillRect(0,0,w,h);x.fillStyle="#f2cf1d";
+    for(const s of[0,1]){x.save();if(s){x.translate(w,h);x.rotate(Math.PI);}x.beginPath();x.moveTo(0,58);x.lineTo(w,58);x.lineTo(w,84);x.lineTo(w*.5,h*.5);x.lineTo(0,h*.5);x.closePath();x.fill();x.restore();}
+    x.restore();});
   const faceMats=[["A","♠"],["K","♥"],["10","♦"],["Q","♣"],["7","♥"],["J","♠"],["9","♦"],["2","♣"]].map(q=>new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(128,180,(x,w,h)=>{
     x.fillStyle="#fbf8f0";x.fillRect(0,0,w,h);x.fillStyle=/[♥♦]/.test(q[1])?"#b3182a":"#17171b";x.textAlign="center";x.font="600 34px 'Space Grotesk',sans-serif";
     for(const r of[0,1]){x.save();if(r){x.translate(w,h);x.rotate(Math.PI);}x.fillText(q[0],25,38);x.font="30px serif";x.fillText(q[1],25,68);x.restore();x.font="600 34px 'Space Grotesk',sans-serif";}
@@ -226,18 +229,59 @@ const NYE=(function(){
   }
 
   /* ---------------- THE THREE OF THEM ---------------- */
-  REAL_TRAITS.charles={heavy:.12,wide:.15,limb:-.1,age:34};REAL_TRAITS.lea={heavy:-.15,wide:0,age:30,fem:1};REAL_TRAITS.santa={heavy:.95,belly:1,wide:.35,age:68};
-  Object.assign(REAL_SKIN,{charles:0xd3ac8a,lea:0xd9b698,santa:0xdfc1a7});
-  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x4a3524,lea:0x5e2c17,santa:0xd8d4cc});
-  Object.assign(REAL_BEARD,{charles:.7,santa:0});
-  Object.assign(REAL_PAIRS,{charles:["boot",0x3a2a20,0x17120f],lea:["loafer",0x1d1a1c,0x17171a],santa:["boot",0x17171a,0x0f0f11]});
-  Object.assign(REAL_EXTRA,{charles:["watch"],lea:["watch","hoops","bracelet"],santa:[]});
-  Object.assign(REAL_CUT,{charles:{top:"sweater",outer:"over",outerC:0x33424a,bottom:"trousers"},lea:{top:"sweater",bottom:"trousers"},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
+  /* CHARLES IS SOMEBODY (Simon, 2026-12-30, from a photo he gave): light brown curls falling on the
+     forehead, pale low brows, grey-green eyes, a few days' beard, red ears; a grey tee with
+     the Comets' logo (his word, the photo has another), and those green and yellow cards. His head and his hair are in
+     charles.bin (people/reveillon/), which only this evening asks for; without it he keeps
+     a face mixed from the café's own and short hair. */
+  REAL_TRAITS.charles={heavy:.02,wide:.12,limb:-.12,age:30};REAL_TRAITS.lea={heavy:-.15,wide:0,age:30,fem:1};REAL_TRAITS.santa={heavy:.95,belly:1,wide:.35,age:68};
+  Object.assign(REAL_SKIN,{charles:0xd4a88b,lea:0xd9b698,santa:0xdfc1a7});
+  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x6f5b48,lea:0x5e2c17,santa:0xd8d4cc});
+  Object.assign(REAL_BEARD,{charles:.6,santa:0});REAL_BROWC.charles=0x94785b;SKIN_OF.charles=["young",1];
+  REAL_MOOD.charles={furrow:.30,press:.10,browL:-.15,browR:-.05,cornerL:-.05,cornerR:.05};      /* he is thinking about his next card */
+  Object.assign(REAL_PAIRS,{charles:["sneaker",0x55606e,0xe0dbd0,0xe9e6df],lea:["loafer",0x1d1a1c,0x17171a],santa:["boot",0x17171a,0x0f0f11]});
+  Object.assign(REAL_EXTRA,{charles:[],lea:["watch","hoops","bracelet"],santa:[]});
+  Object.assign(REAL_CUT,{charles:{top:"tee",topC:0x6b6f6e,bottom:"trousers",pat:["print",1]},lea:{top:"sweater",bottom:"trousers"},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
+  /* the logo on his chest (Simon gave the picture, 307 px wide): drawn again, in that picture's own
+     pixels, so that it stays sharp in a close-up; the thin white edge is part of it */
+  WORN_PRINT.charles=canvasTex(1024,1024,(x,w,h)=>{
+    const RED="#6a0203",GOLD="#b89653",P=t=>{const p=new Path2D();for(const l of t.split("|")){l.split(" ").forEach((q,i)=>{const a=q.split(",");i?p.lineTo(+a[0],+a[1]):p.moveTo(+a[0],+a[1]);});p.closePath();}return p;};
+    const star=P("22.5,52 206,53 236,8.5 236,53 286.5,53 236,82 236,131 204.5,101.5 163.5,130.5 194,103 201,99 205,93 229,115 229,78.5 262,59 229,59 229,31 209.5,59");
+    const word=["39,62 53,62 56.5,67 54,76 44,77.5 45.5,71 41.5,71 36,93 40,93 41.5,85 52,83.5 49,96 42.5,101 28.5,101 25,96 32,67",
+      "68,62 83,62 86,67 79,96 73,101 58,101 55,96 62,67|71,71 75,71 70,93 66,93",
+      "93.5,62 108.5,62 105.5,86 115.5,62 131,62 121,101 111.5,101 118.5,74 107,101 97,101 100,73 92.5,101 83,101",
+      "136.5,62 158,62 155.5,71 144.5,71 143,76.5 153,76.5 150.5,85.5 140.5,85.5 139,92 150,92 147.5,101 126.5,101",
+      "161,62 183,62 180.5,71.5 174.5,71.5 167,101 157,101 164,71.5 158.5,71.5",
+      "192,62 206.5,62 210,67 208,73.5 198,75 199,71 195,71 194,74.5 206,82 202.5,96 196.5,101 182,101 178,96.5 180,88 191,86.5 189,93 193,93 194.5,87.5 182.5,79.5 186,67"].map(P);
+    /* the small line above, letter by letter: strokes in a box, leaning */
+    const L={V:"0,0 .36,1 1,0",E:"1,0 0,0 0,1 1,1|0,.5 .85,.5",L:"0,0 0,1 .9,1",M:"0,1 0,0 .5,.75 1,0 1,1",A:"0,1 .62,0 1,1|.3,.68 .9,.68","-":".1,.6 .8,.6"},small=new Path2D();
+    [..."VELMA-ALMA"].forEach((c,i)=>{const at=[95.5,104.5,115.5,125.5,138.5,150.5,155.5,167.5,178,190.5][i],wd={M:10,A:8.5,"-":4}[c]||6.5;
+      for(const l of L[c].split("|"))l.split(" ").forEach((q,k)=>{const[a,b]=q.split(",").map(Number),X=at+a*wd+(1-b)*2.4,Y=40.6+b*5.6;k?small.lineTo(X,Y):small.moveTo(X,Y);});});
+    const k=w/276;x.scale(k,k);x.translate(-17,18);x.lineJoin="miter";x.miterLimit=3;
+    x.strokeStyle="#f1efe9";x.lineWidth=4.4;x.stroke(star);for(const l of word)x.stroke(l);x.lineWidth=4;x.stroke(small);
+    x.fillStyle=GOLD;x.fill(star);
+    x.lineWidth=3;for(const l of word)x.stroke(l);
+    x.fillStyle=x.strokeStyle=RED;for(const l of word)x.fill(l,"evenodd");x.lineWidth=1.9;x.stroke(small);
+  });
   /* a face each, always the same one: two of the café's heads mixed, and not drawn at random */
   const FACES={charles:{a:"worker",b:"standC",w:.42},lea:{a:"reader",b:"barista",w:.45},santa:{a:"standA",b:"standC",w:.25}},head0=headFor;
   headFor=rig=>REAL.heads&&FACES[rig.id]?Object.assign({},FACES[rig.id]):head0(rig);
+  /* his file goes in with everybody's just before he is dressed; and he is dressed here, not in
+     the worker, which has not got it */
+  let hisFile=null;
+  const loadCharles=()=>hisFile||(hisFile=fetchBin("charles.bin").then(buf=>{
+    const Q=REAL.heads,L=REAL.locks,S=REAL.scalp;if(!Q||!L)return;
+    const n=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))),T={i2:Int16Array,u1:Uint8Array};
+    const D={};for(const k of["d.charles","lid.charles","ao.charles"]){const c=h.chunks[k];D[k]=new T[c.t](buf,8+n+c.off,c.n);}
+    if(D["d.charles"].length!==Q.mov.length*3||D["lid.charles"].length!==Q.lidv.length*2||D["ao.charles"].length!==Q.n)throw new Error("not made for this tetes.bin");
+    try{parseHair(buf);Object.assign(L,REAL.locks);}finally{REAL.locks=L;REAL.scalp=S;}
+    Object.assign(Q,D);Q.h.who.charles=h.who;
+    FACES.charles={a:"charles",b:"charles",w:0};REAL_HAIR.charles="charles";
+    charles.rig.outfit=null;charles.rig.traits=null;
+  }).catch(e=>console.warn("[vc] charles.bin left out:",e)));
+  const sew0=sewAhead;sewAhead=(rig,simon)=>rig.id==="charles"?loadCharles().then(()=>false):sew0(rig,simon);
   const cast=(id,kind,o)=>{const a=makeAgent(id,kind,o);a.scripted=true;a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.nh={L:null,R:null};a.st="nye";a.speed=1;a.rateMul=1;return a;};
-  const charles=cast("charles","sitter",{shirt:0x6a2430,pants:0x24282d,skin:0xe8b58c,hair:0x4a3524,eye:0x6b5230});
+  const charles=cast("charles","sitter",{shirt:0x6b6f6e,pants:0x1c2a44,skin:0xe8b58c,hair:0x5a4030,eye:0x5c6b58});
   const lea=cast("lea","sitter",{shirt:0x0b3b30,pants:0x1b1b22,skin:0xe8c09c,hair:0x7a3a1c,eye:0x3f6b45,fem:true});
   const santa=cast("santa","nye",{shirt:0x7d0a12,pants:0x7d0a12,skin:0xe8c09c,hair:0xd8d4cc,eye:0x2f5d8a});
   santa.speed=.86;santa.walk="aged";

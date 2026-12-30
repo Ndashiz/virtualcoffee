@@ -137,6 +137,7 @@ def crooked(P, who, mm):
     D[:, 1] += s[4] * u[4] * .5 * sm(-.05, .05, P[:, 0] * s[4])                                             # one side a little lower
     return P + D * w[:, None]
 WHO = {k: v for k, v in json.load(open(os.path.join(HERE, "tetes.json"))).items() if k[0] != "_"}; HD, EYES = {}, {}
+if os.environ.get("PLUS"): WHO.update(json.load(open(os.environ["PLUS"])))                                # somebody who is not in everybody's file (../reveillon)
 def ball(P):
     E = P[eL]; r = (E[:, 0].max() - E[:, 0].min()) / 2; return [float((E[:, 0].max() + E[:, 0].min()) / 2), float((E[:, 1].max() + E[:, 1].min()) / 2), float(E[:, 2].max() - r), float(r)]
 EYES["N"] = ball(N); HD["N"] = Nn
@@ -260,7 +261,7 @@ ty = {"int16": "i2", "uint16": "u2", "uint8": "u1", "int8": "i1"}; blob = b""; C
 for k, a in ch.items(): r = a.ravel(); blob += b"\0" * (-len(blob) % 4); C[k] = dict(t=ty[str(r.dtype)], n=int(r.size), off=len(blob)); blob += r.tobytes()
 r5 = lambda v: [round(float(c), 5) for c in v]
 hdr = dict(v=1, n=len(base), lo=r5(lo), span=[float(c) for c in sp], dspan=SPAN, lid=LID, seam=r5(SEAM), zc=ZC, who={w: dict(eye=r5(EYES[w]), m=0 if w == "N" else WHO[w]["m"]) for w in ALL}, chunks=C)
-j = json.dumps(hdr, separators=(",", ":")).encode(); j += b" " * (-(8 + len(j)) % 4); open(os.path.join(ROOT, "tetes.bin"), "wb").write(b"VCT1" + struct.pack("<I", len(j)) + j + blob)
+j = json.dumps(hdr, separators=(",", ":")).encode(); j += b" " * (-(8 + len(j)) % 4); open(os.environ.get("OUT_BIN", os.path.join(ROOT, "tetes.bin")), "wb").write(b"VCT1" + struct.pack("<I", len(j)) + j + blob)
 np.savez(os.path.join(OUT, "tetes.npz"), P=base, T=TT, use=use, F=F, n=n, **{"P_" + w: a["P"] for w, a in ALL.items()})
 log("done", m, "points", len(TT), "triangles", len(mov), "move,", 8 + len(j) + len(blob), "bytes")
 if "voir" in sys.argv: exec(open(os.path.join(HERE, "voir.py")).read())

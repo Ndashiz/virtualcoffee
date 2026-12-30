@@ -1580,8 +1580,15 @@ mesh not in the repo — see `people/README.md`).
 table, Santa, a countdown, midnight. Nobody else downloads it. `eve()`, in the launcher at the end of
 `index.html`, puts its text inside `vcScene()` at `mark("built");`, so **that string must stay unique in the
 scene** (`test/reveillon.test.js`). Rehearse with `?reveillon=23:58:30`. It pings nothing: not a visit.
-It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `test/reveillon.test.js`,
-`eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, and this section.
+It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
+`eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, `charles()` and `coil()` in `coiffures.py`,
+and this section.
+
+Charles is modelled on a photo Simon gave (never in the repo), like Florence and the ice man. His head and his
+curls are in `charles.bin`, asked for by `reveillon.js` alone; without it he falls back on a mixed face and short
+hair. Rebuild: `python3 -I people/reveillon/charles.py` (Blender in the path, 30 s) — **and again whenever
+`tetes.bin` is rebuilt**: his points follow that file's list, and the page refuses him if the count differs.
+`PLUS` (tetes.py) and `ONLY`/`OUT_BIN` (both) are what keep him out of everybody's files.
 
 ## Conventions
 

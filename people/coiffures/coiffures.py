@@ -256,6 +256,34 @@ def florence():
     R = roots(.0050, lambda P: (P[:, 0] > px * sm(-.06, 0, P[:, 2]) - .003) & (P[:, 0] < px * sm(-.06, 0, P[:, 2]) + .015) & (P[:, 2] > -.060) & above(2)(P), 60000); fo = from_part(px + .030, .24)
     out += cards("over", grow(R, fo, lambda P, s: .0022 + .0072 * sm(0, .022, s), length=rng.uniform(.045, .085, len(R)), steps=12, lift=.10, jitter=.10, stiff=.45, cling=.85), .0060, 8, .9, tip=.2, root=.6, both=True)
     return comb(out + parting(px, fl, gap=.0034, half=.019) + edge(fl, lambda P, s: .0024 + .07 * s, ears=.0125) + fuzz(amax=70, flow=fl))
+# ---- charles: New Year's Eve only (../reveillon), from a photo. Brown curls, three fingers high on top, down on the
+# forehead in front, shorter over the ears. A curl is a ribbon wound round the path a lock would take
+def coil(name, res, r, pitch, width, rows, ao, tip=.5, sparse=False, shade=.5, open_=.25):
+    P, N, cnt = res; out = []
+    for i in range(len(P)):
+        p, nn = P[i, :cnt[i]], N[i, :cnt[i]]
+        if len(p) < 4: continue
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        if s[-1] < .012: continue
+        t = np.linspace(0, 1, rows); u = t * s[-1]; q = np.stack([np.interp(u, s, p[:, j]) for j in range(3)], 1); nn = unit(np.stack([np.interp(u, s, nn[:, j]) for j in range(3)], 1))
+        T = unit(np.gradient(q, axis=0)); nn = unit(tang(nn, T)); lat = np.cross(T, nn)
+        c = np.round(p[0] / .017) @ [12.9, 78.2, 37.7]; hand = 1. if np.sin(c) > 0 else -1.; ph = c + rng.normal(0, .5)             # neighbours turn together: that is a curl, the rest is frizz
+        a = ph + hand * 2 * np.pi * u / (pitch * rng.uniform(.85, 1.2)); R = (r * rng.uniform(.75, 1.2) * sm(0, .35, t) * (1 + open_ * t))[:, None]; o = nn * np.cos(a)[:, None] + lat * np.sin(a)[:, None]
+        q = q + o * R + nn * R * .9; TT = unit(np.gradient(q, axis=0)); m = unit(tang(o * .55 + nn * .75, TT)); L = np.cross(TT, m)
+        w = width * rng.uniform(.8, 1.2) * (.65 + .35 * sm(0, .25, t)) * (1 - (1 - tip) * sm(.6, 1, t)); k = .72 + .28 * np.cos(a)                       # darker on the turn that goes under
+        out.append(dict(q=q, lat=L * w[:, None] / 2, ao=np.clip(ao * k * (shade + (1 - shade) * sm(0, .4, t)), .12, 1), rigid=None, sparse=sparse, both=True, kind=name))
+    return out
+def charles():
+    fl0 = from_whorl(.30, .25); top = lambda P: sm(14, 44, polar(P)[1]); front = lambda P: sm(62, 34, np.abs(polar(P)[0])) * sm(.02, .06, P[:, 2]); out = []
+    fl = lambda P, N: turn(unit(tang(fl0(P, N), N)), N, np.sin(P @ [[120.], [90.], [140.]])[:, 0] * .55)
+    ok = lambda e: (lambda P: above(e)(P) & noear(P)); H = lambda b, k: (lambda P, s: .0015 + sm(0, .022, s) * (.0035 + b * top(P)) + k * s)
+    R = roots(.0082, ok(1)); t = top(R); out += cards("under", grow(R, fl, H(.010, .04), length=.014 + .026 * t, steps=9, lift=.16 + .5 * t, jitter=.3, stiff=.6, weight=.08), .0150, 5, .42, tip=.7, wave=.002, mn=.006, shade=.8)
+    R = roots(.0088, ok(1.5)); t = top(R); out += coil("mid", grow(R, fl, H(.011, .04), length=(.018 + .030 * t) * rng.uniform(.8, 1.2, len(R)), steps=12, lift=.14 + .66 * t, jitter=.35, stiff=.62, weight=.12), .0062, .032, .0092, 9, .78)
+    R = roots(.0098, lambda P: ok(6)(P) & (polar(P)[1] > 16)); t = top(R); out += coil("top", grow(R, fl, H(.012, .04), length=(.026 + .038 * t) * rng.uniform(.8, 1.2, len(R)), steps=15, lift=.22 + .55 * t, jitter=.35, stiff=.6, weight=.2), .0088, .038, .0098, 14, 1.)
+    R = roots(.0060, lambda P: ok(.5)(P) & (inside(P) < 15) & (np.abs(polar(P)[0]) < 50)); out += coil("fringe", grow(R, lambda P, N: turn(unit(tang(from_whorl(.18, .1)(P, N), N)), N, np.sin(P[:, 0] * 130) * .45), lambda P, s: .003 + .008 * sm(0, .02, s) * sm(.070, .035, s), length=rng.uniform(.044, .072, len(R)), steps=15, lift=.6, jitter=.3, stiff=.45, weight=.26, cling=.5), .0060, .027, .0078, 15, 1., tip=.3)
+    R = roots(.0165, lambda P: ok(4)(P)); t = top(R); out += coil("loose", grow(R, fl, H(.020, .06), length=(.018 + .042 * t) * rng.uniform(.8, 1.3, len(R)), steps=13, lift=.3 + .8 * t, jitter=.8, stiff=.7, weight=.12), .0080, .034, .0024, 13, 1., tip=.3, sparse=True)
+    far = [SK(o["q"])[2].max() for o in out]; print("[hair] charles stands off, mm: 50/90/99/max", (np.percentile(far, [50, 90, 99, 100]) * 1e3).round(1))
+    return [o for o, f in zip(out, far) if f < (.050 if o["sparse"] else .041)] + fuzz(L=(.010, .020))      # one that stands straight up at the crown is not a curl
 # ---- pulled back: to an elastic, every lock running from the hairline to it
 def pulled(T, h0=.0030):
     d = lambda P: np.linalg.norm(P - T, axis=1); fl = toward(T); near_t = lambda P: sm(.075, .015, d(P)); H = lambda b: (lambda P, s: (b * sm(0, .02, s)) + .0055 * near_t(P) + .0010); wf = lambda q: .42 + .58 * sm(.012, .075, d(q)); out = []
@@ -327,7 +355,7 @@ def scalp():
 hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
-only = os.environ.get("ONLY"); names = [s for s in STY if not only or s in only.split(",")]
+only = os.environ.get("ONLY"); STY.update(dict(charles=charles) if only else {}); names = [s for s in STY if not only or s in only.split(",")]
 for nm in names:
     rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()
     if not cs: hdr["styles"][nm] = dict(cards=0, rows=0, tris=0); log(nm, "no lock"); continue
