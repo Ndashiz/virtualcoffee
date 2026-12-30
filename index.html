@@ -12065,7 +12065,7 @@ function realShader(shader){
   vec2 wN=vec2(0.);float wSub=0.,wSt=0.;
 #if PART==2
   vec4 ink=vec4(0.);      /* read here, where every pixel does or none: its mip level is sound */
-  if(uPat.x>5.5){vec2 iq=vec2((vRest.z>0.?vRest.x:-vRest.x)/${PRINT_AT[0].toFixed(3)}+.5,(vRest.y-(vRest.z>0.?${PRINT_AT[2].toFixed(3)}:${PRINT_AT[3].toFixed(3)}))/${PRINT_AT[1].toFixed(3)}+.5);ink=texture2D(faceMap,iq)*step(max(abs(iq.x-.5),abs(iq.y-.5)),.5);}      /* nothing past its edge: where front meets back, down the sleeve, the smallest mip drew a grey line */
+  if(uPat.x>5.5){vec2 iq=vec2((vRest.z>0.?vRest.x:-vRest.x)/${PRINT_AT[0].toFixed(3)}+.5,(vRest.y-(vRest.z>0.?${PRINT_AT[2].toFixed(3)}:${PRINT_AT[3].toFixed(3)}))/${PRINT_AT[1].toFixed(3)}+.5);ink=texture2D(faceMap,iq)*step(max(abs(iq.x-.5),abs(iq.y-.5)),.5);if(vRest.z<0.&&uPatC.b<.001)ink.a=0.;}      /* nothing past its edge: where front meets back, down the sleeve, the smallest mip drew a grey line */
 #else
   const vec4 ink=vec4(0.);
 #endif
@@ -12707,7 +12707,8 @@ function realMaterial(rig){
 const PAT={sailor:1,check:2,mark:3,fine:4,tweed:5,print:6};
 /* a print is a picture with nothing round it: across the chest, and again between the
    shoulders. It takes the place of the face in the cloth's own program, where no face
-   is ever read: no program more, no decal over the folds. */
+   is ever read: no program more, no decal over the folds. A black second colour in pat
+   leaves the back plain. */
 const WORN_PRINT={},PRINT_AT=[.276,.276,1.262,1.278];      /* wide, high, and the middle of it in front and behind (m, rest pose) */
 function patternOn(rig,m){
   const u=m.userData,o=fitOut(rig);if(!u.uPat)return;

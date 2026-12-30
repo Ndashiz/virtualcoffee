@@ -241,11 +241,13 @@ const NYE=(function(){
   REAL_MOOD.charles={furrow:.30,press:.10,browL:-.15,browR:-.05,cornerL:-.05,cornerR:.05};      /* he is thinking about his next card */
   Object.assign(REAL_PAIRS,{charles:["sneaker",0x55606e,0xe0dbd0,0xe9e6df],lea:["loafer",0x1d1a1c,0x17171a],santa:["boot",0x17171a,0x0f0f11]});
   Object.assign(REAL_EXTRA,{charles:[],lea:["watch","hoops","bracelet"],santa:[]});
-  Object.assign(REAL_CUT,{charles:{top:"tee",topC:0x6b6f6e,bottom:"trousers",pat:["print",1]},lea:{top:"sweater",bottom:"trousers"},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
+  Object.assign(REAL_CUT,{charles:{top:"tee",topC:0x6b6f6e,bottom:"trousers",pat:["print",1,0]},lea:{top:"sweater",bottom:"trousers"},santa:{top:"tee",topC:0x6e0810,outer:"coat",outerC:0x7d0a12,bottom:"trousers"}});
   /* the logo on his chest (Simon gave the picture, 307 px wide): drawn again, in that picture's own
-     pixels, so that it stays sharp in a close-up; the thin white edge is part of it */
-  WORN_PRINT.charles=canvasTex(1024,1024,(x,w,h)=>{
-    const RED="#6a0203",GOLD="#b89653",P=t=>{const p=new Path2D();for(const l of t.split("|")){l.split(" ").forEach((q,i)=>{const a=q.split(",");i?p.lineTo(+a[0],+a[1]):p.moveTo(+a[0],+a[1]);});p.closePath();}return p;};
+     pixels, so that it stays sharp in a close-up. Then WORN: laid on flat and full it was a sticker. The
+     ink is thin and washed, the jersey's wales come through it, it has cracked where a chest bends and
+     rubbed off in places. Between the star's points and the seams there is room: a print stops short of the arms. */
+  const comets=(x,w)=>{
+    const RED="#561519",GOLD="#ab8d55",EDGE="#cbcac3",P=t=>{const p=new Path2D();for(const l of t.split("|")){l.split(" ").forEach((q,i)=>{const a=q.split(",");i?p.lineTo(+a[0],+a[1]):p.moveTo(+a[0],+a[1]);});p.closePath();}return p;};
     const star=P("22.5,52 206,53 236,8.5 236,53 286.5,53 236,82 236,131 204.5,101.5 163.5,130.5 194,103 201,99 205,93 229,115 229,78.5 262,59 229,59 229,31 209.5,59");
     const word=["39,62 53,62 56.5,67 54,76 44,77.5 45.5,71 41.5,71 36,93 40,93 41.5,85 52,83.5 49,96 42.5,101 28.5,101 25,96 32,67",
       "68,62 83,62 86,67 79,96 73,101 58,101 55,96 62,67|71,71 75,71 70,93 66,93",
@@ -254,15 +256,35 @@ const NYE=(function(){
       "161,62 183,62 180.5,71.5 174.5,71.5 167,101 157,101 164,71.5 158.5,71.5",
       "192,62 206.5,62 210,67 208,73.5 198,75 199,71 195,71 194,74.5 206,82 202.5,96 196.5,101 182,101 178,96.5 180,88 191,86.5 189,93 193,93 194.5,87.5 182.5,79.5 186,67"].map(P);
     /* the small line above, letter by letter: strokes in a box, leaning */
-    const L={V:"0,0 .36,1 1,0",E:"1,0 0,0 0,1 1,1|0,.5 .85,.5",L:"0,0 0,1 .9,1",M:"0,1 0,0 .5,.75 1,0 1,1",A:"0,1 .62,0 1,1|.3,.68 .9,.68","-":".1,.6 .8,.6"},small=new Path2D();
-    [..."VELMA-ALMA"].forEach((c,i)=>{const at=[95.5,104.5,115.5,125.5,138.5,150.5,155.5,167.5,178,190.5][i],wd={M:10,A:8.5,"-":4}[c]||6.5;
+    const L={V:"0,0 .36,1 1,0",E:"1,0 0,0 0,1 1,1|0,.5 .85,.5",L:"0,0 0,1 .9,1",M:"0,1 0,0 .5,.8 1,0 1,1",A:"0,1 .6,0 1,1|.25,.7 .9,.7","-":".1,.6 .8,.6"},small=new Path2D();
+    [..."VELMA-ALMA"].forEach((c,i)=>{const at=[95,105.3,115.6,124.6,137.4,148.6,155.4,167.4,176.4,189.2][i],wd={M:8.6,A:7.8,"-":4,L:5.4}[c]||6.2;
       for(const l of L[c].split("|"))l.split(" ").forEach((q,k)=>{const[a,b]=q.split(",").map(Number),X=at+a*wd+(1-b)*2.4,Y=40.6+b*5.6;k?small.lineTo(X,Y):small.moveTo(X,Y);});});
-    const k=w/276;x.scale(k,k);x.translate(-17,18);x.lineJoin="miter";x.miterLimit=3;
-    x.strokeStyle="#f1efe9";x.lineWidth=4.4;x.stroke(star);for(const l of word)x.stroke(l);x.lineWidth=4;x.stroke(small);
+    const k=w*.215/.276/264;x.translate(w/2,w*.225);x.scale(k,k);x.translate(-154.5,-70);x.lineJoin="miter";x.miterLimit=3;
+    x.strokeStyle=EDGE;x.lineWidth=3;x.stroke(star);for(const l of word)x.stroke(l);
     x.fillStyle=GOLD;x.fill(star);
-    x.lineWidth=3;for(const l of word)x.stroke(l);
-    x.fillStyle=x.strokeStyle=RED;for(const l of word)x.fill(l,"evenodd");x.lineWidth=1.9;x.stroke(small);
-  });
+    x.lineWidth=2.6;for(const l of word)x.stroke(l);
+    x.fillStyle=x.strokeStyle=RED;for(const l of word)x.fill(l,"evenodd");x.lineWidth=2;x.stroke(small);
+  };
+  WORN_PRINT.charles=(()=>{
+    const n=1024,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d");comets(x,n);
+    const I=x.getImageData(0,0,n,n).data,O=new Uint8Array(n*n*4),CLOTH=[169,173,172];
+    const hash=(i,j)=>{let q=Math.imul(i,374761393)+Math.imul(j,668265263)|0;q=Math.imul(q^q>>>13,1274126177);return((q^q>>>16)>>>0)/4294967296;};
+    const noise=(u,v)=>{const i=Math.floor(u),j=Math.floor(v),f=smooth01(0,1,u-i),g=smooth01(0,1,v-j),a=hash(i,j),b=hash(i+1,j),d=hash(i,j+1),e=hash(i+1,j+1);return a+(b-a)*f+(d-a)*g+(a-b-d+e)*f*g;};
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const s=(j*n+i)*4,o=((n-1-j)*n+i)*4,a=I[s+3]/255;               /* an array goes up as it is: bottom row first */
+      /* where there is no ink there is cloth, not black: the edge of every letter had a dark thread round it */
+      if(!a){O[o]=CLOTH[0];O[o+1]=CLOTH[1];O[o+2]=CLOTH[2];continue;}
+      const rub=noise(i/150,j/110)*.6+noise(i/38+9,j/30)*.4,grit=noise(i/3.1,j/3.1+40);
+      const wale=.5+.5*Math.sin(i*1.26+.7*Math.sin(j*.9)),knot=hash(i>>1,j>>1);
+      const w1=Math.abs(noise(i/46+3,j/15+7)+.35*noise(i/11,j/6)-.67),crack=1-smooth01(.006,.030,w1);
+      let k=.97-.17*wale-.08*knot;
+      k*=1-.36*smooth01(.52,.80,rub+.22*(grit-.5));
+      k*=1-.55*crack*smooth01(.35,.6,rub+.1);
+      for(let q=0;q<3;q++)O[o+q]=I[s+q];
+      O[o+3]=255*a*Math.max(0,k);
+    }
+    const t=new THREE.DataTexture(O,n,n,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;t.anisotropy=ANISO;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
+  })();
   /* a face each, always the same one: two of the café's heads mixed, and not drawn at random */
   const FACES={charles:{a:"worker",b:"standC",w:.42},lea:{a:"reader",b:"barista",w:.45},santa:{a:"standA",b:"standC",w:.25}},head0=headFor;
   headFor=rig=>REAL.heads&&FACES[rig.id]?Object.assign({},FACES[rig.id]):head0(rig);
