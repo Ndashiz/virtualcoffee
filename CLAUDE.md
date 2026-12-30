@@ -1592,6 +1592,12 @@ Santa's visit lasts 180 s from sky to sky (`VISIT`; `OUTIN` = what it takes to l
 parks in the one empty bay (`BAYX`), and at 23:50:00 he lands for good. It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
 `eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, `charles()` and `coil()` in `coiffures.py`,
 the "New Year's Eve" lines of `tools/perf/poids.mjs`, and this section.
+Lives are generators, one `yield` a tick (`charlesLife`, `leaLife`, `simonLife`, `evening`). Two tricks of cards, then
+Charles rolls (`rollOne`, `kit`) and goes out; Léa, then Simon, join him (`outing`, `trioG`, `fit` = the laughs), and
+the last outing ends nine minutes before midnight at the latest. **Simon outside is a loan**: `simUp()` lends his rig to
+a pseudo-agent `sim` while no camera sees his chair, `simHome()` gives it back; anything that ends the evening early
+must call `simHome()`. A NaN on him does not show in Chrome and tears him to shreds in WebKit: check there.
+The camera is a loop of events (`EV`: each a sequence of shots, a weight, a `when`), never a fixed order.
 Their faces are stored in the order of the points of `tetes.bin`: whoever builds that file again runs
 `people/reveillon/charles.py` and `lea.py` after it.
 

@@ -119,16 +119,16 @@ const NYE=(function(){
     {p:[3.07,1.86,1.81],r:3.4,k:1.5,c:0xffb46a},{p:[9.1,2.35,.35],r:5,k:2.0,c:0xffbd80},{p:[5.0,2.5,2.7],r:3.6,k:.8,c:0xffa860},
     {p:[-1.7,2.7,1.5],r:5,k:.7,c:0xffb47a},{p:[5.4,2.7,-1.6],r:5,k:.9,c:0xffb47a}];
   LAMPS.forEach((l,i)=>{l.position.fromArray(PLACE[i].p);l.distance=PLACE[i].r;});
-  let lit=false;
+  let glow=false;
   function firstLight(){
-    lit=true;CAFE.mats.phare.emissiveIntensity=1.6;
+    glow=true;CAFE.mats.phare.emissiveIntensity=1.6;
     CAFE.outside.forEach(k=>{const m=CAFE.mats[k];if(m)m.envMapIntensity=.06;});
     if(LIFE.caust)LIFE.caust.visible=false;
     dimLightMaps(K.amb);captureProbe();
   }
   let lampsOut=false,flash=0,flashC=new THREE.Color(1,1,1);
   function light(dt,t){
-    if(!lit&&CAFE.ready&&PROBE.taken>0)firstLight();
+    if(!glow&&CAFE.ready&&PROBE.taken>0)firstLight();
     const d=PARTY.on?PARTY.dim:0;
     hemi.intensity=K.hemi*(1-.45*d)+flash*.10;keySpot.intensity=K.key+fbm1(t,8.7,0)*.04;
     lampPts.forEach(p=>{p.intensity=K.lamp*(1-.5*d);});
@@ -137,8 +137,11 @@ const NYE=(function(){
       /* two of the room's lamps go out to the sleigh while the camera is outside with it */
       const out=ride.mode!=="gone"&&/^(sky|sSky|sLand|sWalk|sTake|lot)$/.test(DIR.name);
       if(out){const q=sleigh.position;LAMPS[3].position.set(q.x+.6,q.y+2.6,q.z-1.5);LAMPS[4].position.set(q.x+5.4,q.y+2.9,q.z-1.9);LAMPS[3].distance=LAMPS[4].distance=9;LAMPS[3].intensity=2.5;LAMPS[4].intensity=2.1;}
-      else if(lampsOut)keySpotHome();
-      lampsOut=out;}
+      /* the light of the window on Simon's face, while they are three out there */
+      const by=!out&&together&&/^(trio|exit)/.test(DIR.name);
+      if(by){LAMPS[1].position.set(8.75,2.5,.75);LAMPS[1].intensity=2.3;LAMPS[4].position.set(7.62,2.15,-.15);LAMPS[4].distance=4.5;LAMPS[4].intensity=1.5;}
+      else if(lampsOut&&!out)keySpotHome();
+      lampsOut=out||by;}
   }
 
   /* ---------------- THE ROOM, DRESSED ---------------- */
@@ -473,6 +476,18 @@ const NYE=(function(){
       h.F.applyQuaternion(_hq);h.N.applyQuaternion(_hq);h.P.applyQuaternion(_hq);
       const L=J.head.localToWorld(_b.set(m*.006,1.5745-1.685,zLip(0)+.040));L.addScaledVector(h.F,-.158);
       h.W.lerpVectors(W0,L,u);}},
+    /* the joint goes round: two right hands meet half-way (a.meet, a point of the pavement) */
+    give:{dur:.75,arc:.02,fn:(a,S,h)=>{const m=S==="R"?1:-1,x=a.meet.x-a.pos.x,z=a.meet.z-a.pos.z,l=Math.hypot(x,z)||1,fx=x/l,fz=z/l;
+      h.W.set(a.meet.x-fx*.165,a.meet.y-.02,a.meet.z-fz*.165);h.F.set(fx,.10,fz).normalize();h.N.set(fz*m*.7,-.55,-fx*m*.7).normalize();h.P.set(-fz*m*.7-fx*.3,-1,fx*m*.7-fz*.3);}},
+    belly:root([.045,1.055,.185],[-1,.10,-.30],[-.25,.05,-1],[.8,-.8,.1]),
+    /* rolling: the grinder between two palms, a pinch over the paper, the paper between six fingers, and up to the lips */
+    put:root([.085,.905,.345],[-.35,-.38,.88],[-.2,-1,-.2],[.9,-.5,-.4]),
+    aside:root([.205,.842,.330],[-.25,-.05,1],[-.1,-1,0],[.9,-.35,-.5]),
+    grindL:root([.078,.902,.335],[-.75,.04,.62],[0,1,0],[.8,-1,-.3]),
+    grindR:{dur:.7,arc:.03,fn:(a,S,h,ac)=>{const k=.42*Math.sin(ac*5.2);world(a,S,h,[.078+.012*k,.972,.335-.02*k],[-.75+.45*k,-.05,.62+.5*k],[0,-1,0],[.9,-.5,-.3]);}},
+    pinch:{dur:.7,arc:.03,fn:(a,S,h,ac)=>world(a,S,h,[.105+.026*Math.sin(ac*2.3),.948+.005*Math.sin(ac*9),.345],[-.62,-.50,.60],[-.35,-1,-.15],[.9,-.6,-.3])},
+    roll:{dur:.7,arc:.02,fn:(a,S,h,ac)=>{const m=S==="R"?1:-1,u=easeInOut(a.lick||0),q=(1-u)*Math.sin(ac*6.4+(m>0?0:.9));
+      world(a,S,h,[.152+m*u*.026*Math.sin((a.lickT||0)*2.2),mix(.955+.006*q,1.205,u),mix(.325+.006*Math.cos(ac*6.4),.245,u)],[-.92,.16,mix(.30,.26,u)],[-.25,.12,-1],[.9,-.9,-.2]);}},
     /* from her own fan to the middle of the table and down */
     lay:{dur:.55,arc:.02,fn:(a,S,h)=>{
       const m=S==="R"?1:-1,u=easeInOut(a.pl||0),fan=_a.set(-m*.03,1.05,.40),to=_b.set(m*.02,.905,.50);
@@ -484,7 +499,7 @@ const NYE=(function(){
   const _a=V3(0,0,0),_b=V3(0,0,0);
   function world(a,S,h,w,f,n,p){const m=S==="R"?1:-1;_hq.setFromAxisAngle(Y_AXIS,a.yaw);
     h.W.set(w[0]*m,w[1],w[2]).applyQuaternion(_hq);h.W.x+=a.pos.x;h.W.z+=a.pos.z;h.F.set(f[0]*m,f[1],f[2]).normalize().applyQuaternion(_hq);h.N.set(n[0]*m,n[1],n[2]).normalize().applyQuaternion(_hq);h.P.set(p[0]*m,p[1],p[2]).applyQuaternion(_hq);}
-  [["fan","pinch"],["look","fist"],["flute","carry"],["toast","carry"],["sack","fist"],["smoke","talk"],["lay","pinch"],["packL","open"],["packR","pinch"],["drum","flat"]].forEach(q=>GRIP_OF.set(H[q[0]],FINGERS[q[1]]));
+  [["fan","pinch"],["look","fist"],["flute","carry"],["toast","carry"],["sack","fist"],["smoke","talk"],["lay","pinch"],["packL","open"],["packR","pinch"],["drum","flat"],["give","pinch"],["belly","drape"],["put","pinch"],["grindL","open"],["grindR","chin"],["pinch","pinch"],["roll","pinch"]].forEach(q=>GRIP_OF.set(H[q[0]],FINGERS[q[1]]));
   const wants0=handWants;
   handWants=function(a){
     wants0(a);if(!a.nh||a.dn)return;
@@ -511,20 +526,23 @@ const NYE=(function(){
     hold(lea,"L",l,()=>{palm(lea,"L",l.position,.085,.026);l.rotation.set(-Math.PI/2,0,lea.yaw+1.2);}).when=on;
     hold(lea,"R",r,()=>{palm(lea,"R",r.position,.120,.030);r.rotation.set(-Math.PI/2,0,lea.yaw+1.2);}).when=on;
   }
-  /* the cigarette: paper, filter, ember; and the smoke of it */
-  const cig=new THREE.Group(),ember=new THREE.Mesh(new THREE.SphereGeometry(.0046,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.7,.12)}));
-  {const a=mesh(new THREE.CylinderGeometry(.0040,.0040,.056,10),M.white,[.036,0,0],false),b=mesh(new THREE.CylinderGeometry(.0041,.0041,.024,10),std(0xb8763a,.8),[-.004,0,0],false);a.rotation.z=b.rotation.z=Math.PI/2;ember.position.set(.065,0,0);cig.add(a,b,ember);}
+  /* the joint: a cone of paper on its filter, the ember; and the smoke of it. It belongs to
+     whoever has it (joint.a), and slides from one hand to the next when it goes round */
+  const cig=new THREE.Group(),ember=new THREE.Mesh(new THREE.SphereGeometry(.0052,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.7,.12)}));let lit=false;
+  {const a=mesh(new THREE.CylinderGeometry(.0038,.0060,.070,12),M.white,[.043,0,0],false),b=mesh(new THREE.CylinderGeometry(.0038,.0038,.020,10),std(0xc9a36a,.8),[-.002,0,0],false);a.rotation.z=b.rotation.z=Math.PI/2;ember.position.set(.079,0,0);cig.add(a,b,ember);}
   /* held across the fingers: its filter on the palm's side, which is where the mouth will be */
-  hold(charles,"R",cig,()=>{const w=charles.rig.J.wristR;palm(charles,"R",cig.position,.158,.012);w.matrixWorld.decompose(_p,cig.quaternion,_s);}).when=()=>charles.nh.R===H.smoke&&charles.hands&&charles.hands.R.t>.6;
+  const inFingers=(a,p,q)=>{palm(a,"R",p,.158,.012);a.rig.J.wristR.matrixWorld.decompose(_p,q,_s);},_jp=V3(0,0,0),_jq=new THREE.Quaternion();
+  const joint=hold(charles,"R",cig,h=>{inFingers(h.a,cig.position,cig.quaternion);if(h.from&&h.k<1){inFingers(h.from,_jp,_jq);cig.position.lerp(_jp,1-h.k);cig.quaternion.slerp(_jq,1-h.k);}});joint.k=1;joint.from=null;
+  joint.when=()=>{const a=joint.a,h=a.hands&&a.hands.R;return !!h&&(a.nh.R===H.give||a.nh.R===H.smoke&&(h.t>.6||joint.k<1||a.had));};
   const puffs=[],puffTex=canvasTex(64,64,(x)=>{const g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,"rgba(255,255,255,.55)");g.addColorStop(.5,"rgba(255,255,255,.2)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);});
   for(let i=0;i<26;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:0xb9c0cc,transparent:true,depthWrite:false,opacity:0}));s.visible=false;EXTRA.add(s);puffs.push({s,t:9,d:1,v:V3(0,0,0),r:.05,o:.3});}
   function puff(p,v,r,d,o){const q=puffs.find(q=>q.t>=q.d)||puffs[0];q.s.position.copy(p);q.v.copy(v);q.r=r;q.d=d;q.o=o;q.t=0;q.s.visible=true;}
   let wispT=0;
   function smokeTick(dt){
     for(const q of puffs){if(q.t>=q.d)continue;q.t+=dt;const k=q.t/q.d;if(k>=1){q.s.visible=false;continue;}q.v.multiplyScalar(Math.exp(-dt*1.4));q.s.position.addScaledVector(q.v,dt);q.s.position.y+=dt*.10;q.s.scale.setScalar(q.r*(1+3.4*k));q.s.material.opacity=q.o*Math.sin(Math.PI*Math.min(1,k*1.0+.12))*(1-k*.4);}
-    if(!cig.visible)return;
+    joint.k=Math.min(1,joint.k+dt/.3);ember.visible=lit;if(!cig.visible||!lit)return;
     if((wispT-=dt)<0){wispT=.34;ember.getWorldPosition(_p);puff(_p,_b.set(rnd(-.03,.03),.22,rnd(-.03,.03)),.022,2.2,.20);}
-    ember.material.color.setRGB(3,.7,.12).multiplyScalar(charles.drag>.9?1.8:.8);
+    ember.material.color.setRGB(3,.7,.12).multiplyScalar(joint.a.drag>.9?1.8:.8);
   }
 
   /* ---------------- THEIR EVENING ----------------
@@ -563,53 +581,191 @@ const NYE=(function(){
     for(let k=0;k<1;){k=Math.min(1,k+(yield)/.7);const e=easeInOut(k);L.forEach((c,i)=>{c.position.set(mix(from[i].x,x,e),TOP+.002+(won[w.id].length+i)*.0008,mix(from[i].z,z,e));});}
     L.forEach(c=>won[w.id].push(c));};
   function newDeal(){for(const a of[lea,charles])won[a.id].splice(0).forEach(c=>EXTRA.remove(c));laid.splice(0).forEach(c=>EXTRA.remove(c));count(lea,5);count(charles,5);deck.visible=true;}
-  let smoking=false,playing=false,wantCharles=false;       /* wantCharles: near midnight he comes back and finishes the game at last */
-  const SMOKE=[7.72,-.42],OUT=[[3.84,.98],[5.60,.92],[6.55,.72],[7.45,.62],SMOKE],BACK=[[7.45,.62],[6.55,.72],[5.60,.92],[3.84,.98],[3.84,1.42]];
+  const clearTable=()=>{for(const a of[lea,charles])won[a.id].splice(0).forEach(c=>EXTRA.remove(c));laid.splice(0).forEach(c=>EXTRA.remove(c));count(lea,0);count(charles,0);deck.visible=true;};
+  /* wantCharles: near midnight he comes back and finishes the game at last.
+     rolling: he is at it, at the table. together: the three of them are out, or on their way */
+  let smoking=false,playing=false,wantCharles=false,rolling=false,together=false,breaks=0,firstTricks=2;
 
+  /* SIMON GETS UP (Simon, 2026-12-30: "ils vont parfois dehors fumer des joints et simon les rejoint").
+     He is no agent of the room: a body on a chair, driven by mapSimon. For the time of an outing
+     that body is lent to one (`sim`), which walks and stands like everybody else, with his own
+     face (FACE.simon) on it; then it is given back, sitting exactly as it was. The change of
+     hands is a jump of half a metre: it waits until the camera is not looking at his chair. */
+  const sim={id:"simonOut",kind:"sitter",rig:null,buf:makePoseBuffer(),pos:V3(.62,0,-1.02),yaw:0,rootY:0,groundY:0,clock:7,rateMul:1,seed:31,shots:[],gaze:null,gazeLock:null,gazeT:1,eyeY:0,eyeP:0,headY:0,headP:0,chestY:0,
+    blinkT:2,blinkPhase:0,blinkQueue:false,nodT:9,postureIdx:0,postureK:1,postureT:9,gestureT:9,selfT:99,group:null,speed:1,walkPhase:0,walkK:0,mode:0,modeT:0,modeDur:0,onModeEnter:true,blob:new THREE.Object3D(),scripted:true,active:false,nh:{L:null,R:null},st:"nye"};
+  STANCE_OF.simonOut=[0,2];
+  let simOut=false,simFo=null,simWas=null;
+  sim.face={get active(){return FACE.simon.active;},listening:false,tick:()=>simFo,start:(s,o)=>FACE.simon.start(s,o),stop:()=>FACE.simon.stop(),react:(m,d)=>FACE.simon.react(m,d)};
+  /* his face is kept from the frame before he stands: without it his eyes had no angle on the first
+     one, a NaN that never left, and WebKit drew the whole of him in shreds (Chrome did not) */
+  const map0=mapSimon;mapSimon=function(fo,dt){simFo=fo;if(!simOut){map0(fo,dt);return;}simonRig.J.head.getWorldPosition(simonHead.position);PARTY.SI.head.copy(simonHead.position);};
+  const fing0=fingersLayer;fingersLayer=function(a,ac,dt){fing0(a,ac,dt);if(a===sim&&simonOwn)simonOwn.follow();};      /* his skeleton is his own: its small bones follow the big ones */
+  function simUp(){
+    if(simOut||!simonRig||!simonRig.real)return;
+    const J=simonRig.J;simWas=[];for(const n in J)simWas.push([J[n],J[n].position.clone(),J[n].quaternion.clone()]);
+    simOut=true;sim.rig=simonRig;sim.mouth=simonMouth;sim.face.listening=false;sim.hands=null;sim.pelT=sim.legT=false;simonRig.prev=null;simonBody.sip=null;if(simonBody.cup&&simonBody.cupRest){simonBody.cup.position.copy(simonBody.cupRest);simonBody.cup.rotation.set(0,0,0);}
+    simon.visible=false;scene.add(simonRig.root);simonRig.root.visible=sim.blob.visible=true;agents.push(sim);stand(sim,.66,-1.06,1.2);sim.nh.L=sim.nh.R=null;sim.faceO=null;sim.eyeY=sim.eyeP=0;
+  }
+  function simHome(){
+    if(!simOut)return;
+    simOut=false;const i=agents.indexOf(sim);if(i>=0)agents.splice(i,1);
+    simon.add(simonRig.root);simonRig.root.position.set(0,seatPelvisY(simonRig)-.855+.10,0);simonRig.root.rotation.set(0,0,0);simon.visible=true;
+    for(const q of simWas){q[0].position.copy(q[1]);q[0].quaternion.copy(q[2]);}
+    if(simonRig.toe)simonRig.toe.L=simonRig.toe.R=0;delete simonRig.shell;simonRig.prev=null;simonBody.snap=3;sim.there=false;sim.group=null;sim.gazeLock=null;
+  }
+  const _see=V3(0,0,0),seen=(x,y,z)=>{_see.set(x,y,z).project(camera);return Math.abs(_see.x)<1.15&&Math.abs(_see.y)<1.15&&_see.z<1&&camera.position.x<7.2;};
+
+  /* where they stand outside: two with their backs to the window, Simon with his to the street,
+     and Santa's way to the door left free */
+  const CIRCLE=[8.40,-.36],SPOT={charles:[8.03,-.74],lea:[8.02,.02],simonOut:[8.96,-.36]};
+  const SMOKE=[7.72,-.42],DOORWAY=[[3.84,.98],[5.60,.92],[6.55,.72],[7.45,.62]],OUT=DOORWAY.concat([SMOKE]),BACK=[[7.45,.62],[6.55,.72],[5.60,.92],[3.84,.98],[3.84,1.42]];
+  const WAY={charles:DOORWAY.concat([[7.75,.10],SPOT.charles]),lea:[[2.31,1.05]].concat(DOORWAY,[SPOT.lea]),simonOut:[[1.5,-1.35],[2.75,-1.2],[3.6,.35],[5.60,.92],[6.55,.72],[7.45,.62],[8.75,.30],SPOT.simonOut]},
+    HOMEWARD={lea:[[7.45,.62],[6.55,.72],[5.60,.92],[3.84,.98],[2.31,1.05],[2.31,1.55]],charles:[[7.75,.10]].concat(BACK),simonOut:[[8.75,.30],[7.45,.62],[6.55,.72],[5.60,.92],[3.6,.35],[2.75,-1.2],[1.5,-1.35],[.72,-1.10]]};
+
+  /* one drag: up to the lips, held, down, and out it comes */
+  const draw=function*(a){
+    const g=a.gazeLock;a.gazeLock=null;for(a.drag=a.drag||0;a.drag<1;)a.drag=Math.min(1,a.drag+(yield)/.8);
+    yield* wait(1.3);while(a.drag>0)a.drag=Math.max(0,a.drag-(yield)/.9);a.gazeLock=g;
+    const m=a.rig.J.head.localToWorld(V3(0,-.11,.16)),d=V3(Math.sin(a.yaw),.22,Math.cos(a.yaw));
+    for(let i=0;i<7;i++){puff(m.clone(),d.clone().multiplyScalar(rnd(.35,.65)).add(V3(rnd(-.05,.05),rnd(0,.1),rnd(-.05,.05))),.045,rnd(1.8,2.8),.34);yield* wait(.09);}};
+
+  /* THE THREE OF THEM. The joint goes round, one talks, and now and then nobody can stop laughing */
+  const trioG={center:CIRCLE,rot:0,members:[charles,lea,sim],speaker:null,turnT:0,turnDur:9,laughT:99,laughing:0};
+  const here=()=>[charles,lea,sim].filter(a=>a.there),REST={charles:()=>[HOLDS.pocket,HOLDS.pocket],lea:()=>[HOLDS.foldUnder,null],simonOut:()=>[HOLDS.foldUnder,HOLDS.foldOver]};
+  const atEase=a=>{const r=REST[a.id]();a.nh.L=r[0];if(joint.a!==a||!lit)a.nh.R=r[1];};
+  const listen=o=>{for(const a of here())a.gazeLock=headOf(a===o?pick(here().filter(b=>b!==a)):o);};
+  const chat=function*(o,s){if(here().length>1){trioG.speaker=o;listen(o);}yield* wait(s);trioG.speaker=null;};
+  const fit=function*(){                           /* a fit of laughter: it takes one, then the others */
+    const L=here();if(L.length<2)return;trioG.speaker=null;DIR.cue("trio",true);
+    trioG.laughing=.12;for(const a of L)a.laughed=true;yield* wait(.15);      /* whoever was talking stops first. And faceLayer gives a group's laugh a second and a half: this one is longer */
+    for(const a of L){a.gazeLock=headOf(pick(L.filter(b=>b!==a)));react(a,"laugh",rnd(5,6.5));{const f=castFace(a);if(f&&a!==sim)f.jawK=.66;}a.fouTo=pick([1,-.7,-.7,.5]);const w=rnd(.15,.6);for(let s=0;s<w;){const d=yield;s+=d;trioG.laughing=Math.min(1,trioG.laughing+d*2);}if(a.fouTo>0)a.nh.L=H.belly;}
+    yield* wait(rnd(2.6,3.6));const again=pick(L);react(again,"laugh",3.5);again.fouTo=again.fouTo>0?-.7:1;yield* wait(1.8);
+    for(const a of L){a.fouTo=0;atEase(a);const f=castFace(a);if(f&&a!==sim)f.jawK=.42;}while(trioG.laughing>0)trioG.laughing=Math.max(0,trioG.laughing-(yield)/1.4);};
+  const passTo=function*(a,b){
+    a.meet=b.meet=V3((a.pos.x+b.pos.x)/2,(a.groundY||0)+1.13,(a.pos.z+b.pos.z)/2);a.gazeLock=b.gazeLock={obj:cig};a.had=true;
+    a.nh.R=H.give;yield* wait(.3);b.nh.R=H.give;yield* wait(.85);
+    joint.from=a;joint.a=b;joint.k=0;b.had=true;b.drag=0;yield* wait(.35);b.nh.R=H.smoke;yield* wait(.15);a.had=false;atEase(a);yield* wait(.5);};
+  const outing=function*(){
+    let s=rnd(85,110),k=0,since=0,met=false;const t0=()=>s-=0;
+    joint.a=charles;joint.from=null;charles.drag=0;charles.had=false;charles.nh.R=H.smoke;charles.nh.L=HOLDS.pocket;yield* wait(1.2);
+    lit=true;for(const a of[charles,lea,sim])a.group=trioG;
+    const clock=function*(g){let r=g.next();while(!r.done){const d=yield;s-=d;r=g.next(d);}};
+    yield* clock(draw(charles));
+    while(s>0&&!wantCharles){
+      const a=joint.a,L=here();
+      if(sim.there&&!met){met=true;charles.gazeLock=lea.gazeLock=headOf(sim);sim.gazeLock=headOf(charles);react(charles,"enthusiastic",3);react(lea,"enthusiastic",3);react(sim,"enthusiastic",3);if(a!==lea)lea.waveT=1.8;yield* clock(wait(2));s=Math.max(s,55);}
+      yield* clock(chat(pick(L.filter(b=>b!==a).concat(L.length<2?[a]:[])),rnd(2.5,4.5)));
+      yield* clock(draw(a));
+      since++;if(L.length>1&&(since>1||Math.random()<.6)&&!wantCharles){since=0;yield* clock(fit());}else yield* clock(chat(a,rnd(2,3.5)));
+      const n=[charles,lea,sim],i=n.indexOf(a);let b=n[(i+1)%3];if(!b.there)b=n[(i+2)%3];
+      if(b.there&&b!==a)yield* clock(passTo(a,b));
+    }
+    /* the last one steps on it */
+    const a=joint.a;a.gazeLock=at(a.pos.x+Math.sin(a.yaw)*.3,.1,a.pos.z+Math.cos(a.yaw)*.3);a.had=false;a.nh.R=null;lit=false;yield* wait(1);
+    for(const q of[charles,lea,sim]){q.group=null;q.gazeLock=null;q.nh.L=q.nh.R=null;q.fouTo=0;}trioG.laughing=0;};
+
+  /* HE ROLLS ONE, at the table, over his cards. The paper is one sheet of 13 by 9 points whose
+     width is bent round until it closes; everything else is where hands leave it */
+  const kit=new THREE.Group();EXTRA.add(kit);kit.visible=false;
+  const steel=std(0x4a4f57,.32,1),herbM=std(0x5d7038,.95),PW=.036,PL=.074;
+  const paper=new THREE.Mesh(new THREE.PlaneGeometry(PL,PW,12,8),new THREE.MeshStandardMaterial({color:srgbL(0xf3efe4),roughness:.85,side:THREE.DoubleSide}));paper.castShadow=true;
+  function curl(c){const p=paper.geometry.attributes.position,th=Math.max(.05,c*7.4),r=PW/th;for(let j=0,i=0;j<9;j++)for(let k=0;k<13;k++,i++){const u=k/12,a=(j/8-.5)*th,R=r*mix(1,1-.34*(1-u),c);p.setXYZ(i,(u-.5)*PL,R*(1-Math.cos(a))+Math.abs(j/8-.5)*.012*(1-c),R*Math.sin(a));}p.needsUpdate=true;paper.geometry.computeVertexNormals();}
+  curl(.12);
+  const herb=(()=>{const D=[];for(let i=0;i<34;i++){const g=new THREE.IcosahedronGeometry(rnd(.0014,.0030),0);g.applyMatrix4(new THREE.Matrix4().compose(V3(rnd(-.030,.030),.002+rnd(0,.003),rnd(-.005,.005)),new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(0,3),rnd(0,3),0)),V3(1.3,.8,1)));D.push(g.attributes.position.array);}
+    const P=new Float32Array(D.reduce((n,a)=>n+a.length,0));let o=0;for(const a of D){P.set(a,o);o+=a.length;}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.computeVertexNormals();return new THREE.Mesh(g,herbM);})();
+  const crumbs=new THREE.Mesh(herb.geometry,herbM),drum=(h,y)=>{const g=new THREE.Group();g.add(mesh(new THREE.CylinderGeometry(.0255,.0255,h,30),steel,[0,y,0]),mesh(new THREE.CylinderGeometry(.0262,.0262,h*.5,30,1),std(0x33373e,.5,1),[0,y,0]));return g;};
+  const mill=new THREE.Group(),millBase=drum(.017,-.0085),millTop=drum(.013,.0068);mill.add(millBase,millTop);
+  const pack=mesh(new THREE.BoxGeometry(.076,.007,.026),std(0x2d5fa8,.6),null),tin=mesh(new THREE.CylinderGeometry(.027,.027,.016,28),std(0xb58a3c,.35,1),null),tip=mesh(new THREE.CylinderGeometry(.0034,.0034,.018,10),std(0xc9a36a,.8),null,false);tip.rotation.z=Math.PI/2;
+  kit.add(paper,herb,crumbs,mill,pack,tin,tip);
+  /* a point of the table in front of him: x to his right, z forward */
+  const front=(o,x,y,z)=>{const c=Math.cos(charles.yaw),n=Math.sin(charles.yaw);return o.set(charles.pos.x-c*x+n*z,y,charles.pos.z+n*x+c*z);};
+  let millIn=false,paperIn=false;
+  function kitTick(){
+    if(!kit.visible)return;const a=charles;
+    if(millIn){palm(a,"L",mill.position,.092,.036);palm(a,"R",_b,.092,.030);mill.position.lerp(_b,.5);mill.rotation.set(0,a.yaw,0);millTop.rotation.y=.42*Math.sin(a.clock*5.2)*1.3;}
+    if(paperIn){palm(a,"L",_a,.150,.016);palm(a,"R",_b,.150,.016);paper.position.addVectors(_a,_b).multiplyScalar(.5);paper.rotation.set(0,Math.atan2(-(_b.z-_a.z),_b.x-_a.x)+Math.PI,0);
+      tip.position.copy(paper.position).addScaledVector(_b.sub(_a).normalize(),-PL/2+.004);tip.rotation.set(0,paper.rotation.y,Math.PI/2);herb.position.copy(paper.position);herb.rotation.y=paper.rotation.y;}
+  }
+  const rollOne=function*(){
+    const a=charles,look=(x,y,z)=>{a.gazeLock={pos:front(V3(0,0,0),x,y,z).toArray()};};
+    rolling=true;playing=false;turn="";look(0,.85,.46);a.nh.L=HOLDS.tableIn;a.nh.R=HOLDS.lap;yield* wait(1.5);
+    a.nh.R=H.put;yield* wait(.95);
+    kit.visible=true;clearTable();millIn=paperIn=false;paper.scale.setScalar(1);curl(.12);herb.scale.setScalar(.001);crumbs.scale.set(.75,.7,1.9);crumbs.visible=false;for(const o of[paper,herb,tip,mill,pack,tin])o.visible=true;
+    front(paper.position,0,TOP+.0012,.45);paper.rotation.set(0,a.yaw,0);herb.position.copy(paper.position);herb.rotation.y=a.yaw;front(tip.position,-.055,TOP+.004,.43);tip.rotation.set(0,a.yaw+.5,Math.PI/2);
+    front(pack.position,-.12,TOP+.0036,.47);pack.rotation.y=a.yaw+.35;front(tin.position,.14,TOP+.008,.48);front(mill.position,.09,TOP+.018,.50);front(crumbs.position,.055,TOP+.001,.515);crumbs.rotation.y=a.yaw+.7;yield* wait(.6);
+    /* the grinder, between two palms */
+    a.nh.L=H.grindL;a.nh.R=H.grindR;yield* wait(.65);millIn=true;look(0,.95,.42);yield* wait(5.2);
+    /* open it, a pinch at a time on to the paper */
+    millIn=false;a.nh.R=H.pinch;a.nh.L=H.aside;front(mill.position,.135,TOP+.018,.53);mill.rotation.set(0,a.yaw,0);millTop.position.set(.046,-.0105,.03);crumbs.visible=true;look(0,.82,.45);yield* wait(.6);
+    for(let k=0;k<1;){k=Math.min(1,k+(yield)/5);herb.scale.set(mix(.5,1,k),k,mix(.6,1,k));}
+    /* and round, and round */
+    a.lick=0;a.nh.L=a.nh.R=H.roll;yield* wait(.65);paperIn=true;look(0,.97,.40);
+    for(let k=0;k<1;){k=Math.min(1,k+(yield)/7.5);const e=smooth01(.12,.95,k)+.05*Math.sin(k*26)*(1-k);curl(mix(.12,.92,clamp2(0,1,e)));herb.scale.set(1,mix(1,.55,k),mix(1,.6,k));if(k>.8)herb.visible=false;}
+    /* a lick along the edge */
+    a.gazeLock=null;a.lickT=0;for(let k=0;k<1;){const d=yield;k=Math.min(1,k+d/.7);a.lick=k;}
+    for(let q=0;q<2.6;){const d=yield;q+=d;a.lickT+=d;}for(let k=1;k>0;){k=Math.max(0,k-(yield)/.6);a.lick=k;}curl(1);yield* wait(1.4);
+    /* there: look at that */
+    paperIn=false;paper.visible=tip.visible=false;joint.a=a;joint.from=null;joint.k=1;lit=false;a.had=true;a.drag=0;a.nh.L=HOLDS.table;a.nh.R=H.smoke;a.gazeLock={obj:cig};yield* wait(1.6);a.gazeLock=headOf(lea);react(a,"enthusiastic",3);yield* wait(.8);react(lea,"laugh",3.2);lea.gazeLock={obj:cig};yield* wait(2.4);
+    a.had=false;a.nh.R=HOLDS.lap;a.nh.L=HOLDS.lap;yield* wait(1.1);kit.visible=false;millTop.position.set(0,0,0);a.nh.L=a.nh.R=HOLDS.table;yield* wait(.5);rolling=false;};
+
+  /* THE LOOP. Cards, then a break: he rolls one or he has one left, and out they go; one time in
+     four he goes alone, and Léa is left waiting for somebody to play */
+  const calm=()=>!wantCharles&&(left()<0||left()>540),free=()=>calm()&&!/^(cards|simon)$/.test(santaIn?santaSpot:"");
   const charlesLife=function*(){
     let first=true;
     while(true){
-      /* at the table */
       charles.nh.L=H.fan;charles.nh.R=HOLDS.table;playing=true;yield* wait(1.5);
-      const tricks=wantCharles?99:first?3:4+Math.floor(Math.random()*4);first=false;
-      for(let i=0;i<tricks;i++){
-        if(fans.charles.n<1||fans.lea.n<1){yield* until(()=>fans.lea.n===5,20);}
-        turn="lea";yield* until(()=>turn==="charles",16);
+      const tricks=first?firstTricks:4+Math.floor(Math.random()*3);first=false;
+      for(let i=0;i<tricks||!free();i++){
+        turn="lea";yield* until(()=>turn==="charles",24);
         /* he takes his time */
         charles.gazeLock=at(charles.pos.x-.36,.98,charles.pos.z+.05);yield* wait(rnd(2.5,6));
         yield* play(charles);charles.gazeLock=headOf(lea);yield* wait(1);
         const w=Math.random()<.66?lea:charles;react(w,"enthusiastic",2.4);if(w===lea)react(charles,"thinking",2);
         yield* collect(w);yield* wait(rnd(1.5,4));
-        if(wantCharles===false&&i>=tricks-1)break;
       }
       /* and there he goes again, in the middle of the hand */
-      turn="";charles.gazeLock=at(7.7,1.4,-.2);yield* wait(1.6);charles.gazeLock=headOf(lea);yield* wait(.8);
-      playing=false;yield* getUp(charles);smoking=true;yield* go(charles,OUT);
-      yield* face(charles,9.6,1.3);charles.nh.R=H.smoke;charles.nh.L=HOLDS.pocket;
-      let s=rnd(60,100);
-      while(s>0&&!wantCharles){
-        charles.gazeLock=pick([at(12,1.4,3),at(14,2.4,-3),at(11,5,1),headOf(lea),at(10,1.2,-2)]);
-        const w=rnd(4,8);yield* wait(w);
-        charles.gazeLock=null;for(charles.drag=0;charles.drag<1;)charles.drag=Math.min(1,charles.drag+(yield)/.8);
-        yield* wait(1.3);while(charles.drag>0)charles.drag=Math.max(0,charles.drag-(yield)/.9);
-        const m=charles.rig.J.head.localToWorld(V3(0,-.11,.16)),d=V3(Math.sin(charles.yaw),.12,Math.cos(charles.yaw));
-        for(let i=0;i<7;i++){puff(m.clone(),d.clone().multiplyScalar(rnd(.35,.65)).add(V3(rnd(-.05,.05),rnd(0,.1),rnd(-.05,.05))),.045,rnd(1.8,2.8),.34);yield* wait(.09);}
-        s-=w+3.5;
+      const n=breaks++,alone=n%4===2;
+      if(n%3!==2){charles.gazeLock=headOf(lea);yield* wait(.8);yield* rollOne();}
+      turn="";charles.gazeLock=at(7.7,1.4,-.2);yield* wait(1);if(alone){charles.gazeLock=headOf(lea);yield* wait(.8);}
+      if(!calm()){clearTable();continue;}if(alone&&fans.lea.n<1)count(lea,5);
+      playing=false;if(!alone){together=true;clearTable();DIR.cue("leave");}
+      yield* getUp(charles);smoking=true;
+      if(alone){
+        yield* go(charles,OUT);yield* face(charles,9.6,1.3);joint.a=charles;joint.from=null;charles.nh.R=H.smoke;charles.nh.L=HOLDS.pocket;charles.there=lit=true;
+        let s=rnd(45,70);
+        while(s>0&&!wantCharles){charles.gazeLock=pick([at(12,1.4,3),at(14,2.4,-3),at(11,5,1),headOf(lea),at(10,1.2,-2)]);const w=rnd(4,8);yield* wait(w);yield* draw(charles);s-=w+3.5;}
+        lit=charles.there=false;charles.nh.L=charles.nh.R=null;charles.gazeLock=null;yield* wait(.8);yield* go(charles,BACK);
+      }else{
+        yield* go(charles,WAY.charles);yield* face(charles,CIRCLE[0],CIRCLE[1]);charles.there=true;DIR.cue("trio");
+        yield* outing();together=false;charles.there=false;DIR.cue("back");yield* wait(1.6);yield* go(charles,HOMEWARD.charles);
       }
-      charles.nh.L=charles.nh.R=null;charles.gazeLock=null;yield* wait(.8);yield* go(charles,BACK);yield* sitDown(charles);smoking=false;
+      yield* sitDown(charles);smoking=false;yield* until(()=>lea.sat,25);
     }};
   let turn="";
+  const simonLife=function*(){
+    while(true){
+      while(!together)yield;
+      yield* wait(3.5);yield* until(()=>!seen(0,1.1,-1.08),9);if(!together||!simonRig||!simonRig.real)continue;
+      simUp();yield* go(sim,WAY.simonOut);yield* face(sim,CIRCLE[0],CIRCLE[1]);if(together){atEase(sim);sim.there=true;}      /* arms folded: hanging, they pull his coat back over its own lapels */
+      while(together)yield;sim.there=false;sim.nh.L=sim.nh.R=null;yield* wait(2.6);yield* go(sim,HOMEWARD.simonOut);yield* until(()=>!seen(0,1.1,-1.08),8);simHome();
+    }};
   /* she plays when it is her turn; otherwise she waits, in one of eight ways */
   const leaLife=function*(){
-    lea.nh.L=H.fan;lea.nh.R=HOLDS.table;
+    lea.nh.L=H.fan;lea.nh.R=HOLDS.table;lea.sat=true;
     while(true){
+      if(together){
+        lea.sat=false;lea.nh.L=lea.nh.R=null;deck.visible=true;yield* wait(1.1);yield* getUp(lea);yield* go(lea,WAY.lea);yield* face(lea,CIRCLE[0],CIRCLE[1]);if(together){atEase(lea);lea.there=true;}
+        while(together)yield;lea.there=false;lea.nh.L=lea.nh.R=null;yield* wait(.4);yield* go(lea,HOMEWARD.lea);yield* sitDown(lea);lea.sat=true;lea.nh.L=HOLDS.tableIn;lea.nh.R=HOLDS.table;yield* wait(.6);continue;}
       if(turn==="lea"){
-        if(fans.lea.n<1){lea.gazeLock=at(TABLE[0],.85,TABLE[1]);newDeal();fans.lea.n=0;fans.charles.n=0;lea.nh.L=H.packL;lea.nh.R=H.packR;deck.visible=false;yield* wait(5);lea.nh.L=H.fan;lea.nh.R=HOLDS.table;newDeal();yield* wait(1.4);}
+        if(fans.lea.n<1){lea.gazeLock=at(TABLE[0],.85,TABLE[1]);clearTable();lea.nh.L=H.packL;lea.nh.R=H.packR;deck.visible=false;yield* wait(5);lea.nh.L=H.fan;lea.nh.R=HOLDS.table;newDeal();yield* wait(1.4);}
         yield* play(lea);lea.gazeLock=headOf(charles);turn="charles";yield* wait(1);continue;}
       if(playing){
         /* he is thinking. She is not known for her patience */
         if(turn==="charles"&&Math.random()<.35){lea.nh.R=H.drum;lea.gazeLock=headOf(charles);yield* until(()=>turn!=="charles",rnd(2,4));lea.nh.R=HOLDS.table;}
         yield* wait(.4);continue;}
+      if(rolling){                                 /* she watches the craftsman, and keeps an eye on the door */
+        lea.nh.L=HOLDS.tableIn;lea.nh.R=pick([HOLDS.chin,HOLDS.table]);lea.gazeLock=pick([{obj:mill},{obj:mill},headOf(charles),at(6.9,1.3,.7)]);if(Math.random()<.3)react(lea,"enthusiastic",2.5);yield* until(()=>!rolling||together,rnd(3,5));if(!rolling&&!together&&!playing)lea.nh.L=H.fan;continue;}
       const w=pick(["chin","watch","shuffle","drum","call","fan","ask","chin"]);
       if(w==="chin"){lea.nh.L=HOLDS.tableIn;lea.nh.R=HOLDS.chin;lea.gazeLock=smoking?headOf(charles):at(6.9,1.2,.7);yield* idle(rnd(9,16));}
       else if(w==="watch"){lea.nh.L=H.look;lea.nh.R=HOLDS.table;lea.gazeLock={obj:lea.rig.J.wristL};yield* idle(3);react(lea,"thinking",2.5);lea.nh.L=HOLDS.tableIn;lea.gazeLock=at(6.9,1.3,.7);yield* idle(5);}
@@ -620,7 +776,12 @@ const NYE=(function(){
       else{lea.nh.L=H.fan;lea.nh.R=HOLDS.table;lea.gazeLock=at(lea.pos.x+.38,.98,lea.pos.z-.05);yield* idle(rnd(6,10));}
       lea.nh.L=H.fan;lea.nh.R=HOLDS.table;yield* wait(.6);
     }};
-  const idle=function*(s){while(s>0&&!playing)s-=yield;};
+  const idle=function*(s){while(s>0&&!playing&&!together&&!rolling)s-=yield;};
+  /* a laugh that takes the whole body: bent over it (fou > 0), or the head thrown back (fou < 0) */
+  const laugh0=laughLayer;laughLayer=function(a,buf,ac){
+    laugh0(a,buf,ac);if(a.fouTo===undefined&&!a.fou)return;a.fou=damp(a.fou||0,a.fouTo||0,.05,1/60);const f=a.fou;if(Math.abs(f)<.01)return;
+    const b=Math.max(0,f),h=Math.max(0,-f),j=Math.sin(ac*15+a.seed)*Math.abs(f);
+    addPose(buf,{spine:{x:.15*b-.07*h+.012*j},chest:{x:.20*b-.10*h+.022*j,y:.05*Math.sin(ac*2.1+a.seed)*b},neck:{x:.06*b-.14*h},head:{x:.10*b-.20*h+.02*j,z:.06*Math.sin(ac*1.7+a.seed)},shoulderL:{z:-.05*b},shoulderR:{z:.05*b}},1);};
 
   /* SANTA'S VISIT (Simon, 2026-12-30). He comes in the sleigh, parks it, has a beer in the café and
      flies off again: three minutes to the second, from the first glimpse of him in the sky to the last.
@@ -655,7 +816,7 @@ const NYE=(function(){
     yield* go(santa,[[3.6,.35],[2.75,-1.2],[2.55,-2.45]]);yield* face(santa,2.4,-4.2);santaAt="beer";santa.gazeLock=headOf(barista);barista.gazeLock=headOf(santa);yield* wait(2.4);
     santa.nh.R=H.beer;giveBeer(santa);react(santa,"enthusiastic",3);react(barista,"enthusiastic",2.5);yield* wait(1.6);santa.nh.R=H.toast;yield* wait(1.8);santa.nh.R=H.beer;yield* wait(.8);yield* sipBeer();};
   const evening=function*(){                       /* round the room, a beer in the hand, for as long as he stays */
-    let w="bar";while(true){yield* chill(w);if(done())return w;const n=w==="bar"?(santaN+(stay?Math.floor(Math.random()*2):0))%2?"cards":"simon":"bar";santa.nh.R=H.beer;santaAt="stroll";santaSpot=n;yield* go(santa,TO[w+">"+n]);w=n;}};
+    let w="bar";while(true){yield* chill(w);if(done())return w;const n=w==="bar"&&(together||rolling)?"bar":w==="bar"?(santaN+(stay?Math.floor(Math.random()*2):0))%2?"cards":"simon":"bar";if(n===w)continue;santa.nh.R=H.beer;santaAt="stroll";santaSpot=n;yield* go(santa,TO[w+">"+n]);w=n;}};
   const santaStay=function*(){                     /* the page was opened late, or the dance is over: he is simply there */
     stay=santaIn=true;ride.park();aboard(false);show(santa,true);santa.sack.visible=false;stand(santa,2.55,-2.45,Math.PI);giveBeer(santa);yield* evening();};
   const santaTrip=function*(){
@@ -669,7 +830,7 @@ const NYE=(function(){
     yield* go(santa,DOORSTEP);santaAt="door";yield* go(santa,INSIDE);
     if(gift){
       yield* go(santa,[[5.20,1.95],[5.12,2.55]]);yield* face(santa,TREE[0],TREE[1]);santaAt="tree";santa.gazeLock=at(TREE[0]-.5,.2,TREE[1]);santa.dipTo=-.13;yield* wait(1.8);
-      gift.visible=true;santa.sack.visible=false;santa.nh.L=null;react(santa,"enthusiastic",3);yield* wait(1.4);santa.dipTo=0;yield* face(santa,lea.pos.x,lea.pos.z);santa.gazeLock=headOf(lea);santa.waveT=2.2;lea.waveT=playing?0:2.2;react(lea,"laugh",3);yield* wait(2.4);yield* go(santa,[[5.20,1.75]]);
+      gift.visible=true;santa.sack.visible=false;santa.nh.L=null;react(santa,"enthusiastic",3);yield* wait(1.4);santa.dipTo=0;yield* face(santa,lea.pos.x,lea.pos.z);santa.gazeLock=headOf(lea);santa.waveT=2.2;lea.waveT=playing||together||rolling?0:2.2;react(lea,"laugh",3);yield* wait(2.4);yield* go(santa,[[5.20,1.75]]);
     }else santaAt="in";
     yield* order();const w=yield* evening();
     /* and off again */
@@ -851,7 +1012,7 @@ const NYE=(function(){
       if(b){_ro.subVectors(b,a);const l=_ro.length();_rq.setFromUnitVectors(_up,_ro.divideScalar(l||1));_rm.compose(_rt.addVectors(a,b).multiplyScalar(.5),_rq,_rs.set(1,l,1));_rs.set(1,1,1);}else _rm.makeScale(0,0,0);rein.setMatrixAt(i,_rm);}
     for(const o of[dBody,dUp,dLow,rein])o.instanceMatrix.needsUpdate=true;
     if(ride.on){santa.rig.root.quaternion.copy(sleigh.quaternion).multiply(_yq);santa.rig.root.position.copy(sleigh.localToWorld(_ro.set(-.10,.395+santa.rootY,0)));santa.rig.root.updateMatrixWorld(true);}
-    if(smoking&&ride.mode!=="parked"&&charles.nh.R===H.smoke)charles.gazeLock={obj:sleigh};
+    if(smoking&&ride.mode!=="parked")for(const a of[charles,lea,sim])if(a.there)a.gazeLock={obj:sleigh};
   }
   const _LZ=new THREE.Matrix4();
   function dustTick(dt){if(!dust.visible)return;let any=false;for(let i=0;i<DN;i++){const q=du[i];if(q.t>q.d)continue;q.t+=dt;any=true;const k=Math.max(0,1-q.t/q.d),w=k*k*((i*7+Math.floor(q.t*14))%4?1.9:.4);duP[i*3]+=q.v.x*dt;duP[i*3+1]+=q.v.y*dt;duP[i*3+2]+=q.v.z*dt;duC[i*3]=1.0*w;duC[i*3+1]=.66*w;duC[i*3+2]=.24*w;}duG.attributes.position.needsUpdate=duG.attributes.color.needsUpdate=true;if(!any)dust.visible=false;}
@@ -912,7 +1073,7 @@ const NYE=(function(){
      A television nobody watches all the time: calm fixed frames that drift a hand's
      width, a dip to black between two of them, twelve to twenty seconds each. */
   const A=(p,l,f,o)=>Object.assign({p,l,f,d:[14,20],w:1},o||{});
-  const both=()=>playing,alone=()=>!playing,smokes=()=>smoking&&charles.nh.R===H.smoke;
+  const both=()=>playing,alone=()=>!playing&&!rolling&&!together&&lea.sat,smokes=()=>smoking&&!together&&charles.nh.R===H.smoke,three=()=>together&&charles.there,rolls=()=>rolling;
   const SH={
     room:A([[5.0,1.72,2.6],[4.6,1.68,2.3]],[-.6,1.14,-2.2],50,{w:2}),
     west:A([[3.2,1.6,.55],[2.9,1.58,.45]],[-6,1.62,-.7],46,{w:1.4}),
@@ -925,10 +1086,15 @@ const NYE=(function(){
     front:A([[13.4,1.75,-1.6],[13.0,1.75,-1.2]],[5,1.75,.7],48,{w:1.3,when:()=>ride.mode==="gone"}),
     lot:A([[20.6,2.5,-5.0],[20.0,2.4,-4.7]],[9.6,1.15,.15],48,{w:1.5,when:()=>ride.mode==="parked"}),
     bar:A([[2.6,1.66,-1.1],[2.3,1.64,-1.2]],[-.4,1.28,-4.0],48,{w:1.6}),
-    simon:A([[.5,1.32,2.3],[.36,1.32,2.2]],[-.25,1.12,-.95],38,{w:1.2}),
+    simon:A([[.5,1.32,2.3],[.36,1.32,2.2]],[-.25,1.12,-.95],38,{w:1.2,when:()=>!simOut}),
     tree:A([[4.35,1.35,.45],[4.45,1.32,.6]],[6.3,1.08,2.9],42,{w:1.2}),
     slate:A([[1.0,1.75,-.9],[1.15,1.78,-1.1]],[1.55,2.35,-4.7],40,{w:.6,d:[9,12]}),
     screen:A([[4.7,1.5,-2.4],[4.8,1.5,-2.5]],[5.95,1.6,-4.7],38,{w:.7,d:[8,11]}),
+    over:A([[3.0,2.02,.98],[3.1,1.96,1.06]],[3.07,.84,1.84],36,{when:both}),
+    roll:A([[2.72,1.40,.62],[2.84,1.36,.70]],[3.58,.98,1.72],36,{when:rolls}),rollHands:A([[2.98,1.20,1.30],[3.04,1.17,1.34]],[3.47,.90,1.76],24,{when:rolls}),rollFace:A([[2.62,1.30,1.30],[2.72,1.28,1.34]],[3.76,1.20,1.71],33,{when:rolls}),
+    exit:A([[10.4,1.62,2.3],[10.1,1.6,2.0]],[7.5,1.2,.25],40,{when:()=>together}),
+    trio:A([[9.75,1.62,2.05],[9.5,1.6,1.8]],[8.32,1.20,-.36],42,{when:three}),trioTwo:A([[9.28,1.53,1.12],[9.2,1.52,1.0]],[8.05,1.33,-.30],33,{when:three}),trioBack:A([[10.35,1.58,-2.0],[10.1,1.56,-1.85]],[8.3,1.22,-.25],40,{when:three}),
+    trioSimon:A([[7.62,1.62,-.18],[7.68,1.61,-.19]],[8.96,1.60,-.36],46,{when:()=>three()&&sim.there}),trioIn:A([[5.5,1.52,-.9],[5.7,1.5,-.75]],[8.4,1.28,-.36],36,{when:three}),trioHands:A([[9.15,1.30,.95],[9.05,1.28,.88]],[8.3,1.16,-.32],25,{when:three}),
     /* only when asked for by name */
     sStreet:A([[9.75,1.62,1.75],[9.6,1.6,1.6]],[8.3,1.25,-2.6],46,{w:0}),sDoor:A([[2.6,1.6,.2],[2.9,1.55,.25]],[6.6,1.15,.75],40,{w:0}),sTree:A([[4.35,1.5,.40],[4.45,1.45,.55]],[5.45,1.08,2.6],46,{w:0}),sBar:A([[4.05,1.52,-3.25],[3.95,1.5,-3.15]],[2.35,1.33,-2.35],46,{w:0}),
     sCards:A([[4.25,1.62,-.25],[4.0,1.6,-.1]],[3.1,1.16,2.3],42,{w:2.6,when:()=>santaAt==="cards"}),sBeer:A([[4.05,1.55,-3.0],[3.9,1.52,-3.1]],[2.4,1.36,-2.4],38,{w:2.6,when:()=>santaAt==="bar"}),sSimon:A([[-1.75,1.55,.85],[-1.6,1.52,1.0]],[1.0,1.24,-.35],42,{w:2.6,when:()=>santaAt==="simon"}),
@@ -938,22 +1104,49 @@ const NYE=(function(){
     count:A([[2.3,2.1,3.2],[2.05,2.0,3.0]],[-.02,1.42,-.3],50,{w:0,d:[30,30]}),duo:A([[1.05,1.52,.75],[1.15,1.52,.62]],[2.62,1.47,.10],40,{w:0,d:[8,8]}),
     dance1:A([[4.3,1.85,2.0],[3.7,1.75,1.7]],[-.2,1.45,-.4],50,{w:0}),dance2:A([[-2.3,1.7,1.7],[-1.8,1.6,1.9]],[1.4,1.35,-.6],52,{w:0}),dance3:A([[2.9,1.5,-2.5],[2.6,1.45,-2.6]],[.2,1.5,.2],54,{w:0}),dance4:A([[.9,1.25,2.3],[.2,1.2,2.4]],[0,1.75,0],50,{w:0})
   };
-  const DIR={cur:null,name:"",t:0,d:0,last:[],cut:null,forced:"",
-    to(n,hard){const go=()=>{this.cur=SH[n];this.name=n;this.t=0;this.d=rnd(SH[n].d[0],SH[n].d[1]);this.last.unshift(n);this.last.length=Math.min(4,this.last.length);onCut();renderer.shadowMap.needsUpdate=true;};
+  /* A LOOP OF EVENTS (Simon, 2026-12-30: "la caméra se concentre sur des évènements random… c'est
+     une loop d'évènements"). The camera follows people, not places: it draws something that is
+     happening now, and tells it in two or three shots. Each is [the shots it may be, seconds].
+     One event in four is a breath: a single view of the room or the street. */
+  const EV={
+    cards:{w:6,when:both,s:[["cards over",8],["lea charles",6.5],["charles lea over",6.5]]},
+    wait:{w:3,when:alone,s:[["lea",7],["empty",8]]},
+    alone:{w:3,when:smokes,s:[["smoke",9],["trioIn empty",7]]},
+    roll:{w:9,when:rolls,s:[["roll",6],["rollHands",8],["rollFace roll",6.5],["rollHands",8]]},
+    leave:{w:0,when:()=>together,s:[["sDoor",6],["exit",10]]},
+    back:{w:0,when:()=>smoking&&!lea.sat,s:[["sDoor",9]]},
+    trio:{w:9,when:three,s:[["trio trioBack",8],["trioTwo trioSimon",7],["trioHands trioSimon trioTwo",7],["trio trioIn trioBack",7]]},
+    simon:{w:1.3,when:()=>!simOut,s:[["simon",8]]},
+    santa:{w:3,when:()=>/^(cards|bar|simon)$/.test(santaAt),s:[["sCards sBeer sSimon",9]]},
+    air:{w:0,s:[["room west door front lot bar tree slate screen",8.5]]}
+  };
+  const can=n=>!SH[n].when||SH[n].when();
+  const DIR={cur:null,name:"",ev:"",t:0,d:0,last:[],cut:null,forced:"",q:[],n:0,cued:"",
+    to(n,hard,d){const go=()=>{this.cur=SH[n];this.name=n;this.t=0;this.d=d||rnd(SH[n].d[0],SH[n].d[1]);this.last.unshift(n);this.last.length=Math.min(5,this.last.length);onCut();renderer.shadowMap.needsUpdate=true;};
       if(hard||!this.cur){clearTimeout(this.cut);this.cut=null;dipEl.classList.remove("on");go();return;}
       if(this.cut)return;dipEl.classList.add("on");this.cut=setTimeout(()=>{this.cut=null;go();dipEl.classList.remove("on");},320);},
+    /* the next shot of the event, if it still holds: a view just seen comes back only for want of another */
+    step(){while(this.q.length){const q=this.q.shift(),L=q[0].split(" ").filter(can),F=L.filter(n=>!this.last.slice(0,this.ev==="air"?5:2).includes(n));if(L.length){this.to(pick(F.length?F:L),false,q[1]*rnd(.85,1.2));return true;}}return false;},
+    begin(e){this.ev=e;this.n++;this.q=EV[e].s.map(q=>q.slice());return this.step();},
     next(){
-      const L=Object.keys(SH).filter(n=>SH[n].w>0&&!this.last.slice(0,3).includes(n)&&(!SH[n].when||SH[n].when()));let r=Math.random()*L.reduce((s,n)=>s+SH[n].w,0);
       if(phase()==="veille"){this.to(left()<14?"count":this.name==="dance1"?"duo":"dance2");return;}
       if(phase()==="fete"){this.to(pick(["dance1","dance2","dance3","dance4","sky","sky",ride.mode==="parked"?"lot":"front","dance1","dance2"].filter(n=>n!==this.name)));return;}
-      for(const n of L)if((r-=SH[n].w)<=0){this.to(n);return;}this.to(L[0]);},
+      if(this.cut||this.step())return;
+      if(this.ev!=="air"&&this.n%4===3&&this.begin("air"))return;
+      const all=Object.keys(EV).filter(e=>EV[e].w>0&&(!EV[e].when||EV[e].when())),L=all.length>1?all.filter(e=>e!==this.ev||EV[e].w>5):all;let r=Math.random()*L.reduce((s,e)=>s+EV[e].w,0);
+      for(const e of L)if((r-=EV[e].w)<=0&&this.begin(e))return;
+      if(!this.begin("air"))this.to("room");},
+    /* something begins: the camera goes there as soon as the present shot has had its three seconds */
+    cue(e,soft){if(phase()==="soir"||phase()==="apres")if(!soft||this.ev!==e)this.cued=e;},
     want(){                                        /* what is worth seeing now */
       if(santaIn&&phase()==="soir")return {sky:"sSky",land:"sLand",walk:"sWalk",door:"sDoor",in:"sDoor",tree:"sTree",beer:"sBar",leave:"sDoor",board:"sWalk",take:"sTake"}[santaAt]||"";return "";},
     tick(dt){
       this.t+=dt;const w=this.want();if(phase()==="veille"&&left()<12.5&&this.name!=="count"){this.to("count");return;}
-      if(w&&this.name!==w&&this.t>3.2&&this.forced!==w){this.forced=w;this.to(w);}
-      else if(!w&&this.forced){this.forced="";this.next();}
-      else if(!w&&this.t>this.d)this.next();
+      if(w&&this.name!==w&&this.t>3.2&&this.forced!==w){this.forced=w;this.q=[];this.to(w);}
+      else if(w)return;
+      else if(this.cued&&this.t>3.2&&!this.cut){const e=this.cued;this.cued="";this.forced="";if(!EV[e].when||EV[e].when())this.begin(e);}
+      else if(this.forced){this.forced="";this.next();}
+      else if(this.t>this.d)this.next();
       else if(this.cur&&this.cur.when&&!this.cur.when()&&this.t>4)this.next();
     }};
   function onCut(){moreHats();bar.visible=left()<3600&&left()>-3*3600;}
@@ -975,7 +1168,7 @@ const NYE=(function(){
   function clearHands(){for(const a of agents){take(a);}}
   /* under a cut, everybody is on their feet round Simon's table, a glass in the hand */
   function gather(){
-    gathered=true;playing=false;turn="";run={};santaRun=null;santaIn=stay=true;santaAt="";santa.dipTo=santa.dip=0;ride.park();aboard(false);santa.sack.visible=false;
+    gathered=true;playing=rolling=together=smoking=false;simHome();clearTable();turn="";run={};santaRun=null;santaIn=stay=true;santaAt="";santa.dipTo=santa.dip=0;ride.park();aboard(false);santa.sack.visible=false;
     G_STAND.members=[];G_STAND.speaker=null;
     FIVE.forEach((a,i)=>{const p=PARTY.SPOTS[i];a.scripted=true;a.group=null;a.shots.length=0;a.typing=false;a.sip=null;a.sipWant=false;if(a.cup&&a.cupRest){a.cup.position.copy(a.cupRest);a.cup.rotation.set(0,0,0);}
       a.rootY=0;stand(a,p[0],p[1],Math.atan2(-p[0],.12-p[1]));a.nh={L:null,R:H.flute};give(a);});
@@ -1006,8 +1199,8 @@ const NYE=(function(){
   }
   const keySpotHome=()=>{LAMPS.forEach((l,i)=>{l.position.fromArray(PLACE[i].p);l.distance=PLACE[i].r;});};
   function start(){
-    show(lea,true);show(charles,true);sit(lea);sit(charles);lea.snap=charles.snap=2;charles.drag=0;smoking=false;turn="";
-    run={charles:charlesLife(),lea:leaLife()};for(const k in run)run[k].next();
+    show(lea,true);show(charles,true);sit(lea);sit(charles);lea.snap=charles.snap=2;charles.drag=0;smoking=rolling=together=false;simHome();for(const a of[charles,lea,sim]){a.there=a.had=false;a.group=null;a.fouTo=a.fou=0;}for(const a of[charles,lea]){const f=castFace(a);if(f)f.jawK=.42;}turn="";
+    run={charles:charlesLife(),lea:leaLife(),simon:simonLife()};for(const k in run)run[k].next();
   }
   function tune(){
     music=!music;if(!music){if(JB.els)JB.els.forEach(e=>{try{e.pause();}catch(_){}});JB.playing=false;return;}
@@ -1017,8 +1210,8 @@ const NYE=(function(){
   /* what Simon looks at, now and then: the one place `guest` still has tonight */
   let lookT=0;
   function tickSimon(dt){
-    if((lookT-=dt)>0||PARTY.on)return;lookT=rnd(3.5,8);
-    const o=pick([lea,lea,charles,standC,worker,santaIn?santa:barista,null]);
+    if((lookT-=dt)>0||PARTY.on||simOut)return;lookT=rnd(3.5,8);
+    const o=pick([lea,lea,charles,standC,worker,santaIn?santa:barista,null].filter(a=>!a||!a.there));
     if(santaIn&&Math.random()<.6)guest.pos.copy(santa.pos);else if(o&&o.pos.z>-1.4)guest.pos.set(o.pos.x,0,o.pos.z);else guest.pos.set(rnd(-1,2),0,rnd(1,3));
     if(gathered&&!ended){const q=pick([lea,charles,santa]);guest.pos.copy(q.pos);}
     guest.rig.root.position.copy(guest.pos);guest.rig.root.updateMatrixWorld(true);
@@ -1026,7 +1219,7 @@ const NYE=(function(){
   }
 
   /* ---------------- EVERY FRAME ---------------- */
-  let ready=false,bigWas=-1,cdT=0,kit=false;
+  let ready=false,bigWas=-1,cdT=0;
   function tick(dt,t){
     light(dt,t);twinkle(dt,t);snowTick(dt,t);fwTick(dt);confTick(dt,t);smokeTick(dt);
     if(sayT>0&&(sayT-=dt)<=0)sayEl.classList.remove("on");
@@ -1060,7 +1253,7 @@ const NYE=(function(){
     }
     if(ph==="apres"&&partied&&!ended)back();
     if(YEAR[3].userData.go){gone=YEAR[3].userData.go+=dt;YEAR[3].position.y=2.62+gone*gone*.22;YEAR[3].position.x=-2.98+gone*.12;YEAR[3].rotation.z=Math.sin(gone*2)*.2;if(gone>2.2)YEAR[3].visible=false;seven.scale.setScalar(.62*easeInOut(clamp2(.01,1,(gone-.6)/.9)));}
-    rideTick(dt,t);heldTick();
+    rideTick(dt,t);heldTick();kitTick();
     if(PARTY.film&&/^(call|shoes|wide|hero|faces)$/.test(PARTY.S.shot))own(dt,t);else{DIR.tick(dt);film(dt,t);}
     clockUI(l,ph,dt);
   }
@@ -1074,7 +1267,7 @@ const NYE=(function(){
       if(s<=10&&s>0&&s!==bigWas){bigWas=s;bigEl.className="big";void bigEl.offsetWidth;bigEl.textContent=s;bigEl.classList.add("hit");}
     }
   }
-  return {now,left,phase,charles,lea,santa,DIR,SH,HELD,H,K,PLACE,LAMPS,hats,gifts,shell,burst,say,get run(){return run;},get smoking(){return smoking;},get playing(){return playing;},get turn(){return turn;},get santaAt(){return santaAt;},
+  return {now,left,phase,charles,lea,santa,DIR,SH,HELD,H,K,PLACE,LAMPS,hats,gifts,shell,burst,say,get run(){return run;},get smoking(){return smoking;},get playing(){return playing;},get turn(){return turn;},get santaAt(){return santaAt;},get rolling(){return rolling;},get together(){return together;},get simOut(){return simOut;},get lit(){return lit;},sim,joint,kit,trioG,set breaks(v){breaks=v;},set first(v){firstTricks=v;},
     set santaDue(v){santaDue=v;},ride,get tripT(){return tripT;},get tripLast(){return tripLast;},get santaSpot(){return santaSpot;},get stay(){return stay;},set santaN(v){santaN=v;},get santaDue(){return santaDue;},get ready(){return ready;},giveAll};
 })();
-window.__nye=NYE;
+NYE.simonRig=simonRig;window.__nye=NYE;
