@@ -97,7 +97,7 @@ def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0
     """R roots. flow(P, N) the way it is combed. h(P, s) how far off the skin it rides,
     s metres from the root. length each lock's own, or end(P) True where it is cut.
     lift: radians off the scalp at the root. weight: how much it falls. cling: how
-    much it is held down. face: kept off the face. ears: how far it stands off them.
+    much it is held down. face: kept off the face (or a table of how far, height and azimuth). ears: how far it stands off them.
     fall: a push of its own, once it hangs."""
     n = len(R); L, N, _ = near(R); P = L + N * .0008; J = rng.normal(0, 1, n) * jitter; f = turn(unit(tang(flow(P, N), N)), N, J); lf = np.broadcast_to(lift, n)[:, None]
     d = unit(f * np.cos(lf) + N * np.sin(lf)); path = [P.copy()]; nor = [N.copy()]; s = np.zeros(n); alive = np.ones(n, bool); cnt = np.ones(n, int); dl = np.full(n, ds) if length is None else length / (steps - 1)
@@ -105,7 +105,7 @@ def grow(R, flow, h, length=None, end=None, ds=.010, steps=26, lift=0., weight=0
         L, N, D = near(P); f = turn(unit(tang(flow(P, N), N)), N, J * np.exp(-s / .05)); g = np.array([[0, -1., 0]])
         w = np.broadcast_to(weight(P, s) if callable(weight) else weight, n)[:, None]; want = unit(f * np.maximum(0, 1 - w) + g * w)
         if face:                                                                    # beside the face, not over it
-            az, el = polar(P); sd = np.where(az < 0, -1., 1.); lim = np.interp(P[:, 1], [1.50, 1.56, 1.62, 1.68, 1.72, 1.735], [70, 66, 63, 58, 40, 0]); q = sm(6, -4, np.abs(az) - lim) * (P[:, 2] > 0)
+            az, el = polar(P); sd = np.where(az < 0, -1., 1.); lim = np.interp(P[:, 1], *(face if isinstance(face, tuple) else ([1.50, 1.56, 1.62, 1.68, 1.72, 1.735], [70, 66, 63, 58, 40, 0]))); q = sm(6, -4, np.abs(az) - lim) * (P[:, 2] > 0)
             want = unit(want + np.c_[sd * 1.6 * q, 0 * q, -.5 * q])
         if fall is not None: want = unit(want + fall(P))                             # over a shoulder or behind it
         d = unit(d * stiff + want * (1 - stiff)); Q = P + d * dl[:, None]; L, N, D = near(Q); hh = h(Q, s + dl)
@@ -284,6 +284,29 @@ def charles():
     R = roots(.0165, lambda P: ok(4)(P)); t = top(R); out += coil("loose", grow(R, fl, H(.020, .06), length=(.018 + .042 * t) * rng.uniform(.8, 1.3, len(R)), steps=13, lift=.3 + .8 * t, jitter=.8, stiff=.7, weight=.12), .0080, .034, .0024, 13, 1., tip=.3, sparse=True)
     far = [SK(o["q"])[2].max() for o in out]; print("[hair] charles stands off, mm: 50/90/99/max", (np.percentile(far, [50, 90, 99, 100]) * 1e3).round(1))
     return [o for o, f in zip(out, far) if f < (.050 if o["sparse"] else .041)] + fuzz(L=(.010, .020))      # one that stands straight up at the crown is not a curl
+# ---- weiyi: the man at the laptop's own (2026-12-30). Parted near the middle, lifted at the root and let fall
+# to each side as a curtain: to the brow at the temple, over the top of the ear, short on the nape
+def weiyi():
+    px = .007; base = from_part(px, .12); out = []; W = lambda P, s: .10 + .62 * sm(.030, .085, s)
+    def fl(P, N):
+        k = (sm(.030, .070, P[:, 2]) * sm(1.690, 1.725, P[:, 1]))[:, None]; return tang(base(P, N) + k * np.array([[0, -.10, .42]]), N)      # in front it goes forward and out, over the corner of the forehead
+    up = lambda P: sm(1.700, 1.745, P[:, 1]) * sm(-.050, .025, P[:, 2]) * sm(.003, .022, np.abs(P[:, 0] - px))
+    H = lambda b, r: (lambda P, s: b * sm(0, .022, s) + .0055 * up(P) * sm(.006, .03, s) + r * sm(1.72, 1.67, P[:, 1]) + .0012)
+    def cut(d, j):
+        def f(P): az = np.abs(polar(P)[0]); return P[:, 1] < np.interp(az, [0, 40, 55, 70, 88, 105, 135, 180], [1.690, 1.672, 1.654, 1.646, 1.640, 1.632, 1.620, 1.612]) + d + j * np.sin(np.arange(len(P)) * 2.4)
+        return f
+    gr = dict(ds=.0070, steps=32, weight=W, stiff=.62, face=([1.60, 1.645, 1.665, 1.685, 1.705, 1.722, 1.738], [68, 58, 50, 40, 26, 10, 0]), ears=.0075, hug=1.56)
+    R = roots(.0095, lambda P: above(1)(P)); out += cards("under", grow(R, fl, H(.0030, .001), end=cut(.004, .004), cling=.55, jitter=.04, **gr), .0140, 7, .45, tip=.55, both=True)
+    R = roots(.0078, lambda P: above(1.5)(P)); out += cards("mid", grow(R, fl, H(.0062, .002), end=cut(0, .006), cling=.45, jitter=.07, lift=.30, **gr), .0088, 8, .75, tip=.35, both=True, wave=.0010)
+    R = roots(.0070, lambda P: above(6)(P) & (polar(P)[1] > 20)); out += cards("top", grow(R, fl, H(.0092, .003), end=cut(-.004, .009), cling=.40, jitter=.09, lift=.45, **gr), .0056, 9, 1., tip=.25, both=True, wave=.0020)
+    R = roots(.020, lambda P: (polar(P)[1] > 36) & above(8)(P)); out += cards("loose", grow(R, fl, H(.0120, .005), end=cut(-.002, .012), cling=.32, jitter=.16, lift=.6, **gr), .0030, 8, 1., tip=.25, both=True, wave=.003, sparse=True)
+    # one bank thrown over the line, as on Florence: one sees where it parts, not the skin
+    pz = lambda P: P[:, 0] - px * sm(-.06, 0, P[:, 2]); R = roots(.0044, lambda P: (pz(P) > -.004) & (pz(P) < .013) & (P[:, 1] > 1.715) & (P[:, 2] > -.075) & above(2)(P), 60000); fo = from_part(px + .028, .10)
+    out += cards("over", grow(R, fo, lambda P, s: .0020 + .0060 * sm(0, .022, s), length=rng.uniform(.035, .065, len(R)), steps=11, lift=.12, jitter=.12, stiff=.45, cling=.85), .0052, 7, .9, tip=.2, root=.6, both=True)
+    # the nape and in front of the ear, where nothing long reaches: cropped
+    low = lambda P: (inside(P) > .8 + 9 * sm(110, 150, np.abs(polar(P)[0]))) & noear(P) & (((np.abs(polar(P)[0]) > 96) & (P[:, 1] < 1.650)) | ((np.abs(polar(P)[0]) < 92) & (np.abs(polar(P)[0]) > 60) & (P[:, 1] < 1.660))); R = roots(.0046, low); fs = from_whorl(.25, .2)
+    out += cards("crop", grow(R, fs, lambda P, s: .0013 + s * .07, length=rng.uniform(.005, .009, len(R)), steps=5, lift=.06, jitter=.12, stiff=.75), .0038, 3, .75, tip=.3, mn=.004, shade=.85)
+    return comb(out + parting(px, fl, gap=.0034, half=.013) + edge(fl, lambda P, s: .0020 + .08 * s, amax=62, lift=.20)) + fuzz(flow=fs, amin=60, amax=135)
 # ---- pulled back: to an elastic, every lock running from the hairline to it
 def pulled(T, h0=.0030):
     d = lambda P: np.linalg.norm(P - T, axis=1); fl = toward(T); near_t = lambda P: sm(.075, .015, d(P)); H = lambda b: (lambda P, s: (b * sm(0, .02, s)) + .0055 * near_t(P) + .0010); wf = lambda q: .42 + .58 * sm(.012, .075, d(q)); out = []
@@ -374,7 +397,8 @@ def scalp():
 hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
-only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea) if only else {}); names = [s for s in STY if not only or s in only.split(",")]
+only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea) if only else {}); STY["weiyi"] = weiyi      # last: a place in this list is the seed of a head of hair
+names = [s for s in STY if not only or s in only.split(",")]
 for nm in names:
     rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()
     if not cs: hdr["styles"][nm] = dict(cards=0, rows=0, tris=0); log(nm, "no lock"); continue

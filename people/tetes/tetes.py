@@ -141,8 +141,16 @@ if os.environ.get("PLUS"): WHO.update(json.load(open(os.environ["PLUS"])))      
 def ball(P):
     E = P[eL]; r = (E[:, 0].max() - E[:, 0].min()) / 2; return [float((E[:, 0].max() + E[:, 0].min()) / 2), float((E[:, 1].max() + E[:, 1].min()) / 2), float(E[:, 2].max() - r), float(r)]
 EYES["N"] = ball(N); HD["N"] = Nn
+def lids_out(Q, e, most=.0011):
+    """no lid deeper in the eyeball than that (MakeHuman's asian face leaves the lower one 3.5 mm inside): it comes out to there and
+    the skin round it follows. Only for who asks for it in tetes.json ("lids"): the others are as they were, to the bit."""
+    for s in (1, -1):
+        c = np.array([s * e[0], e[1], e[2]]); r = np.linalg.norm(Q - c, axis=1); d = e[3] - r - most; m = (d > 0) & (Q[:, 2] > c[2]) & ~behind & ~inner & (np.abs(Q[:, 0] - c[0]) < .014)
+        if m.any(): D = np.zeros_like(Q); D[m] = (unit(Q - c) * d[:, None])[m]; Q = Q + spread(D, .9 * ~m * sm(.030, .018, r), 60)
+    return Q
 for w, d in WHO.items():
     P = fit(shape(d["m"], d["t"]), d["k"]); EYES[w] = ball(P); HD[w] = crooked(settle(P), w, d["a"])
+    if d.get("lids"): HD[w] = lids_out(HD[w], EYES[w])
 log("eyes", {k: [round(1000 * c, 1) for c in v] for k, v in EYES.items()})
 
 # ---------------- what moves: jaw, lips, brows, cheeks (index.html, FACE_VERT) ----------------

@@ -1326,6 +1326,14 @@ mesh not in the repo — see `people/README.md`).
   sampler of the face, which cloth never reads, so no program and no sampler more.
   Past its edge it must stay zero, or the smallest mip draws a line where front
   meets back. His shorts come with `tenues.bin`: no round before `REAL.racked`.
+- **The man at the laptop is Weiyi** (2026-12-30, from a photo that is NOT in the
+  repository: keep it so). The agent is still `worker`; his face and his hair go by
+  `weiyi` (`HEAD_OF`, `tetes.json`, `coiffures.py`), and the `worker` head stays for
+  the passers-by. His face starts from MakeHuman's asian target, which leaves the
+  lower lid 3.5 mm inside the eyeball: `"lids": 1` brings it out, for him only (on
+  everybody it moved the others' lids by a millimetre). `glasses` takes `"wire"`;
+  `chain` hangs on the tee. His jacket comes with the second wardrobe: a picture
+  taken before `REAL.racked` shows him without it.
 - **Ten kilos a hand hang plumb** (`courierLayer`, `WALKS.porter`): the arms take
   back whatever the trunk does, the wrists keep the bags upright (5° at worst over a
   round, 49 before). Never lean him back again: that is a load carried in front.
@@ -1583,7 +1591,9 @@ scene** (`test/reveillon.test.js`). Rehearse with `?reveillon=23:58:30`. It ping
 Santa's visit lasts 180 s from sky to sky (`VISIT`; `OUTIN` = what it takes to leave from each place), his sleigh
 parks in the one empty bay (`BAYX`), and at 23:50:00 he lands for good. It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
 `eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, `charles()` and `coil()` in `coiffures.py`,
-and this section.
+the "New Year's Eve" lines of `tools/perf/poids.mjs`, and this section.
+Their faces are stored in the order of the points of `tetes.bin`: whoever builds that file again runs
+`people/reveillon/charles.py` and `lea.py` after it.
 
 Charles is modelled on a photo Simon gave (never in the repo), like Florence and the ice man. His head and his
 curls are in `charles.bin`, asked for by `reveillon.js` alone; without it he falls back on a mixed face and short

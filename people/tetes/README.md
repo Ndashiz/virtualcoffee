@@ -32,4 +32,11 @@ Her hair is `florence()` in `../coiffures/coiffures.py`.
 in the repository either; he is out of the passers-by's mix (`HEAD_MIX`). Past
 `head-square` .5 with `head-scale-horiz-incr` .45 his lids go into the eyeball.
 
+`weiyi` is the man at the laptop's (`worker`) since 2026-12-30, modelled from a photo that is
+not in the repository. `worker`, the face he had before, is kept for the passers-by, who never
+wear Weiyi's. It is the one face that starts from MakeHuman's `asian-male-young` and not from
+the caucasian one: `targets/macrodetails/asian-male-young.target` (CC0, same commit
+`a8bc2d54`) must be in the sources, or `tetes.py` stops. His hair is `weiyi()` in
+`../coiffures/coiffures.py`.
+
 `node test/tetes.test.js` checks the file and what the page makes of it.

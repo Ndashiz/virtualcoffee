@@ -332,7 +332,8 @@ lets the window bar catch him at it — then leaves the way he was going.
 The welcome card teaches the real rules at last: the yellow circle is where
 the interview starts, and the café hides the rest — walk up to things and a
 bubble says what they can do. Inside, the laptop guy's screen runs LazyPO
-(sprint board, burndown and all), and both faces of the VIRTUAL COFFEE sign
+(sprint board, burndown and all; he is Weiyi since 30 December 2026, with his own
+face, hair, round glasses and black jacket), and both faces of the VIRTUAL COFFEE sign
 plus the trophy-cabinet banner finally read the right way round — the sign
 canvas was painted mirrored for both quads, the plaque PNG was stored
 rotated 180°.

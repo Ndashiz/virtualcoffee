@@ -9202,15 +9202,21 @@ const REAL_CUT={standC:{top:"tee",topC:0xb9b3a6,outer:"over",outerC:0x9a7a22},
   /* THE ICE MAN (Simon, 2026-12-29, from a photo and a video he gave): tee and
      shorts, winter or not, the cap back to front, a beard along the jaw and hardly a
      moustache. The firm's mark is right across his chest and his back. */
-  courier:{bottom:"shorts",beardCut:"jaw",pat:["print",1]}};
-const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"florence",worker:"short",
+  courier:{bottom:"shorts",beardCut:"jaw",pat:["print",1]},
+  /* THE MAN AT THE LAPTOP IS WEIYI (Simon, 2026-12-30, from a photo he gave): a
+     black jacket open on a white tee, a steel chain, round wire glasses, and
+     black hair parted near the middle. His head and his hair go by his name; the
+     ones the worker had stay in the files for the passers-by. His height
+     and his build are his own, measured on the mesh (REAL_TRAITS). */
+  worker:{top:"tee",topC:0xc4c3bf,outer:"over",outerC:0x0b0c0e}};
+const REAL_HAIR={standA:"short",standB:"bun",standC:"short",barista:"florence",worker:"weiyi",
   drinker:"bob",reader:"long",waiter:"fade",courier:"short",simon:"curly"};
 /* finger curl at rest, radians over the whole finger, one number or [L, R]
    (dressGeometry): a hand that lives round a cup is closed on it. REAL_FAN:
    how much of the base mesh's spread the four fingers give back. */
 const REAL_CURL={simon:[.55,1.6],drinker:[.75,1.7],worker:[1.0,.8]},REAL_FAN=.42;
 /* stubble, 0..1, on the faces that have it (1 = a trimmed beard) */
-const REAL_BEARD={standA:1,worker:.35,courier:.96,waiter:.2,simon:.08};
+const REAL_BEARD={standA:1,worker:.10,courier:.96,waiter:.2,simon:.08};
 /* Skin and hair, as the colours they should LOOK (the cast sheet, PLAN.md
    section C): the café hands raw hex to the GPU and shows it lighter, which
    was right for capsule cloth and wrong for skin — every face came out
@@ -9222,7 +9228,7 @@ const REAL_BEARD={standA:1,worker:.35,courier:.96,waiter:.2,simon:.08};
    linearised colours the same day: a black leather upper showed as pale
    grey, a brown one as beige clay. */
 const REAL_SKIN={simon:0xcba384,standA:0xb48260,standB:0x6e4630,standC:0xd8b499,
-  barista:0xcfa588,worker:0x9d6a48,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
+  barista:0xcfa588,worker:0xcfa486,drinker:0xd4b198,reader:0xb98a67,waiter:0x5b3a27,
   courier:0xd2a588};
 const REAL_SKIN_POOL=[0xdfc1a7,0xd3ac8a,0xc59572,0xb27d5c,0x9a6645,0x6f462e,0x4f3121];
 /* what grows on which skin (lot 1): hair and eyes used to be drawn on their
@@ -9235,14 +9241,14 @@ const REAL_SKIN_EYE=[[0x2f5d8a,0x3f6b45,0x6b5230,0x4a2f1c],[0x6b5230,0x3f6b45,0x
    seen side by side). They go to the GPU raw, unlike the skin and the shoes:
    a navy written 1f2a44 shows as a soft blue. Do not linearise them. */
 const REAL_HAIRC={simon:0x221a15,standA:0x6a645e,standB:0x16110e,standC:0x8a6a4e,
-  barista:0x84664a,worker:0x0e0b09,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
+  barista:0x84664a,worker:0x110e0d,drinker:0xb3aca3,reader:0x3a2618,waiter:0x100c0a,
   courier:0x553c2b};
 /* hair that is lighter where it is older: the colour it has got to at the
    chest, and brows that kept the one it grows in (dressGeometry, paintFace) */
 const REAL_HAIR_TIP={barista:0xc49c6c},REAL_BROWC={barista:0x6b4f3a,courier:0x8c694d};
 const REAL_HAIR_POOL=[0x120e0c,0x2a1d15,0x4a3524,0x6b4e36,0x8a6a4e,0x6a645e];
 /* faces differ in more than colour: nose width and lip fullness, mild */
-const REAL_FACE={standB:{nose:1.14,lips:1.12},waiter:{nose:1.12,lips:1.1},worker:{nose:1.06,lips:1.04},
+const REAL_FACE={standB:{nose:1.14,lips:1.12},waiter:{nose:1.12,lips:1.1},
   standA:{nose:1.04},barista:{nose:.96}};
 const lin=h=>new THREE.Color(h).convertSRGBToLinear().getHex();
 /* A FACE AT REST IS NOT A BLANK FACE (faces audit, lot 8, 2026-12-21). The
@@ -9267,7 +9273,7 @@ const REAL_MOOD={
   standA:{cornerL:.5,cornerR:.35,cheek:.4,browL:.45,browR:.1},              /* telling the story */
   standB:{cornerL:.3,cornerR:.6,cheek:.35,browL:.1,browR:.4},               /* not quite believing it */
   standC:{cornerL:.2,cornerR:.2,cheek:.15,browL:.3,browR:.3},               /* listening */
-  worker:{furrow:.55,press:.35,browL:-.2,browR:-.2},                        /* in a spreadsheet */
+  worker:{furrow:.45,press:.25,browL:-.1,browR:-.1},                        /* in a spreadsheet */
   reader:{cornerL:.15,cornerR:.15,press:.15,browL:.15,browR:.15},           /* in a book */
   drinker:{cornerL:.45,cornerR:.45,cheek:.5,lowerUp:.25,browL:.3,browR:.3}, /* content */
   courier:{cornerL:.80,cornerR:.74,cheek:.65,wide:.45,browL:.2,browR:.15}};  /* glad to be here */
@@ -9600,7 +9606,7 @@ function parseHeads(buf){
 }
 /* which head: a regular's own, or two mixed. hq is drawn with the outfit, so a
    passer-by who comes back in another coat comes back as somebody else */
-const HEAD_OF={barista:"florence"};            /* a regular whose head goes by her own name */
+const HEAD_OF={barista:"florence",worker:"weiyi"};            /* a regular whose head goes by her own name */
 const HEAD_MIX={w:["barista","reader","standB","drinker"],m:["standC","worker","waiter","standA"]};      /* the ice man is somebody: nobody in the street wears his face */
 function headFor(rig){
   const Q=REAL.heads;if(!Q)return null;
@@ -10291,7 +10297,7 @@ function outfitFor(rig){
    `broad` (0 to 1) is a big frame, not a fat one: the trunk, the neck and the limbs all
    thicker about their own axis, the arms carried out with the shoulders. The ice man's. */
 const REAL_TRAITS={standA:{heavy:.35,wide:.25,belly:.35,age:52},standB:{heavy:0,wide:-.1,age:34},standC:{heavy:-.25,up:1.04,limb:-.35,age:27},
-  barista:{heavy:-.3,wide:.1,age:29},worker:{heavy:.05,belly:.15,wide:-.15,age:38},drinker:{heavy:.5,limb:-.4,age:64},reader:{heavy:.1,limb:-.2,age:31},
+  barista:{heavy:-.3,wide:.1,age:29},worker:{heavy:.50,up:.96,wide:.05,limb:.2,age:31},drinker:{heavy:.5,limb:-.4,age:64},reader:{heavy:.1,limb:-.2,age:31},
   waiter:{heavy:-.45,wide:.2,age:24},courier:{heavy:.30,wide:.70,limb:.45,broad:1,up:1.03,age:29},simon:{heavy:.05}};
 /* four ages in the street, not one: a third under thirty, one in seven over sixty */
 const AGES=[[19,29,.34],[30,44,.32],[45,59,.20],[60,76,.14]];
@@ -10656,7 +10662,7 @@ function dressGeometry(rig,lod){
   if(out.outer&&M[out.outer].worn)for(const g of[out.top,out.bottom])if(g&&M[g].worn)LY[g]=layerUnder(M[g],M[out.outer],out.outer,g===out.bottom);
   for(const g of worn)parts.push({m:M[g],F:M[g].worn?LY[g]?(loose&&g===out.bottom?LY[g].F.filter((v,i,A)=>{const f=i-i%3,P=M[g].pos;return Math.min(P[A[f]*3+1],P[A[f+1]*3+1],P[A[f+2]*3+1])<.952;}):LY[g].F):((g===out.bottom||g===out.top)&&(loose||out.apronC)?underTop(M[g],loose&&g===out.bottom,out.apronC&&M.apron.worn?M.apron:null,g===out.top):M[g].idx):g===out.top&&out.outer?underJacket(M[g],M[out.outer]):g==="trousers"&&out.apronC?underJacket(M[g],M.apron,"behind"):M[g].idx,kind:g});
   if(out.apronC&&!M.apron.worn&&!M[out.top].worn){const b=apronBand(M,out.top);parts.push({m:b,F:b.idx,kind:"band"});}
-  M.hair_florence=M.hair_long;                             /* without coiffures.bin, the nearest shell */
+  M.hair_florence=M.hair_long;M.hair_weiyi=M.hair_short;                             /* without coiffures.bin, the nearest shell */
   const hm=REAL.locks&&REAL.locks[out.hair+sfx]||M["hair_"+out.hair],locks=!!hm.locks;
   parts.push({m:hm,F:hm.idx,kind:"hair"});
   /* a relief on the brows, and on a full beard; near only, and never on Simon */
@@ -11272,7 +11278,7 @@ function headRadius(th,y){
    how far each point is from that tone (uTone). Dithered: a dark skin has few
    steps to spare in eight bits. */
 const SKIN_MAP={young:0,freckles:1,old:2,african:3},SKIN_OF={standA:["old",.75],standB:["young",.9],standC:["freckles",1],barista:["young",1],florence:["young",1.1],
-  worker:["young",1],drinker:["old",1.2],reader:["young",1],waiter:["african",.8],courier:["young",1.15]};
+  worker:["young",1],weiyi:["young",.8],drinker:["old",1.2],reader:["young",1],waiter:["african",.8],courier:["young",1.15]};
 function skinLayer(c,rig,skin,hd){
   const [n,k]=SKIN_OF[hd.a],t=SKIN_MAP[n],I=REAL.skins,W=I.width/2,H=I.height/2,cv=document.createElement("canvas"),q=cv.getContext("2d",{willReadFrequently:true});
   cv.width=Math.min(W,FACE_CW);cv.height=Math.min(H,FACE_CH);
@@ -11281,7 +11287,7 @@ function skinLayer(c,rig,skin,hd){
   const im=q.getImageData(0,0,cv.width,cv.height),D=im.data,B=[skin>>16&255,skin>>8&255,skin&255].map(v=>Math.pow(v/255,2.2)),R=new Float32Array(256),S=new Float32Array(1025);
   for(let i=0;i<256;i++)R[i]=Math.pow(Math.max(i,4)/128,2.2*k)-1;
   for(let i=0;i<1025;i++)S[i]=255*Math.pow(i/1024,1/2.2);
-  const lip=hd.a==="florence"?.60:rig.opts.fem?.85:.42;                        /* a man's lips are closer to his cheeks */
+  const lip=hd.a==="florence"||hd.a==="weiyi"?.60:rig.opts.fem?.85:.42;                        /* a man's lips are closer to his cheeks */
   for(let i=0,z=7;i<D.length;i+=4){
     const e=[R[D[i]],R[D[i+1]],R[D[i+2]]];z=(z*1103515245+12345)&0x7fffffff;
     if(e[0]-e[2]>.12){const m=(e[0]+e[1]+e[2])/3;for(let j=0;j<3;j++)e[j]=m+(e[j]-m)*lip;}
@@ -12724,7 +12730,7 @@ function patternOn(rig,m){
    Same topology both times: nothing here may branch on a measure.
    An item is a name or [name, colour, the item's other colours]. sub 9 is metal, 10 glass, 11 canvas. */
 const REAL_EXTRA={standA:["watch","ring"],standB:["hoops","bracelet"],standC:["bracelet"],barista:["discs","rollneck","watch"],
-  worker:["glasses","watch"],drinker:[["glasses",0x5a2a22],"ring"],reader:["studs","ring"],waiter:["watch"],courier:[["snapback",0x4c4a34],["watch",0x121214,0x2a2a2e,0x0c0c0e],"socks"]};
+  worker:[["glasses",0x8a8175,"wire"],"chain","watch"],drinker:[["glasses",0x5a2a22],"ring"],reader:["studs","ring"],waiter:["watch"],courier:[["snapback",0x4c4a34],["watch",0x121214,0x2a2a2e,0x0c0c0e],"socks"]};
 const HATS={cap:(z)=>1.700+z*.10,beanie:(z)=>1.668+z*.30,       /* over this line hair is under it */
   /* back to front it sits lower behind; what shows in the gap over the strap stays */
   snapback:(z,x,y)=>z>.03&&Math.abs(x)<SNAP.half*.080&&y>1.686+z*.24+SNAP.strap+.006&&y<1.686+z*.24+SNAP.strap+SNAP.high*.62?9:1.686+z*.24};
@@ -12755,7 +12761,7 @@ function adorn(rig,out,lod,P,SI,SW,parts){
     for(let i=0;i<Q.length;i++){
       const a=Q[o.loop?(i-1+Q.length)%Q.length:Math.max(0,i-1)],b=Q[o.loop?(i+1)%Q.length:Math.min(Q.length-1,i+1)],t=V().subVectors(b,a).normalize();
       u=(u||(Math.abs(t.y)<.8?V(0,1,0):V(1,0,0))).clone();u.addScaledVector(t,-u.dot(t)).normalize();const v=V().crossVectors(t,u);
-      G.push(Array.from({length:n},(_,k)=>{const q=k/n*Math.PI*2,c=Math.cos(q)*r,d=Math.sin(q)*(o.flat||r);return [Q[i].x+u.x*c+v.x*d,Q[i].y+u.y*c+v.y*d,Q[i].z+u.z*c+v.z*d];}));
+      const R0=typeof r==="function"?r(i):r;G.push(Array.from({length:n},(_,k)=>{const q=k/n*Math.PI*2,c=Math.cos(q)*R0,d=Math.sin(q)*(o.flat||R0);return [Q[i].x+u.x*c+v.x*d,Q[i].y+u.y*c+v.y*d,Q[i].z+u.z*c+v.z*d];}));
     }
     if(o.loop)G.push(G[0]);
     sheet(G,Object.assign({closed:true},o));
@@ -12838,14 +12844,23 @@ function adorn(rig,out,lod,P,SI,SW,parts){
       const w=p=>{const k=Math.round(p[0]*60)+"_"+Math.round(p[1]*70)+"_"+Math.round(p[2]*60);let v=K.get(k);if(!v)K.set(k,v=like(near(["body",top0],p[0],p[1],p[2])));return v;};
       sheet(G,{closed:true,k:2,c:rig.opts.shirt,raw:1,w:w});
     },
-    glasses:(c=0x2a1c14)=>{
+    /* a neck chain, long: it comes out from under the collar on either side and
+       hangs on the front of the tee. What the jacket hides is not made. Every
+       other row is thicker: at a metre that is links. */
+    chain:(c=0xd2d0ca)=>{
+      const n=lod?22:150,K=["body",out.top],M=new Map(),Y=t=>1.335+.150*Math.pow(Math.abs(t),1.9),m=17,Z=Array.from({length:m},(_,i)=>{const t=i/(m-1)*2-1;return deep(K,.052*t,Y(t),1,.0022);});
+      const L=Array.from({length:n},(_,i)=>{const q=i/(n-1)*2-1,t=Math.sign(q)*Math.pow(Math.abs(q),.75),u=(t+1)/2*(m-1),k=Math.min(m-2,Math.floor(u));return [.052*t,Y(t),Z[k]+(Z[k+1]-Z[k])*(u-k)];});
+      const w=p=>{const k=Math.round(p[0]*60)+"_"+Math.round(p[1]*60);let v=M.get(k);if(!v)M.set(k,v=like(near(K,p[0],p[1],p[2])));return v;};
+      tube(L,lod?.0015:i=>i%2?.0019:.0010,lod?4:5,{c:c,sub:9,w:w});
+    },
+    glasses:(c=0x2a1c14,wire)=>{          /* "wire": round, thin, in metal */
       const [ex,ey]=eye,ez=eye[2]+.0272,w=on("head"),wide=(y0,z0)=>{let b=.066;each(["body"],(i,x,y,z)=>{if(Math.abs(y-y0)<.008&&Math.abs(z-z0)<.012)b=Math.max(b,x);});return b+.0018;},x1=wide(1.650,.060),x2=wide(1.652,.022);
       for(const s of[-1,1]){
-        const L=[],n=lod?14:28;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;L.push([s*(ex+.0015+.0232*pw(Math.cos(a),.82)),ey-.0025+.0182*pw(Math.sin(a),.82),ez-.0030*Math.pow(Math.max(0,Math.cos(a)),2)]);}
-        tube(L,.0016,lod?4:6,{loop:true,flat:.0023,c:c,sub:10,w:w});
-        tube([[s*(ex+.0240),ey+.006,ez-.003],[s*(ex+.0285),ey+.007,ez-.010],[s*x1,1.651,.060],[s*x2,1.652,.022],[s*(x2+.001),1.649,.000],[s*x2,1.638,-.012],[s*(x2-.003),1.624,-.018]],.0012,5,{flat:.0022,c:c,sub:10,w:w});
+        const L=[],n=lod?14:28;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;L.push([s*(ex+.0015+.0232*pw(Math.cos(a),wire?1:.82)),ey-.0025+(wire?.0212:.0182)*pw(Math.sin(a),wire?1:.82),ez-.0030*Math.pow(Math.max(0,Math.cos(a)),2)]);}
+        tube(L,wire?.0009:.0016,lod?4:6,{loop:true,flat:wire?.0012:.0023,c:c,sub:wire?9:10,w:w});
+        tube([[s*(ex+.0240),ey+.006,ez-.003],[s*(ex+.0285),ey+.007,ez-.010],[s*x1,1.651,.060],[s*x2,1.652,.022],[s*(x2+.001),1.649,.000],[s*x2,1.638,-.012],[s*(x2-.003),1.624,-.018]],wire?.0008:.0012,5,{flat:wire?.0011:.0022,c:c,sub:wire?9:10,w:w});
       }
-      tube([[-(ex-.0215),ey+.0045,ez],[-.004,ey+.0075,ez+.0018],[.004,ey+.0075,ez+.0018],[ex-.0215,ey+.0045,ez]],.0013,5,{c:c,sub:10,w:w});
+      tube([[-(ex-.0215),ey+.0045,ez],[-.004,ey+.0075,ez+.0018],[.004,ey+.0075,ez+.0018],[ex-.0215,ey+.0045,ez]],wire?.0009:.0013,5,{c:c,sub:wire?9:10,w:w});
     },
     cap:(c=0x2f4a58,soft)=>{
       const line=HATS[soft?"beanie":"cap"],nA=lod?18:36,nE=lod?5:10,c0=HAT_C,Rm=skull(nA,nE),w=on("head");
@@ -20699,7 +20714,7 @@ const BAR={GRIND:0,TAMP:1,PULL:2,SERVE:3,IDLE:4,ROUND:5};   /* ROUND: she is out
    working", and the barista's serve slides the cup right to him. Bar
    stool: seat at .795, pelvis lands at .85 — rootY just below zero so
    the seated base pose still applies (SEAT_POSE gates on rootY<0). */
-const worker=makeAgent("worker","worker",{shirt:0xb0a68c,pants:0x3a3a30,skin:0xc48a5e,hair:0x14100c,eye:0x3a2414});
+const worker=makeAgent("worker","worker",{shirt:0x0b0c0e,pants:0x3a3a30,skin:0xd8a781,hair:0x110e0d,eye:0x24150c});   /* Weiyi */
 /* square to the counter, because the laptop is straight in front of him:
    at yaw pi-.4 he sat 23 degrees off his own keyboard, and no arm pose
    can reach across that (#39 — reach follows the arm, not wishes) */

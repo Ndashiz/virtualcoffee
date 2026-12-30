@@ -217,7 +217,9 @@ a sa propre horloge interne (jamais deux animations synchrones).
   (deux pressions franches) → extraction (il se redresse, essuie le comptoir,
   balaie la salle du regard) → **fait glisser la tasse** sur le comptoir →
   range, consulte, salue.
-- **Un client sur son laptop, au comptoir** — il tape (avec de vraies pauses de
+- **Weiyi, sur son laptop, au comptoir** (depuis le 30 décembre 2026) — son visage,
+  ses cheveux noirs séparés au milieu, ses lunettes rondes, sa chaîne et sa veste
+  noire sont à lui seul. Il tape (avec de vraies pauses de
   réflexion), lève les yeux, main au menton, s'étire. L'écran éclaire son
   visage, et la tasse que le barista fait glisser arrive jusqu'à lui.
 - **Une cliente qui boit, au bar de la fenêtre** — gorgée en quatre phases

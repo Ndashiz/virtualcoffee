@@ -44,17 +44,18 @@ check('Simon is not in it, nor whoever has a face made by hand', () => {
   const tv = cut('function* tvPerson(', '\n}'); assert(!/headFor/.test(tv), 'the television draws a head from the café');
 });
 check('a regular wears their own, a passer-by two of the same sex, and the dark skins the dark-skinned faces', () => {
-  for (const k of WHO) assert.strictEqual(box.headFor({ id: k, opts: {}, outfit: { skin: 0xdcae92 } }).a, k === 'barista' ? 'florence' : k);
+  for (const k of WHO) assert.strictEqual(box.headFor({ id: k, opts: {}, outfit: { skin: 0xdcae92 } }).a, ({ barista: 'florence', worker: 'weiyi' })[k] || k);
   assert(!Object.values(box.HEAD_MIX).flat().includes('florence'), 'somebody in the street wears Florence\'s face');
+  assert(!Object.values(box.HEAD_MIX).flat().includes('weiyi'), 'somebody in the street wears Weiyi\'s face');
   for (let i = 0; i < 400; i++) for (const fem of [0, 1]) for (const [sk, dark] of [[0xdcae92, 0], [0x4a3024, 1]]) {
     const h = box.headFor({ id: 'passer1', opts: { fem }, outfit: { skin: sk } }), L = box.HEAD_MIX[fem ? 'w' : 'm'];
     assert(L.includes(h.a) && L.includes(h.b) && h.a !== h.b && h.w >= .25 && h.w <= .5, JSON.stringify(h));
     if (dark) assert.strictEqual(h.a, fem ? 'standB' : 'waiter'); else assert(![h.a, h.b].some((k) => k === 'standB' || k === 'waiter'), 'a light skin on ' + h.a + '+' + h.b);
   }
 });
-check('ten faces: any two differ, and by 3 mm or more where it shows', () => {
+check('eleven faces: any two differ, and by 3 mm or more where it shows', () => {
   /* the mean says little (a forehead is a forehead): the twentieth of the face that differs most is the nose, the mouth or the jaw */
-  assert.strictEqual(WHO.length, 10); let least = 99, who = '', mean = 0;
+  assert.strictEqual(WHO.length, 11); let least = 99, who = '', mean = 0;
   for (const a of WHO) for (const b of WHO) if (a < b) { const L = face.map((i) => Math.hypot(...[0, 1, 2].map((k) => S[a].d[i * 3 + k] - S[b].d[i * 3 + k])) * 1e3).sort((p, q) => p - q), p = L[L.length * .95 | 0]; if (p < least) { least = p; who = a + ' and ' + b; mean = L.reduce((p, q) => p + q) / L.length; } }
   assert(least >= 3 && mean > 1.2, who + ' are ' + least.toFixed(2) + ' mm apart'); return 'the closest, ' + who + ': ' + least.toFixed(1) + ' mm there, ' + mean.toFixed(1) + ' on average';
 });
@@ -108,6 +109,6 @@ check('without the file: the old head, and the hair on its skull', () => {
   return 'a crop stands ' + b.toFixed(1) + ' mm off the old skull, ' + a.toFixed(1) + ' if it is not laid down';
 });
 check('the skins are neutral by themselves, and it all stays light', () => {
-  const kb = (f) => fs.statSync(path.join(ROOT, f)).size / 1000, t = kb('tetes.bin'), p = kb('peaux.jpg'); assert(t < 500 && p < 90, t + ' + ' + p + ' KB'); return Math.round(t) + ' + ' + Math.round(p) + ' KB';
+  const kb = (f) => fs.statSync(path.join(ROOT, f)).size / 1000, t = kb('tetes.bin'), p = kb('peaux.jpg'); assert(t < 530 && p < 90, t + ' + ' + p + ' KB'); return Math.round(t) + ' + ' + Math.round(p) + ' KB';
 });
 console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
