@@ -1,7 +1,8 @@
-"""Floriane and Remy, for New Year's Eve only (2026-12-30, from photos that are not in the repository).
+"""Floriane, Remy and Nicolas, for New Year's Eve only (2026-12-30, from photos that are not in the repository).
 
 Their heads (amis.json, the sliders of ../tetes) and her hair (longflo() in ../coiffures/coiffures.py)
-go into ../../amis.bin, which reveillon.js alone asks for. He wears a beanie: no hair of his own.
+go into ../../amis.bin, which reveillon.js alone asks for. Remy wears a beanie: no hair of his own.
+Nicolas (2026-12-31) has his own cut, nico().
 
   python3 -I people/reveillon/amis.py        needs blender in the path, about 90 s
 Neither tetes.bin nor coiffures.bin is written. Weiyi's own source file is not needed (SKIP)."""
@@ -11,13 +12,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 def blender(script, out, **env):
     out = os.path.join(TMP, out); r = subprocess.run(["blender", "-b", "-P", os.path.join(HERE, "..", script)], env={**os.environ, "OUT_BIN": out, **env}, capture_output=True, text=True)
     if not os.path.exists(out): raise SystemExit(r.stdout[-3000:] + r.stderr[-3000:])
-    print("\n".join(l for l in r.stdout.splitlines() if any(w in l for w in ("floriane", "remy", "longflo", "left out")))[:900]); return out
+    print("\n".join(l for l in r.stdout.splitlines() if any(w in l for w in ("floriane", "remy", "nicolas", "longflo", "nico ", "left out")))[:900]); return out
 def read(path):
     raw = open(path, "rb").read(); n = struct.unpack("<I", raw[4:8])[0]; return json.loads(raw[8:8 + n]), raw, 8 + n
 def get(f, k):
     h, raw, base = f; c = h["chunks"][k]; a = array({"i2": "h", "u2": "H", "u1": "B", "i1": "b"}[c["t"]]); a.frombytes(raw[base + c["off"]:base + c["off"] + c["n"] * a.itemsize]); return a
-WHO = ("floriane", "remy")
-site = read(os.path.join(ROOT, "tetes.bin")); his = read(blender("tetes/tetes.py", "t.bin", PLUS=os.path.join(HERE, "amis.json"), SKIP="weiyi")); hair = read(blender("coiffures/coiffures.py", "c.bin", ONLY="longflo"))
+WHO = ("floriane", "remy", "nicolas")
+site = read(os.path.join(ROOT, "tetes.bin")); his = read(blender("tetes/tetes.py", "t.bin", PLUS=os.path.join(HERE, "amis.json"), SKIP="weiyi")); hair = read(blender("coiffures/coiffures.py", "c.bin", ONLY="longflo,nico"))
 assert site[0]["n"] == his[0]["n"] and get(site, "index") == get(his, "index") and get(site, "pos") == get(his, "pos"), "tetes.bin was made by another tetes.py: build it again first"
 # the page keeps, for everybody, the list of the points that move in the site's own file: theirs are told in that order
 def onto(name, key, w):

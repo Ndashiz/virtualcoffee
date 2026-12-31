@@ -350,6 +350,20 @@ const NYE=(function(){
   const card=i=>{const m=new THREE.Mesh(cardGeo,[edgeMat,edgeMat,edgeMat,edgeMat,backMat,faceMats[i%faceMats.length]]);m.castShadow=true;return m;};
   const flat=(o,x,y,z,yaw,up)=>{o.position.set(x,y,z);o.rotation.set(up?Math.PI/2:-Math.PI/2,0,yaw||0);};
   const deck=new THREE.Mesh(deckGeo(.014),[edgeMat,edgeMat,edgeMat,edgeMat,backMat,backMat]);deck.castShadow=true;flat(deck,TABLE[0]+.02,TOP+.007,TABLE[1]+.17,.2);EXTRA.add(deck);
+  /* FOUR AT THE TABLE (Nicolas, 2026-12-31): the round top was cut for two. A longer one is laid over it, towards the bay:
+     Léa and Charles keep their chairs, Floriane sits 35 cm further down, Nicolas between her and Léa. */
+  {
+    const hw=.446,z0=TABLE[1],z1=2.625,q=.31,sh=new THREE.Shape(),X=TABLE[0];      /* shape: x, and z the other way up */
+    sh.moveTo(hw,0);sh.absarc(0,0,hw,0,Math.PI,false);sh.lineTo(-hw,-(z1-z0)+q);sh.absarc(-hw+q,-(z1-z0)+q,q,Math.PI,Math.PI*1.5,false);sh.lineTo(hw-q,-(z1-z0));sh.absarc(hw-q,-(z1-z0)+q,q,Math.PI*1.5,Math.PI*2,false);sh.lineTo(hw,0);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelOffset:-.003,bevelSegments:3,curveSegments:40});g.rotateX(-Math.PI/2);
+    const wood=canvasTex(1024,1024,(x,w,h)=>{x.fillStyle="#7a4f30";x.fillRect(0,0,w,h);for(let k=0;k<6;k++){x.fillStyle="rgba("+(k%2?"40,20,8":"176,122,78")+","+(.10+.05*(k%3))+")";x.fillRect(k*w/6,0,w/6,h);}
+      for(let i=0;i<520;i++){const a=(i*97.3)%w,b=1+(i*7%5)*.5;x.strokeStyle=i%3?"rgba(44,22,10,.10)":"rgba(210,160,110,.08)";x.lineWidth=b;x.beginPath();x.moveTo(a,0);for(let y=0;y<=h;y+=64)x.lineTo(a+5*Math.sin(y*.006+i),y);x.stroke();}
+      x.strokeStyle="rgba(24,11,4,.55)";x.lineWidth=2;for(let k=1;k<6;k++){x.beginPath();x.moveTo(k*w/6,0);x.lineTo(k*w/6,h);x.stroke();}});
+    const uv=g.attributes.uv,P=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(P.getX(i)+.5)*1.0,(P.getZ(i)+.5)*.72);
+    const top=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:wood,roughness:.42,envMapIntensity:.7}));top.position.set(X,TOP-.0298,z0);top.castShadow=top.receiveShadow=true;EXTRA.add(top);
+    const K=std(0x17181a,.45,.4),leg=mesh(new THREE.CylinderGeometry(.028,.028,.75,18),K,[X,.39,2.36]),foot=mesh(new THREE.CylinderGeometry(.17,.19,.018,32),K,[X,.010,2.36]);EXTRA.add(leg,foot);
+    BOARDS.push([.8035,X-hw,X+hw,z0,z1]);
+  }
   /* the little sign Léa puts out */
   {
     const t=canvasTex(512,300,(x,w,h)=>{x.fillStyle="#f6f0e2";x.fillRect(0,0,w,h);x.strokeStyle="#8d1a28";x.lineWidth=8;x.strokeRect(16,16,w-32,h-32);x.fillStyle="#1c1a18";x.textAlign="center";x.font="600 86px 'Caveat',cursive";x.fillText(T("Qui joue avec moi ?","Who plays with me?"),w/2,140,w-70);x.fillStyle="#8d1a28";x.font="600 58px 'Caveat',cursive";x.fillText(T("(je gagne souvent)","(I often win)"),w/2,222);});
@@ -506,13 +520,15 @@ const NYE=(function(){
      rings in his ears, glasses, a tight sports tee with the firm's name on it and work shorts with his tools on them;
      her jeans have holes at the knees. Their heads and her hair are in
      amis.bin (people/reveillon/amis.py); without it they keep a face mixed from the café's own. */
-  Object.assign(REAL_TRAITS,{floriane:{heavy:.12,wide:0,age:30,fem:1},remy:{heavy:.05,wide:.22,up:1.03,age:30}});
-  Object.assign(REAL_SKIN,{floriane:0xe0b79c,remy:0xd9b096});Object.assign(REAL_HAIR,{floriane:"long",remy:"fade"});Object.assign(REAL_HAIRC,{floriane:0x3b2920,remy:0x5d4631});
-  Object.assign(REAL_BEARD,{remy:.95});Object.assign(REAL_BROWC,{floriane:0x35241a,remy:0x5a4532});REAL_HAIR_TIP.floriane=0x5c4433;SKIN_OF.floriane=["young",1];SKIN_OF.remy=["young",1];
-  REAL_MOOD.floriane={cornerL:.85,cornerR:.8,cheek:.8,wide:.5,upperUp:.15,browL:.2,browR:.15};REAL_MOOD.remy={cornerL:.04,cornerR:.10,cheek:.05,press:.12,furrow:.12,squint:.12};
-  Object.assign(REAL_PAIRS,{floriane:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],remy:["boot",0x4a3a2a,0x17171a]});
-  Object.assign(REAL_EXTRA,{floriane:["hoops","bracelet"],remy:[["beanie",0x101114],["hoops",0xd5d8dd],["glasses",0x15161a],["socks",0x55585e]]});
-  Object.assign(REAL_CUT,{floriane:{top:"tee",topC:0xa3121c,bottom:"trousers",pat:["print",1,1]},remy:{top:"tee",topC:0x1b1d22,snug:1,bottom:"shorts",sockC:0x55585e,pat:["print",1,1]}});
+  /* NICOLAS (Simon, 2026-12-31, from a photo he gave): the fourth at the cards. Short brown hair, dark straight brows, a
+     two-day beard, a smile that goes up on one side, a black hooded sweatshirt. And a megaphone. His head is in amis.bin too. */
+  Object.assign(REAL_TRAITS,{floriane:{heavy:.12,wide:0,age:30,fem:1},remy:{heavy:.05,wide:.22,age:30},nicolas:{heavy:.10,wide:.12,up:.97,age:28}});
+  Object.assign(REAL_SKIN,{floriane:0xe0b79c,remy:0xd9b096,nicolas:0xdcb294});Object.assign(REAL_HAIR,{floriane:"long",remy:"fade",nicolas:"short"});Object.assign(REAL_HAIRC,{floriane:0x3b2920,remy:0x5d4631,nicolas:0x66513c});
+  Object.assign(REAL_BEARD,{remy:.95,nicolas:.60});Object.assign(REAL_BROWC,{floriane:0x35241a,remy:0x5a4532,nicolas:0x5a4634});SKIN_OF.nicolas=["young",1];REAL_HAIR_TIP.floriane=0x5c4433;SKIN_OF.floriane=["young",1];SKIN_OF.remy=["young",1];
+  REAL_MOOD.floriane={cornerL:.85,cornerR:.8,cheek:.8,wide:.5,upperUp:.15,browL:.2,browR:.15};REAL_MOOD.nicolas={cornerL:.78,cornerR:.48,cheek:.5,squint:.22,browL:.12,dimpleL:.5};REAL_MOOD.remy={cornerL:.04,cornerR:.10,cheek:.05,press:.12,furrow:.12,squint:.12};
+  Object.assign(REAL_PAIRS,{floriane:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],remy:["boot",0x4a3a2a,0x17171a],nicolas:["sneaker",0x2a2c30,0xe6e2d8,0xe9e6df]});
+  Object.assign(REAL_EXTRA,{nicolas:[],floriane:["hoops","bracelet"],remy:[["beanie",0x101114],["hoops",0xd5d8dd],["glasses",0x15161a],["socks",0x55585e]]});
+  Object.assign(REAL_CUT,{nicolas:{top:"hoodie",topC:0x15161a,bottom:"trousers"},floriane:{top:"tee",topC:0xa3121c,bottom:"trousers",pat:["print",1,1]},remy:{top:"tee",topC:0x1b1d22,snug:1,bottom:"shorts",sockC:0x55585e,pat:["print",1,1]}});
   Object.assign(FACE.EXPR,{
     angry:{furrow:1,browL:-.55,browR:-.55,browIn:-.2,squint:.3,cornerL:-.45,cornerR:-.42,jaw:.30,upperUp:.5,wide:.35,nose:.7,flare:.6},
     sorry:{browL:.75,browR:.72,browIn:1,furrow:.25,cornerL:-.35,cornerR:-.32,wide:.4,jaw:.10,press:.1},
@@ -525,18 +541,18 @@ const NYE=(function(){
     WORN_PRINT.floriane=from((x,n)=>{x.fillStyle="rgba(163,18,28,0)";x.fillRect(0,0,n,n);x.fillStyle="#efe8df";const d=n/8;for(let j=0;j<9;j++)for(let i=0;i<9;i++){x.beginPath();x.arc((i+(j%2?.5:0)+.25)*d,(j+.5)*d*.97,n*.021,0,7);x.fill();}});
     WORN_PRINT.remy=from((x,n)=>{x.textAlign="center";x.fillStyle="#f28c1e";x.beginPath();[[.53,.16],[.43,.335],[.495,.335],[.465,.47],[.58,.275],[.51,.275]].forEach((p,i)=>x[i?"lineTo":"moveTo"](p[0]*n,p[1]*n));x.closePath();x.fill();
       x.fillStyle="#e9e7e2";x.font=`700 ${n*.135}px 'Space Grotesk',sans-serif`;x.fillText("BRAVORENO",n/2,n*.61,n*.94);x.fillStyle="#f28c1e";x.font=`600 ${n*.062}px 'Space Grotesk',sans-serif`;x.fillText(T("ÉLECTRICITÉ 24/7","ELECTRICITY 24/7"),n/2,n*.70);});
-    Object.assign(FACES,{floriane:{a:"reader",b:"barista",w:.6},remy:{a:"standA",b:"courier",w:.5}});
+    Object.assign(FACES,{floriane:{a:"reader",b:"barista",w:.6},remy:{a:"standA",b:"courier",w:.5},nicolas:{a:"standC",b:"standA",w:.35}});
     let file=null;
     const loadAmis=()=>file||(file=fetchBin("amis.bin").then(buf=>{
       const Q=REAL.heads,L=REAL.locks,S=REAL.scalp;if(!Q||!L)return;
       const n=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n))),T={i2:Int16Array,u1:Uint8Array},D={};
-      for(const w of["floriane","remy"]){for(const k of["d."+w,"lid."+w,"ao."+w]){const c=h.chunks[k];D[k]=new T[c.t](buf,8+n+c.off,c.n);}
+      for(const w of["floriane","remy","nicolas"]){for(const k of["d."+w,"lid."+w,"ao."+w]){const c=h.chunks[k];D[k]=new T[c.t](buf,8+n+c.off,c.n);}
         if(D["d."+w].length!==Q.mov.length*3||D["lid."+w].length!==Q.lidv.length*2||D["ao."+w].length!==Q.n)throw new Error("not made for this tetes.bin");}
       try{parseHair(buf);Object.assign(L,REAL.locks);}finally{REAL.locks=L;REAL.scalp=S;}
-      Object.assign(Q,D);for(const w of["floriane","remy"]){Q.h.who[w]=h.who[w];FACES[w]={a:w,b:w,w:0};}
-      REAL_HAIR.floriane="longflo";for(const a of[floriane,remy]){a.rig.outfit=null;a.rig.traits=null;}
+      Object.assign(Q,D);for(const w of["floriane","remy","nicolas"]){Q.h.who[w]=h.who[w];FACES[w]={a:w,b:w,w:0};}
+      REAL_HAIR.floriane="longflo";REAL_HAIR.nicolas="nico";for(const a of[floriane,remy,nicolas]){a.rig.outfit=null;a.rig.traits=null;}
     }).catch(e=>console.warn("[vc] amis.bin left out:",e)));
-    const sewA=sewAhead;sewAhead=(rig,simon)=>rig.id==="floriane"||rig.id==="remy"?loadAmis().then(()=>false):sewA(rig,simon);
+    const sewA=sewAhead;sewAhead=(rig,simon)=>/^(floriane|remy|nicolas)$/.test(rig.id)?loadAmis().then(()=>false):sewA(rig,simon);
     /* her brows: full and dark, arched at two thirds; a little rose on the cheeks */
     const paintA=paintFace;paintFace=rig=>{
       paintA(rig);if(rig.id!=="floriane"||!rig.faceCv)return;const c=rig.faceCv.getContext("2d"),px=FACE_CH/FACE_YH;
@@ -559,13 +575,19 @@ const NYE=(function(){
     }
     `+k);};
       m.customProgramCacheKey=()=>"nye-floriane";return m;};
-    const freeA=hairFree;hairFree=(st,...q)=>freeA(st==="longflo"?"florence":st,...q);
+    const freeA=hairFree;hairFree=(st,...q)=>freeA(st==="longflo"?"florence":st==="nico"?"short":st,...q);
   }
-  const cast=(id,kind,o)=>{const a=makeAgent(id,kind,o);a.scripted=true;a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.nh={L:null,R:null};a.st="nye";a.speed=1;a.rateMul=1;return a;};
+  /* WHO IS TALLER THAN WHOM (Simon, 2026-12-31): Nicolas, Léa, Florence, Floriane and Remy the same, Charles, Simon, the ice
+     man. Simon and the ice man keep the size the café gives them; between two others, 3 cm. `up` is counted in. The stools
+     allow for it (sitterSeat). Florence is smaller for this evening only. */
+  const SIZE={nicolas:.921,lea:.957,barista:.9755,floriane:.994,remy:.9644,charles:.982};
+  barista.rig.root.scale.setScalar(SIZE.barista);
+  const cast=(id,kind,o)=>{const a=makeAgent(id,kind,o);if(SIZE[id])a.rig.root.scale.setScalar(SIZE[id]);a.scripted=true;a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.nh={L:null,R:null};a.st="nye";a.speed=1;a.rateMul=1;return a;};
   const charles=cast("charles","sitter",{shirt:0x6b6f6e,pants:0x1c2a44,skin:0xe8b58c,hair:0x5a4030,eye:0x5c6b58});
   const lea=cast("lea","sitter",{shirt:0x98a3b3,pants:0x1b1b22,skin:0xe8c09c,hair:0x3d291d,eye:0x5e4630,fem:true});
   const santa=cast("santa","sitter",{shirt:0x7d0a12,pants:0x7d0a12,skin:0xe8c09c,hair:0xd8d4cc,eye:0x2f5d8a});
   const floriane=cast("floriane","sitter",{shirt:0xa3121c,pants:0x2f4a72,skin:0xe8c09c,hair:0x3a261b,eye:0x5f7f86,fem:true});
+  const nicolas=cast("nicolas","sitter",{shirt:0x15161a,pants:0x2b3846,skin:0xe8b58c,hair:0x553c29,eye:0x4a3626});
   const remy=cast("remy","sitter",{shirt:0x1a1b1f,pants:0x2a2c32,skin:0xe8b58c,hair:0x5d4631,eye:0x5b7488});remy.speed=1.22;
   /* his tools, on his joints: a belt round the hips with a hammer and a roll of tape, a holster on the right thigh */
   const toolsOn=(()=>{let on=false;const M=(c,r=.5,m=0)=>std(c,r,m);return ()=>{
@@ -585,8 +607,8 @@ const NYE=(function(){
     const h=new THREE.Group().add(box(.022,.135,.085,M(0x26282e,.85),[0,0,0]),box(.004,.03,.088,O,[.012,.055,0]),bar(.009,.06,O,[.004,.098,-.022]),bar(.003,.05,S,[.004,.060,-.022]),bar(.005,.075,B,[.002,.095,.008],0,.10),bar(.005,.075,B,[.006,.095,.020],.12,-.06),bar(.0035,.09,Y,[.002,.095,.034]));
     let b=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-.70)<.03&&P[i]>.05&&P[i]<.26&&Math.abs(P[i+2])<.05)b=Math.max(b,P[i]);at("hipR",b+.008,.70,.004,h);};})();
   santa.speed=.86;santa.walk="aged";
-  STANCE_OF.charles=STANCE_OF.floriane=STANCE_OF.remy=STANCE_OF.lea=STANCE_OF.worker=STANCE_OF.drinker=STANCE_OF.santa=[0,2];
-  const SEAT={santa:{pos:[13.05,-.47],yaw:Math.PI/2,table:-1},lea:SIT_SEATS[1],charles:SIT_SEATS[0],floriane:{pos:[3.10,2.60],yaw:Math.PI-.04,table:0}};
+  STANCE_OF.charles=STANCE_OF.nicolas=STANCE_OF.floriane=STANCE_OF.remy=STANCE_OF.lea=STANCE_OF.worker=STANCE_OF.drinker=STANCE_OF.santa=[0,2];
+  const SEAT={santa:{pos:[13.05,-.47],yaw:Math.PI/2,table:-1},lea:SIT_SEATS[1],charles:SIT_SEATS[0],floriane:{pos:[3.10,2.95],yaw:Math.PI-.04,table:0},nicolas:{pos:[2.36,2.52],yaw:Math.atan2(.71,-.60),table:0}};
 
   /* what makes him Santa: hat, beard, belt, white trims, sack */
   function furBall(r,n){const g=new THREE.SphereGeometry(r,26,18),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.09*Math.sin(x*190+y*70)*Math.sin(y*170-z*90)*Math.sin(z*210+x*50);p.setXYZ(i,x*k,y*k,z*k);}g.computeVertexNormals();return g;}
@@ -652,7 +674,7 @@ const NYE=(function(){
   }
   function giveHat(rig){if(!rig||!rig.real||rig.hatNye)return false;const g=partyHat(hats.length);g.position.set(rnd(-.015,.015),.040,-.012);g.rotation.set(-.12,0,rnd(-.14,.14));g.scale.setScalar(1.12);rig.J.head.add(g);rig.hatNye=g;hats.push(g);return true;}
   const hatsDue=()=>{const l=left();return l<-6*3600?0:Math.round(12*smooth01(3.6*3600,1500,l));};      /* from twenty past eight to half past eleven */
-  function moreHats(){for(const r of [lea.rig,standC.rig,simonRig,barista.rig,standB.rig,charles.rig,worker.rig,reader.rig,standA.rig,drinker.rig]){if(hats.length>=hatsDue())return;giveHat(r);}}
+  function moreHats(){for(const r of [lea.rig,standC.rig,simonRig,barista.rig,standB.rig,charles.rig,worker.rig,nicolas.rig,reader.rig,standA.rig,drinker.rig]){if(hats.length>=hatsDue())return;giveHat(r);}}
   const reader=agents.find(a=>a.kind==="reader");
 
   /* ---- what the hands do ---- */
@@ -696,6 +718,17 @@ const NYE=(function(){
     packL:root([.055,.955,.325],[-.75,.18,.62],[-.10,1,.05],[.8,-.9,-.3]),
     packR:{dur:.6,arc:.02,fn:(a,S,h,ac)=>{const k=Math.max(0,Math.sin(ac*7.2));world(a,S,h,[.045,1.035+.045*k,.300],[-.72,-.28,.62],[-.15,-1,-.10],[.9,-.6,-.3]);}}
   };
+  /* NICOLAS'S MEGAPHONE: at his lips, low at his side, behind his back; and the hands of whoever hears it: one cupped to an
+     ear, then both over them. The hand goes where the grip is once the mouthpiece is on his lips. */
+  Object.assign(H,{
+    horn:{dur:.75,arc:.05,fn:(a,S,h,ac)=>{const m=S==="R"?1:-1;_hq.setFromAxisAngle(Y_AXIS,a.yaw);const L=a.rig.J.head.localToWorld(_b.set(0,1.5745-1.685,zLip(0)+.012));
+      h.F.set(-.30*m,.12,.95).normalize().applyQuaternion(_hq);h.N.set(-m,-.05,-.28).normalize().applyQuaternion(_hq);h.P.set(.75*m,-1,-.25).applyQuaternion(_hq);
+      h.W.copy(L).add(_a.set(0,-.070+.004*Math.sin(ac*11),.150).applyQuaternion(_hq)).addScaledVector(h.F,-.092).addScaledVector(h.N,-.030);}},
+    hornLow:root([.215,1.00,.215],[-.15,-.30,.95],[-1,-.05,-.20],[.6,-1,-.5]),
+    back:root([.125,1.02,-.150],[-.90,-.10,-.15],[-.10,.10,-1],[.9,-.2,-.9]),
+    ear:{dur:.6,arc:.03,fn:(a,S,h)=>atEar(a,S,h,[-.10,.97,.16],[-.70,.05,.70],[1,-.7,-.1],.030)},
+    cover:{dur:.28,arc:.02,fn:(a,S,h,ac)=>atEar(a,S,h,[-.16,.97,.05+.03*Math.sin(ac*23)],[-1,.02,.05],[1,-.45,.1],.012)}});
+  function atEar(a,S,h,f,n,p,out){world(a,S,h,[0,0,0],f,n,p);a.rig.J.head.localToWorld(h.W.set((S==="R"?1:-1)*(.082+out),-.045,.006));h.W.addScaledVector(h.F,-.105);}      /* the palm on his ear, wherever his head is */
   const _a=V3(0,0,0),_b=V3(0,0,0);
   function world(a,S,h,w,f,n,p){const m=S==="R"?1:-1;_hq.setFromAxisAngle(Y_AXIS,a.yaw);
     h.W.set(w[0]*m,w[1],w[2]).applyQuaternion(_hq);h.W.x+=a.pos.x;h.W.z+=a.pos.z;h.F.set(f[0]*m,f[1],f[2]).normalize().applyQuaternion(_hq);h.N.set(n[0]*m,n[1],n[2]).normalize().applyQuaternion(_hq);h.P.set(p[0]*m,p[1],p[2]).applyQuaternion(_hq);}
@@ -715,7 +748,7 @@ const NYE=(function(){
     phone:{dur:.9,arc:.03,fn:(a,S,h,ac)=>world(a,S,h,[.10,1.27+.006*Math.sin(ac*1.3),.33],[-.22,.72,.55],[-.10,.30,-1],[.8,-1,-.2])}});
   Object.assign(H,{countR:{dur:.4,arc:.02,fn:(a,S,h)=>{const q=a.beat||0;world(a,S,h,[.20,1.36+.34*q+(a.dip||0),.34],[-.22,.35+.3*q,.92],[-1,-.05,-.24],[.6,-1,-.3]);}},
     countL:{dur:.4,arc:.03,fn:(a,S,h)=>{const q=a.beat||0;world(a,S,h,[.29,1.34+.46*q+(a.dip||0),.24],[-.10,.98,.15],[-1,.05,-.25],[.85,-.7,-.2]);}}});
-  [["countR","carry"],["countL","fist"],["cheer","fist"],["rub","flat"],["tap","point"],["phone","carry"],["shake","fist"],["fix","pinch"],["fixL","flat"],["parcel","open"],["sorry","open"]].forEach(q=>GRIP_OF.set(H[q[0]],FINGERS[q[1]]));
+  [["countR","carry"],["countL","fist"],["cheer","fist"],["rub","flat"],["tap","point"],["phone","carry"],["shake","fist"],["fix","pinch"],["fixL","flat"],["parcel","open"],["sorry","open"],["horn","carry"],["hornLow","carry"],["back","rest"],["ear","open"],["cover","flat"]].forEach(q=>GRIP_OF.set(H[q[0]],FINGERS[q[1]]));
   const wants0=handWants;
   handWants=function(a){
     wants0(a);if(!a.nh||a.dn)return;
@@ -729,7 +762,7 @@ const NYE=(function(){
   const palm=(a,S,out,down,side,along)=>{const w=a.rig.J["wrist"+S];w.updateWorldMatrix(true,false);return w.localToWorld(out.set((S==="R"?-1:1)*side,-down,along||0));};
   function heldTick(){for(const h of HELD){h.o.visible=h.a.rig.root.visible&&(!h.when||h.when());if(h.o.visible)h.place(h);}}
   const fans={};
-  const TRIO=[lea,charles,floriane];              /* who plays, in the order of the table */
+  const TRIO=[lea,charles,floriane,nicolas];      /* who plays, in the order of the table: three until Nicolas came */
   for(const a of TRIO){
     const g=new THREE.Group(),C=[];for(let i=0;i<5;i++){const p=new THREE.Group(),c=card(i*3+TRIO.indexOf(a));c.position.y=.058;p.add(c);p.rotation.z=(i-2)*-.21;p.position.z=(i-2)*.0011;g.add(p);C.push(p);}
     fans[a.id]={g,C,n:5};
@@ -762,6 +795,35 @@ const NYE=(function(){
     ember.material.color.setRGB(3,.7,.12).multiplyScalar(joint.a.drag>.9?1.8:.8);
   }
 
+  /* THE MEGAPHONE (Simon, 2026-12-31). Its own origin is the middle of the grip; the horn runs along z, seven centimetres
+     and a half above. When it is up, its axis goes through his lips whatever his head does. The noise can be seen:
+     rings that leave the bell. With the music on, it is heard too. */
+  const horn=new THREE.Group(),HORN={up:0,upTo:0,loud:0,a:nicolas,h:null,d:V3(0,0,1),t:0,n:0},hornRings=[];
+  {const W=std(0xf1eee6,.38),R=std(0xc4202c,.38),K=std(0x1a1b1e,.55),L=(P,m)=>{const g=new THREE.LatheGeometry(P.map(p=>new THREE.Vector2(p[0],p[1])),40);g.rotateX(Math.PI/2);const o=mesh(g,m,[0,.075,-.135]);m.side=THREE.DoubleSide;return o;};
+    horn.add(L([[0,.004],[.024,0],[.031,.006],[.033,.022],[.028,.034]],K),L([[.028,.030],[.036,.046],[.040,.060],[.041,.150],[.045,.176]],W),L([[.045,.174],[.058,.230],[.080,.282],[.098,.316],[.107,.326],[.108,.331],[.104,.332],[.094,.318],[.076,.284],[.052,.230],[.030,.200],[0,.196]],R),
+      mesh(new THREE.BoxGeometry(.026,.112,.034),K,[0,-.002,0]),mesh(new THREE.BoxGeometry(.012,.030,.014),R,[0,.024,.022]));horn.visible=false;
+    for(let i=0;i<7;i++){const o=new THREE.Mesh(new THREE.TorusGeometry(1,.024,8,56),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.25,.8),transparent:true,opacity:0,depthWrite:false,fog:false}));o.visible=false;EXTRA.add(o);hornRings.push({o,t:9,d:V3(0,0,1),p:V3(0,0,0)});}}
+  const _hx=V3(0,0,0),_hy=V3(0,0,0),_hd2=V3(0,0,0),_hl=V3(0,0,0),_hm=new THREE.Matrix4();
+  function hornPlace(){
+    const a=HORN.a,k=easeInOut(HORN.up),g=horn.position;palm(a,"R",g,.092,.030);
+    a.rig.J.head.localToWorld(_hl.set(0,1.5745-1.685,zLip(0)+.012));_hd2.copy(g);_hd2.y+=.075;_hd2.sub(_hl).normalize();      /* up: through the lips */
+    _hx.set(Math.sin(a.yaw)*.75,HORN.high?.55:-.55,Math.cos(a.yaw)*.75).normalize();HORN.d.lerpVectors(_hx,_hd2,k).normalize();
+    _hx.set(0,1,0).cross(HORN.d).normalize();_hy.copy(HORN.d).cross(_hx);_hm.makeBasis(_hx,_hy,HORN.d);horn.quaternion.setFromRotationMatrix(_hm);}
+  const hornOut=()=>{if(!HORN.h)HORN.h=hold(HORN.a,"R",horn,hornPlace);horn.visible=true;},
+    hornAway=()=>{if(HORN.h){drop(HORN.h);HORN.h=null;}horn.visible=false;HORN.up=HORN.upTo=HORN.loud=0;HORN.high=false;for(const q of hornRings){q.t=9;q.o.visible=false;}};
+  function hornTick(dt){
+    HORN.up=damp(HORN.up,HORN.upTo,.16,dt);
+    if(HORN.h&&HORN.loud>0&&horn.visible&&(HORN.t-=dt)<0){HORN.t=.17;const q=hornRings[HORN.n++%hornRings.length];q.t=0;q.d.copy(HORN.d);q.p.copy(horn.position).addScaledVector(HORN.d,.20);q.p.y+=.075;q.o.quaternion.copy(horn.quaternion);q.o.visible=true;}
+    for(const q of hornRings){if(q.t>=1)continue;q.t+=dt/.62;if(q.t>=1){q.o.visible=false;continue;}q.o.position.copy(q.p).addScaledVector(q.d,q.t*1.15);q.o.scale.setScalar(.09+.34*q.t);q.o.material.opacity=.62*(1-q.t)*Math.min(1,q.t*8);}}
+  /* what comes out of it: the whistle of a microphone too close, then words nobody could write down */
+  function blare(s){
+    if(muted||!music||!lipCtx||lipCtx.state!=="running")return;
+    try{const c=lipCtx,t=c.currentTime,g=c.createGain(),o=c.createOscillator(),b=c.createBiquadFilter(),w=c.createWaveShaper(),e=c.createOscillator(),k=c.createGain(),v=new Float32Array(257);for(let i=0;i<257;i++)v[i]=Math.tanh((i-128)/128*6);
+      w.curve=v;b.type="bandpass";b.Q.value=2.4;o.type="sawtooth";g.gain.setValueAtTime(.0001,t);
+      e.frequency.setValueAtTime(2300,t);e.frequency.exponentialRampToValueAtTime(3050,t+.35);k.gain.setValueAtTime(.0001,t);k.gain.exponentialRampToValueAtTime(.045,t+.06);k.gain.exponentialRampToValueAtTime(.0001,t+.42);e.connect(k);k.connect(c.destination);e.start(t);e.stop(t+.45);
+      for(let q=.38;q<s;){const n=rnd(.12,.24),u=t+q;o.frequency.setValueAtTime(rnd(135,200),u);b.frequency.setValueAtTime(rnd(800,1400),u);b.frequency.linearRampToValueAtTime(rnd(1100,2300),u+n);g.gain.setValueAtTime(.0001,u);g.gain.exponentialRampToValueAtTime(.16,u+.025);g.gain.setValueAtTime(.16,u+n*.7);g.gain.exponentialRampToValueAtTime(.0001,u+n);q+=n+(Math.random()<.2?.14:.02);}
+      o.connect(w);w.connect(b);b.connect(g);g.connect(c.destination);o.start(t);o.stop(t+s+.3);}catch(_){}}
+
   /* ---------------- THEIR EVENING ----------------
      Each of them is a generator that yields once a tick and is told how much time went by. */
   const wait=function*(s){while(s>0)s-=yield;};
@@ -789,7 +851,7 @@ const NYE=(function(){
   const headOf=a=>({obj:a.rig.J.head}),at=(x,y,z)=>({pos:[x,y,z]});
 
   /* THE GAME. A trick: one card each, then the winner draws them to their side */
-  const won={lea:[],charles:[],floriane:[]},laid=[];
+  const won={lea:[],charles:[],floriane:[],nicolas:[]},laid=[];
   const seatDir=a=>{const s=SEAT[a.id];return [Math.sin(s.yaw),Math.cos(s.yaw),s.pos[0],s.pos[1]];};
   const play=function*(a){
     const f=fans[a.id],d=seatDir(a),k=Math.floor(Math.random()*8);if(!f.n)return;
@@ -832,6 +894,7 @@ const NYE=(function(){
   }
   function simHome(){
     if(!simOut)return;
+    sim.lay=null;sim.ko=false;sim.dip=0;sim.lean=0;sim.skidTo=sim.skidK=0;sim.hands=null;
     simOut=false;const i=agents.indexOf(sim);if(i>=0)agents.splice(i,1);
     simon.add(simonRig.root);simonRig.root.position.set(0,seatPelvisY(simonRig)-.855+.10,0);simonRig.root.rotation.set(0,0,0);simon.visible=true;
     for(const q of simWas){q[0].position.copy(q[1]);q[0].quaternion.copy(q[2]);}
@@ -941,12 +1004,12 @@ const NYE=(function(){
   /* THE END OF A GAME, about every ten minutes: Charles has lost, his cards go everywhere, and Léa dances on her chair */
   const fly=[];
   function flyTick(dt){for(const c of fly){if(c.down)continue;c.v.y-=7*dt;c.v.x*=1-1.1*dt;c.v.z*=1-1.1*dt;c.o.position.addScaledVector(c.v,dt);c.o.rotation.x+=c.w*dt;c.o.rotation.z+=c.w*.6*dt;
-    const p=c.o.position,on=Math.hypot(p.x-TABLE[0],p.z-TABLE[1])<.46,y=on?TOP+.0015+c.i*.0007:.006+c.i*.0007;if(p.y<y&&c.v.y<0&&(on?p.y>TOP-.12:true)){c.down=true;flat(c.o,p.x,y,p.z,c.a,c.i%2);}}}
+    const p=c.o.position,on=Math.hypot(p.x-TABLE[0],p.z-TABLE[1])<.46||Math.abs(p.x-TABLE[0])<.44&&p.z>TABLE[1]&&p.z<2.61,y=on?TOP+.0015+c.i*.0007:.006+c.i*.0007;if(p.y<y&&c.v.y<0&&(on?p.y>TOP-.12:true)){c.down=true;flat(c.o,p.x,y,p.z,c.a,c.i%2);}}}
   const sweep=()=>{for(const c of fly.splice(0))EXTRA.remove(c.o);};
   const finale=function*(){
-    turn="";DIR.glance("cards",9,2);react(charles,"angry",3.5);lea.gazeLock=floriane.gazeLock=headOf(charles);yield* wait(.7);if(hush)return;charles.nh.R=H.shake;yield* wait(.75);
+    turn="";DIR.glance("cards",9,2);react(charles,"angry",3.5);lea.gazeLock=floriane.gazeLock=nicolas.gazeLock=headOf(charles);yield* wait(.7);if(hush)return;charles.nh.R=H.shake;yield* wait(.75);
     palm(charles,"R",_a,.12,.02);for(let i=0;i<11;i++){const o=card(i);o.position.copy(_a);o.position.x+=rnd(-.03,.03);EXTRA.add(o);fly.push({o,i,a:rnd(0,6),w:rnd(-13,13),v:V3(rnd(-1.5,-.1),rnd(1.1,2.5),rnd(-.7,.9)),down:false});}
-    count(charles,0);charles.nh.L=HOLDS.table;yield* wait(.5);charles.nh.R=HOLDS.table;react(lea,"laugh",6);HAB.soon(.5,()=>react(floriane,"laugh",5));lea.nh.L=lea.nh.R=H.cheer;lea.groove=1;lea.gazeLock=headOf(floriane);
+    count(charles,0);charles.nh.L=HOLDS.table;yield* wait(.5);charles.nh.R=HOLDS.table;react(lea,"laugh",6);HAB.soon(.5,()=>react(floriane,"laugh",5));HAB.soon(.8,()=>react(nicolas,"laugh",5));lea.nh.L=lea.nh.R=H.cheer;lea.groove=1;lea.gazeLock=headOf(floriane);
     for(let s=5.2;s>0&&!hush;)s-=yield;react(charles,"laugh",2.5);lea.groove=0;lea.nh.L=H.fan;lea.nh.R=HOLDS.table;yield* wait(1.2);sweep();charles.nh.L=H.fan;};
   const gameLife=function*(){
     while(true){
@@ -956,7 +1019,7 @@ const NYE=(function(){
       if(fans[P[0].id].n<1){if(++deals%4===0&&charles.sat&&!hush)yield* finale();turn="deal";yield* until(()=>turn!=="deal",14);if(turn==="deal"){turn="";newDeal();}yield* wait(.6);}
       let full=true;
       for(const p of P){if(!p.sat){full=false;break;}turn=p.id;yield* until(()=>turn!==p.id,24);if(turn===p.id)turn="";yield* wait(.5);}
-      if(full){const r=Math.random(),w=P.length>2?r<.44?lea:r<.74?floriane:charles:pick(P);
+      if(full){const r=Math.random(),LUCK=[[lea,.34],[floriane,.26],[nicolas,.24],[charles,.16]].filter(q=>P.includes(q[0]));let u=r*LUCK.reduce((n,q)=>n+q[1],0);const w=(LUCK.find(q=>(u-=q[1])<=0)||LUCK[0])[0];
         react(w,"enthusiastic",2.8);DIR.glance("faces",5.5);      /* the winner first, then the others, and Floriane when she has understood */
         for(const p of P)if(p!==w)HAB.soon(p===floriane?1.0:.3,()=>{p.gazeLock=headOf(w);react(p,p===charles?"thinking":"laugh",2.2);});
         if(w===floriane)HAB.soon(.7,()=>react(w,"laugh",2.4));
@@ -985,7 +1048,7 @@ const NYE=(function(){
       }
       if(turn==="charles"){                          /* he takes his time */
         charles.gazeLock=at(charles.pos.x-.36,.98,charles.pos.z+.05);yield* wait(rnd(2.2,5));
-        yield* play(charles);charles.gazeLock=headOf(pick([lea,floriane]));turn="";yield* wait(1);continue;}
+        yield* play(charles);charles.gazeLock=headOf(pick([lea,floriane,nicolas]));turn="";yield* wait(1);continue;}
       yield* wait(.25);
     }};
   let turn="";
@@ -1036,10 +1099,28 @@ const NYE=(function(){
         yield* until(()=>!together,400);
         if(ko){yield* until(()=>lea.pos.x<6.1&&charles.pos.x<6.6,30);for(const o of[lea,charles])o.gazeLock={obj:f.rig.J.head};yield* wakes(f);}
         f.sat=true;f.nh.L=H.fan;f.nh.R=HOLDS.table;f.gazeLock=headOf(lea);react(f,"laugh",3);yield* wait(1);continue;}
-      if(turn==="floriane"){f.gazeLock=at(f.pos.x,.98,f.pos.z-.36);yield* wait(rnd(1,3));yield* play(f);f.gazeLock=headOf(pick([lea,charles.sat?charles:lea]));turn="";yield* wait(1);continue;}
+      if(turn==="floriane"){f.gazeLock=at(f.pos.x,.98,f.pos.z-.36);yield* wait(rnd(1,3));yield* play(f);f.gazeLock=headOf(pick([lea,nicolas,charles.sat?charles:lea]));turn="";yield* wait(1);continue;}
       if(rolling){f.nh.L=HOLDS.tableIn;f.nh.R=pick([HOLDS.chin,HOLDS.table]);f.gazeLock=pick([{obj:mill},headOf(charles),headOf(lea)]);yield* until(()=>!rolling||together,rnd(3,5));if(!rolling&&!together){f.nh.L=H.fan;f.nh.R=HOLDS.table;}continue;}
       if(playing&&f.nh.L!==H.fan){f.nh.L=H.fan;f.nh.R=HOLDS.table;}
       if(Math.random()<.02)react(f,"laugh",2.5);if(Math.random()<.03)f.gazeLock=headOf(pick([lea,charles.sat?charles:lea]));
+      yield* wait(.3);
+    }};
+  /* NICOLAS plays with them, and stays with Floriane when the others go out: he is the one who sees her fall, and laughs */
+  const nicolasLife=function*(){
+    const n=nicolas;n.sat=true;n.nh.L=H.fan;n.nh.R=HOLDS.table;yield* wait(.8);
+    while(true){
+      if(n.away){while(n.away)yield;continue;}
+      if(together){
+        n.sat=false;n.nh.L=HOLDS.tableIn;n.nh.R=HOLDS.table;n.gazeLock=headOf(charles);yield* wait(3);let was=false;
+        while(together||ko){
+          if(ko&&!was){was=true;n.gazeLock={obj:floriane.rig.J.head};react(n,"surprised",1.6);yield* wait(1.8);react(n,"laugh",5);n.fouTo=.6;yield* wait(4);n.fouTo=0;continue;}
+          n.nh.R=pick([HOLDS.chin,HOLDS.table,H.tap]);n.gazeLock=ko?pick([{obj:floriane.rig.J.head},{obj:floriane.rig.J.head},at(6.9,1.25,.7),{obj:simonHead}]):pick([headOf(floriane),at(6.9,1.25,.7),headOf(standC)]);if(Math.random()<.3)react(n,"laugh",2.5);
+          const q=ko;yield* until(()=>!together&&!ko||ko!==q,rnd(3,6));}
+        n.sat=true;n.nh.L=H.fan;n.nh.R=HOLDS.table;n.gazeLock=headOf(lea);yield* wait(1);continue;}
+      if(turn==="nicolas"){n.gazeLock=at(n.pos.x+.27,.98,n.pos.z-.24);yield* wait(rnd(.8,2.4));if(Math.random()<.3)react(n,"sly",3);yield* play(n);n.gazeLock=headOf(pick([lea,floriane,charles.sat?charles:lea]));turn="";yield* wait(1);continue;}
+      if(rolling){n.nh.L=HOLDS.tableIn;n.nh.R=pick([HOLDS.chin,HOLDS.table]);n.gazeLock=pick([{obj:mill},headOf(charles),headOf(floriane)]);yield* until(()=>!rolling||together,rnd(3,5));if(!rolling&&!together){n.nh.L=H.fan;n.nh.R=HOLDS.table;}continue;}
+      if(playing&&n.nh.L!==H.fan){n.nh.L=H.fan;n.nh.R=HOLDS.table;}
+      if(Math.random()<.02)react(n,"laugh",2.5);if(Math.random()<.03)n.gazeLock=headOf(pick([lea,floriane,charles.sat?charles:lea]));
       yield* wait(.3);
     }};
   /* THE FALL is not walked nor sat: her root is put where it goes (`lay`) and her joints are written
@@ -1053,7 +1134,7 @@ const NYE=(function(){
     lie:{hipL:{x:-.10,z:-.16},kneeL:{x:.14},hipR:{x:-.86,z:.10},kneeR:{x:1.42},spine:{x:-.03},chest:{x:-.05,y:.10},neck:{y:-.25,x:-.05},head:{y:-.40,z:-.12},shoulderL:{x:-.25,z:-1.25},elbowL:{x:-.75},shoulderR:{x:.06,z:.92},elbowR:{x:-.42}},
     arm:{hipL:{x:-.30,z:-.16},kneeL:{x:.34},hipR:{x:-.95,z:.10},kneeR:{x:1.35},spine:{x:-.03},chest:{x:-.05,y:.10},neck:{y:-.10,x:-.05},head:{y:-.15,z:-.05},shoulderL:{x:-.25,z:-1.15},elbowL:{x:-.75},shoulderR:{x:-1.45,z:.55},elbowR:{x:-.95}},
     up:{hipL:{x:-1.60,z:-.14},kneeL:{x:.10},hipR:{x:-2.12,z:.14},kneeR:{x:1.28},spine:{x:.16},chest:{x:.20},neck:{x:.10},head:{x:.16,z:.12},shoulderL:{x:.42,z:-.42},elbowL:{x:-.12},shoulderR:{x:-1.95,z:-.10},elbowR:{x:-1.95}}};
-  const SEATED=()=>{const q=SEAT.floriane,y=seatPelvisY(floriane.rig);return {p:[q.pos[0],y,q.pos[1]],t:0,r:0,o:"sit"};},GROUND={p:[4.02,.118,2.76],t:Math.PI/2,r:1.32,o:"lie"},BUMP={p:[4.04,.172,2.76],t:Math.PI/2-.05,r:.80,o:"arm"},DOWN={p:[4.02,.118,2.76],t:Math.PI/2,r:1.32,o:"arm"},SAT={p:[4.02,.125,2.76],t:0,r:0,o:"up"};
+  const SEATED=()=>{const q=SEAT.floriane,y=seatPelvisY(floriane.rig);return {p:[q.pos[0],y,q.pos[1]],t:0,r:0,o:"sit"};},GROUND={p:[4.02,.118,3.11],t:Math.PI/2,r:1.32,o:"lie"},BUMP={p:[4.04,.172,3.11],t:Math.PI/2-.05,r:.80,o:"arm"},DOWN={p:[4.02,.118,3.11],t:Math.PI/2,r:1.32,o:"arm"},SAT={p:[4.02,.125,3.11],t:0,r:0,o:"up"};
   const _lq=new THREE.Quaternion(),_l1=new THREE.Quaternion(),_l2=new THREE.Quaternion(),_xa=V3(1,0,0),_za=V3(0,0,1),pq=(k,q)=>k.b!==undefined?q.copy(_e2q(k.y)).multiply(_l2.setFromAxisAngle(_xa,-k.b)):q.copy(_q.setFromAxisAngle(_xa,k.r)).multiply(_l2.setFromAxisAngle(_za,-k.t)).multiply(_e2q(SEAT.floriane.yaw));
   const _yq2=new THREE.Quaternion(),_e2q=y=>_yq2.setFromAxisAngle(Y_AXIS,y);
   function lay(a,A,B,k,ky){                          /* between two of those; ky: the height has its own pace, one falls */
@@ -1065,9 +1146,9 @@ const NYE=(function(){
     look("fall");react(f,"tipsy",9);f.gazeLock=at(f.pos.x,1.9,f.pos.z-1.2);f.nh.L=HOLDS.tableIn;f.nh.R=HOLDS.table;f.sway=0;
     for(let q=0;q<5;){const d=yield;q+=d;f.sway=Math.min(1,q/3.6);if(q>2&&q-d<=2)f.gazeLock=at(f.pos.x+.5,.9,f.pos.z-.6);if(q>4.1&&f.nh.R){f.nh.R=null;react(f,"surprised",2);}}      /* the hand that held her slips off the wood */
     ko=true;f.ko=true;f.gazeLock=null;f.sway=0;lieDown(f);react(f,"ko",900);
-    const S=SEATED(),mid={p:[3.62,.36,2.70],t:1.02,r:.12,o:"tip"},hit={p:[4.0,.128,2.76],t:Math.PI/2,r:.45,o:"tip"};
+    const S=SEATED(),mid={p:[3.62,.36,3.05],t:1.02,r:.12,o:"tip"},hit={p:[4.0,.128,3.11],t:Math.PI/2,r:.45,o:"tip"};
     yield* tween(f,S,mid,.52,q=>q*q*(1.6-.6*q),q=>q*q*q);yield* tween(f,mid,hit,.24,q=>q);
-    for(let i=0;i<9;i++)puff(V3(rnd(3.3,4.7),.05,rnd(2.4,3.0)),V3(rnd(-.5,.5),.12,rnd(-.5,.5)),.10,1.4,.22);if(f.rig.hatNye){f.hatR=f.rig.hatNye.rotation.clone();f.rig.hatNye.rotation.z+=.55;f.rig.hatNye.position.x+=.03;}
+    for(let i=0;i<9;i++)puff(V3(rnd(3.3,4.7),.05,rnd(2.75,3.35)),V3(rnd(-.5,.5),.12,rnd(-.5,.5)),.10,1.4,.22);if(f.rig.hatNye){f.hatR=f.rig.hatNye.rotation.clone();f.rig.hatNye.rotation.z+=.55;f.rig.hatNye.position.x+=.03;}
     yield* tween(f,hit,BUMP,.20,q=>Math.sin(q*Math.PI/2));yield* tween(f,BUMP,DOWN,.30,q=>q*q);yield* wait(.45);yield* tween(f,DOWN,GROUND,.55,q=>q*q*(3-2*q));yield* wait(1.9);      /* the shoulder bounces; half a second later the arm gives up */look("koFace");yield* until(()=>DIR.name==="koFace"&&!DIR.cut,4);yield* wait(3.6);camAt="";};
   const wakes=function*(f){
     look("koWide");yield* until(()=>DIR.name==="koWide"&&!DIR.cut,4);yield* wait(1);f.ko=false;react(f,"tipsy",5);yield* tween(f,GROUND,SAT,1.7,q=>easeInOut(q));
@@ -1082,17 +1163,18 @@ const NYE=(function(){
     a.rig.root.quaternion.copy(_l1);a.rig.root.position.copy(_p).sub(_a.set(0,ped[1]*s,0).applyQuaternion(_l1));a.rig.root.updateMatrixWorld(true);
     a.lx=_p.x;a.lz=_p.z;a.lx0=a.rig.root.position.x;a.ly0=a.rig.root.position.y;a.lz0=a.rig.root.position.z;
     if(!a.hands)a.hands={L:makeHand(),R:makeHand()};fingersLayer(a,ac,dt);};
-  const sep0=separateAgents;separateAgents=function(dt){sep0(dt);for(const a of[floriane,worker])if(a.lay){a.rig.root.position.set(a.lx0,a.ly0,a.lz0);a.blob.position.set(a.lx,.006,a.lz);}};
+  const sep0=separateAgents;separateAgents=function(dt){sep0(dt);for(const a of[floriane,worker,sim])if(a.lay){a.rig.root.position.set(a.lx0,a.ly0,a.lz0);a.blob.position.set(a.lx,.006,a.lz);}};
   const blink0=blinkLayer;blinkLayer=function(a,dt){blink0(a,dt);if(a.ko&&a.rig.real)for(const e of a.rig.eyes)e.lid.rotation.x=.95;};
   /* her stool: the table came with two chairs */
   const stool=new THREE.Group();{const W=std(0x6a4428,.6),D=std(0x23180f,.6);stool.add(mesh(new THREE.CylinderGeometry(.185,.175,.035,32),W,[0,.486,0]),mesh(new THREE.TorusGeometry(.125,.009,8,28),D,[0,.20,0]));stool.children[1].rotation.x=Math.PI/2;
     for(let i=0;i<4;i++){const a=i*Math.PI/2+.785,l=mesh(new THREE.CylinderGeometry(.013,.011,.50,10),D,[Math.cos(a)*.135,.236,Math.sin(a)*.135]);l.rotation.set(Math.sin(a)*.13,0,-Math.cos(a)*.13);stool.add(l);}
-    stool.position.set(3.10,0,2.62);EXTRA.add(stool);}
+    stool.position.set(3.10,0,2.97);EXTRA.add(stool);const n=stool.clone();n.position.set(2.35,0,2.53);n.rotation.y=.4;EXTRA.add(n);}
   /* a laugh that takes the whole body: bent over it (fou > 0), or the head thrown back (fou < 0) */
   const laugh0=laughLayer;laughLayer=function(a,buf,ac){
     if(a.lay){const l=a.lay;if(l.k<1)addPose(buf,FLOOR[l.A.o],1-l.k);if(l.k>0)addPose(buf,FLOOR[l.B.o],l.k);if(!a.ko&&l.B.o==="up")addPose(buf,{head:{z:.05*Math.sin(ac*2.3)}},1);
       if(a.ko){const b=Math.sin(ac*1.25),w=Math.pow(Math.max(0,Math.sin(ac*.37)),40);addPose(buf,{spine:{x:-.022*b},chest:{x:-.055*b},neck:{x:.02*b},head:{x:-.03*b},shoulderR:{z:.05*b},elbowR:{x:-.20*w*Math.sin(ac*13)},elbowL:{x:-.04*b}},1);}return;}      /* out cold, not dead: she breathes, and an arm twitches in a dream */
     HAB.pose(a,buf,ac);
+    if(a.leanTo!==undefined){a.lean=damp(a.lean||0,a.leanTo,.09,1/60);const q=a.lean;if(Math.abs(q)>.004)addPose(buf,{spine:{x:.13*q},chest:{x:.16*q,y:.10*q},neck:{x:-.05*q,y:.16*q},head:{y:.20*q,z:.10*q}},1);}      /* an ear held out */
     if(a.lunge>0){const q=a.lunge;addPose(buf,{spine:{x:.26*q},chest:{x:.34*q},neck:{x:-.20*q},head:{x:-.15*q},shoulderR:{x:-1.25*q,z:.1*q},elbowR:{x:-.25*q},shoulderL:{x:.35*q,z:-.55*q}},1);}
     if(a.sway>0){const q=a.sway;addPose(buf,{spine:{z:.27*q*q*Math.sin(ac*1.9),x:.08*q},chest:{z:.32*q*Math.sin(ac*1.9-.5),x:.13*q},neck:{z:.20*q*Math.sin(ac*1.9-1.1),x:.18*q*Math.max(0,Math.sin(ac*1.3))},head:{z:.24*q*Math.sin(ac*1.9-1.5)}},1);}
     laugh0(a,buf,ac);if(a.fouTo===undefined&&!a.fou)return;a.fou=damp(a.fou||0,a.fouTo||0,.05,1/60);const f=a.fou;if(Math.abs(f)<.01)return;
@@ -1438,10 +1520,10 @@ const NYE=(function(){
     room:A([[5.0,1.72,2.6],[4.6,1.68,2.3]],[-.6,1.14,-2.2],50,{w:2}),
     west:A([[3.2,1.6,.55],[2.9,1.58,.45]],[-6,1.62,-.7],46,{w:1.4}),
     door:A([[-2.3,1.78,.45],[-1.9,1.72,.5]],[4.5,1.08,1.5],50,{w:1.6}),
-    cards:A([[2.75,1.42,.10],[2.98,1.38,.16]],[3.07,1.02,1.85],44,{w:2.4,when:both}),
+    cards:A([[3.34,1.52,.00],[3.50,1.48,.08]],[2.98,1.02,1.98],46,{w:2.4,when:both}),
     lea:A([[3.75,1.26,.80],[3.60,1.24,.86]],[2.36,1.07,1.90],32,{w:1.6}),
     charles:A([[2.42,1.26,.86],[2.56,1.25,.90]],[3.80,1.08,1.72],32,{w:1.4,when:both}),
-    empty:A([[1.45,1.55,2.75],[1.55,1.5,2.65]],[5.6,1.05,.95],42,{w:2,when:alone}),
+    empty:A([[1.36,2.02,3.22],[1.48,1.96,3.10]],[5.6,1.05,.95],42,{w:2,when:alone}),
     smoke:A([[10.0,1.58,1.25],[9.7,1.56,1.05]],[7.7,1.32,-.45],34,{w:3,when:smokes}),
     front:A([[11.7,1.66,-3.7],[11.0,1.62,-3.2]],[5.05,1.72,1.0],55,{w:1.3,e:1.5,g:.92,when:()=>ride.mode==="gone"}),
     lot:A([[20.6,2.5,-5.0],[20.0,2.4,-4.7]],[9.6,1.15,.15],48,{w:1.5,e:1.9,g:.8,when:()=>ride.mode==="parked"}),
@@ -1464,8 +1546,10 @@ const NYE=(function(){
     cAngry:A([[2.50,1.72,-4.35],[2.42,1.70,-4.25]],[1.55,1.20,-1.6],62,{w:0}),cRoom:A([[5.0,1.72,2.6],[4.6,1.68,2.3]],[-.2,1.14,-2.2],54,{w:0}),cVan:A([[9.3,1.62,1.2],[9.35,1.6,1.05]],[12.6,1.15,3.5],50,{e:1.9,g:.8,w:0}),cFix:A([[6.05,1.70,-3.25],[5.95,1.68,-3.35]],[4.80,1.38,-4.55],48,{w:0}),cBeer:A([[4.35,1.56,-3.15],[4.2,1.54,-3.2]],[2.35,1.24,-2.40],48,{w:0}),cFist:A([[1.75,1.52,.25],[1.85,1.5,.32]],[3.15,1.10,2.15],54,{w:0}),cCrowd:A([[1.9,1.62,-1.9],[1.75,1.62,-1.95]],[-1.4,1.25,-2.9],50,{w:0}),cThief:A([[8.35,1.62,-1.1],[8.4,1.6,-.95]],[11.8,1.0,2.6],50,{e:1.9,g:.8,w:0}),
     cWest:A([[-10.2,1.10,5.0],[-10.2,1.05,4.6]],[-15,1,-10],48,{e:1.9,g:.8,w:0,ride:1}),cEast:A([[24.6,1.15,2.0],[24.6,1.1,2.2]],[30,1,12],46,{e:1.9,g:.8,w:0,ride:1}),cEast2:A([[25.4,.85,-9.5],[25.4,.85,-9.7]],[29.9,.9,-4],54,{e:1.9,g:.8,w:0,ride:1}),cPane:A([[23.35,1.25,1.5],[23.35,1.2,1.3]],[25.9,1.0,-9],48,{e:1.9,g:.8,w:0,ride:1}),
     cIce:A([[9.2,1.45,.55],[9.3,1.44,.70]],[10.95,1.2,2.1],46,{e:1.9,g:.8,w:0}),cIceNear:A([[9.0,1.5,3.5],[9.15,1.48,3.4]],[10.9,1.15,2.0],44,{e:1.9,g:.8,w:0}),cIceFar:A([[8.6,1.65,-1.6],[8.75,1.63,-1.45]],[11.2,1.15,1.6],50,{e:1.9,g:.8,w:0}),cSlip:A([[5.95,1.42,-.25],[5.8,1.40,-.45]],[4.05,1.12,-2.35],48,{w:0}),cIceBar:A([[5.7,1.72,-1.0],[5.4,1.7,-1.2]],[3.5,.95,-4.0],50,{w:0}),
-    fall:A([[5.5,1.12,.90],[5.42,1.05,1.05]],[3.95,.66,2.62],50,{w:0}),koWide:A([[5.55,1.05,1.05],[5.35,.98,1.2]],[3.95,.25,2.70],42,{when:()=>ko}),koFace:A([[4.05,1.28,1.72],[4.15,1.22,1.80]],[4.72,.12,2.78],36,{when:()=>ko}),
-    flo:A([[2.72,1.42,1.22],[2.80,1.40,1.27]],[3.10,1.10,2.62],36,{w:1.4,when:()=>floriane.sat}),
+    fall:A([[5.5,1.12,1.25],[5.42,1.05,1.40]],[3.95,.66,2.97],50,{w:0}),koWide:A([[5.55,1.05,1.40],[5.35,.98,1.55]],[3.95,.25,3.05],42,{when:()=>ko}),koFace:A([[4.05,1.28,2.07],[4.15,1.22,2.15]],[4.72,.12,3.13],36,{when:()=>ko}),
+    flo:A([[2.86,1.42,1.40],[2.94,1.40,1.46]],[3.10,1.10,2.95],36,{w:1.4,when:()=>floriane.sat}),nico:A([[3.38,1.34,1.52],[3.32,1.33,1.60]],[2.36,1.10,2.52],34,{w:1.4,when:()=>nicolas.sat}),
+    nTalk:A([[1.44,1.56,2.70],[1.44,1.54,2.55]],[1.44,1.34,.5],38,{w:0}),nEar:A([[.62,1.64,1.10],[.68,1.63,1.06]],[1.82,1.50,.50],33,{w:0}),nHorn:A([[1.86,1.50,1.86],[1.80,1.50,1.78]],[1.36,1.42,.52],37,{w:0}),nFall:A([[1.18,1.16,2.76],[1.24,1.10,2.62]],[2.02,.76,.46],50,{w:0}),nDown:A([[2.95,1.30,1.22],[2.92,1.22,1.16]],[2.86,.16,.46],44,{w:0}),nLaugh:A([[2.10,1.50,.98],[2.04,1.50,.95]],[1.02,1.44,.50],32,{w:0}),
+    iHorn:A([[1.10,1.50,3.30],[1.24,1.48,3.16]],[1.66,1.36,1.55],48,{w:0}),
     sky:A([[17,1.5,-3],[17,1.5,-2.4]],[-6,8.6,.6],62,{e:1.35,g:.88,w:0}),
     /* behind the counter: her hands and the machine, then her face. Three faces at the height of the cards, for a
        reaction. Over Charles's shoulder, the lens going from his cards to whoever plays (focus). The one who laughs first. */
@@ -1487,7 +1571,7 @@ const NYE=(function(){
      happening now, and tells it in two or three shots. Each is [the shots it may be, seconds].
      One event in four is a breath: a single view of the room or the street. */
   const EV={
-    cards:{w:3.4,when:both,s:[["cards pull pullB over",14],["lea charles flo",12]]},
+    cards:{w:3.4,when:both,s:[["cards pull pullB over",14],["lea charles flo nico",12]]},
     counter:{w:2.2,when:()=>can("bHands"),s:[["bHands",8],["bFace",9]]},
     crowd:{w:1.6,when:()=>!cutOn,s:[["cWit cCrowd bar",12]]},
     reader:{w:1.4,when:()=>can("read"),s:[["read",11]]},
@@ -1506,14 +1590,14 @@ const NYE=(function(){
      outside, the picture is printed lighter (e: exposure, g: how far the shadows open). No lamp is added. */
   const graded=(e,g)=>{const u=compMat.uniforms,G=GRADES.atelier;u.uExposure.value=G.exposure*e;u.uPower.value.fromArray(G.power).multiplyScalar(g);};
   /* nobody cut in two at the edge of the card table: while somebody walks by, another view */
-  const AT_CARDS=/^(cards|lea|charles|flo|faces)$/,passing=()=>agents.some(a=>a.rig.root.visible&&!TRIO.includes(a)&&a.pos.x>1.5&&a.pos.x<4.9&&a.pos.z>-.9&&a.pos.z<1.5&&(a!==santa||a.walkK>.2));
+  const AT_CARDS=/^(cards|lea|charles|flo|nico|faces)$/,passing=()=>agents.some(a=>a.rig.root.visible&&!TRIO.includes(a)&&a.pos.x>1.5&&a.pos.x<4.9&&a.pos.z>-.9&&a.pos.z<1.5&&(a!==santa||a.walkK>.2));
   const can=n=>(!SH[n].when||SH[n].when())&&!(AT_CARDS.test(n)&&passing());
   /* a view asked for by a scene, and held: after this many seconds, another side of the same thing */
   const ALT={cIceFar:["cIce"],cIce:["cIceFar"],cIceNear:["cIceFar"],sTree:["sTreeFar"],sDoor:["door"],cBeer:["sBeer"],sSimon:["simon"],sBar:["sBeer"]},HELD_S=13;let heldW="",heldI=0,heldFrom=0;
   /* THREE WAYS OF MOVING (audit, point 16): round the subject, slowly back from it, or up from under. `sg`:
      which way round. The reach is a matter of distance: a third of a metre, or a tenth of the way. */
-  const WAYS={room:"rise back",west:"back",door:"arc",cards:"arc back",lea:"arc back",charles:"arc back",flo:"arc",over:"back",empty:"back",bar:"back rise",simon:"arc back",tree:"rise",smoke:"arc back",front:"back",lot:"rise",koWide:"rise",trio:"arc back",trioTwo:"arc",trioBack:"arc",read:"arc back",bFace:"arc",bHands:"rise",cCrowd:"arc back",dance1:"back",dance3:"arc"},
-    FOLLOWS=/^(sDoor|door|exit|sWalk|sBar|sTree|sTreeFar|cVan|cThief|cFlo|cBeer|bar|cIceBar)$/,NERVES=/^(cWest|cEast|cEast2|cPane|cZap|cSpill|iFight|iHit)$/;
+  const WAYS={room:"rise back",west:"back",door:"arc",cards:"arc back",lea:"arc back",charles:"arc back",flo:"arc",nico:"arc",over:"back",empty:"back",bar:"back rise",simon:"arc back",tree:"rise",smoke:"arc back",front:"back",lot:"rise",koWide:"rise",trio:"arc back",trioTwo:"arc",trioBack:"arc",read:"arc back",bFace:"arc",bHands:"rise",cCrowd:"arc back",dance1:"back",dance3:"arc"},
+    FOLLOWS=/^(sDoor|door|exit|sWalk|sBar|sTree|sTreeFar|cVan|cThief|cFlo|cBeer|bar|cIceBar)$/,NERVES=/^(nHorn|cWest|cEast|cEast2|cPane|cZap|cSpill|iFight|iHit)$/;
   const outside=n=>SH[n].p[0][0]>7.1||SH[n].p[0][0]<-4,farther=n=>SH[n].f>=44;
   /* somebody is in the middle of a gesture the shot is about: it may finish (two seconds at most) */
   const midway=()=>AT_CARDS.test(DIR.name)||/^(cards|pull|pullB|faces)$/.test(DIR.name)?TRIO.some(a=>a.nh.R===H.lay):/^(trio|fit|smoke)/.test(DIR.name)?[charles,lea,sim].some(a=>a.nh.R===H.give||a.drag>.05):false;
@@ -1642,16 +1726,16 @@ const NYE=(function(){
   const toolbox=()=>{const g=new THREE.Group(),O=std(0xe8761a,.45),B=std(0x17181b,.6);g.add(mesh(new THREE.BoxGeometry(.17,.13,.36),O,[0,.065,0]),mesh(new THREE.BoxGeometry(.175,.05,.365),B,[0,.150,0]),mesh(new THREE.BoxGeometry(.02,.02,.16),B,[0,.232,0]),mesh(new THREE.BoxGeometry(.02,.06,.02),B,[0,.20,.07]),mesh(new THREE.BoxGeometry(.02,.06,.02),B,[0,.20,-.07]));return g;};
   const boxHand=toolbox(),boxFloor=toolbox();boxHand.position.set(0,-.335,.01);boxHand.visible=boxFloor.visible=false;boxFloor.position.set(4.55,0,-4.15);boxFloor.rotation.y=.5;EXTRA.add(boxFloor);remy.rig.J.wristL.add(boxHand);
   let loot=null;
-  const CREW=[worker,standA,standB,standC,reader,drinker,charles,lea,floriane];
+  const CREW=[worker,standA,standB,standC,reader,drinker,charles,lea,floriane,nicolas];
   const phones={};
   for(const a of[standB,standC]){const g=new THREE.Group(),b=mesh(new THREE.BoxGeometry(.070,.146,.008),M.black,null,false),k=new THREE.Mesh(new THREE.PlaneGeometry(.062,.134),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.8,2.3)})),h=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,color:0x5f86c8,transparent:true,opacity:.40,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));k.position.z=.0045;h.position.set(0,.04,.10);h.scale.setScalar(.46);g.add(b,k,h);phones[a.id]=g;g.visible=false;EXTRA.add(g);}
   const lightUp=a=>{if(a.tel)return;const g=phones[a.id];a.tel=hold(a,"R",g,()=>{palm(a,"R",g.position,.105,.022);headAt(a,_hd);g.lookAt(_hd);});},dark=a=>{if(!a.tel)return;drop(a.tel);a.tel=null;phones[a.id].visible=false;};
   const unfest=a=>{if(a.festive){a.festive=false;take(a);a.nh=null;}};
   /* nobody takes it the same way: fists, the one who looks for her coat, the one who finds it funny */
-  const angry=()=>{for(const a of CREW){if(a.ko)continue;react(a,"angry",12);a.gazeLock=headOf(barista);if(a===charles||a===lea||a===floriane){a.nh.R=H.shake;continue;}if(a===standB){react(a,"laugh",11);continue;}if(a===reader){react(a,"surprised",4);a.gazeLock=at(a.pos.x+.7,.35,a.pos.z+.3);HAB.soon(3,()=>{if(cutOn)a.gazeLock=at(a.pos.x-.6,.3,a.pos.z+.6);});HAB.soon(6,()=>{if(cutOn)a.gazeLock=headOf(barista);});continue;}
+  const angry=()=>{for(const a of CREW){if(a.ko)continue;react(a,"angry",12);a.gazeLock=headOf(barista);if(TRIO.includes(a)){a.nh.R=H.shake;continue;}if(a===standB){react(a,"laugh",11);continue;}if(a===reader){react(a,"surprised",4);a.gazeLock=at(a.pos.x+.7,.35,a.pos.z+.3);HAB.soon(3,()=>{if(cutOn)a.gazeLock=at(a.pos.x-.6,.3,a.pos.z+.6);});HAB.soon(6,()=>{if(cutOn)a.gazeLock=headOf(barista);});continue;}
     if(a===worker){a.nh={L:H.sorry,R:H.sorry};HAB.soon(3.4,()=>{if(cutOn&&a.nh)a.nh={L:null,R:H.shake};});continue;}
     if(/^stand/.test(a.id))HAB.soon(rnd(.1,1.6),()=>{if(cutOn&&!a.nh)a.nh={L:null,R:H.shake};});}FACE.simon.react("angry",9);};
-  const calmDown=()=>{for(const a of CREW){a.gazeLock=null;if(a===charles||a===lea||a===floriane){if(a.sat)a.nh.R=HOLDS.table;}else a.nh=null;}};
+  const calmDown=()=>{for(const a of CREW){a.gazeLock=null;if(TRIO.includes(a)){if(a.sat)a.nh.R=HOLDS.table;}else a.nh=null;}};
   let cutOn=false;
   const FLO_OUT=[[3.35,-4.62],[3.66,-3.05],[2.95,-2.15],[1.98,-2.10]],FLO_IN=[[2.95,-2.15],[3.66,-3.05],[3.35,-4.62],[.42,-4.3]],
     REMY_IN=[[13.4,3.40],[11.4,3.38],[10.35,2.30],[9.85,.95],[8.4,.66],[7.45,.62],[6.45,.75],[6.10,-.9],[5.35,-2.5],[4.92,-4.02]],
@@ -1756,12 +1840,47 @@ FOLLOW.value=on?1.9:0;pools[0].visible=on&&C.bike.visible;pools[1].visible=on&&C
       if(slip===2){c.vPauseT=Math.max(0,c.vPauseT-d);lost.position.addScaledVector(lost.v,d);lost.v.multiplyScalar(Math.exp(-d*1.5));lost.rotation.y+=d*lost.v.length()*5;if(lost.position.x>6.7){lost.position.x=6.7;lost.v.x*=-.4;}if(lost.position.z<-3){lost.position.z=-3;lost.v.z*=-.4;}}
 if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x>7.4?"cIceFar":c.pos.x>4.7&&c.pos.z>-1.4?"sDoor":"cIceBar";else camAt=slip&&c.st==="walkOut"&&c.pos.x<5.6?"cSlip":V[c.st]||"";}
     lost.visible=false;c.vPauseT=0;c.skidTo=0;c.stT=1e9;santaKeep="";};
+  /* NICOLAS HAS SOMETHING TO SAY (Simon, 2026-12-31): he goes and tells Simon, who hears nothing of it; so he takes out his
+     megaphone, and the noise of it puts Simon on the floor. Simon is lent to `sim`, as for the outings. */
+  const HORN_AT=[.98,.50],SIM_AT=[1.90,.50],N_IN=[[1.72,2.44],[1.55,1.45],HORN_AT],N_BACK=[[1.55,1.45],[1.72,2.44],[2.02,2.50]],hornG={center:[1.4,.5],rot:0,members:[nicolas,sim],speaker:null,turnT:0,turnDur:9,laughT:99,laughing:0};
+  const hornScene=function*(){
+    const n=nicolas,m=sim;if(!simonRig||!simonRig.real)return;santaKeep="bar";yield* hush2();
+    const at1=function*(w,s){yield* until(()=>DIR.name===w&&!DIR.cut,4.5);yield* wait(s||0);};
+    n.away=true;n.sat=false;react(n,"sly",4);n.gazeLock={obj:simonHead};look("nico");yield* at1("nico",1.2);yield* until(()=>!seen(0,1.1,-1.08),6);
+    simUp();m.walk="eased";m.gazeLock=null;HAB.soon(.1,()=>{});const up=go(m,[[1.20,-.86],[1.78,-.35],SIM_AT]);let upDone=false;const both2=function*(g){while(true){const d=yield;let a=false;if(!upDone){if(up.next(d).done)upDone=true;else a=true;}if(!g.next(d).done)a=true;if(!a)return;}};
+    up.next();const come=(function*(){yield* getUp(n);yield* go(n,N_IN);})();come.next();yield* both2(come);
+    const turn2=face(m,HORN_AT[0],HORN_AT[1]),turn1=face(n,SIM_AT[0],SIM_AT[1]);turn2.next();turn1.next();for(let a=0,b=0;!(a&&b);){const d=yield;if(!a&&turn1.next(d).done)a=1;if(!b&&turn2.next(d).done)b=1;}
+    n.gazeLock=headOf(m);m.gazeLock=headOf(n);n.group=m.group=hornG;react(m,"enthusiastic",2.5);
+    /* what he says cannot be heard: neither by Simon nor by anybody */
+    look("nTalk");hornG.speaker=n;yield* at1("nTalk",3.4);
+    hornG.speaker=null;m.nh.R=H.ear;m.leanTo=1;react(m,"thinking",4);yield* wait(.5);look("nEar");yield* at1("nEar",2.2);
+    m.leanTo=.4;hornG.speaker=n;react(n,"enthusiastic",3);yield* wait(3);hornG.speaker=null;m.leanTo=1.35;react(m,"surprised",2);yield* wait(1.9);
+    /* right. Behind his back, there it is */
+    look("nTalk");react(n,"thinking",2);yield* at1("nTalk",.3);n.nh.R=H.back;react(n,"sly",4);yield* wait(1.0);hornOut();n.nh.R=H.hornLow;yield* wait(.9);
+    look("nHorn");m.gazeLock={obj:horn};n.nh.R=H.horn;HORN.upTo=1;yield* at1("nHorn",.7);
+    HORN.loud=1;blare(3.4);react(m,"surprised",3);m.leanTo=0;m.nh.L=m.nh.R=H.cover;m.skidTo=.55;for(const a of[lea,charles,floriane,standA,standB,standC,worker,barista])if(a.rig.root.visible&&(TRIO.includes(a)||!a.gazeLock)){a.gazeLock=a.meetG=headOf(n);a.meetT=6;HAB.soon(rnd(.1,.5),()=>react(a,"surprised",2));}
+    yield* wait(1.25);look("nFall",true);m.skidTo=1;m.nh.L=m.nh.R=null;yield* wait(.55);
+    /* and over he goes, on his back, the way the noise blows */
+    m.skidTo=0;m.gazeLock=null;m.group=null;const y=m.yaw,sx=Math.sin(y),sz=Math.cos(y),h=m.rig.restJ.pelvis[1]*m.rig.root.scale.y,P=(k,py,b,o)=>({p:[m.pos.x-sx*k,py,m.pos.z-sz*k],y,b,o});
+    const st=P(0,h,0,"reel"),mid=P(.38,h*.62,.85,"reel"),down=P(.62,.125,Math.PI/2,"flat"),sat=P(.62,.125,.05,"up");
+    lieDown(m);lay(m,st,st,0);react(m,"ko",60);m.ko=true;yield* tween(m,st,mid,.40,q=>q*q*(1.6-.6*q),q=>q*q);yield* tween(m,mid,down,.22,q=>q);
+    for(let i=0;i<9;i++)puff(V3(m.lx+rnd(-.6,.7),.05,m.lz+rnd(-.5,.4)),V3(rnd(-.5,.5),.12,rnd(-.5,.5)),.10,1.4,.22);
+    yield* wait(.5);HORN.loud=0;yield* wait(.4);HORN.upTo=0;n.nh.R=H.hornLow;n.gazeLock={obj:m.rig.J.head};react(n,"surprised",2.2);yield* wait(1.2);
+    look("nDown");yield* at1("nDown",2.4);for(const a of TRIO)if(a!==n)react(a,"laugh",5);look("faces");HAB.soon(1.2,()=>react(n,"laugh",6));yield* wait(4);
+    look("nFall");yield* at1("nFall",.3);m.ko=false;react(m,"tipsy",5);yield* tween(m,down,sat,1.4,q=>easeInOut(q));m.gazeLock=headOf(n);yield* wait(2.0);
+    /* he gets up behind another picture */
+    look("nLaugh",true);m.lay=null;m.dip=0;m.rig.root.rotation.set(0,m.yaw,0);m.hands=null;m.feet=null;stand(m,m.pos.x,m.pos.z,y);m.snap=2;m.nh.L=null;m.nh.R=H.ear;m.gazeLock=headOf(n);react(m,"laugh",9);react(n,"laugh",9);n.nh.L=H.belly;yield* wait(3.4);
+    look("nTalk");yield* at1("nTalk",2.6);n.nh.L=null;n.nh.R=H.back;yield* wait(.9);hornAway();n.nh.R=null;m.nh.R=null;yield* wait(.5);n.group=m.group=null;hornG.speaker=null;camAt="";
+    const home=(function*(){yield* go(n,N_BACK);yield* sitDown(n);})(),chair=(function*(){yield* wait(1.2);m.walk="stiff";yield* go(m,[[1.78,-.35],[1.20,-.86],[.72,-1.10]]);yield* until(()=>!seen(0,1.1,-1.08),8);simHome();})();home.next();chair.next();
+    for(let a=0,b=0;!(a&&b);){const d=yield;if(!a&&home.next(d).done)a=1;if(!b&&chair.next(d).done)b=1;}
+    hornDone();n.sat=true;n.nh.L=H.fan;n.nh.R=HOLDS.table;santaKeep="";};
+  function hornDone(){hornAway();nicolas.away=false;nicolas.group=sim.group=null;hornG.speaker=null;sim.leanTo=0;}
   const outScene=alone=>function*(){santaKeep="bar";yield* hush2();job={alone,roll:!alone};yield* until(()=>!job,320);hush=false;santaKeep="";};
   const santaScene=function*(){yield* omen(-9,7,-1);santaRun=santaTrip();santaRun.next();yield* until(()=>!santaRun,240);if(phase()==="soir"||phase()==="apres")yield* witness(playing&&TRIO.every(a=>a.sat)?TRIO:[standA,standB,standC],["laugh","enthusiastic"],3.2);};
 
   /* THE CONDUCTOR. `need`: the longest it can take; a scene is not begun if the clock would catch it */
-  const SCENES={out:{need:290,run:outScene(false)},alone:{need:130,run:outScene(true)},ice:{need:110,run:iceScene},santa:{need:240,run:santaScene},chase:{need:110,run:chaseScene,easy:true},cut:{need:260,run:powerCut}},
-    ORDER=["chase","out","ice","santa","cut","alone","ice","out","santa","chase","ice","out","santa","alone"],GAP=[28,48];
+  const SCENES={out:{need:290,run:outScene(false)},alone:{need:130,run:outScene(true)},ice:{need:110,run:iceScene},santa:{need:240,run:santaScene},chase:{need:110,run:chaseScene,easy:true},horn:{need:95,run:hornScene,easy:true},cut:{need:260,run:powerCut}},
+    ORDER=["chase","out","horn","ice","santa","cut","alone","ice","horn","out","santa","chase","ice","out","santa","alone"],GAP=[28,48];
   /* the first round is the one above; after it, the same scenes in another order, never the same twice running nor two
      that happen in the street */
   const STREETS=/^(chase|santa)$/;
@@ -1792,7 +1911,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     if(courier.st!=="cab"){for(const b of courierBags)b.visible=false;courierHide(courier);courier.carry=false;courier.faceYaw=null;vanDoors(false);VAN.k=VAN.kb=0;vanApply();barista.gazeLock=null;}courierSt(courier,"cab",1e9);
     if(!stay&&(santaRun||santaIn)){santaRun=null;santaIn=false;santaAt="";take(santa);aboard(false);show(santa,false);santa.sack.visible=false;santa.dip=santa.dipTo=0;ride.mode="gone";team.visible=false;barista.gazeLock=null;}
     kit.visible=false;millIn=paperIn=false;rolling=together=smoking=playing=lit=false;trioG.speaker=null;trioG.laughing=0;joint.a=charles;joint.from=null;ko=false;
-    sweep();clearTable();start();
+    hornDone();sweep();clearTable();start();
   }
   function skip(){                                 /* the right arrow: the only way out of a scene */
     if(!stage||DIR.cut||phase()!=="soir"&&phase()!=="apres")return;
@@ -1825,7 +1944,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     if(atWork())idle30=0;else idle30+=dt;
     const r=Math.ceil(IDLE-idle30),on=r<=10;backEl.classList.toggle("on",on);if(on){const t=T("La soirée reprend dans ","The evening is back in ")+r;if(backEl.textContent!==t)backEl.textContent=t;}
     if(idle30>=IDLE)leavePlay();}
-  GUEST_BLOCKERS.push([TREE[0],TREE[1],.80],[3.10,2.62,.36]);
+  GUEST_BLOCKERS.push([TREE[0],TREE[1],.80],[3.10,2.97,.36],[2.36,2.52,.36],[3.07,2.30,.52]);
 
   /* ---------------- MIDNIGHT ---------------- */
   const FIVE=JB_DANCERS;let skyDue=false,gathered=false,partied=false,ended=false,bang=false,fwT=0,confT=0,run={};
@@ -1837,7 +1956,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     FIVE.forEach((a,i)=>{const p=PARTY.SPOTS[i];a.scripted=true;a.group=null;a.shots.length=0;a.typing=false;a.sip=null;a.sipWant=false;if(a.cup&&a.cupRest){a.cup.position.copy(a.cupRest);a.cup.rotation.set(0,0,0);}
       a.rootY=0;stand(a,p[0],p[1],Math.atan2(-p[0],.12-p[1]));a.nh={L:null,R:H.flute};give(a);});
     /* Floriane between the two others: Léa and Charles are friends, not a couple (Simon, 2026-12-31) */
-    [[charles,2.45,-.35],[floriane,2.75,.55],[lea,2.62,1.45],[santa,2.15,-1.35]].forEach(q=>{const a=q[0];show(a,true);stand(a,q[1],q[2],Math.atan2(-q[1],.12-q[2]));a.nh.L=null;a.nh.R=H.flute;give(a);});
+    [[charles,2.45,-.35],[floriane,2.75,.55],[lea,2.62,1.45],[santa,2.15,-1.35],[nicolas,-.12,1.98]].forEach(q=>{const a=q[0];show(a,true);stand(a,q[1],q[2],Math.atan2(-q[1],.12-q[2]));a.nh.L=null;a.nh.R=H.flute;give(a);});
     for(const a of agents)if(a.nh||a===barista)a.gazeLock={obj:simonHead};
     DIR.to("dance1");
   }
@@ -1854,8 +1973,19 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     agents.forEach((a,i)=>{if(!a.dn)return;if(!a.dn.mine){a.dn.mine=1;a.dn.late=.03+.19*((i*37%10)/10);}
       if(a.idea>0&&(a.idea-=dt)<=0&&a.dn.act===a.ideaF)a.dn.actTo=0;
       const h=a.rig.hatNye;if(h){if(!h.r0)h.r0=h.rotation.clone();if(!a.lay&&!a.ko){h.rotation.z=h.r0.z+.13*Math.sin((b-a.dn.late)*Math.PI);h.rotation.x=h.r0.x+.07*Math.cos((b-a.dn.late)*Math.PI*2);}}});
+    /* Nicolas dances with his megaphone, and talks into it (Simon, 2026-12-31) */
+    if(!HORN.moved&&DIR.name==="sky"&&!ICE.on){HORN.moved=true;stand(nicolas,1.68,1.72,Math.atan2(-1.68,.12-1.72));}      /* out of the way of the last ten seconds; then, while everybody looks at the sky, in the middle */
+    if(nicolas.dn&&!nicolas.lay){const d=nicolas.dn;if(!d.act){d.act=hornAct;d.actK=0;d.actTo=1;d.actQ=.06;d.body=false;}hornOut();const q=hornBar(b);HORN.high=true;HORN.upTo=q>.5?0:1;HORN.loud=q<.1&&HORN.up>.9?1:0;
+      if((HORN.say=(HORN.say||0)-dt)<0){HORN.say=rnd(5,9);react(nicolas,pick(["enthusiastic","laugh"]),4);if(ICE.on&&DIR.name==="iHorn"||Math.random()<.25)blare(rnd(1.2,2.4));}}
     if((ideaT-=dt)<0){ideaT=rnd(2.5,5);if(ICE.on)return;const L=agents.filter(a=>a.dn&&!a.dn.seat&&!a.dn.tight&&!a.dn.body&&!a.dn.act&&a!==guest&&a.rig.root.visible),a=L.length&&pick(L);if(!a)return;
       const m=DANCE.moves[pick(IDEAS[agents.indexOf(a)%5])];if(!m)return;const sd=a.dn.side;a.ideaF=(o,q)=>m(o,q,sd,((q%8)+8)%8);a.dn.act=a.ideaF;a.dn.actK=0;a.dn.actTo=1;a.dn.actQ=.06;a.idea=rnd(4,7);react(a,"laugh",3);}}
+  /* twelve beats at his lips, four over his head */
+  const hornBar=b=>{if(HORN.keep)return 0;const q=((b%16)+16)%16;return smooth01(11.2,12,q)*(1-smooth01(15.2,16,q));};
+  const hornAct=(o,b)=>{const k=hornBar(b),s=Math.sin(b*Math.PI),y=.022*Math.cos(b*Math.PI*2),m=(u,v)=>v+(u-v)*k;
+    DANCE.T(o,1,.04*s,-.035+y,0,0,.08*s,.02*s,.02,0,-.03*s,m(-.06,-.02),.05*s,.02*s,m(-.10,.02),0,.05*s);
+    DANCE.H(o,1,m(.24,.060),m(1.86,1.462)+y,m(.16,.190),m(-.10,-.30),m(.70,.12),m(.55,.95),-1,-.05,-.28,.8,-1,-.25);
+    const p=Math.max(0,s);DANCE.H(o,-1,.30,1.36+.34*p,.24,-.10,.95,.20,-1,.05,-.2,1,-.8,-.2);stand2h(o);return "carry";},
+    stand2h=o=>{for(const S of[1,-1])DANCE.F(o,S,1,0,[S*.16],[S>0?-.05:.06],.25);};
   const gatherParty=()=>{PARTY.S.cue=4;};          /* its own cue 4 sets the floor; the film's other shots are skipped below */
   function strike(){                               /* 00:00:00 */
     bang=true;clearHands();for(const a of agents){if(a.nh){a.nh.L=a.nh.R=null;}a.dip=a.dipTo=0;a.beat=0;}
@@ -1863,7 +1993,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     bigEl.className="big";void bigEl.offsetWidth;bigEl.textContent=T("Bonne année 2027 !","Happy New Year 2027!");bigEl.classList.add("year");setTimeout(()=>bigEl.classList.add("low"),5000);setTimeout(()=>bigEl.classList.add("off"),16000);      /* out of the way of the people it is about */
     burst(CN);streamers(RN);for(let i=0;i<5;i++)setTimeout(()=>shell(),i*300);giveAll();
   }
-  const giveAll=()=>{for(const r of [lea,floriane,standC,barista,standB,charles,worker,reader,standA,drinker].map(a=>a.rig).concat(simonRig))giveHat(r);};
+  const giveAll=()=>{for(const r of [lea,floriane,standC,barista,standB,charles,nicolas,worker,reader,standA,drinker].map(a=>a.rig).concat(simonRig))giveHat(r);};
   /* Florence arrives and faces what she came for: a quarter turn, which the cafe takes in one picture. On a
      television it is a jump, so tonight she takes a third of a second over it */
   const service1=tickService;tickService=function(a,dt){
@@ -1925,13 +2055,13 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   /* whoever the music found between the two of them and the lens steps aside for the while */
   const inWay=()=>agents.filter(a=>a.dn&&!a.dn.seat&&a!==guest&&a.rig.root.visible&&![worker,santa,floriane,barista,standB,standC,lea,charles,courier].includes(a)&&a.pos.x>.9&&a.pos.x<4&&a.pos.z>-3.3&&a.pos.z<-.95);
   const homeOf=a=>{const w=(iceWas||[]).find(w=>w.a===a);if(w){upright(a);stand(a,w.x,w.z,w.yaw);a.lookT=0;if(a.dn){a.dn.act=null;a.dn.actK=a.dn.actTo=0;}}};
-  function keepPlaces(){if(iceWas)return;iceWas=[worker,santa,floriane,barista,standB,standC,lea,charles].concat(inWay()).map(rowOf);}
+  function keepPlaces(){if(iceWas)return;iceWas=[worker,santa,floriane,barista,standB,standC,lea,charles].concat(inWay().filter(a=>a!==nicolas)).map(rowOf).concat([rowOf(nicolas)]);}
   const rowOf=a=>{const d=a.dn||{};return {a,x:a.pos.x,z:a.pos.z,yaw:a.yaw,d,side:d.side,lead:d.lead,tight:d.tight,body:d.body};};
   /* a piece of floor to itself: whoever dances there goes to one of the free corners until the cut back */
   function clearOut(x0,x1,z0,z1){const F=[[-1.55,1.75],[-1.85,.35],[-.75,2.15],[-1.75,-1.35],[.35,-1.95]].filter(q=>!agents.some(a=>a.dn&&a!==guest&&a.rig.root.visible&&Math.hypot(a.pos.x-q[0],a.pos.z-q[1])<.65));
-    for(const a of agents){if(!a.dn||a.dn.seat||a===guest||a.dn.act||!a.rig.root.visible||a.pos.x<x0||a.pos.x>x1||a.pos.z<z0||a.pos.z>z1||a===barista)continue;const q=F.shift();if(!q)return;if(!iceWas.some(w=>w.a===a))iceWas.push(rowOf(a));goTo(a,q[0],q[1],0,.12);}}
+    for(const a of agents){if(!a.dn||a.dn.seat||a===guest||(a===nicolas?HORN.keep:a.dn.act)||!a.rig.root.visible||a.pos.x<x0||a.pos.x>x1||a.pos.z<z0||a.pos.z>z1||a===barista)continue;const q=F.shift();if(!q)return;if(!iceWas.some(w=>w.a===a))iceWas.push(rowOf(a));goTo(a,q[0],q[1],0,.12);}}
   /* those of the moment before, home again, their glasses with them */
-  const cleared=()=>{props();homeOf(lea);homeOf(charles);for(const a of toasters)take(a);};
+  const cleared=()=>{props();homeOf(lea);homeOf(charles);homeOf(nicolas);for(const a of toasters)take(a);};
   const goTo=(a,x,z,fx,fz)=>{upright(a);stand(a,x,z,Math.atan2(fx-x,fz-z));if(a.dn){a.dn.seat=false;a.dn.tight=false;}};
   function upright(a){if(!a.lay)return;a.lay=null;a.dip=0;a.ko=false;a.rig.root.rotation.set(0,a.yaw,0);a.hands=null;a.feet=null;a.snap=2;}
   function placesBack(){                           /* everybody where the dance had put them */
@@ -1943,7 +2073,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   const frame=function*(n,f){camAt=n;if(f)atCut=f;yield* until(()=>DIR.name===n&&!DIR.cut,6);};
   const fight=function*(){
     const falls=downs===0&&iceN>1||Math.random()<.45,n=falls?3:4;
-    yield* frame("iFight",()=>{keepPlaces();cleared();homeOf(barista);homeOf(standB);homeOf(standC);iceWas.slice(8,11).concat(iceWas.filter(w=>(w.a===lea||w.a===charles)&&w.x>.9&&w.x<4&&w.z>-3.3&&w.z<-.95)).forEach((w,i)=>{const q=[[3.25,-.15],[3.40,.60],[1.65,.20]][i];if(q)goTo(w.a,q[0],q[1],0,.12);});goTo(santa,1.75,1.10,1.5,3.2);goTo(worker,1.60,-1.75,3.35,-1.45);show(courier,true);goTo(courier,3.35,-1.45,1.6,-1.75);courier.carry=false;courier.faceYaw=null;for(const b of courierBags)b.visible=false;bucketH=hold(courier,"L",bucket,()=>{palm(courier,"L",bucket.position,.085,.004);bucket.rotation.set(0,courier.yaw,0);});TH.t=9;TH.hits=0;});
+    yield* frame("iFight",()=>{keepPlaces();cleared();homeOf(barista);homeOf(standB);homeOf(standC);iceWas.slice(8,11).filter(w=>w.a!==nicolas).concat(iceWas.filter(w=>(w.a===lea||w.a===charles)&&w.x>.9&&w.x<4&&w.z>-3.3&&w.z<-.95)).forEach((w,i)=>{const q=[[3.25,-.15],[3.40,.60],[1.65,.20]][i];if(q)goTo(w.a,q[0],q[1],0,.12);});goTo(santa,1.75,1.10,1.5,3.2);goTo(worker,1.60,-1.75,3.35,-1.45);show(courier,true);goTo(courier,3.35,-1.45,1.6,-1.75);courier.carry=false;courier.faceYaw=null;for(const b of courierBags)b.visible=false;bucketH=hold(courier,"L",bucket,()=>{palm(courier,"L",bucket.position,.085,.004);bucket.rotation.set(0,courier.yaw,0);});TH.t=9;TH.hits=0;});
     yield* until(()=>courier.dn&&worker.dn,2);if(!courier.dn||!worker.dn)return;act(courier,throwAct,.08);act(worker,shieldAct,.05);worker.dn.actTo=0;react(courier,"laugh",30);
     const eyes=()=>{courier.lookT=worker.lookT=3;courier.gazeLock=headOf(worker);worker.gazeLock=headOf(courier);};eyes();yield* wait(1.2);
     for(let i=0;i<n;i++){
@@ -2013,11 +2143,19 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     for(let q=0;q<11;){const d=yield;q+=d;jugT+=d;const a=remy,s=Math.sin(a.yaw),c=Math.cos(a.yaw);remy.gazeLock=at(a.pos.x+s*.55,1.92,a.pos.z+c*.55);}};
   /* what this moment put in their hands, away: at the next one's cut, or when they all go back */
   function props(){
+    HORN.keep=false;
     if(coinH){drop(coinH);coinH=null;coin.visible=false;}
     if(jugH){drop(jugH);jugH=null;}for(const B of bulbs)B.o.visible=false;
     if(remy.rig.root.visible){remy.dn=null;remy.jbW=0;remy.jbDance=false;remyGone();}}
+  /* NICOLAS AND HIS MEGAPHONE, two friends too close to it: hands over their ears each time he starts again */
+  const coverAct=(o,b)=>{const y=.015*Math.cos(b*Math.PI*2);DANCE.T(o,1,0,-.05+y,-.02,-.03,.10,0,.05,.05,0,.10,.08,0,.14,.10,.08*Math.sin(b*Math.PI));for(const S of[1,-1])DANCE.H(o,S,.135,1.515+y,.045,-.10,.98,.08,-1,.02,.05,1,-.45,.1);stand2(o);return "flat";};
+  const hailer=function*(){
+    yield* frame("iHorn",()=>{keepPlaces();cleared();for(const a of[worker,barista,standB,standC,santa,floriane])homeOf(a);goTo(nicolas,1.70,1.66,1.34,3.4);goTo(floriane,2.36,1.22,1.5,3.3);goTo(lea,1.06,1.34,1.3,3.3);for(const a of[floriane,lea]){act(a,coverAct,.14);if(a.dn)a.dn.actTo=0;}HORN.keep=true;clearOut(.6,3.3,.3,3.3);});
+    const n=nicolas,F=[floriane,lea];n.lookT=20;n.gazeLock={obj:camera};react(n,"enthusiastic",12);for(const a of F){a.lookT=20;a.gazeLock=headOf(n);}
+    for(let i=0;i<3;i++){HORN.keep=true;blare(2);yield* wait(.35);for(const a of F){if(a.dn)a.dn.actTo=1;react(a,i?"laugh":"surprised",2.4);}yield* wait(2.1);for(const a of F)if(a.dn)a.dn.actTo=0;react(n,"laugh",2);yield* wait(1.0);}
+    HORN.keep=false;n.lookT=0;n.gazeLock=null;for(const a of F){a.lookT=0;a.gazeLock=null;}};
   const duck=function*(){
-    yield* frame("iDuck",()=>{keepPlaces();cleared();homeOf(worker);homeOf(barista);homeOf(standB);homeOf(standC);goTo(santa,1.72,1.12,1.62,3.3);goTo(floriane,2.62,1.18,2.2,3.3);goTo(lea,3.35,2.05,0,.12);act(santa,duckAct,.05);act(floriane,duckAct,.05);});
+    yield* frame("iDuck",()=>{keepPlaces();cleared();homeOf(worker);homeOf(barista);homeOf(standB);homeOf(standC);goTo(santa,1.72,1.12,1.62,3.3);goTo(floriane,2.62,1.18,2.2,3.3);goTo(lea,3.35,2.05,0,.12);goTo(nicolas,-.75,2.15,0,.12);act(santa,duckAct,.05);act(floriane,duckAct,.05);});
     for(const a of[santa,floriane]){a.lookT=20;react(a,"laugh",9);}for(let q=0;q<10.4;){q+=yield;const g=Math.floor(q/2.6)%2;santa.gazeLock=g?headOf(floriane):at(1.7,1.4,3.6);floriane.gazeLock=g?at(1.9,1.4,3.6):headOf(santa);}
     for(const a of[santa,floriane]){a.lookT=0;if(a.dn)a.dn.actTo=0;}};
   const duo=function*(){
@@ -2027,11 +2165,11 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
       const u=q%6>3.2?clamp2(0,1,(q%6-3.2)/1.9):0;barista.dn.actTo=u>0&&u<1?1:0;barista.yaw=y0+Math.PI*2*easeInOut(u);}barista.yaw=y0;barista.dn.act=null;barista.lookT=0;};      /* twice, she goes round under her own arm */
   const turnAct=(o,b)=>{const y=.02*Math.cos(b*Math.PI*2);DANCE.T(o,1,0,-.015+y,0,0,0,.03,-.02,0,.02,-.04,0,.04,.02,0,.05);DANCE.H(o,1,.06,1.93,.06,-.2,.9,.2,0,-.2,1,.9,-.2,.1);DANCE.H(o,-1,.40,1.10,.10,-.9,-.1,.2,0,-1,.1,.4,-.6,-.7);DANCE.F(o,1,1,b*2,[.07,.13],[.03,-.03],.2);DANCE.F(o,-1,1,b*2,[-.13,-.07],[-.03,.03],.2);return "open";};
   const iceDance=function*(){
-    iceN++;const more=[cointreau,juggles,duck,duo,toast].filter(()=>iceN===1||Math.random()<.5);if(Math.random()<.5)more.reverse();
+    iceN++;const more=[hailer,cointreau,juggles,duck,duo,toast].filter(()=>iceN===1||Math.random()<.5);if(Math.random()<.5)more.reverse();
     const L=iceN===1||Math.random()<.6?[fight].concat(more):more.concat(fight);for(const f of L)yield* f();};
   return {TH,tick:iceTick,off:iceOff,get on(){return !!(ice||iceWas);},get t(){return iceT;},set t(v){iceT=v;},set n(v){iceN=v;},set downs(v){downs=v;},bucket,cubes};})();
   function back(){                                 /* the dance is over: everybody where they were, and the cards again */
-    if(ICE.on)ICE.off(true);ended=true;if(PARTY.on)PARTY.end();
+    if(ICE.on)ICE.off(true);ended=true;hornDone();if(PARTY.on)PARTY.end();
     setTimeout(()=>{
       FIVE.forEach(a=>{a.scripted=false;a.nh=null;a.gazeLock=null;});dimLightMaps(K.amb);keySpotHome();
       santaRun=santaStay();santaRun.next();newDeal();hush=false;start();gapT=40;DIR.next();
@@ -2041,7 +2179,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   function start(){
     letGo(floriane);for(const a of TRIO){show(a,true);sit(a);a.snap=2;a.sat=true;a.there=a.had=false;a.group=null;a.fouTo=a.fou=0;a.sway=0;a.waveT=0;a.groove=a.heaveTo=a.turnTo=0;a.palms=false;a.fid=null;a.gazeLock=null;const f=castFace(a);if(f)f.jawK=.42;}
     charles.drag=0;sim.there=sim.had=false;sim.group=null;sim.fouTo=sim.fou=0;smoking=rolling=together=false;job=null;simHome();turn="";for(const a of TRIO)a.nh.L=a.nh.R=null;newDeal();
-    run={game:gameLife(),charles:charlesLife(),lea:leaLife(),floriane:florianeLife(),simon:simonLife()};for(const k in run)run[k].next();
+    run={game:gameLife(),charles:charlesLife(),lea:leaLife(),floriane:florianeLife(),nicolas:nicolasLife(),simon:simonLife()};for(const k in run)run[k].next();
   }
   function tune(){
     music=!music;if(!music){if(JB.els)JB.els.forEach(e=>{try{e.pause();}catch(_){}});JB.playing=false;return;}
@@ -2082,7 +2220,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   Object.assign(WALKS,{heavy:{pace:.90,step:.93,arm:.72,lean:.032,elbow:.04,side:1.28,low:1.7},skip:{pace:1.08,step:.92,arm:1.35,lean:-.012,elbow:-.38,side:.94,low:.5,bob:2.3},stiff:{pace:.82,step:.78,arm:.22,lean:-.040,elbow:.10,side:1.32,low:.6}});
   charles.walk="heavy";lea.walk="skip";charles.speed=.92;lea.speed=1.10;lea.rig.swing=floriane.rig.swing=1.7;STANCE_OF.barista=[0,2,3];STANCE_OF.waiter=[0,5,2];
   const HAB=(()=>{
-    let T=0;const Q=[],SEATS=[charles,lea,floriane,worker,drinker,reader];
+    let T=0;const Q=[],SEATS=[charles,lea,floriane,nicolas,worker,drinker,reader];
     const outdoors=()=>[charles,lea,sim,santa,remy,courier].filter(a=>a.rig&&a.rig.root.visible&&a.pos.x>7.3&&!(a===santa&&ride.on));
     const near=a=>{const m=a.rig.J.head.matrixWorld.elements;return Math.hypot(m[12]-camera.position.x,m[13]-camera.position.y,m[14]-camera.position.z);};
     function meet(){                                 /* two people pass each other: the eyes first, a nod now and then */
@@ -2126,7 +2264,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   let lookT=0;
   function tickSimon(dt){
     if(human||(lookT-=dt)>0||PARTY.on||simOut)return;lookT=rnd(3.5,8);
-    const o=pick([lea,floriane,charles,standC,worker,santaIn?santa:barista,null].filter(a=>!a||!a.there));
+    const o=pick([lea,floriane,nicolas,charles,standC,worker,santaIn?santa:barista,null].filter(a=>!a||!a.there));
     if(santaIn&&Math.random()<.6)guest.pos.copy(santa.pos);else if(o&&o.pos.z>-1.4)guest.pos.set(o.pos.x,0,o.pos.z);else guest.pos.set(rnd(-1,2),0,rnd(1,3));
     if(gathered&&!ended){const q=pick([lea,charles,santa]);guest.pos.copy(q.pos);}
     guest.rig.root.position.copy(guest.pos);guest.rig.root.updateMatrixWorld(true);
@@ -2160,7 +2298,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     TVR.tick(dt);turns(dt);light(dt,t);twinkle(dt,t);snowTick(dt,t);fwTick(dt);confTick(dt,t);ribTick(dt);smokeTick(dt);
     if(sayT>0&&(sayT-=dt)<=0)sayEl.classList.remove("on");
     if(!ready){
-      if(!(CAFE.ready&&REAL.ready&&charles.rig.real&&lea.rig.real&&floriane.rig.real&&remy.rig.real&&santa.rig.real))return;
+      if(!(CAFE.ready&&REAL.ready&&charles.rig.real&&lea.rig.real&&floriane.rig.real&&nicolas.rig.real&&remy.rig.real&&santa.rig.real))return;
       ready=true;dressSanta();toolsOn();start();DIR.to("room",true);warmth=1;dipEl.classList.add("on");
     }
     if(warmth)rehearse();
@@ -2194,7 +2332,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     }
     if(ph==="apres"&&partied&&!ended)back();
     if(YEAR[3].userData.go){gone=YEAR[3].userData.go+=dt;YEAR[3].position.y=2.62+gone*gone*.22;YEAR[3].position.x=-2.98+gone*.12;YEAR[3].rotation.z=Math.sin(gone*2)*.2;if(gone>2.2)YEAR[3].visible=false;seven.scale.setScalar(.62*easeInOut(clamp2(.01,1,(gone-.6)/.9)));}
-    HAB.tick(dt);if(!PARTY.on)sips(dt);rideTick(dt,t);heldTick();kitTick();zapTick(dt);chaseTick();
+    HAB.tick(dt);if(!PARTY.on)sips(dt);rideTick(dt,t);heldTick();hornTick(dt);kitTick();zapTick(dt);chaseTick();
     if(human)own(dt,t);else if(PARTY.film&&/^(call|shoes|wide|hero|faces)$/.test(PARTY.S.shot))own(dt,t);else{DIR.tick(dt);film(dt,t);}
     clockUI(l,ph,dt);
   }
@@ -2212,7 +2350,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
       if(s<=10&&s>0&&s!==bigWas){bigWas=s;bigEl.className="big";void bigEl.offsetWidth;bigEl.textContent=s;bigEl.classList.add("hit");}
     }
   }
-  return {now,left,phase,charles,lea,santa,floriane,remy,DIR,SH,HELD,H,K,PLACE,LAMPS,hats,gifts,shell,burst,streamers,say,get run(){return run;},get smoking(){return smoking;},get playing(){return playing;},get turn(){return turn;},get santaAt(){return santaAt;},get rolling(){return rolling;},get together(){return together;},get simOut(){return simOut;},get lit(){return lit;},sim,joint,kit,trioG,set breaks(v){breaks=v;},set first(v){firstTricks=v;},
+  return {now,left,phase,charles,lea,santa,floriane,nicolas,remy,horn,DIR,SH,HELD,H,K,PLACE,LAMPS,hats,gifts,shell,burst,streamers,say,get run(){return run;},get smoking(){return smoking;},get playing(){return playing;},get turn(){return turn;},get santaAt(){return santaAt;},get rolling(){return rolling;},get together(){return together;},get simOut(){return simOut;},get lit(){return lit;},sim,joint,kit,trioG,set breaks(v){breaks=v;},set first(v){firstTricks=v;},
     ask(n){force=n;gapT=0;ICE.t=0;},ICE,skip,settle,HAB,COP,BEAM,LAID,DIRW:WAYS,get human(){return human;},set deals(v){deals=v;},set slip(v){slipDue=v;},enterPlay,leavePlay,MAINS,SCENES,ORDER,get scene(){return sceneAt;},get gap(){return gapT;},set gap(v){gapT=v;},get play(){return human;},get idle(){return idle30;},get ko(){return ko;},get camAt(){return camAt;},TVR,get warm(){return warmth;},ride,get tripT(){return tripT;},get tripLast(){return tripLast;},get santaSpot(){return santaSpot;},get stay(){return stay;},set santaN(v){santaN=v;},get ready(){return ready;},giveAll};
 })();
 NYE.simonRig=simonRig;window.__nye=NYE;

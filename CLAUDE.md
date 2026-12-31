@@ -1629,10 +1629,16 @@ Léa is modelled on a photo Simon gave (never in the repo). Her head and her hai
 round: `heavy` in `REAL_TRAITS.lea`, `head-fat-incr` and `cheek-volume-incr` in `lea.json`. To remove her with the
 evening: `lea.bin`, `people/reveillon/`, `longlea()` in `coiffures.py`, `hd.a==="lea"` in `index.html`.
 
-Floriane (third at the cards; she falls when the others go out) and Remy (the BravoReno electrician) are modelled on
-photos too, in `amis.bin` (`loadAmis`). Rebuild: `python3 -I people/reveillon/amis.py` (80 s), and again whenever
-`tetes.bin` is rebuilt. To remove them with the evening: `amis.bin`, `longflo()` in `coiffures.py`, `outfit.snug` in
+Floriane (third at the cards; she falls when the others go out), Nicolas (fourth) and Remy (the BravoReno electrician) are
+modelled on photos too, in `amis.bin` (`loadAmis`). Rebuild: `python3 -I people/reveillon/amis.py` (80 s), and again whenever
+`tetes.bin` is rebuilt. To remove them with the evening: `amis.bin`, `longflo()` and `nico()` in `coiffures.py`, `outfit.snug` in
 `dressGeometry` (a top drawn in to the skin, nobody else wears one), `SKIP` in `tetes.py`.
+Four at the cards need a longer table: a second top is laid over the round one, up to z 2.6, on a leg of its own. **The
+megaphone** is one object (`HORN`): `hornScene` (Simon hears nothing, then falls; `hornDone()` undoes it at any step) and the
+dance, where Nicolas talks in it four beats out of sixteen (`hornBar`) and has a moment, `hailer`. While `HORN.keep`, `clearOut`
+leaves him where he is. Its noise is heard only with the music on.
+Who is taller than whom is `SIZE` (Simon's order, 2026-12-31): Nicolas, Léa, Florence, Floriane and Remy alike, Charles, Simon, the ice
+man. It goes through `rig.root.scale`; Simon himself is never scaled, his chair was measured on him.
 
 ## Conventions
 

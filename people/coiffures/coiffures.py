@@ -413,7 +413,17 @@ def scalp():
 hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
-only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea, longflo=longflo) if only else {}); STY["weiyi"] = weiyi      # last: a place in this list is the seed of a head of hair
+# ---- nico: Nicolas, New Year's Eve only (../reveillon), from a photo. Short on the sides, four to five centimetres on top, lifted off the
+# forehead and brushed over to his right
+def nico():
+    f0 = from_whorl(.25, -.8, .3); fl = lambda P, N: (lambda q: unit(f0(P, N) * (1 - q) + unit(tang(np.array([[-.62, .55, -.55]]) + 0 * P, N)) * q))((sm(66, 34, np.abs(polar(P)[0])) * sm(12, 28, polar(P)[1]) * sm(74, 52, polar(P)[1]))[:, None])      # the front goes up and back
+    top = lambda P: sm(24, 44, polar(P)[1]); edge_ = lambda P: sm(-1, 12, inside(P)); fr = lambda P: sm(70, 25, np.abs(polar(P)[0])); out = []
+    R = roots(.0072, lambda P: above(1)(P) & noear(P)); t = top(R); L = (.012 + .018 * t) * (.6 + .4 * edge_(R)); out += cards("under", grow(R, fl, lambda P, s: .0014 + s * .12, length=L, steps=7, lift=.12 + .25 * t, jitter=.14, stiff=.75), .0088, 4, .68, tip=.5, mn=.004, shade=.85)
+    R = roots(.0050, lambda P: above(1.0)(P) & noear(P), 60000); t = top(R); q = fr(R) * t; L = (.014 + .028 * t + .012 * q) * (.70 + .30 * edge_(R)) * rng.uniform(.8, 1.15, len(R)); cl = np.sin(R @ [[210.], [130.], [180.]])[:, 0] * .20
+    out += cards("top", grow(R, lambda P, N: turn(unit(tang(fl(P, N), N)), N, cl), lambda P, s: .0016 + s * (.07 + .20 * top(P)), length=L, steps=10, lift=.12 + .50 * t + .55 * q, weight=.06, jitter=.10, stiff=.76), .0042, 6, .9, tip=.25, root=.7, mn=.004, shade=.85)
+    R = roots(.0100, lambda P: polar(P)[1] > 38); out += cards("tuft", grow(R, fl, lambda P, s: .004 + s * .26, length=rng.uniform(.036, .050, len(R)), steps=9, lift=.75, weight=.16, jitter=.24, stiff=.76), .0032, 6, 1., tip=.25, shade=.85)
+    return out + fuzz()
+only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea, longflo=longflo, nico=nico) if only else {}); STY["weiyi"] = weiyi      # last: a place in this list is the seed of a head of hair
 names = [s for s in STY if not only or s in only.split(",")]
 for nm in names:
     rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()

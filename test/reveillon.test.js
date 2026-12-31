@@ -26,12 +26,12 @@ test("Léa is asked for by the evening alone, and fits the heads of the site",()
   assert.equal(C.chunks["d.lea"].n,T.chunks.mov.n*3);assert.equal(C.chunks["lid.lea"].n,T.chunks.lidv.n*2);assert.equal(C.chunks["ao.lea"].n,T.n);
   assert.ok(C.styles.longlea&&!("lea" in T.who),"her hair is in it, and she is not in everybody's file");
 });
-test("Floriane and Remy are asked for by the evening alone, and fit the heads of the site",{skip:!fs.existsSync(path.join(root,"amis.bin"))},()=>{
+test("Floriane, Remy and Nicolas are asked for by the evening alone, and fit the heads of the site",{skip:!fs.existsSync(path.join(root,"amis.bin"))},()=>{
   assert.ok(!html.includes("amis.bin"),"not in the page everybody opens");
   assert.equal(fs.readFileSync(file,"utf8").split('fetchBin("amis.bin")').length,2);
   const head=n=>{const b=fs.readFileSync(path.join(root,n));return JSON.parse(b.subarray(8,8+b.readUInt32LE(4)).toString());},T=head("tetes.bin"),C=head("amis.bin");
-  for(const w of["floriane","remy"]){assert.equal(C.chunks["d."+w].n,T.chunks.mov.n*3);assert.equal(C.chunks["lid."+w].n,T.chunks.lidv.n*2);assert.equal(C.chunks["ao."+w].n,T.n);assert.ok(!(w in T.who));}
-  assert.ok(C.styles.longflo,"her hair is in it");
+  for(const w of["floriane","remy","nicolas"]){assert.equal(C.chunks["d."+w].n,T.chunks.mov.n*3);assert.equal(C.chunks["lid."+w].n,T.chunks.lidv.n*2);assert.equal(C.chunks["ao."+w].n,T.n);assert.ok(!(w in T.who));}
+  assert.ok(C.styles.longflo&&C.styles.nico,"their hair is in it");
 });
 test("every scene of the evening's order exists, and none follows itself",{skip:!fs.existsSync(file)},()=>{
   const js=fs.readFileSync(file,"utf8"),order=JSON.parse(/ORDER=(\[[^\]]+\])/.exec(js)[1]),at=js.indexOf("SCENES={"),body=js.slice(at,at+2500);

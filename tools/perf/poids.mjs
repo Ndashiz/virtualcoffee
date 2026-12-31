@@ -12,8 +12,8 @@ const KB = { page: 450, three: 170, 'room and people': 3650, 'room and people, p
   /* the street's cars and vans, asked for once the café is open: nobody waits for them (2026-12-29) */
   vehicles: 2600, 'vehicles, phone': 900,
   /* Charles and Léa: only ?reveillon asks for them, no visitor carries them (2026-12-30). Goes with reveillon.js */
-  /* asked for by ?reveillon alone, one evening: about 90 KB a person; 350 and 180 until Floriane and Remy came */
-  "New Year's Eve": 520, "New Year's Eve, phone": 280 };
+  /* asked for by ?reveillon alone, one evening: about 90 KB a person; 350 and 180 until Floriane and Remy came, 520 and 280 until Nicolas (2026-12-31) */
+  "New Year's Eve": 620, "New Year's Eve, phone": 320 };
 
 const s = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'), m = /window\.VC_FILES=(\{.*?\}),window\.VC_SIZE=/.exec(s);
 if (!m) { console.log('no VC_FILES in ' + OUT + '/index.html: is it a build?'); process.exit(1); }
