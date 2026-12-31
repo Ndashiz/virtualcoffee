@@ -316,16 +316,14 @@ const NYE=(function(){
     bulbI.instanceColor.needsUpdate=true;
   }
 
-  /* the year in balloons over the bay: its last figure changes at midnight, and the old one leaves by the ceiling */
+  /* the year in balloons over the bay: 2027 from the start of the evening (Simon, 2026-12-31), nothing changes at midnight */
   const FIG={2:[[.06,.76],[.13,.93],[.30,1],[.46,.93],[.52,.76],[.44,.56],[.26,.34],[.05,.05],[.2,.03],[.52,.04]],0:[[.28,1],[.10,.88],[.04,.5],[.10,.12],[.28,0],[.46,.12],[.52,.5],[.46,.88]],
-    6:[[.46,.94],[.26,.98],[.10,.76],[.04,.42],[.10,.10],[.28,0],[.47,.10],[.52,.30],[.44,.50],[.28,.55],[.12,.46],[.06,.32]],7:[[.04,.96],[.28,.97],[.53,.96],[.46,.74],[.32,.42],[.22,.03]]};
+    7:[[.04,.96],[.28,.97],[.53,.96],[.46,.74],[.32,.42],[.22,.03]]};
   const foil=M.gold.clone();foil.envMapIntensity=2.2;
   function figure(n){const g=new THREE.Group(),C=new THREE.CatmullRomCurve3(FIG[n].map(p=>V3(p[0]-.28,p[1]-.5,0)),n===0,"catmullrom",.45),b=mesh(new THREE.TubeGeometry(C,70,.085,12,n===0),foil);
     g.add(b);if(n!==0)for(const k of[0,1]){const e=mesh(new THREE.SphereGeometry(.085,12,10),foil);e.position.copy(C.getPoint(k));g.add(e);}
     g.scale.setScalar(.62);return g;}
-  const YEAR=[2,0,2,6].map((n,i)=>{const g=figure(n);g.position.set(-2.98,2.62,.75-i*.44);g.rotation.y=Math.PI/2;EXTRA.add(g);return g;}),seven=figure(7);
-  seven.position.set(-2.98,2.62,.75-3*.44);seven.rotation.y=Math.PI/2;seven.visible=false;EXTRA.add(seven);
-  let gone=0;
+  [2,0,2,7].forEach((n,i)=>{const g=figure(n);g.position.set(-2.98,2.62,.75-i*.44);g.rotation.y=Math.PI/2;EXTRA.add(g);});
 
   /* the lamp over the cards */
   {
@@ -1989,7 +1987,6 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   const gatherParty=()=>{PARTY.S.cue=4;};          /* its own cue 4 sets the floor; the film's other shots are skipped below */
   function strike(){                               /* 00:00:00 */
     bang=true;clearHands();for(const a of agents){if(a.nh){a.nh.L=a.nh.R=null;}a.dip=a.dipTo=0;a.beat=0;}
-    YEAR[3].userData.go=1e-6;seven.visible=true;seven.scale.setScalar(.01);
     bigEl.className="big";void bigEl.offsetWidth;bigEl.textContent=T("Bonne année 2027 !","Happy New Year 2027!");bigEl.classList.add("year");setTimeout(()=>bigEl.classList.add("low"),5000);setTimeout(()=>bigEl.classList.add("off"),16000);      /* out of the way of the people it is about */
     burst(CN);streamers(RN);for(let i=0;i<5;i++)setTimeout(()=>shell(),i*300);giveAll();
   }
@@ -2331,7 +2328,6 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
       }
     }
     if(ph==="apres"&&partied&&!ended)back();
-    if(YEAR[3].userData.go){gone=YEAR[3].userData.go+=dt;YEAR[3].position.y=2.62+gone*gone*.22;YEAR[3].position.x=-2.98+gone*.12;YEAR[3].rotation.z=Math.sin(gone*2)*.2;if(gone>2.2)YEAR[3].visible=false;seven.scale.setScalar(.62*easeInOut(clamp2(.01,1,(gone-.6)/.9)));}
     HAB.tick(dt);if(!PARTY.on)sips(dt);rideTick(dt,t);heldTick();hornTick(dt);kitTick();zapTick(dt);chaseTick();
     if(human)own(dt,t);else if(PARTY.film&&/^(call|shoes|wide|hero|faces)$/.test(PARTY.S.shot))own(dt,t);else{DIR.tick(dt);film(dt,t);}
     clockUI(l,ph,dt);
