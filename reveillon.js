@@ -365,7 +365,7 @@ const NYE=(function(){
      a face mixed from the café's own and short hair. */
   REAL_TRAITS.charles={heavy:.02,wide:.12,limb:-.12,age:30};REAL_TRAITS.lea={heavy:.34,wide:0,age:28,fem:1};REAL_TRAITS.santa={heavy:.95,belly:1,wide:.35,age:68};
   Object.assign(REAL_SKIN,{charles:0xd4a88b,lea:0xcb9a7b,santa:0xdfc1a7});
-  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x6f5b48,lea:0x82654c,santa:0xd8d4cc});
+  Object.assign(REAL_HAIR,{charles:"short",lea:"long",santa:"short"});Object.assign(REAL_HAIRC,{charles:0x6f5b48,lea:0x906b4a,santa:0xd8d4cc});
   Object.assign(REAL_BEARD,{charles:.6,santa:0});REAL_BROWC.charles=0x94785b;SKIN_OF.charles=["young",1];
   REAL_MOOD.charles={furrow:.30,press:.10,browL:-.15,browR:-.05,cornerL:-.05,cornerR:.05};      /* he is thinking about his next card */
   Object.assign(REAL_PAIRS,{charles:["sneaker",0x55606e,0xe0dbd0,0xe9e6df],lea:["sneaker",0xd8d2c4,0xe9e4da,0xf2efe8],santa:["boot",0x17171a,0x0f0f11]});
@@ -437,9 +437,9 @@ const NYE=(function(){
      metal flowers hanging from each ear. Her head and her hair are in lea.bin
      (people/reveillon/), which only this evening asks for; without it she keeps a face mixed
      from the café's own and the café's long hair. */
-  REAL_HAIR_TIP.lea=0xb48a5e;REAL_BROWC.lea=0x4a3324;SKIN_OF.lea=["young",1];
-  REAL_MOOD.lea={cornerL:.50,cornerR:.46,cheek:.5,wide:.15,browL:.05,browR:.1};
-  FACE.EXPR.own_lea=REAL_MOOD.lea;FACE.EXPR.leaSmile={cornerL:.66,cornerR:.64,cheek:.9,wide:.5,upperUp:1.3,jaw:.10,squint:.2,browL:.15,browR:.2,eyeL:.3,eyeR:.3,dimpleL:.3,dimpleR:.3};
+  REAL_HAIR_TIP.lea=0xc89e68;REAL_BROWC.lea=0x78503a;SKIN_OF.lea=["young",1];
+  REAL_MOOD.lea={cornerL:.56,cornerR:.52,cheek:.55,wide:.2,browL:.05,browR:.1,squint:.12,eyeL:.15,eyeR:.15};
+  FACE.EXPR.own_lea=REAL_MOOD.lea;FACE.EXPR.leaSmile={cornerL:.7,cornerR:.68,cheek:.9,wide:.62,upperUp:1.8,jaw:.05,squint:.2,browL:.15,browR:.2,eyeL:.3,eyeR:.3,dimpleL:.3,dimpleR:.3};
   {
     const free0=hairFree;hairFree=(st,...q)=>free0(st==="longlea"?"long":st,...q);
     let herFile=null;
@@ -462,12 +462,12 @@ const NYE=(function(){
       const spot=(x,y,z,r,col,a)=>{const p=at(x,y,z),g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],r*px);g.addColorStop(0,"rgba("+col+","+a+")");g.addColorStop(.55,"rgba("+col+","+a*.8+")");g.addColorStop(1,"rgba("+col+",0)");c.fillStyle=g;c.beginPath();c.arc(p[0],p[1],r*px,0,7);c.fill();};
       for(const s of[-1,1]){spot(s*.054,1.612,.078,.028,"190,72,60",.07);spot(s*.040,1.622,.094,.016,"200,72,64",.08);}
       /* full brows, nearly straight: the hairs every face gets are laid on a denser ground */
-      for(const s of[-1,1])for(let k=0;k<=26;k++){const t=.03+.94*k/26,x=s*(.0115+.0440*t),y=1.6612+.0050*Math.exp(-(((t-.62)/.36)**2))-.0036*t;spot(x,y,zBrow(x),.0048*(1-.55*t)*(.75+.25*smooth01(0,.15,t)),"46,29,18",.44);}
+      for(const s of[-1,1])for(let k=0;k<=26;k++){const t=.03+.94*k/26,x=s*(.0115+.0440*t),y=1.6612+.0050*Math.exp(-(((t-.62)/.36)**2))-.0036*t;spot(x,y,zBrow(x),.0048*(1-.55*t)*(.75+.25*smooth01(0,.15,t)),"98,68,46",.40);}
       /* the lips: what is redder than the skin round it, taken toward berry */
       const p0=at(-.040,1.602,.118),p1=at(.040,1.548,.118),x0=p0[0]|0,y0=p0[1]|0,w=Math.ceil(p1[0]-x0),h=Math.ceil(p1[1]-y0),im=c.getImageData(x0,y0,w,h),D=im.data,sk=outfitFor(rig).skin,base=(sk>>16&255)/Math.max(1,sk>>8&255);
       for(let i=0;i<D.length;i+=4){
         const k=smooth01(1.10,1.34,D[i]/Math.max(1,D[i+1])/base)*.42;if(!k)continue;
-        const l=(D[i]*.3+D[i+1]*.59+D[i+2]*.11)/128;D[i]+=(158*l-D[i])*k;D[i+1]+=(74*l-D[i+1])*k;D[i+2]+=(84*l-D[i+2])*k;}
+        const l=(D[i]*.3+D[i+1]*.59+D[i+2]*.11)/128;D[i]+=(158*l-D[i])*k;D[i+1]+=(82*l-D[i+1])*k;D[i+2]+=(88*l-D[i+2])*k;}
       c.putImageData(im,x0,y0);
       spot(.0800,1.5790,.0560,.0016,"58,32,24",.88);spot(.0815,1.6010,.0520,.0012,"72,42,32",.75);
       rig.faceTex.needsUpdate=true;
@@ -562,7 +562,7 @@ const NYE=(function(){
   }
   const cast=(id,kind,o)=>{const a=makeAgent(id,kind,o);a.scripted=true;a.active=false;a.rig.root.visible=false;a.blob.visible=false;a.nh={L:null,R:null};a.st="nye";a.speed=1;a.rateMul=1;return a;};
   const charles=cast("charles","sitter",{shirt:0x6b6f6e,pants:0x1c2a44,skin:0xe8b58c,hair:0x5a4030,eye:0x5c6b58});
-  const lea=cast("lea","sitter",{shirt:0x98a3b3,pants:0x1b1b22,skin:0xe8c09c,hair:0x3d291d,eye:0x3a2314,fem:true});
+  const lea=cast("lea","sitter",{shirt:0x98a3b3,pants:0x1b1b22,skin:0xe8c09c,hair:0x3d291d,eye:0x5e4630,fem:true});
   const santa=cast("santa","sitter",{shirt:0x7d0a12,pants:0x7d0a12,skin:0xe8c09c,hair:0xd8d4cc,eye:0x2f5d8a});
   const floriane=cast("floriane","sitter",{shirt:0xa3121c,pants:0x2f4a72,skin:0xe8c09c,hair:0x3a261b,eye:0x5f7f86,fem:true});
   const remy=cast("remy","sitter",{shirt:0x1a1b1f,pants:0x2a2c32,skin:0xe8b58c,hair:0x5d4631,eye:0x5b7488});remy.speed=1.22;
