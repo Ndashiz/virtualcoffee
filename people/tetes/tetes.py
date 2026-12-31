@@ -137,6 +137,7 @@ def crooked(P, who, mm):
     D[:, 1] += s[4] * u[4] * .5 * sm(-.05, .05, P[:, 0] * s[4])                                             # one side a little lower
     return P + D * w[:, None]
 WHO = {k: v for k, v in json.load(open(os.path.join(HERE, "tetes.json"))).items() if k[0] != "_"}; HD, EYES = {}, {}
+for k in filter(None, os.environ.get("SKIP", "").split(",")): WHO.pop(k)                                # somebody whose sources are not here: only for a file of one more person
 if os.environ.get("PLUS"): WHO.update(json.load(open(os.environ["PLUS"])))                                # somebody who is not in everybody's file (../reveillon)
 def ball(P):
     E = P[eL]; r = (E[:, 0].max() - E[:, 0].min()) / 2; return [float((E[:, 0].max() + E[:, 0].min()) / 2), float((E[:, 1].max() + E[:, 1].min()) / 2), float(E[:, 2].max() - r), float(r)]

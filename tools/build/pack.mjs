@@ -123,7 +123,7 @@ export function light(name, buf) {
   if (name === 'vetements.bin' || name === 'tenues.bin') return strip(buf, (h, B) => {
     for (const k in B) { const q = k.split('.'); if (q[1] === '0' && !HIS.wear.includes(q[0])) B[k][1] = B[k][1].slice(0, 0); }
   });
-  if (name === 'coiffures.bin' || name === 'lea.bin' || name === 'charles.bin') return strip(buf, (h, B) => {      /* the last two are New Year's Eve's (reveillon.js): the hair by the same rule, the head as it is */
+  if (name === 'coiffures.bin' || name === 'lea.bin' || name === 'charles.bin' || name === 'amis.bin') return strip(buf, (h, B) => {      /* the last three are New Year's Eve's (reveillon.js): the hair by the same rule, the head as it is */
     h.light = true;
     for (const st in h.styles) {
       const S = h.styles[st]; if (!S.cards) continue;

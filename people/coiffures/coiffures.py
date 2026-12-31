@@ -378,6 +378,22 @@ def longlea():
     # the temple, down to the ear: short hair drawn back over it, or the scalp shows grey there
     R = roots(.0042, lambda P: above(.8)(P) & (np.abs(polar(P)[0]) > 56) & (np.abs(polar(P)[0]) < 100) & ~EAR(P) & (P[:, 1] > 1.640) & (P[:, 1] < 1.712), 90000); out += cards("temple", grow(R, fl, lambda P, s: .0014 + .05 * s, length=rng.uniform(.022, .040, len(R)), steps=8, lift=.05, jitter=.08, stiff=.5, cling=.6), .0080, 5, .85, tip=.35, root=.75, shade=.85)
     return comb(out + parting(px, fl, gap=.0036, half=.016) + edge(fl, lambda P, s: .0012 + .022 * s, amax=84) + fuzz(flow=fl, amax=180))
+# ---- longflo: Floriane, New Year's Eve only (../reveillon), from a photo. Dark brown, parted high on her left, no fringe, down
+# to just under the shoulders, most of it in front, in slow waves that open at the ends
+def longflo():
+    px = .024; base = from_part(px, .26); out = []; W = lambda P, s: .06 + .84 * sm(.040, .13, s)
+    def fl(P, N):
+        k = (sm(.045, .08, P[:, 2]) * sm(1.700, 1.725, P[:, 1]))[:, None]; t = (sm(1.735, 1.700, P[:, 1]) * sm(.0, .035, P[:, 2]))[:, None]; return tang(base(P, N) + k * np.array([[0, .10, -.62]]) + t * np.array([[0, -.5, .20]]), N)
+    up = lambda P: sm(1.705, 1.750, P[:, 1]) * sm(-.055, .015, P[:, 2]) * sm(.004, .026, np.abs(P[:, 0] - px))
+    Hh = lambda b, r: (lambda P, s: b * sm(0, .03, s) + .0085 * up(P) * sm(.006, .035, s) + r * sm(1.70, 1.60, P[:, 1]) + .0105 * sm(1.53, 1.45, P[:, 1]) + .0014)
+    cut = lambda y, j: (lambda P: (P[:, 1] < y + .020 * sm(-.02, .06, -P[:, 2]) + 1.7 * j * np.sin(np.arange(len(P)) * 2.4)) | (np.abs(P[:, 0]) > .150)); gr = dict(ds=.0112, steps=46, weight=W, stiff=.62, face=True, ears=.0125, near=SW, comb_=2); sh = lambda R: over_shoulders(R, .86, 90, 1.665, (.060, .122))
+    R = roots(.0114, lambda P: above(1)(P)); out += cards("under", grow(R, fl, Hh(.0045, .006), end=cut(1.392, .010), cling=.35, fall=sh(R), jitter=.04, **gr), .021, 11, .42, tip=.7, both=True, wave=.004)
+    R = roots(.0098, lambda P: above(2)(P)); out += cards("mid", grow(R, fl, Hh(.0095, .012), end=cut(1.374, .016), cling=.30, fall=sh(R), jitter=.06, lift=.25, **gr), .0165, 13, .72, tip=.5, both=True, wave=.0062)
+    R = roots(.0092, lambda P: above(10)(P) & (polar(P)[1] > 18)); out += cards("top", grow(R, fl, Hh(.0125, .015), end=cut(1.362, .020), cling=.25, fall=sh(R), jitter=.08, lift=.4, **gr), .0100, 14, 1., tip=.35, both=True, wave=.0085)
+    R = roots(.021, lambda P: (polar(P)[1] > 25) & above(14)(P)); out += cards("loose", grow(R, fl, Hh(.0150, .018), end=cut(1.375, .03), cling=.10, fall=sh(R), jitter=.19, lift=.5, **gr), .0040, 12, 1., tip=.3, both=True, wave=.011, sparse=True)
+    R = roots(.0050, lambda P: (P[:, 0] > px * sm(-.06, 0, P[:, 2]) - .003) & (P[:, 0] < px * sm(-.06, 0, P[:, 2]) + .015) & (P[:, 2] > -.060) & above(2)(P), 60000); fo = from_part(px + .030, .24)
+    out += cards("over", grow(R, fo, lambda P, s: .0022 + .0060 * sm(0, .022, s), length=rng.uniform(.045, .085, len(R)), steps=12, lift=.10, jitter=.10, stiff=.45, cling=.85), .0060, 8, .9, tip=.2, root=.6, both=True)
+    return comb(out + parting(px, fl, gap=.0034, half=.019) + edge(fl, lambda P, s: .0024 + .06 * s, ears=.0125) + fuzz(amax=70, flow=fl))
 # ---- buzz: no lock at all, the cut is on the scalp (index.html paints and grains it)
 STY = dict(buzz=lambda: [], short=short, fade=fade, bob=bob, long=long, pony=pony, bun=bun, brow_f=lambda: brow(True), brow_m=lambda: brow(False), beard=beard, florence=florence)
 
@@ -397,7 +413,7 @@ def scalp():
 hdr["scalp"] = scalp()
 def put(name, a):
     global blob; a = np.asarray(a); blob += b"\0" * (-len(blob) % 4); hdr["chunks"][name] = dict(t={"int16": "i2", "int8": "i1", "uint8": "u1"}[a.dtype.name], off=len(blob), n=int(a.size)); blob += a.tobytes()
-only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea) if only else {}); STY["weiyi"] = weiyi      # last: a place in this list is the seed of a head of hair
+only = os.environ.get("ONLY"); STY.update(dict(charles=charles, longlea=longlea, longflo=longflo) if only else {}); STY["weiyi"] = weiyi      # last: a place in this list is the seed of a head of hair
 names = [s for s in STY if not only or s in only.split(",")]
 for nm in names:
     rng = np.random.default_rng(11 + list(STY).index(nm)); cs = STY[nm]()

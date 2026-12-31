@@ -1589,7 +1589,7 @@ table, Santa, a countdown, midnight. Nobody else downloads it. `eve()`, in the l
 `index.html`, puts its text inside `vcScene()` at `mark("built");`, so **that string must stay unique in the
 scene** (`test/reveillon.test.js`). Rehearse with `?reveillon=23:58:30`. It pings nothing: not a visit.
 Santa's visit lasts 180 s from sky to sky (`VISIT`; `OUTIN` = what it takes to leave from each place), his sleigh
-parks in the one empty bay (`BAYX`), and at 23:50:00 he lands for good. It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `people/reveillon/`, `test/reveillon.test.js`,
+parks in the one empty bay (`BAYX`), and at 23:50:00 he lands for good. It stops by itself on 2 January 2027 at noon. To remove it: delete `reveillon.js`, `charles.bin`, `amis.bin`, `people/reveillon/`, `test/reveillon.test.js`,
 `eve()` (and its `if` in `run()`), the `reveillon` line in `send()` of VCPing, `charles()` and `coil()` in `coiffures.py`,
 the "New Year's Eve" lines of `tools/perf/poids.mjs`, and this section.
 Lives are generators, one `yield` a tick (`charlesLife`, `leaLife`, `simonLife`, `evening`). Two tricks of cards, then
@@ -1597,7 +1597,21 @@ Charles rolls (`rollOne`, `kit`) and goes out; Léa, then Simon, join him (`outi
 the last outing ends nine minutes before midnight at the latest. **Simon outside is a loan**: `simUp()` lends his rig to
 a pseudo-agent `sim` while no camera sees his chair, `simHome()` gives it back; anything that ends the evening early
 must call `simHome()`. A NaN on him does not show in Chrome and tears him to shreds in WebKit: check there.
-The camera is a loop of events (`EV`: each a sequence of shots, a weight, a `when`), never a fixed order.
+**One conductor** (`conduct`): a scene is a generator in `SCENES`, taken in `ORDER`, never two at once, and each starts only
+when `need` says its people are free. A new scene must be undone by `settle()` at any of its steps: the right arrow
+(`skip`) stops it there, and is the only key it listens to. **Whoever plays comes first**: any command calls
+`enterPlay()`, nothing starts while `human`, and 30 s without a command (`IDLE`) give the evening back.
+`MAINS` is the electricity (`k` 0 to 1): what must go dark in a power cut is in `MAINS.list`.
+In the dance, `ICE` is a moment of its own (never a loop: 110 to 170 s between two): people change places in the black of a
+cut (`atCut`), `d.act` is a move laid over the party's, and `placesBack()` must undo it all.
+Between two scenes the camera is a loop of events (`EV`: each a sequence of shots, a weight, a `when`), never a fixed order.
+On a television (`TVR`, key **I** shows it): the picture is computed at 2.65 Mpx at most and enlarged, its size changes only at a
+cut and never drops for nothing; one view melts into the next (`melt`), black is only for people who change places. `rehearse()` draws
+everything hidden once before the curtain, so a new prop must be in the scene by then. `calmHands` gives back over a third of a second
+any jump of an arm; views from outside are printed lighter (`e`, `g` of a shot), no lamp added.
+Small lives are in `HAB` (`HAB.soon(s, f)` = later, undone with the scene); snow settles on what is parked (`settles`, `LAID`).
+A dancer's hand can only take a grip listed in `DANCE.holds`: with any other name the arm hangs. In a moment of the dance,
+call `clearOut` last: it moves away whoever has no `act`. The staff's turns are eased in `turns()`, every picture, because `tickService` is not.
 Their faces are stored in the order of the points of `tetes.bin`: whoever builds that file again runs
 `people/reveillon/charles.py` and `lea.py` after it.
 
@@ -1612,6 +1626,11 @@ Léa is modelled on a photo Simon gave (never in the repo). Her head and her hai
 `python3 -I people/reveillon/lea.py` (80 s), and again whenever `tetes.bin` is rebuilt. Simon wants her slightly
 round: `heavy` in `REAL_TRAITS.lea`, `head-fat-incr` and `cheek-volume-incr` in `lea.json`. To remove her with the
 evening: `lea.bin`, `people/reveillon/`, `longlea()` in `coiffures.py`, `hd.a==="lea"` in `index.html`.
+
+Floriane (third at the cards; she falls when the others go out) and Remy (the BravoReno electrician) are modelled on
+photos too, in `amis.bin` (`loadAmis`). Rebuild: `python3 -I people/reveillon/amis.py` (80 s), and again whenever
+`tetes.bin` is rebuilt. To remove them with the evening: `amis.bin`, `longflo()` in `coiffures.py`, `outfit.snug` in
+`dressGeometry` (a top drawn in to the skin, nobody else wears one), `SKIP` in `tetes.py`.
 
 ## Conventions
 

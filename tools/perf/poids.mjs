@@ -12,7 +12,8 @@ const KB = { page: 450, three: 170, 'room and people': 3650, 'room and people, p
   /* the street's cars and vans, asked for once the café is open: nobody waits for them (2026-12-29) */
   vehicles: 2600, 'vehicles, phone': 900,
   /* Charles and Léa: only ?reveillon asks for them, no visitor carries them (2026-12-30). Goes with reveillon.js */
-  "New Year's Eve": 350, "New Year's Eve, phone": 180 };
+  /* asked for by ?reveillon alone, one evening: about 90 KB a person; 350 and 180 until Floriane and Remy came */
+  "New Year's Eve": 520, "New Year's Eve, phone": 280 };
 
 const s = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8'), m = /window\.VC_FILES=(\{.*?\}),window\.VC_SIZE=/.exec(s);
 if (!m) { console.log('no VC_FILES in ' + OUT + '/index.html: is it a build?'); process.exit(1); }
@@ -23,7 +24,7 @@ const phone = (n) => MAP[n + '@phone'] || MAP[n.replace(/\.webp$/, '-1k.webp')] 
 /* not the phone's versions (counted by phone()), nor the light of the closed café, asked for when it closes */
 const own = Object.keys(MAP).filter((n) => !/@phone$|-1k\.webp$|^sw\.js$|\/tel\/|^gi\/nuit\//.test(n));
 const sum = (re, f) => own.filter((n) => re.test(n)).reduce((t, n) => t + wire(f(n)), 0);
-const bins = /^(?!(vehicules|charles|lea)\.).*(\.bin|\.obj\.txt)$/, cars = /^vehicules\.bin$/, eve = /^(charles|lea)\.bin$/, pics = /\.(jpg|png|webp)$/, is = {
+const bins = /^(?!(vehicules|charles|lea|amis)\.).*(\.bin|\.obj\.txt)$/, cars = /^vehicules\.bin$/, eve = /^(charles|lea|amis)\.bin$/, pics = /\.(jpg|png|webp)$/, is = {
   page: gz(Buffer.from(s)), three: wire(MAP['three.min.js']),
   'room and people': sum(bins, (n) => MAP[n]), 'room and people, phone': sum(bins, phone),
   pictures: sum(pics, (n) => MAP[n]), 'pictures, phone': sum(pics, phone),
