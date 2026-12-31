@@ -15,7 +15,7 @@
                      (Floriane falls), Gauthier's ice, Santa, the power cut (Remy), Charles
                      alone. The right arrow is the only way out of one: skip(), then settle()
                      puts everybody and everything back. &scene=cut starts with that one.
-   THE ICE FIGHT     in the dance after midnight, at +40 s then every two or three minutes
+   THE ICE FIGHT     in the dance after midnight, at +32 s then every two or three minutes
                      (ICE; N or G brings it now): Gauthier's ice cubes, Weiyi, who falls now and
                      then, Floriane and Santa's chicken dance, Florence dancing with Simon.
    SANTA             he lands in the car park, has a
@@ -121,6 +121,7 @@ const NYE=(function(){
     if(human){idle30=0;return;}if(e.target&&e.target.closest&&e.target.closest("#nye .card"))return;e.stopImmediatePropagation();if(n==="click"&&goEl.classList.contains("off"))enterPlay();},true);
   /* eight hours is long: a lost graphics context starts the page again, where the clock is */
   renderer.domElement.addEventListener("webglcontextlost",()=>setTimeout(()=>location.reload(),1500));
+  /* no sentence explains a scene (Simon, 2026-12-31): the only one left is midnight somewhere else in the world */
   let sayT=0;const say=(s,d)=>{sayEl.textContent=s;sayEl.classList.add("on");sayT=(d||9)*1.35;};
 
   /* nobody sits opposite Simon, no story, no closing time */
@@ -1142,7 +1143,7 @@ const NYE=(function(){
     santaAt="sky";yield* shot("sSky");tripT=0;aboard(true);ride.come();
     yield* until(()=>ride.left<4.6,20);santaAt="land";yield* until(()=>ride.mode==="parked",20);
     for(let i=0;i<8;i++)puff(_a.set(BAYX+rnd(-1.6,1.2),.12,BAYZ+pick([-.5,.5])),_b.set(rnd(-.5,.5),.1,rnd(-.9,.9)),.16,1.8,.3);
-    say(stay?T("Cette fois, il reste jusqu’au bout.","This time he is staying."):pick([T("Le père Noël se gare. Du premier coup.","Santa parks. First try."),T("Neuf rennes, une seule place de parking.","Nine reindeer, one parking space."),T("Il a laissé le moteur tourner. Enfin, les rennes.","He left the engine running. The reindeer, that is.")]),7);
+    
     yield* wait(1.5);santaAt="walk";yield* shot("sWalk");
     aboard(false);stand(santa,12.75,.46,-Math.PI/2);santa.sack.visible=!!gift;santa.nh.L=gift?H.sack:null;
     yield* go(santa,DOORSTEP);santaAt="door";yield* go(santa,INSIDE);
@@ -1154,7 +1155,7 @@ const NYE=(function(){
     /* and off again */
     take(santa);santa.nh.R=null;santa.waveT=2;yield* wait(1);yield* go(santa,TO[w+">out"]);santaAt="leave";yield* go(santa,HOP);santaAt="board";yield* go(santa,TOSLEIGH);
     santaAt="take";yield* shot("sTake");aboard(true);
-    say(pick([T("Une bière et il repart. C’est Rodolphe qui conduit.","One beer and he is off. Rudolph is driving."),T("Il repart. Il a encore quelques cheminées à faire.","Off he goes. A few chimneys left to do."),T("Décollage. Attachez les cadeaux.","Take-off. Hold on to the presents.")]),7);
+    
     yield* until(()=>tripT>=VISIT-FLY_OUT,30);ride.go();yield* until(()=>ride.mode==="gone",20);
     ride.on=false;santa.rig.root.rotation.set(0,santa.yaw,0);show(santa,false);santaAt="";santaIn=false;tripLast=tripT;};
   let tripLast=0;
@@ -1475,10 +1476,11 @@ const NYE=(function(){
     /* the bay looks at them: five faces, and the light of the street on them */
     cTel:A([[-2.40,1.62,-2.30],[-2.44,1.60,-2.42]],[-2.46,1.46,-3.6],50,{w:0}),cWit:A([[-3.02,1.62,.10],[-2.94,1.60,-.02]],[-2.05,1.30,-2.6],54,{w:0}),
     read:A([[-.70,1.58,.52],[-.80,1.56,.60]],[-1.72,1.26,-.84],36,{w:0,when:()=>reader.rig.root.visible&&reader.rootY<0}),
-    count:A([[2.3,2.1,3.2],[2.05,2.0,3.0]],[-.02,1.42,-.3],50,{w:0,d:[30,30]}),duo:A([[1.05,1.52,.75],[1.15,1.52,.62]],[2.62,1.47,.10],40,{w:0,d:[8,8]}),
-    dance1:A([[4.3,1.85,2.0],[3.7,1.75,1.7]],[-.2,1.45,-.4],50,{w:0}),dance2:A([[-2.3,1.7,1.7],[-1.8,1.6,1.9]],[1.4,1.35,-.6],52,{w:0}),dance3:A([[2.9,1.5,-2.5],[2.6,1.45,-2.6]],[.2,1.5,.2],54,{w:0}),dance4:A([[.9,1.25,2.3],[.2,1.2,2.4]],[0,1.75,0],50,{w:0}),
+    count:A([[2.3,2.1,3.2],[2.05,2.0,3.0]],[-.02,1.42,-.3],50,{w:0,d:[30,30]}),three:A([[.62,1.54,.62],[.74,1.53,.60]],[2.62,1.40,.56],52,{w:0,d:[8,8]}),
+    dance1:A([[4.05,1.98,1.52],[3.62,1.94,1.30]],[-.2,1.52,-.4],50,{w:0}),dance2:A([[-2.3,1.7,1.7],[-1.8,1.6,1.9]],[1.4,1.35,-.6],52,{w:0}),dance3:A([[2.9,1.5,-2.5],[2.6,1.45,-2.6]],[.2,1.5,.2],54,{w:0}),dance4:A([[.9,1.25,2.3],[.2,1.2,2.4]],[0,1.75,0],50,{w:0}),
     iFight:A([[3.35,1.50,-3.75],[3.15,1.50,-3.70]],[2.45,1.12,-1.5],58,{w:0}),iHit:A([[2.72,1.62,-1.22],[2.62,1.60,-1.25]],[1.60,1.46,-1.75],38,{w:0}),iDown:A([[2.15,1.20,-1.02],[2.05,1.14,-1.07]],[.80,.40,-1.76],54,{w:0}),
-    iDuo:A([[2.25,1.36,1.02],[2.15,1.36,.92]],[-.05,1.56,.66],62,{w:0}),iHug:A([[1.85,1.56,3.35],[2.05,1.54,3.20]],[2.52,1.20,1.05],46,{w:0}),iDuck:A([[1.55,1.50,3.35],[1.70,1.48,3.25]],[2.20,1.10,1.2],46,{w:0})
+    iDuo:A([[2.25,1.36,1.02],[2.15,1.36,.92]],[-.05,1.56,.66],62,{w:0}),iToast:A([[2.10,1.56,2.50],[2.28,1.54,2.36]],[3.24,1.26,.20],42,{w:0}),
+    iCoin:A([[1.94,1.52,3.14],[2.07,1.51,2.98]],[2.18,1.47,1.60],44,{w:0}),iJug:A([[1.72,1.46,3.38],[1.90,1.46,3.28]],[2.30,1.48,1.10],48,{w:0}),iDuck:A([[1.55,1.50,3.35],[1.70,1.48,3.25]],[2.20,1.10,1.2],46,{w:0})
   };
   /* A LOOP OF EVENTS (Simon, 2026-12-30: "la caméra se concentre sur des évènements random… c'est
      une loop d'évènements"). The camera follows people, not places: it draws something that is
@@ -1527,7 +1529,7 @@ const NYE=(function(){
     glance(n,d,min){if(this.cut||this.want()||this.cued||!SH[n]||!can(n)||this.t<(min||3.2)||this.name===n||phase()!=="soir"&&phase()!=="apres")return false;this.to(n,false,d);return true;},
     begin(e){this.ev=e;this.n++;this.q=EV[e].s.map(q=>q.slice());return this.step();},
     next(){
-      if(phase()==="veille"){this.to(left()<14?"count":this.name==="dance1"?"duo":"dance2");return;}
+      if(phase()==="veille"){this.to(left()<14?"count":this.name==="dance1"?"three":"dance2");return;}
       if(phase()==="fete"){this.to(pick(["dance1","dance2","dance3","dance4","sky","sky",ride.mode==="parked"?"lot":"front","dance1","dance2"].filter(n=>n!==this.name)));return;}
       if(this.cut||this.step())return;
       if(this.ev!=="air"&&this.n%3===2&&this.begin("air"))return;
@@ -1678,10 +1680,10 @@ const NYE=(function(){
     yield* wait(1.6);look("cTel",true);yield* wait(1.5);
     for(const a of[standB,standC]){a.nh={L:null,R:H.phone};a.gazeLock={obj:phones[a.id]};lightUp(a);yield* wait(.9);}
     for(let q=0;q<3.4;){const d=yield;q+=d;MAINS.phone=Math.min(1,MAINS.phone+d*3);}
-    MAINS.phone=0;for(const a of[standB,standC]){dark(a);a.nh=null;a.gazeLock=null;}MAINS.help=1;b.nh.L=b.nh.R=H.sorry;react(b,"sorry",26);w.nh=null;angry();look("cAngry",true);say(T("« FLORENCE !!! »","“FLORENCE !!!”"),6);yield* wait(1.2);b.gazeLock=headOf(w);yield* face(b,1.32,-2.7);yield* wait(3.4);
+    MAINS.phone=0;for(const a of[standB,standC]){dark(a);a.nh=null;a.gazeLock=null;}MAINS.help=1;b.nh.L=b.nh.R=H.sorry;react(b,"sorry",26);w.nh=null;angry();look("cAngry",true);yield* wait(1.2);b.gazeLock=headOf(w);yield* face(b,1.32,-2.7);yield* wait(3.4);
     look("cFist");b.gazeLock=headOf(charles);yield* until(()=>DIR.name==="cFist"&&!DIR.cut,4);yield* wait(4);look("cCrowd");b.gazeLock=headOf(standC);yield* until(()=>DIR.name==="cCrowd"&&!DIR.cut,4);yield* wait(3.6);
     /* luckily there is an electrician in the car park */
-    const r=remy;show(r,true);stand(r,15.7,3.40,-Math.PI/2);r.nh.L=r.nh.R=null;boxHand.visible=true;look("cVan");yield* until(()=>DIR.name==="cVan"&&!DIR.cut,4);say(T("Rémi, BravoReno. L’électricien était garé devant.","Remy, BravoReno. The electrician was parked outside."),7);
+    const r=remy;show(r,true);stand(r,15.7,3.40,-Math.PI/2);r.nh.L=r.nh.R=null;boxHand.visible=true;look("cVan");yield* until(()=>DIR.name==="cVan"&&!DIR.cut,4);
     yield* go(r,REMY_IN.slice(0,4));look("sDoor");yield* go(r,REMY_IN.slice(4,8));look("cFix");calmDown();for(const a of CREW)a.gazeLock=headOf(r);b.gazeLock=headOf(r);yield* go(r,REMY_IN.slice(8));yield* face(r,4.92,-4.9);
     boxHand.visible=false;boxFloor.visible=true;yield* wait(.5);r.nh.L=H.fixL;r.gazeLock=at(4.92,1.5,-4.7);for(let q=0;q<1;){q=Math.min(1,q+(yield)/.7);fuseDoor.rotation.y=-1.9*easeInOut(q);}
     r.nh.R=H.fix;yield* wait(3.2);for(let i=0;i<14;i++)spark(4.92,1.55,-4.62,V3(rnd(-.8,.8),rnd(.2,1.4),rnd(.2,1.2)),0);
@@ -1691,7 +1693,7 @@ const NYE=(function(){
     /* the second: from the counter to the bay, like a wave */
     look("cRoom");yield* until(()=>DIR.name==="cRoom"&&!DIR.cut,4);yield* wait(.7);MAINS.wave=.001;MAINS.k=1;MAINS.help=0;keySpotHome();for(const a of CREW.concat(b))HAB.soon(.4+clamp2(0,1,(a.pos.z+4.8)/8.4)*1.9,()=>react(a,"enthusiastic",4));
     for(let q=0;q<1;){q=Math.min(1,q+(yield)/2.4);MAINS.wave=Math.max(.001,q);}MAINS.wave=1;laptopShows("boot");
-    r.nh.L=r.nh.R=null;react(r,"enthusiastic",3);for(const a of CREW.concat(b))if(a.nh||a===b)a.waveT=0;FACE.simon.react("enthusiastic",4);say(T("Et la lumière fut. Il en faut un comme ça à chaque fête.","Let there be light. Every party needs one of him."),6);
+    r.nh.L=r.nh.R=null;react(r,"enthusiastic",3);for(const a of CREW.concat(b))if(a.nh||a===b)a.waveT=0;FACE.simon.react("enthusiastic",4);
     for(let q=0;q<1;){q=Math.min(1,q+(yield)/.7);fuseDoor.rotation.y=-1.9*(1-easeInOut(q));}yield* wait(2.2);calmDown();b.nh=null;yield* go(b,FLO_IN);floHome();WET.visible=false;laptopShows("on");
     /* he stays for one. The box can wait on the floor */
     look("cBeer");yield* go(r,[[4.6,-3.2],[3.9,-2.55],[2.62,-2.40]]);yield* face(r,2.4,-4.2);r.gazeLock=headOf(b);b.gazeLock=headOf(r);yield* wait(1.4);r.nh.R=H.beer;giveBeer(r);react(b,"enthusiastic",3);react(r,"laugh",2.5);hush=false;yield* wait(2.6);b.gazeLock=null;
@@ -1702,7 +1704,7 @@ const NYE=(function(){
     camAt="";r.gazeLock=null;yield* go(r,[[3.4,.45]]);take(r);r.nh.R=null;look("sTree");yield* go(r,[[4.75,1.2],[5.15,1.95],[5.12,2.55]]);
     yield* face(r,4.2,-1);r.gazeLock=headOf(b);yield* wait(1.2);r.gazeLock=headOf(charles);yield* wait(1.1);react(r,"sly",12);yield* face(r,TREE[0],TREE[1]);r.gazeLock=at(TREE[0]-.55,.15,TREE[1]);r.dipTo=-.13;yield* wait(1.5);
     const L=gifts.filter(g=>g.visible);let g=L[L.length-1]||gifts[0];g.visible=false;loot=g.clone();loot.visible=true;r.dipTo=0;r.nh.L=r.nh.R=H.parcel;loot.scale.setScalar(1);r.loot=hold(r,"R",loot,()=>{palm(r,"L",_a,.10,.02);palm(r,"R",_b,.10,.02);loot.position.addVectors(_a,_b).multiplyScalar(.5);loot.position.y-=.05;loot.rotation.y=r.yaw;});yield* wait(1.0);
-    say(T("Ce cadeau avait un nom dessus. Ce n’était pas Rémi.","That present had a name on it. It was not Remy’s."),7);r.gazeLock=headOf(lea);yield* wait(.8);r.gazeLock=null;const v=r.speed;r.speed=1.45;look("sDoor");yield* go(r,REMY_OUT.slice(0,4));look("cThief");yield* go(r,REMY_OUT.slice(4));r.speed=v;remyGone();if(lea.sat){lea.gazeLock=at(TREE[0]-.5,.2,TREE[1]);HAB.soon(1.6,()=>{lea.gazeLock=headOf(charles);});}yield* witness([lea,charles,floriane],["surprised","thinking"],3.6);
+    r.gazeLock=headOf(lea);yield* wait(.8);r.gazeLock=null;const v=r.speed;r.speed=1.45;look("sDoor");yield* go(r,REMY_OUT.slice(0,4));look("cThief");yield* go(r,REMY_OUT.slice(4));r.speed=v;remyGone();if(lea.sat){lea.gazeLock=at(TREE[0]-.5,.2,TREE[1]);HAB.soon(1.6,()=>{lea.gazeLock=headOf(charles);});}yield* witness([lea,charles,floriane],["surprised","thinking"],3.6);
     cutOn=false;};
   function remyGone(){show(remy,false);take(remy);if(remy.loot){drop(remy.loot);EXTRA.remove(remy.loot.o);remy.loot=null;}remy.nh.L=remy.nh.R=null;remy.dip=remy.dipTo=0;remy.speed=1.22;remy.gazeLock=null;remy.active=false;remy.walkTarget=null;boxHand.visible=boxFloor.visible=false;fuseDoor.rotation.y=0;}
   /* ---- THE WHEELIE, AND THE POLICE BEHIND IT ----
@@ -1739,9 +1741,9 @@ FOLLOW.value=on?1.9:0;pools[0].visible=on&&C.bike.visible;pools[1].visible=on&&C
     /* blue on the walls first: they all turn to the bay, before there is anything to see */
     thrill=2.4;for(const a of[standA,standB,standC,reader,drinker])HAB.soon(rnd(.2,1.1),()=>{a.gazeLock=at(-14,1.2,rnd(-6,2));});look("cWit");for(let q=0;q<3.4;){const d=yield;q+=d;COP.k=Math.min(1,COP.k+d/2.2);}
     C.east=0;C.passes=(C.passes|1);C.passes++;chaseStart();yield* until(()=>!C.on||C.t>.3&&(C.bike.position.z-SH.cWest.p[0][2])*C.dir>-34,20);COP.k=0;look("cWest",true);yield* until(()=>!C.on||C.bike.position.z>34,30);
-    say(T("Une roue arrière. Deux policiers. Trois minutes de retard sur le réveillon.","One wheel up. Two policemen. Late for the party, all of them."),7);if(C.on)yield* until(()=>!C.on||C.car.position.z>34,20);if(C.on)chaseEnd();
+    if(C.on)yield* until(()=>!C.on||C.car.position.z>34,20);if(C.on)chaseEnd();
     look("cEast");yield* until(()=>DIR.name==="cEast"&&!DIR.cut,4);for(const a of[standA,standB,standC,reader,drinker])a.gazeLock=at(24,1.3,rnd(-4,4));C.east=-1;chaseStart();C.gap*=rnd(.80,1.05);yield* until(()=>!C.on||C.bike.visible&&C.bike.position.z<-3,30);look("cEast2",true);yield* until(()=>!C.on||C.car.position.z<-46,20);
-    if(C.on)chaseEnd();C.east=1;look("cPane",true);chaseStart();C.alone=chaseN++%2===0;if(C.alone){C.gap*=.8;say(T("Ils l’ont perdu. Ils repassent, au cas où.","They have lost him. Once more round the block, just in case."),7);}
+    if(C.on)chaseEnd();C.east=1;look("cPane",true);chaseStart();C.alone=chaseN++%2===0;if(C.alone){C.gap*=.8;}
     yield* until(()=>!C.on||C.car.visible&&C.car.position.z>30,30);if(C.on)chaseEnd();C.east=0;C.alone=false;const five=[standA,standB,standC,reader,drinker];for(const a of five)a.gazeLock=headOf(pick(five.filter(b=>b!==a)));yield* witness(five,["laugh","surprised","laugh"],3.4);for(const a of five)a.gazeLock=null;};
   const lost=mesh(new THREE.BoxGeometry(.036,.032,.036),new THREE.MeshStandardMaterial({color:srgbL(0xdff0ff),roughness:.06,transparent:true,opacity:.78,envMapIntensity:1.6}),null,false);lost.visible=false;EXTRA.add(lost);
   const iceScene=function*(){                      /* Gauthier, as always */
@@ -1834,7 +1836,8 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     G_STAND.members=[];G_STAND.speaker=null;
     FIVE.forEach((a,i)=>{const p=PARTY.SPOTS[i];a.scripted=true;a.group=null;a.shots.length=0;a.typing=false;a.sip=null;a.sipWant=false;if(a.cup&&a.cupRest){a.cup.position.copy(a.cupRest);a.cup.rotation.set(0,0,0);}
       a.rootY=0;stand(a,p[0],p[1],Math.atan2(-p[0],.12-p[1]));a.nh={L:null,R:H.flute};give(a);});
-    [[charles,2.45,-.35],[lea,2.75,.55],[floriane,2.62,1.45],[santa,2.15,-1.35]].forEach(q=>{const a=q[0];show(a,true);stand(a,q[1],q[2],Math.atan2(-q[1],.12-q[2]));a.nh.L=null;a.nh.R=H.flute;give(a);});
+    /* Floriane between the two others: Léa and Charles are friends, not a couple (Simon, 2026-12-31) */
+    [[charles,2.45,-.35],[floriane,2.75,.55],[lea,2.62,1.45],[santa,2.15,-1.35]].forEach(q=>{const a=q[0];show(a,true);stand(a,q[1],q[2],Math.atan2(-q[1],.12-q[2]));a.nh.L=null;a.nh.R=H.flute;give(a);});
     for(const a of agents)if(a.nh||a===barista)a.gazeLock={obj:simonHead};
     DIR.to("dance1");
   }
@@ -1867,7 +1870,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     const y=a.yaw,was=a.st;service1(a,dt);
     if(was==="walk"&&a.st!=="walk"){a.faceTo=a.yaw;a.yaw=y;}else if(a.st==="walk")a.faceTo=null;};      /* the staff think a few times a second only: the turn itself is in turns(), every picture */
   const turns=dt=>{for(const a of[barista,waiter])if(a.faceTo!=null){if(a.dn||a.scripted){a.faceTo=null;continue;}a.yaw=angleDamp(a.yaw,a.faceTo,.12,dt);if(Math.abs(Math.sin((a.yaw-a.faceTo)/2))<.004){a.yaw=a.faceTo;a.faceTo=null;}}};
-  /* THE ICE FIGHT (Simon, 2026-12-30). One moment of the dance among others: forty seconds after midnight,
+  /* THE ICE FIGHT (Simon, 2026-12-30). One moment of the dance among others: half a minute after midnight,
      then every two or three minutes, never the same way twice. Gauthier throws his ice cubes, Weiyi gets them
      in the face and now and then goes down; Floriane has taught Santa the chicken dance; Florence dances with
      Simon, on his steps. They change places in the black of a cut. */
@@ -1898,7 +1901,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
     const b=mesh(new THREE.CylinderGeometry(.105,.080,.17,28,1,true),Z,[0,.085,0]);b.material.side=THREE.DoubleSide;const r=mesh(new THREE.TorusGeometry(.105,.005,8,32),Z,[0,.17,0]);r.rotation.x=Math.PI/2;bucket.add(b,r,mesh(new THREE.CylinderGeometry(.080,.080,.006,28),Z,[0,.003,0]));
     for(let i=0;i<16;i++){const a=i*2.4,q=.020*Math.sqrt(i)+.004,c=mesh(g,W,[Math.cos(a)*q,.145+.012*(i%3),Math.sin(a)*q],false);c.rotation.set(i,i*2,i*3);bucket.add(c);}
     for(let i=0;i<34;i++){const o=mesh(g,W,null,false);o.visible=false;iceG.add(o);cubes.push({o,t:99,T:0,hit:false,v:V3(0,0,0),w:V3(0,0,0)});}EXTRA.add(iceG);}
-  let cubeN=0,bucketH=null,ice=null,iceT=40,iceN=0,downs=0,iceWas=null;
+  let cubeN=0,bucketH=null,ice=null,iceT=32,iceN=0,downs=0,iceWas=null;
   /* his hat goes at the first handful. It is a copy that flies: his own waits to be given back */
   const lostHat={o:null,v:V3(0,0,0)};
   function hatOff(a,sx){const h=a.rig.hatNye;if(!h||!h.visible||lostHat.o)return;const o=lostHat.o=h.clone();h.updateWorldMatrix(true,false);h.matrixWorld.decompose(o.position,o.quaternion,o.scale);h.visible=false;lostHat.a=a;EXTRA.add(o);lostHat.v.set(sx*rnd(.7,1.2),1.5,rnd(-.6,.6));}
@@ -1928,10 +1931,11 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
   function clearOut(x0,x1,z0,z1){const F=[[-1.55,1.75],[-1.85,.35],[-.75,2.15],[-1.75,-1.35],[.35,-1.95]].filter(q=>!agents.some(a=>a.dn&&a!==guest&&a.rig.root.visible&&Math.hypot(a.pos.x-q[0],a.pos.z-q[1])<.65));
     for(const a of agents){if(!a.dn||a.dn.seat||a===guest||a.dn.act||!a.rig.root.visible||a.pos.x<x0||a.pos.x>x1||a.pos.z<z0||a.pos.z>z1||a===barista)continue;const q=F.shift();if(!q)return;if(!iceWas.some(w=>w.a===a))iceWas.push(rowOf(a));goTo(a,q[0],q[1],0,.12);}}
   /* those of the moment before, home again, their glasses with them */
-  const cleared=()=>{homeOf(lea);homeOf(charles);for(const a of toasters)take(a);};
+  const cleared=()=>{props();homeOf(lea);homeOf(charles);for(const a of toasters)take(a);};
   const goTo=(a,x,z,fx,fz)=>{upright(a);stand(a,x,z,Math.atan2(fx-x,fz-z));if(a.dn){a.dn.seat=false;a.dn.tight=false;}};
   function upright(a){if(!a.lay)return;a.lay=null;a.dip=0;a.ko=false;a.rig.root.rotation.set(0,a.yaw,0);a.hands=null;a.feet=null;a.snap=2;}
   function placesBack(){                           /* everybody where the dance had put them */
+    props();
     if(bucketH){drop(bucketH);EXTRA.remove(bucket);bucketH=null;}if(courier.rig.root.visible){courier.dn=null;courier.jbW=0;courier.jbDance=false;courier.gazeLock=null;courierHide(courier);}
     for(const w of iceWas||[]){const a=w.a;upright(a);stand(a,w.x,w.z,w.yaw);a.lookT=0;if(a.dn){Object.assign(a.dn,{side:w.side,lead:w.lead,tight:w.tight,body:w.body,act:null,actK:0,actTo:0});}}
     for(const a of toasters)take(a);hatBack();TH.back=false;iceWas=null;for(const c of cubes)c.o.visible=false;guest.pos.set(PARTY.FLOOR[0],0,PARTY.FLOOR[1]);PARTY.S.lookT=0;}
@@ -1957,21 +1961,64 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
       yield* until(()=>TH.t>=1.12,3);iceG.live=true;throwIce(worker,courier);courier.dn.actTo=1;react(courier,"surprised",1.5);react(worker,"laugh",6);yield* wait(1.4);courier.dn.actTo=0;react(courier,"laugh",5);TH.back=false;yield* wait(2);}
   };
   const cheekAct=o=>{DANCE.T(o,1,0,-.03,0,0,-.10,0,.04,-.05,0,.06,-.10,0,.14,-.12,.10);DANCE.H(o,1,.105,1.585,.115,-.12,.96,.05,-.9,.1,-.4,.9,-.9,.1);DANCE.H(o,-1,.20,.90,.10,0,-1,.2,-1,0,.1,.3,.1,-1);stand2(o);return "flat";};
-  /* A HUG AND A TOAST (audit, point 83): Léa and Charles, who have played cards all evening; and behind them three
-     glasses that meet */
+  /* A TOAST (audit, point 83): three glasses that meet. There was a hug in front of it, Léa and Charles: they are
+     friends, not a couple, and Simon does not want them dancing together (2026-12-31). They never share a moment */
   const toasters=[santa,floriane,barista];
-  const hugAct=(m)=>(o,b)=>{const w=Math.sin(b*Math.PI*.5)*.035;DANCE.T(o,1,w,-.02,.055,.02,0,w*1.3,.06,0,w,.10,.10*m,w,-.02,.30*m,.16*m);
-    DANCE.H(o,1,.13,m>0?1.43:1.22,.40,-.86,.10*m,.30,0,.05,-1,.9,-.6,.1);DANCE.H(o,-1,.13,m>0?1.20:1.40,.40,-.86,-.05*m,.30,0,.05,-1,.9,-.6,.1);stand2(o,.13);return "flat";};
   const clinkAct=(o,b)=>{const q=Math.pow(Math.max(0,Math.sin(b*Math.PI*.5)),3);DANCE.T(o,1,.02,-.03-.02*Math.cos(b*Math.PI*2),0,0,0,0,.02,0,0,.04+.03*q,.10,0,-.04,-.05,0);DANCE.H(o,1,.09,1.36+.10*q,.34+.07*q,-.20,.25,.95,-1,-.05,-.2,.7,-1,-.3);DANCE.H(o,-1,.22,.98,.12,0,-1,.3,-1,0,.1,.3,.1,-1);stand2(o);return "carry";};
-  const hugs=function*(){
-    yield* frame("iHug",()=>{keepPlaces();for(const a of[worker,standB,standC])homeOf(a);
-      goTo(lea,1.70,1.34,2.12,1.34);goTo(charles,2.12,1.34,1.70,1.34);goTo(santa,2.92,.14,3.10,.75);goTo(floriane,3.30,-.02,3.12,.75);goTo(barista,3.62,.36,3.10,.75);
-      act(lea,hugAct(-1),.05);act(charles,hugAct(1),.05);for(const a of toasters){act(a,clinkAct,.05);give(a);}clearOut(1.5,4.2,-.4,3);});      /* last: it leaves alone whoever has something to do */
-    for(const a of[lea,charles].concat(toasters)){a.lookT=20;a.gazeLock=null;react(a,"laugh",9);}for(let q=0;q<9.5;){q+=yield;const g=Math.floor(q/2.2);toasters.forEach((a,i)=>{a.gazeLock=headOf(toasters[(i+1+g%2)%3]);});if(q>5.2&&!bent){bent=true;for(const a of[lea,charles]){a.dn.actTo=0;a.gazeLock=headOf(a===lea?charles:lea);}}}
-    bent=false;for(const a of toasters){if(a.dn)a.dn.actTo=0;}for(const a of[lea,charles].concat(toasters))a.lookT=0;};let bent=false;
+  const toast=function*(){
+    yield* frame("iToast",()=>{keepPlaces();cleared();for(const a of[worker,standB,standC])homeOf(a);
+      goTo(santa,2.92,.14,3.10,.75);goTo(floriane,3.30,-.02,3.12,.75);goTo(barista,3.62,.36,3.10,.75);
+      for(const a of toasters){act(a,clinkAct,.05);give(a);}clearOut(1.5,4.2,-.4,3);});      /* last: it leaves alone whoever has something to do */
+    for(const a of toasters){a.lookT=20;a.gazeLock=null;react(a,"laugh",9);}for(let q=0;q<7.5;){q+=yield;const g=Math.floor(q/2.2);toasters.forEach((a,i)=>{a.gazeLock=headOf(toasters[(i+1+g%2)%3]);});}
+    for(const a of toasters){if(a.dn)a.dn.actTo=0;a.lookT=0;}};
+  /* FLORIANE AND HER COINTREAU (Simon, 2026-12-31): she dances for the lens, the bottle in her hand. Held by the neck,
+     so that the label is seen; the square bottle, its amber glass and the orange label, drawn here */
+  const coin=new THREE.Group();
+  {const G=new THREE.MeshPhysicalMaterial({color:srgbL(0x8a3f10),roughness:.10,metalness:0,clearcoat:1,envMapIntensity:1.5}),K=std(0xc9a24a,.32,.8),q=.036,r=.010,sh=new THREE.Shape(),b=new THREE.Group();
+    sh.moveTo(-q+r,-q);sh.lineTo(q-r,-q);sh.quadraticCurveTo(q,-q,q,-q+r);sh.lineTo(q,q-r);sh.quadraticCurveTo(q,q,q-r,q);sh.lineTo(-q+r,q);sh.quadraticCurveTo(-q,q,-q,q-r);sh.lineTo(-q,-q+r);sh.quadraticCurveTo(-q,-q,-q+r,-q);
+    const body=new THREE.ExtrudeGeometry(sh,{depth:.158,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:3,curveSegments:6});body.rotateX(-Math.PI/2);body.translate(0,.006,0);
+    const neck=new THREE.LatheGeometry([[.038,.160],[.034,.174],[.022,.188],[.0155,.200],[.0145,.240],[.0165,.243],[.0165,.250],[0,.250]].map(p=>new THREE.Vector2(p[0],p[1])),24);
+    const paint=(g,w,h)=>{g.fillStyle="#e8701a";g.fillRect(0,0,w,h);g.strokeStyle="#f3d48c";g.lineWidth=9;g.strokeRect(14,14,w-28,h-28);g.fillStyle="#fff3dc";g.textAlign="center";g.textBaseline="middle";g.font="700 88px 'Space Grotesk',sans-serif";g.fillText("COINTREAU",w/2,h*.44,w-52);g.font="500 40px 'Space Grotesk',sans-serif";g.fillText("LIQUEUR D’ORANGE",w/2,h*.66,w-90);g.fillStyle="#a01c1c";g.fillRect(w/2-52,h*.80,104,20);};
+    const lt=canvasTex(512,640,paint),L=new THREE.MeshStandardMaterial({map:lt,roughness:.55,emissive:new THREE.Color(.42,.42,.42),emissiveMap:lt}),f=new THREE.PlaneGeometry(.076,.108);
+    b.add(mesh(body,G),mesh(neck,G),mesh(new THREE.CylinderGeometry(.0175,.0175,.030,20),K,[0,.262,0]));for(const z of[1,-1]){const o=mesh(f,L,[0,.086,z*.0412],false);if(z<0)o.rotation.y=Math.PI;b.add(o);}
+    b.position.y=-.222;b.scale.setScalar(1.22);b.position.y*=1.22;coin.add(b);coin.visible=false;EXTRA.add(coin);}
+  let coinH=null;const _cq=new THREE.Euler();
+  const coinAct=(o,b)=>{const q=((b%8)+8)%8,k=smooth01(0,.7,q)*(1-smooth01(4,4.7,q)),s=Math.sin(b*Math.PI),y=.025*Math.cos(b*Math.PI*2),m=(u,v)=>v+(u-v)*k;      /* k: over her head; then towards the lens, for everybody to read */
+    DANCE.T(o,1,.045*s,-.03+y,m(0,.03),0,.10*s,.03*s,m(-.03,.05),0,-.05*s,.02,m(-.10,.12),.07*s,-.03,.05*s,.10*s);
+    DANCE.H(o,1,m(.22+.07*s,.13+.03*s),m(1.80,1.47)+y,m(.20,.44),m(-.25,-.55),m(.80,.25),m(.50,.80),-1,-.05,-.25,.9,-.7,-.3);
+    DANCE.H(o,-1,.36,m(1.40,1.62)+.05*s,.20,-.10,.97,.20,-.5,0,.85,1,-.7,-.3);stand2(o,.15);return "carry";};
+  const cointreau=function*(){
+    yield* frame("iCoin",()=>{keepPlaces();cleared();for(const a of[worker,barista,standB,standC,santa])homeOf(a);goTo(floriane,2.22,1.60,2.02,3.3);act(floriane,coinAct,.06);coin.visible=true;
+      coinH=hold(floriane,"R",coin,()=>{palm(floriane,"R",coin.position,.080,.022);const b=PARTY.S.beat||0;_cq.set(.10,floriane.yaw,.16*Math.sin(b*Math.PI),"YXZ");coin.quaternion.setFromEuler(_cq);});clearOut(1.2,4.2,.2,3.3);});
+    floriane.lookT=20;floriane.gazeLock={obj:camera};react(floriane,"laugh",11);for(let q=0;q<10;)q+=yield;floriane.lookT=0;floriane.gazeLock=null;if(floriane.dn)floriane.dn.actTo=0;};
+  /* RÉMI JUGGLES WITH LIT BULBS (Simon, 2026-12-31), he is the electrician. The cascade of three: each hand catches every C
+     seconds and keeps what it caught for D, so a bulb flies for 1.5 C - D. In the hand it follows the real palm; in the
+     air it ends on the palm it is going to, wherever that is by then. They shine by their own colour: no lamp is added */
+  const JC=.92,JD=.50,JF=1.5*JC-JD,JH=9.81*JF*JF/8,bulbs=[];
+  {const g=new THREE.LatheGeometry([[0,-.002],[.010,0],[.0135,.004],[.0135,.026],[.016,.032],[.027,.054],[.0325,.074],[.030,.094],[.019,.108],[0,.113]].map(p=>new THREE.Vector2(p[0],p[1])),22),c=new THREE.CylinderGeometry(.0142,.0125,.027,16),M=lampM(3.4,2.35,1.15),B=std(0xb9bcc0,.3,.85);
+    for(let i=0;i<3;i++){const o=new THREE.Group(),n=new THREE.Group(),h=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,color:0xffb45a,transparent:true,opacity:.34,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+      n.add(mesh(g,M,null,false),mesh(c,B,[0,.012,0],false));n.position.y=-.058;h.scale.setScalar(.42);o.add(n,h);o.scale.setScalar(1.22);o.visible=false;EXTRA.add(o);bulbs.push({o,p:V3(0,0,0),n:-1,held:false});}}
+  let jugT=0,jugH=null;const _jb=V3(0,0,0);
+  const jugAct=(o,b)=>{const y=.018*Math.cos(b*Math.PI*2);DANCE.T(o,1,.02*Math.sin(jugT*Math.PI*2/JC),-.03+y,0,0,0,0,.02,0,0,.02,0,0,-.16,.05*Math.sin(jugT*Math.PI*2/JC),0);
+    for(const S of[1,-1]){const q=(((jugT/JC+(S>0?0:.5))%1)+1)%1,f=JD/JC,k=q<f?q/f:(q-f)/(1-f),e=easeInOut(k),x=q<f?.29-.15*e:.14+.15*e,h=q<f?1.12-.11*Math.sin(Math.PI*k)+.07*k*k:1.19-.07*e;DANCE.H(o,S,x,h,.35,0,.06,1,0,1,-.05,.55,-1,-.35);}
+    stand2(o,.17);return "tray";};
+  function jugTick(){
+    bulbs.forEach((B,i)=>{const t=jugT/JC-i+3,q=t/1.5,n=Math.floor(q),u=(q-n)*1.5*JC,S=n%2?"L":"R",p=B.o.position;
+      if(u<JD||B.n<0){palm(remy,S,p,.080,.020);p.y+=.062;B.p.copy(p);B.o.rotation.set(0,i,0);B.n=n;}
+      else{const k=(u-JD)/JF;palm(remy,S==="R"?"L":"R",_jb,.080,.020);_jb.y+=.062;p.lerpVectors(B.p,_jb,k);p.y+=4*JH*k*(1-k);B.o.rotation.set(k*Math.PI*2,i,0);}});}
+  const juggles=function*(){
+    yield* frame("iJug",()=>{keepPlaces();cleared();for(const a of[worker,barista,standB,standC,santa,floriane])homeOf(a);show(remy,true);goTo(remy,2.30,1.10,1.86,3.3);clearOut(1.2,4.2,-.2,3.3);});
+    yield* until(()=>remy.dn,2);if(!remy.dn)return;remy.dn.tight=remy.dn.seat=false;act(remy,jugAct,.02);remy.dn.actK=1;jugT=0;for(const B of bulbs){B.n=-1;B.o.visible=true;}
+    jugH=hold(remy,"R",bulbs[0].o,jugTick);remy.lookT=30;react(remy,"enthusiastic",12);
+    for(let q=0;q<11;){const d=yield;q+=d;jugT+=d;const a=remy,s=Math.sin(a.yaw),c=Math.cos(a.yaw);remy.gazeLock=at(a.pos.x+s*.55,1.92,a.pos.z+c*.55);}};
+  /* what this moment put in their hands, away: at the next one's cut, or when they all go back */
+  function props(){
+    if(coinH){drop(coinH);coinH=null;coin.visible=false;}
+    if(jugH){drop(jugH);jugH=null;}for(const B of bulbs)B.o.visible=false;
+    if(remy.rig.root.visible){remy.dn=null;remy.jbW=0;remy.jbDance=false;remyGone();}}
   const duck=function*(){
-    yield* frame("iDuck",()=>{keepPlaces();cleared();homeOf(worker);homeOf(barista);homeOf(standB);homeOf(standC);goTo(santa,1.72,1.12,1.62,3.3);goTo(floriane,2.62,1.18,2.2,3.3);act(santa,duckAct,.05);act(floriane,duckAct,.05);});
-    for(const a of[santa,floriane]){a.lookT=20;react(a,"laugh",9);}for(let q=0;q<11.5;){q+=yield;const g=Math.floor(q/2.6)%2;santa.gazeLock=g?headOf(floriane):at(1.7,1.4,3.6);floriane.gazeLock=g?at(1.9,1.4,3.6):headOf(santa);}
+    yield* frame("iDuck",()=>{keepPlaces();cleared();homeOf(worker);homeOf(barista);homeOf(standB);homeOf(standC);goTo(santa,1.72,1.12,1.62,3.3);goTo(floriane,2.62,1.18,2.2,3.3);goTo(lea,3.35,2.05,0,.12);act(santa,duckAct,.05);act(floriane,duckAct,.05);});
+    for(const a of[santa,floriane]){a.lookT=20;react(a,"laugh",9);}for(let q=0;q<10.4;){q+=yield;const g=Math.floor(q/2.6)%2;santa.gazeLock=g?headOf(floriane):at(1.7,1.4,3.6);floriane.gazeLock=g?at(1.9,1.4,3.6):headOf(santa);}
     for(const a of[santa,floriane]){a.lookT=0;if(a.dn)a.dn.actTo=0;}};
   const duo=function*(){
     yield* frame("iDuo",()=>{keepPlaces();cleared();homeOf(worker);homeOf(santa);homeOf(floriane);goTo(floriane,3.45,2.05,0,.12);goTo(lea,3.35,.05,0,.12);goTo(standB,1.05,1.98,0,.12);goTo(standC,-1.12,1.78,0,.12);goTo(barista,-.10,1.28,0,.12);if(barista.dn){barista.dn.lead=true;barista.dn.side=-1;barista.dn.body=false;}guest.pos.set(-.10,0,1.28);clearOut(.15,2.6,.05,1.95);});
@@ -1980,7 +2027,7 @@ if(c.st==="carryIn"||c.st==="settle"||c.st==="drop"||c.st==="beat")camAt=c.pos.x
       const u=q%6>3.2?clamp2(0,1,(q%6-3.2)/1.9):0;barista.dn.actTo=u>0&&u<1?1:0;barista.yaw=y0+Math.PI*2*easeInOut(u);}barista.yaw=y0;barista.dn.act=null;barista.lookT=0;};      /* twice, she goes round under her own arm */
   const turnAct=(o,b)=>{const y=.02*Math.cos(b*Math.PI*2);DANCE.T(o,1,0,-.015+y,0,0,0,.03,-.02,0,.02,-.04,0,.04,.02,0,.05);DANCE.H(o,1,.06,1.93,.06,-.2,.9,.2,0,-.2,1,.9,-.2,.1);DANCE.H(o,-1,.40,1.10,.10,-.9,-.1,.2,0,-1,.1,.4,-.6,-.7);DANCE.F(o,1,1,b*2,[.07,.13],[.03,-.03],.2);DANCE.F(o,-1,1,b*2,[-.13,-.07],[-.03,.03],.2);return "open";};
   const iceDance=function*(){
-    iceN++;const more=[duck,duo,hugs].filter(()=>iceN===1||Math.random()<.65);if(Math.random()<.5)more.reverse();
+    iceN++;const more=[cointreau,juggles,duck,duo,toast].filter(()=>iceN===1||Math.random()<.5);if(Math.random()<.5)more.reverse();
     const L=iceN===1||Math.random()<.6?[fight].concat(more):more.concat(fight);for(const f of L)yield* f();};
   return {TH,tick:iceTick,off:iceOff,get on(){return !!(ice||iceWas);},get t(){return iceT;},set t(v){iceT=v;},set n(v){iceN=v;},set downs(v){downs=v;},bucket,cubes};})();
   function back(){                                 /* the dance is over: everybody where they were, and the cards again */

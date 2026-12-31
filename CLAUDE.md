@@ -1604,6 +1604,8 @@ when `need` says its people are free. A new scene must be undone by `settle()` a
 `MAINS` is the electricity (`k` 0 to 1): what must go dark in a power cut is in `MAINS.list`.
 In the dance, `ICE` is a moment of its own (never a loop: 110 to 170 s between two): people change places in the black of a
 cut (`atCut`), `d.act` is a move laid over the party's, and `placesBack()` must undo it all.
+What a moment puts in their hands (the Cointreau, Rémi's lit bulbs) is taken away by `props()`. **Léa and Charles are friends, not a
+couple**: never the two of them alone in a moment of the dance (Simon, 2026-12-31).
 Between two scenes the camera is a loop of events (`EV`: each a sequence of shots, a weight, a `when`), never a fixed order.
 On a television (`TVR`, key **I** shows it): the picture is computed at 2.65 Mpx at most and enlarged, its size changes only at a
 cut and never drops for nothing; one view melts into the next (`melt`), black is only for people who change places. `rehearse()` draws
